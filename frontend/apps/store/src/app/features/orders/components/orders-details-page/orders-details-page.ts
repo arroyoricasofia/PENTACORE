@@ -17,6 +17,7 @@ import { OrdersApiService } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-orders-details-page',
@@ -35,6 +36,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private authService = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
 
   order: CustomerOrder | null = null;
   loading = true;
@@ -277,8 +279,8 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
       | unknown[]
       | undefined;
-    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
-    return false;
+    return Array.isArray(paymentApprovals) && paymentApprovals.length > 0;
+
   }
 
   /** Order is waiting for customer to pay — no approval evidence yet. */
@@ -355,13 +357,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED;
   }
 
-  /** Customer can request cancellation while order is pending payment (unpaid). */
-  get showCancelOrder(): boolean {
-    return (
-      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed
-    );
-  }
-
   /** Customer can request cancellation/refund for paid orders that are not yet received. */
   get showPreReceiptCancel(): boolean {
     if (!this.order) return false;
@@ -400,7 +395,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const type = this.order.paymentMethodType;
     const channel = this.order.channelCode;
 
-    if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
+    if (type === 'PENTACORE_WALLET') return `${this.brandThemeService.companyName()} Wallet`;
 
     const channelLabels: Record<string, string> = {
       GCASH: 'GCash',

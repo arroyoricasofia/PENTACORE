@@ -6,10 +6,9 @@
     [style.background-position]="'center'"
   >
     <div class="brand-content">
-      <img [src]="brandThemeService.logoUrl() || 'pentacore-icon-blue-3x.png'" alt="PentaCore Logo" class="main-logo" />
+      <img [src]="brandThemeService.logoUrl() || 'pentacore-icon-blue-3x.png'" [alt]="brandThemeService.companyName() + ' Logo'" class="main-logo" />
       <h1>
-        PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
-        INDUSTRIAL SUPPLIES.
+        {{ brandThemeService.storeDescription().toUpperCase() }}
       </h1>
     </div>
   </div>

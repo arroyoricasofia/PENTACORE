@@ -785,7 +785,7 @@ export class CustomerOrdersService {
 
       // 8. PentaCore Wallet payment — instant deduction, auto-approve, trigger fulfillment.
       if (isWalletPayment && userId) {
-        logger.info('Processing PentaCore Wallet payment', {
+        logger.info('Processing E-Wallet payment', {
           orderId: createdOrder.id,
           userId,
           totalAmount,

@@ -8,6 +8,7 @@ import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
 import { CustomerOrder, CustomerOrderStatus, RefundRequest } from '@pentacore/models';
 import { CurrencyPipe } from '@angular/common';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-orders-transaction-history-page',
@@ -24,7 +25,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
   private ordersApi = inject(OrdersApiService);
   private returnsApi = inject(ReturnsApiService);
   private cdr = inject(ChangeDetectorRef);
-  private currencyPipe = inject(CurrencyPipe);
+  protected brandThemeService = inject(BrandThemeService);
 
   order: CustomerOrder | null = null;
   refundRequest: RefundRequest | null = null;
@@ -259,7 +260,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
     const type = this.order.paymentMethodType;
     const channel = this.order.channelCode;
 
-    if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
+    if (type === 'PENTACORE_WALLET') return `${this.brandThemeService.companyName()} Wallet`;
 
     const channelLabels: Record<string, string> = {
       GCASH: 'GCash',
@@ -297,7 +298,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
   get refundMethodLabel(): string {
     if (!this.refundRequest?.refundMethod) return 'N/A';
     const method = this.refundRequest.refundMethod;
-    if (method === 'wallet') return 'PentaCore Wallet';
+    if (method === 'wallet') return `${this.brandThemeService.companyName()} Wallet`;
     if (method === 'xendit') return 'Original Payment Method';
     return method;
   }

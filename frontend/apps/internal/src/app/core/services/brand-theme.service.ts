@@ -104,6 +104,15 @@ export function generateThemeShades(baseHex: string) {
 
 export interface BrandConfig {
   company_name?: string;
+  company_email?: string;
+  company_location?: string;
+  company_phone?: string;
+  company_viber?: string;
+  company_viber_url?: string;
+  company_facebook?: string;
+  company_facebook_url?: string;
+  company_telegram?: string;
+  company_telegram_url?: string;
   portal_logo?: { url: string };
   store_logo?: { url: string };
   logo?: { url: string };
@@ -124,6 +133,15 @@ export class BrandThemeService {
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
   companyName = signal<string>('PENTACORE');
+  companyEmail = signal<string>('support@pentacore.ph');
+  companyLocation = signal<string>('Mandaluyong City, Metro Manila, Philippines');
+  companyPhone = signal<string>('092347523');
+  companyViber = signal<string>('092347523');
+  companyViberUrl = signal<string>('viber://chat?number=092347523');
+  companyFacebook = signal<string>('PENTACORE');
+  companyFacebookUrl = signal<string>('https://facebook.com/pentacore');
+  companyTelegram = signal<string>('092347523');
+  companyTelegramUrl = signal<string>('https://t.me/pentacore');
   primaryColor = signal<string>('#0d47a1');
 
   constructor() {
@@ -165,6 +183,42 @@ export class BrandThemeService {
   private applyConfig(config: BrandConfig): void {
     if (config.company_name) {
       this.companyName.set(config.company_name);
+    }
+    if (config.company_email) {
+      this.companyEmail.set(config.company_email);
+    }
+    if (config.company_location) {
+      this.companyLocation.set(config.company_location);
+    }
+    if (config.company_phone) {
+      this.companyPhone.set(config.company_phone);
+    }
+    if (config.company_viber) {
+      this.companyViber.set(config.company_viber);
+    }
+    if (config.company_viber_url) {
+      this.companyViberUrl.set(config.company_viber_url);
+    }
+    if (config.company_facebook) {
+      this.companyFacebook.set(config.company_facebook);
+    }
+    if (config.company_facebook_url) {
+      this.companyFacebookUrl.set(config.company_facebook_url);
+    }
+    if (config.company_telegram) {
+      this.companyTelegram.set(config.company_telegram);
+    }
+    if (config.company_telegram_url) {
+      this.companyTelegramUrl.set(config.company_telegram_url);
+    }
+    if (config.company_viber) {
+      this.companyViber.set(config.company_viber);
+    }
+    if (config.company_facebook) {
+      this.companyFacebook.set(config.company_facebook);
+    }
+    if (config.company_telegram) {
+      this.companyTelegram.set(config.company_telegram);
     }
     const portalLogo = config.portal_logo || config.logo;
     if (portalLogo?.url) {

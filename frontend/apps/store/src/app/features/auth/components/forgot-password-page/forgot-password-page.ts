@@ -7,6 +7,7 @@ import { Message } from 'primeng/message';
 import { AuthApiService } from '../../services/auth-api';
 import { MessageService } from 'primeng/api';
 import { Title } from '@angular/platform-browser';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-forgot-password-page',
@@ -19,6 +20,7 @@ export class ForgotPasswordPage {
   private fb = inject(FormBuilder);
   private authApi = inject(AuthApiService);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
 
   loading = signal(false);
   sent = signal(false);

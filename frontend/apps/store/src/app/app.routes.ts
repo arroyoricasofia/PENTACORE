@@ -4,10 +4,12 @@ import { MainLayout } from './layouts/main/main-layout/main-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import { authGuard } from './core/guards/auth.guard';
 import { customerOnlyGuard } from './core/guards/customer-only.guard';
+import {brandSettingsResolver} from './core/resolvers/brand-settings-resolver';
 
 export const routes: Routes = [
   {
     path: '',
+    resolve: { brand: brandSettingsResolver },
     component: AuthLayout,
     children: [
       {

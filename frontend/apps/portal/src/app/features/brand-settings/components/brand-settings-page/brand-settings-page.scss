@@ -109,10 +109,65 @@
   }
 }
 
+.fullWidthBlock {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.socialsVerticalList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  width: 100%;
+}
+
+.socialRowCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  width: 100%;
+  box-sizing: border-box;
+
+  .socialCardHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .socialCardBody {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .socialFieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+  }
+}
+
 .colorPickerRow {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  width: 100%;
+
+  input[pInputText],
+  input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
 
   p-colorPicker {
     display: flex;

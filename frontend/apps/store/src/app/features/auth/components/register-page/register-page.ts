@@ -21,7 +21,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
-import { Title } from '@angular/platform-browser';
+import {Meta, Title} from '@angular/platform-browser';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
@@ -51,6 +51,7 @@ export class RegisterPage implements OnInit {
   private messageService = inject(MessageService);
   protected auth = inject(AuthService);
   protected brandThemeService = inject(BrandThemeService);
+  private metaService: Meta = inject(Meta);
 
   step = signal<1 | 2>(1);
   loading = signal(false);
@@ -287,6 +288,7 @@ export class RegisterPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Register');
+    this.titleService.setTitle(`Register | ${this.brandThemeService.companyName()}`);
+    this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
 }

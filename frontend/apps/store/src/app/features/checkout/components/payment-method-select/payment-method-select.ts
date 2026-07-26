@@ -25,6 +25,7 @@ import {
   VirtualAccountChannelCode,
 } from '@pentacore/models';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface XenditPaymentChannel {
   label: string;
@@ -167,7 +168,7 @@ export const PAYMENT_GROUPS: {
     ],
   },
   {
-    label: 'PentaCore E-Wallet',
+    label: 'E-Wallet',
     type: PaymentMethodType.PENTACORE_WALLET,
     icon: 'pi pi-wallet',
     channels: [
@@ -192,6 +193,7 @@ export class PaymentMethodSelect implements OnInit {
   readonly checkoutStore = inject(CheckoutStore);
   private readonly authService = inject(AuthService);
   private readonly paymentMethodsApi = inject(PaymentMethodsApiService);
+  protected brandThemeService = inject(BrandThemeService);
 
   readonly SAVED_METHOD_TYPE = 'SAVED' as const;
 
@@ -211,7 +213,15 @@ export class PaymentMethodSelect implements OnInit {
   activeSavedMethods = computed(() => this.savedMethods().filter(m => m.status === 'ACTIVE'));
   hasSavedMethods = computed(() => this.activeSavedMethods().length > 0);
 
-  readonly paymentGroups = PAYMENT_GROUPS;
+  readonly paymentGroups = computed(() => {
+    const brandName = this.brandThemeService.companyName() || 'Pentacore';
+    return PAYMENT_GROUPS.map(group => {
+      if (group.type === PaymentMethodType.PENTACORE_WALLET) {
+        return { ...group, label: `${brandName} E-Wallet` };
+      }
+      return group;
+    });
+  });
 
   constructor() {
     // Auto-select the saved payment method if the user selects its corresponding channel
@@ -249,7 +259,7 @@ export class PaymentMethodSelect implements OnInit {
   }
 
   get activePaymentGroup() {
-    return this.paymentGroups.find(g => g.type === this.selectedPaymentType()) ?? null;
+    return this.paymentGroups().find(g => g.type === this.selectedPaymentType()) ?? null;
   }
 
   loadSavedMethods(): void {
@@ -292,7 +302,7 @@ export class PaymentMethodSelect implements OnInit {
       this.selectedSavedMethod.set(def);
     } else if (type === PaymentMethodType.PENTACORE_WALLET) {
       this.selectedSavedMethod.set(null);
-      const group = this.paymentGroups.find(g => g.type === type);
+      const group = this.paymentGroups().find(g => g.type === type);
       if (group && group.channels.length > 0) {
         this.selectedChannel.set(group.channels[0]);
       }
@@ -318,8 +328,8 @@ export class PaymentMethodSelect implements OnInit {
     }
     const total = this.total();
     if (ch.minLimit && total < ch.minLimit) return true;
-    if (ch.maxLimit && total > ch.maxLimit) return true;
-    return false;
+    return !!(ch.maxLimit && total > ch.maxLimit);
+
   }
 
   getMatchingSavedMethod(ch: XenditPaymentChannel): CustomerPaymentMethodDto | null {

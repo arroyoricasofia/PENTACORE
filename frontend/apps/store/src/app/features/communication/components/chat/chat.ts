@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import {Component, inject} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ChatMessage {
   type: 'text' | 'image' | 'file';
@@ -23,6 +24,7 @@ export class Chat {
   isCalling = false;
   newMessage = '';
   selectedPreviewImage: string | null = null;
+  protected brandThemeService = inject(BrandThemeService);
 
   messages: ChatMessage[] = [];
 

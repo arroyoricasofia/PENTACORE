@@ -14,10 +14,11 @@ import { ProductStore } from '../../store/product.store';
 import { FluidModule } from 'primeng/fluid';
 import { CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { ConfirmationService, MessageService } from 'primeng/api';
+import { MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { Meta, Title } from '@angular/platform-browser';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-product-page',
@@ -46,10 +47,11 @@ export class ProductPage implements OnInit {
   private cartStore = inject(CartStore);
   private titleService = inject(Title);
   private metaService: Meta = inject(Meta);
+  protected readonly brandThemeService = inject(BrandThemeService);
   protected authService = inject(AuthService);
   private messageService = inject(MessageService);
-  private confirmationService = inject(ConfirmationService);
   readonly getImageUrl = getImageUrl;
+
 
   selectedImage = '';
 
@@ -57,26 +59,26 @@ export class ProductPage implements OnInit {
     effect(() => {
       const product = this.store.product();
       if (product) {
-        this.titleService.setTitle(`${product.name} | Pentacore`);
+        this.titleService.setTitle(`${product.name} | ${this.brandThemeService.companyName()}`);
         this.metaService.updateTag({
           name: 'description',
-          content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
+          content: `${product.description || this.brandThemeService.storeDescription()}`,
         });
-        this.metaService.updateTag({ property: 'og:title', content: `${product.name} | Pentacore` });
+        this.metaService.updateTag({ property: 'og:title', content: `${product.name} | ${this.brandThemeService.companyName()}` });
         this.metaService.updateTag({
           property: 'og:description',
-          content: `${product.description || 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.'}`,
+          content: `${product.description || this.brandThemeService.storeDescription()}`,
         });
       } else {
-        this.titleService.setTitle('Product | Pentacore');
+        this.titleService.setTitle(`Product | ${this.brandThemeService.companyName()}`);
         this.metaService.updateTag({
           name: 'description',
-          content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+          content: this.brandThemeService.storeDescription(),
         });
-        this.metaService.updateTag({ property: 'og:title', content: 'Product | Pentacore' });
+        this.metaService.updateTag({ property: 'og:title', content: `Product | ${this.brandThemeService.companyName()}` });
         this.metaService.updateTag({
           property: 'og:description',
-          content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
+          content: this.brandThemeService.storeDescription(),
         });
       }
     });

@@ -10,7 +10,7 @@
 @if (isChatOpen) {
   <div class="chat-wrapper">
     <div class="chat-header">
-      <span class="title">PentaCore Support</span>
+      <span class="title">{{ brandThemeService.companyName() }} Support</span>
       <button class="close-btn" (click)="toggleChat()">✕</button>
     </div>
 
@@ -135,7 +135,7 @@
     @if (isCalling) {
       <div class="call-modal">
         <div class="call-header">
-          <span>PentaCore Support</span>
+          <span>{{ brandThemeService.companyName() }} Support</span>
           <button class="close-btn" (click)="endCall()">✕</button>
         </div>
         <div class="call-content">
@@ -144,7 +144,7 @@
           </div>
           <h3>Support team</h3>
           <div class="status-group">
-            <p class="status-main">Calling PentaCore Support</p>
+            <p class="status-main">Calling {{ brandThemeService.companyName() }} Support</p>
             <p class="status-sub">Please wait, your call is being connected</p>
           </div>
           <button class="hangup-btn" (click)="endCall()">

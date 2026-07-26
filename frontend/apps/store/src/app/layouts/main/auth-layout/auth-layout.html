@@ -92,17 +92,35 @@
 
     <div class="contact-item">
       <div class="icon-circle telegram-bg"><i class="pi pi-send"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyTelegramUrl()) {
+        <a [href]="brandThemeService.companyTelegramUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyTelegram() || '092347523' }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyTelegram() || '092347523' }}</span>
+      }
     </div>
 
     <div class="contact-item">
       <div class="icon-circle facebook-bg"><i class="pi pi-facebook"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyFacebookUrl()) {
+        <a [href]="brandThemeService.companyFacebookUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}</span>
+      }
     </div>
 
     <div class="contact-item">
       <div class="icon-circle viber-bg"><i class="pi pi-phone"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyViberUrl()) {
+        <a [href]="brandThemeService.companyViberUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyViber() || '092347523' }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyViber() || '092347523' }}</span>
+      }
     </div>
   </div>
 </p-dialog>

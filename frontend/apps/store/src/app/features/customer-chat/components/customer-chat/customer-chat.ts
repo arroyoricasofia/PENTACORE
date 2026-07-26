@@ -23,6 +23,7 @@ import { CustomerChatApiService } from '../../services/customer-chat-api.service
 import { CustomerChatLauncherService } from '../../services/customer-chat-launcher.service';
 import { TransmitService } from '../../../../core/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ReadReceiptPayload {
   type: 'read_receipt';
@@ -60,6 +61,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private transmitService = inject(TransmitService);
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
 
   @ViewChild('chatBody') chatBody!: ElementRef<HTMLDivElement>;
 

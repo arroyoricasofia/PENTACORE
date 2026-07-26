@@ -70,7 +70,7 @@ export class AuthLayout {
       if (target instanceof HTMLElement) {
         const rect = target.getBoundingClientRect();
         const dialogWidth = 300;
-        const dialogHeight = 260;
+        const dialogHeight = 320;
         const padding = 8;
         const minTop = 72;
 

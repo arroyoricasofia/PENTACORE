@@ -1,8 +1,10 @@
-import { Injectable, inject, signal } from '@angular/core';
+import {Injectable, inject, signal, TransferState, makeStateKey, PLATFORM_ID} from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { tap } from 'rxjs';
+import {Meta, Title} from '@angular/platform-browser';
+import {of, tap} from 'rxjs';
 import { getImageUrl } from './get-image-url';
 import { StoreBannerItem } from '@pentacore/validators';
+import {DOCUMENT, isPlatformServer} from '@angular/common';
 
 const CACHE_KEY = 'pentacore_brand_config';
 
@@ -106,6 +108,16 @@ export function generateThemeShades(baseHex: string) {
 
 export interface BrandConfig {
   company_name?: string;
+  company_email?: string;
+  company_location?: string;
+  company_phone?: string;
+  company_viber?: string;
+  company_viber_url?: string;
+  company_facebook?: string;
+  company_facebook_url?: string;
+  company_telegram?: string;
+  company_telegram_url?: string;
+  store_description?: string;
   portal_logo?: { url: string };
   store_logo?: { url: string };
   logo?: { url: string };
@@ -122,10 +134,26 @@ export interface BrandConfig {
 })
 export class BrandThemeService {
   private http = inject(HttpClient);
+  private meta = inject(Meta);
+  private document = inject(DOCUMENT);
+  private transferState = inject(TransferState);
+  private BRAND_KEY = makeStateKey<BrandConfig>('brand-config');
+  private titleService = inject(Title);
+  private platformId = inject(PLATFORM_ID);
 
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
   companyName = signal<string>('PENTACORE');
+  companyEmail = signal<string>('support@pentacore.ph');
+  companyLocation = signal<string>('Mandaluyong City, Metro Manila, Philippines');
+  companyPhone = signal<string>('092347523');
+  companyViber = signal<string>('092347523');
+  companyViberUrl = signal<string>('viber://chat?number=092347523');
+  companyFacebook = signal<string>('PENTACORE');
+  companyFacebookUrl = signal<string>('https://facebook.com/pentacore');
+  companyTelegram = signal<string>('092347523');
+  companyTelegramUrl = signal<string>('https://t.me/pentacore');
+  storeDescription = signal<string>('');
   primaryColor = signal<string>('#0d47a1');
   loginBannerUrl = signal<string | null>(null);
   storeBanners = signal<StoreBannerItem[]>([]);
@@ -148,12 +176,27 @@ export class BrandThemeService {
   }
 
   loadBrandSettings() {
+    const cached = this.transferState.get(this.BRAND_KEY, null);
+    if (cached) {
+      this.transferState.remove(this.BRAND_KEY);
+      this.applyConfig(cached);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch {
+          // catch
+        }
+      }
+      return of(cached);
+    }
+
     return this.http
       .get<BrandConfig>('brand', {
         headers: { 'Cache-Control': 'no-store' },
       })
       .pipe(
         tap((config) => {
+          if (!isPlatformServer(this.platformId)) {
+            this.transferState.set(this.BRAND_KEY, config);
+          }
           if (typeof window !== 'undefined' && window.localStorage) {
             try {
               localStorage.setItem(CACHE_KEY, JSON.stringify(config));
@@ -169,11 +212,56 @@ export class BrandThemeService {
   private applyConfig(config: BrandConfig): void {
     if (config.company_name) {
       this.companyName.set(config.company_name);
+      this.titleService.setTitle(`${config.company_name} | Shop Products`);
+      this.meta.updateTag({ property: 'og:title', content:`${config.company_name} | Shop Products` });
+    }
+
+    if (config.company_email) {
+      this.companyEmail.set(config.company_email);
+    }
+
+    if (config.company_location) {
+      this.companyLocation.set(config.company_location);
+    }
+
+    if (config.company_phone) {
+      this.companyPhone.set(config.company_phone);
+    }
+
+    if (config.company_viber) {
+      this.companyViber.set(config.company_viber);
+    }
+
+    if (config.company_viber_url) {
+      this.companyViberUrl.set(config.company_viber_url);
+    }
+
+    if (config.company_facebook) {
+      this.companyFacebook.set(config.company_facebook);
+    }
+
+    if (config.company_facebook_url) {
+      this.companyFacebookUrl.set(config.company_facebook_url);
+    }
+
+    if (config.company_telegram) {
+      this.companyTelegram.set(config.company_telegram);
+    }
+
+    if (config.company_telegram_url) {
+      this.companyTelegramUrl.set(config.company_telegram_url);
+    }
+
+    if (config.store_description) {
+      this.storeDescription.set(config.store_description);
+      this.updateMetaDescription(config.store_description);
     }
 
     const storeLogo = config.store_logo || config.logo;
     if (storeLogo?.url) {
-      this.logoUrl.set(getImageUrl(storeLogo.url));
+      const url = getImageUrl(storeLogo.url);
+      this.logoUrl.set(url);
+      this.meta.updateTag({ property: 'og:image', content: url });
     }
 
     const storeFavicon = config.store_favicon || config.favicon;
@@ -201,66 +289,67 @@ export class BrandThemeService {
   }
 
   private applyPrimaryColor(color: string): void {
-    if (typeof document !== 'undefined') {
-      const root = document.documentElement;
-      const shades = generateThemeShades(color);
+    const root = this.document.documentElement;
+    const shades = generateThemeShades(color);
 
-      root.style.setProperty('--brand-primary-color', color);
-      root.style.setProperty('--sidebar-bg', color);
-      root.style.setProperty('--navbar-bg', color);
+    root.style.setProperty('--brand-primary-color', color);
+    root.style.setProperty('--sidebar-bg', color);
+    root.style.setProperty('--navbar-bg', color);
 
-      // Set PrimeNG primary theme variables
-      root.style.setProperty('--p-primary-50', shades[50]);
-      root.style.setProperty('--p-primary-100', shades[100]);
-      root.style.setProperty('--p-primary-200', shades[200]);
-      root.style.setProperty('--p-primary-300', shades[300]);
-      root.style.setProperty('--p-primary-400', shades[400]);
-      root.style.setProperty('--p-primary-500', shades[500]);
-      root.style.setProperty('--p-primary-600', shades[600]);
-      root.style.setProperty('--p-primary-700', shades[700]);
-      root.style.setProperty('--p-primary-800', shades[800]);
-      root.style.setProperty('--p-primary-900', shades[900]);
+    // Set PrimeNG primary theme variables
+    root.style.setProperty('--p-primary-50', shades[50]);
+    root.style.setProperty('--p-primary-100', shades[100]);
+    root.style.setProperty('--p-primary-200', shades[200]);
+    root.style.setProperty('--p-primary-300', shades[300]);
+    root.style.setProperty('--p-primary-400', shades[400]);
+    root.style.setProperty('--p-primary-500', shades[500]);
+    root.style.setProperty('--p-primary-600', shades[600]);
+    root.style.setProperty('--p-primary-700', shades[700]);
+    root.style.setProperty('--p-primary-800', shades[800]);
+    root.style.setProperty('--p-primary-900', shades[900]);
 
-      root.style.setProperty('--p-primary-color', shades[500]);
-      root.style.setProperty('--p-primary-contrast-color', '#ffffff');
-      root.style.setProperty('--p-primary-hover-color', '#ffffff');
-      root.style.setProperty('--p-primary-active-color', '#ffffff');
-      root.style.setProperty('--p-primary-background', shades[500]);
-      root.style.setProperty('--p-primary-hover-background', shades[600]);
-      root.style.setProperty('--p-primary-active-background', shades[700]);
-      root.style.setProperty('--p-primary-border-color', shades[500]);
+    root.style.setProperty('--p-primary-color', shades[500]);
+    root.style.setProperty('--p-primary-contrast-color', '#ffffff');
+    root.style.setProperty('--p-primary-hover-color', '#ffffff');
+    root.style.setProperty('--p-primary-active-color', '#ffffff');
+    root.style.setProperty('--p-primary-background', shades[500]);
+    root.style.setProperty('--p-primary-hover-background', shades[600]);
+    root.style.setProperty('--p-primary-active-background', shades[700]);
+    root.style.setProperty('--p-primary-border-color', shades[500]);
 
-      // Enforce white text on all p-button primary components
-      root.style.setProperty('--p-button-primary-color', '#ffffff');
-      root.style.setProperty('--p-button-primary-hover-color', '#ffffff');
-      root.style.setProperty('--p-button-primary-active-color', '#ffffff');
+    // Enforce white text on all p-button primary components
+    root.style.setProperty('--p-button-primary-color', '#ffffff');
+    root.style.setProperty('--p-button-primary-hover-color', '#ffffff');
+    root.style.setProperty('--p-button-primary-active-color', '#ffffff');
 
-      // Set PrimeNG Checkbox theme variables
-      root.style.setProperty('--p-checkbox-checked-background', shades[500]);
-      root.style.setProperty('--p-checkbox-checked-hover-background', shades[600]);
-      root.style.setProperty('--p-checkbox-checked-border-color', shades[500]);
-      root.style.setProperty('--p-checkbox-checked-hover-border-color', shades[600]);
+    // Set PrimeNG Checkbox theme variables
+    root.style.setProperty('--p-checkbox-checked-background', shades[500]);
+    root.style.setProperty('--p-checkbox-checked-hover-background', shades[600]);
+    root.style.setProperty('--p-checkbox-checked-border-color', shades[500]);
+    root.style.setProperty('--p-checkbox-checked-hover-border-color', shades[600]);
 
-      // Set PrimeNG RadioButton theme variables
-      root.style.setProperty('--p-radiobutton-checked-background', shades[500]);
-      root.style.setProperty('--p-radiobutton-checked-hover-background', shades[600]);
-      root.style.setProperty('--p-radiobutton-checked-border-color', shades[500]);
-      root.style.setProperty('--p-radiobutton-checked-hover-border-color', shades[600]);
-    }
+    // Set PrimeNG RadioButton theme variables
+    root.style.setProperty('--p-radiobutton-checked-background', shades[500]);
+    root.style.setProperty('--p-radiobutton-checked-hover-background', shades[600]);
+    root.style.setProperty('--p-radiobutton-checked-border-color', shades[500]);
+    root.style.setProperty('--p-radiobutton-checked-hover-border-color', shades[600]);
+  }
+
+  private updateMetaDescription(description: string): void {
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:description', content: description });
   }
 
   private updateFavicon(iconUrl: string): void {
-    if (typeof document !== 'undefined') {
-      const links: NodeListOf<HTMLLinkElement> = document.querySelectorAll("link[rel*='icon']");
-      if (links.length > 0) {
-        links.forEach((link) => (link.href = iconUrl));
-      } else {
-        const link = document.createElement('link');
-        link.type = 'image/x-icon';
-        link.rel = 'shortcut icon';
-        link.href = iconUrl;
-        document.getElementsByTagName('head')[0].appendChild(link);
-      }
+    const links = this.document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']");
+    if (links.length > 0) {
+      links.forEach((link) => (link.href = iconUrl));
+    } else {
+      const link = this.document.createElement('link');
+      link.type = 'image/x-icon';
+      link.rel = 'shortcut icon';
+      link.href = iconUrl;
+      this.document.getElementsByTagName('head')[0].appendChild(link);
     }
   }
 }

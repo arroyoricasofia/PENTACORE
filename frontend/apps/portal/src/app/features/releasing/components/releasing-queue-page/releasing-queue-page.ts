@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth-service';
 import { PermissionAction } from '@pentacore/models';
 import { Title } from '@angular/platform-browser';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface QueueOrder {
   id: string;
@@ -19,6 +20,7 @@ export interface QueueOrder {
 export class ReleasingQueuePage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   protected authService = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
 
   readonly PermissionAction = PermissionAction;
 

@@ -18,6 +18,8 @@ import { BrandSettingsApiService } from '../../services/brand-settings-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
+import { TextareaModule } from 'primeng/textarea';
+
 export interface BrandAssetRef {
   fileId?: string;
   url: string;
@@ -31,6 +33,7 @@ export interface BrandAssetRef {
     FormsModule,
     ButtonModule,
     InputTextModule,
+    TextareaModule,
     ColorPickerModule,
     TableModule,
     ProgressSpinnerModule,
@@ -59,7 +62,17 @@ export class BrandSettingsPage implements OnInit {
 
   // Settings Signals
   companyName = signal<string>('PENTACORE');
-  primaryColor = signal<string>('#3b82f6');
+  companyEmail = signal<string>('support@pentacore.ph');
+  companyLocation = signal<string>('Mandaluyong City, Metro Manila, Philippines');
+  companyPhone = signal<string>('092347523');
+  companyViber = signal<string>('092347523');
+  companyViberUrl = signal<string>('viber://chat?number=092347523');
+  companyFacebook = signal<string>('PENTACORE');
+  companyFacebookUrl = signal<string>('https://facebook.com/pentacore');
+  companyTelegram = signal<string>('092347523');
+  companyTelegramUrl = signal<string>('https://t.me/pentacore');
+  storeDescription = signal<string>('');
+  primaryColor = signal<string>('#0d47a1');
   logo = signal<BrandAssetRef | null>(null);
   favicon = signal<BrandAssetRef | null>(null);
   portalLogo = signal<BrandAssetRef | null>(null);
@@ -78,6 +91,36 @@ export class BrandSettingsPage implements OnInit {
       next: (config) => {
         if (config['company_name']) {
           this.companyName.set(config['company_name'] as string);
+        }
+        if (config['company_email']) {
+          this.companyEmail.set(config['company_email'] as string);
+        }
+        if (config['company_location']) {
+          this.companyLocation.set(config['company_location'] as string);
+        }
+        if (config['company_phone']) {
+          this.companyPhone.set(config['company_phone'] as string);
+        }
+        if (config['company_viber']) {
+          this.companyViber.set(config['company_viber'] as string);
+        }
+        if (config['company_viber_url']) {
+          this.companyViberUrl.set(config['company_viber_url'] as string);
+        }
+        if (config['company_facebook']) {
+          this.companyFacebook.set(config['company_facebook'] as string);
+        }
+        if (config['company_facebook_url']) {
+          this.companyFacebookUrl.set(config['company_facebook_url'] as string);
+        }
+        if (config['company_telegram']) {
+          this.companyTelegram.set(config['company_telegram'] as string);
+        }
+        if (config['company_telegram_url']) {
+          this.companyTelegramUrl.set(config['company_telegram_url'] as string);
+        }
+        if (config['store_description']) {
+          this.storeDescription.set(config['store_description'] as string);
         }
         if (config['primary_color']) {
           this.primaryColor.set(config['primary_color'] as string);
@@ -254,6 +297,56 @@ export class BrandSettingsPage implements OnInit {
   saveCompanyName(): void {
     if (!this.companyName().trim()) return;
     this.saveSetting('company_name', this.companyName().trim());
+  }
+
+  saveCompanyEmail(): void {
+    if (!this.companyEmail().trim()) return;
+    this.saveSetting('company_email', this.companyEmail().trim());
+  }
+
+  saveCompanyLocation(): void {
+    if (!this.companyLocation().trim()) return;
+    this.saveSetting('company_location', this.companyLocation().trim());
+  }
+
+  saveCompanyPhone(): void {
+    if (!this.companyPhone().trim()) return;
+    this.saveSetting('company_phone', this.companyPhone().trim());
+  }
+
+  saveCompanyViber(): void {
+    if (!this.companyViber().trim()) return;
+    this.saveSetting('company_viber', this.companyViber().trim());
+  }
+
+  saveCompanyViberUrl(): void {
+    if (!this.companyViberUrl().trim()) return;
+    this.saveSetting('company_viber_url', this.companyViberUrl().trim());
+  }
+
+  saveCompanyFacebook(): void {
+    if (!this.companyFacebook().trim()) return;
+    this.saveSetting('company_facebook', this.companyFacebook().trim());
+  }
+
+  saveCompanyFacebookUrl(): void {
+    if (!this.companyFacebookUrl().trim()) return;
+    this.saveSetting('company_facebook_url', this.companyFacebookUrl().trim());
+  }
+
+  saveCompanyTelegram(): void {
+    if (!this.companyTelegram().trim()) return;
+    this.saveSetting('company_telegram', this.companyTelegram().trim());
+  }
+
+  saveCompanyTelegramUrl(): void {
+    if (!this.companyTelegramUrl().trim()) return;
+    this.saveSetting('company_telegram_url', this.companyTelegramUrl().trim());
+  }
+
+  saveStoreDescription(): void {
+    if (!this.storeDescription().trim()) return;
+    this.saveSetting('store_description', this.storeDescription().trim());
   }
 
   removeBanner(index: number): void {

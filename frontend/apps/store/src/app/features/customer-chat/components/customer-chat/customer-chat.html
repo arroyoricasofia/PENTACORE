@@ -8,9 +8,9 @@
 }
 
 @if (isOpen) {
-  <div class="chat-window" role="dialog" aria-label="PentaCore Support Chat">
+  <div class="chat-window" role="dialog" aria-label="Support Chat">
     <header class="chat-header">
-      <strong>PentaCore Support</strong>
+      <strong>{{ brandThemeService.companyName() }} Support</strong>
       <button class="chat-close" (click)="closeChat()" aria-label="Close chat">
         <i class="pi pi-times"></i>
       </button>

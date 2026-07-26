@@ -9,6 +9,7 @@ import { MessageService } from 'primeng/api';
 import { WalletCashInPage } from '../wallet-cash-in-page/wallet-cash-in-page';
 import { WalletApiService, WalletTransaction } from '../../services/wallet-api';
 import { WalletTransactionType } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export type TransactionStatus = 'Successful' | 'Failed' | 'Pending';
 export type TransactionType = 'Top Up' | 'Withdrawal' | 'Payment' | 'Refund';
@@ -34,6 +35,7 @@ export class WalletPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
 
   balance = 0;
   balanceAsOf = '';
