@@ -11,7 +11,7 @@ export default class BrandSettingSeeder extends BaseSeeder {
       },
       {
         key: 'company_name',
-        value: 'PENTACORE',
+        value: 'Pentacore',
       },
       {
         key: 'company_email',
@@ -52,6 +52,34 @@ export default class BrandSettingSeeder extends BaseSeeder {
       {
         key: 'primary_color',
         value: '#0d47a1',
+      },
+      {
+        key: 'store_favicon',
+        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
+      },
+      {
+        key: 'store_logo',
+        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
+      },
+      {
+        key: 'portal_favicon',
+        value: { url: '/uploads/brand/pentacore-icon-white-3x.png' },
+      },
+      {
+        key: 'portal_logo',
+        value: { url: '/uploads/brand/pentacore-icon-white-3x.png' },
+      },
+      {
+        key: 'favicon',
+        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
+      },
+      {
+        key: 'logo',
+        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
+      },
+      {
+        key: 'login_banner',
+        value: { url: '/uploads/brand/banner.png' },
       },
     ]
 
