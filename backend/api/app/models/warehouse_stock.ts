@@ -81,7 +81,7 @@ export default class WarehouseStock extends BaseModel {
       return InventoryStatus.UNAVAILABLE
     }
     if (available < 0) {
-      return InventoryStatus.NEEDS_FULFILLMENT
+      return InventoryStatus.BACKORDER
     }
     if (available === 0) {
       return InventoryStatus.OUT_OF_STOCK

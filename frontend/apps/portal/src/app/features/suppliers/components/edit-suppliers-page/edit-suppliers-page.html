@@ -1,173 +1,178 @@
-<div class="page-container">
+<p-toast />
+<p-confirmdialog />
+
+<div class="createSupplierPage">
   @if (isLoading) {
-    <div class="loading-container">
-      <i
-        class="pi pi-spin pi-spinner"
-        style="font-size: 2rem"
-        aria-label="Loading supplier details"
-      ></i>
-      <p>Loading supplier details…</p>
+    <div class="loading-container" style="padding: 3rem; text-align: center">
+      <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #1e3a5f" aria-label="Loading supplier details"></i>
+      <p style="margin-top: 1rem; color: #6b7280">Loading supplier details…</p>
     </div>
   } @else {
-    <div class="header">
-      <div class="title-container">
-        <h1>Edit Supplier</h1>
-      </div>
-      <div class="actions">
-        <p-button
-          label="Cancel"
-          severity="secondary"
-          [outlined]="true"
-          (click)="onCancel()"
-          [disabled]="isSubmitting"
-        ></p-button>
-        <p-button label="Save Changes" (click)="onSubmit()" [loading]="isSubmitting"></p-button>
-      </div>
+    <div class="pageHeader">
+      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onCancel()" />
+      <h1 class="pageTitle">Edit Supplier</h1>
     </div>
 
-    <form [formGroup]="supplierForm" class="content-form">
-      <!-- Basic Information Panel -->
-      <div class="form-section">
-        <div class="section-title">
-          <h3>Basic Information</h3>
-          <p>Enter the main contact details for this supplier.</p>
+    <form [formGroup]="supplierForm">
+      <div class="sectionCard">
+        <div class="headerContainer">
+          <h2 class="header">Basic Information</h2>
+          <p class="subheader">Update the contact details for this supplier.</p>
         </div>
 
-        <div class="grid-layout">
-          <div class="field col-12">
-            <label for="edit-name">Supplier Name <span class="required">*</span></label>
+        <div class="formGrid">
+          <div class="fieldGroup nameField">
+            <label class="fieldLabel" for="edit-name"
+              >Supplier Name <span class="required">*</span></label
+            >
             <input
+              pInputText
               id="edit-name"
               type="text"
-              pInputText
               formControlName="name"
-              placeholder="e.g. Acme Corporation"
+              placeholder="Enter supplier name"
+              class="formInput"
+              [class.input-invalid]="supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched"
             />
             @if (supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched) {
-              <small class="p-error block mt-1">Supplier name is required.</small>
+              <span class="errorMsg">Supplier name is required</span>
             }
           </div>
 
-          <div class="field col-6">
-            <label for="edit-email">Email Address</label>
+          <div class="fieldGroup emailField">
+            <label class="fieldLabel" for="edit-email">Email Address</label>
             <input
+              pInputText
               id="edit-email"
               type="email"
-              pInputText
               formControlName="email"
-              placeholder="contact@acme.com"
+              placeholder="Enter email address"
+              class="formInput"
+              [class.input-invalid]="supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched"
             />
             @if (supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched) {
-              <small class="p-error block mt-1">Please enter a valid email address.</small>
+              <span class="errorMsg">Please enter a valid email address</span>
             }
           </div>
 
-          <div class="field col-6">
-            <label for="edit-phone">Phone Number</label>
+          <div class="fieldGroup phoneField">
+            <label class="fieldLabel" for="edit-phone">Phone Number</label>
             <input
+              pInputText
               id="edit-phone"
               type="text"
-              pInputText
               formControlName="phone"
-              placeholder="+1 (555) 123-4567"
+              placeholder="Enter phone number"
+              class="formInput"
             />
           </div>
         </div>
       </div>
 
-      <!-- Address Information Panel (Optional) -->
-      <div class="form-section" formGroupName="address">
-        <div class="section-title">
-          <h3>Address Information (Optional)</h3>
-          <p>If you begin filling out the address, all address fields become required.</p>
+      <div class="sectionCard" formGroupName="address">
+        <div class="headerContainer">
+          <h2 class="header">Address Information (Optional)</h2>
+          <p class="subheader">If you begin filling out the address, all address fields become required.</p>
         </div>
 
-        <div class="grid-layout">
-          <div class="field col-12">
-            <p id="editCountryLabel">Country</p>
-            <p-select
-              inputId="edit-country"
-              [options]="countries"
+        <div class="formGrid">
+          <div class="fieldGroup countryField">
+            <label class="fieldLabel" for="edit-country">Country <span class="required">*</span></label>
+            <input
+              pInputText
+              id="edit-country"
+              type="text"
               formControlName="country"
-              optionLabel="name"
-              optionValue="id"
-              placeholder="Select a Country"
-              class="w-full"
-              [filter]="true"
-              [showClear]="true"
-              (onChange)="onCountryChange($event.value)"
-              ariaLabelledBy="editCountryLabel"
-            ></p-select>
+              placeholder="Enter country"
+              class="formInput"
+              [class.input-invalid]="
+                supplierForm.get('address.country')?.invalid &&
+                supplierForm.get('address.country')?.touched
+              "
+            />
             @if (
               supplierForm.get('address.country')?.invalid &&
               supplierForm.get('address.country')?.touched
             ) {
-              <small class="p-error block mt-1">Country is required.</small>
+              <span class="errorMsg">Country is required</span>
             }
           </div>
 
-          <div class="field col-6">
-            <p id="editProvinceLabel">Province / State</p>
-            <p-select
-              inputId="edit-province"
-              [options]="provinces"
+          <div class="fieldGroup provinceField">
+            <label class="fieldLabel" for="edit-province">Province <span class="required">*</span></label>
+            <input
+              pInputText
+              id="edit-province"
+              type="text"
               formControlName="province"
-              optionLabel="name"
-              optionValue="code"
-              placeholder="Select a Province"
-              class="w-full"
-              [filter]="true"
-              (onChange)="onProvinceChange($event.value)"
-              ariaLabelledBy="editProvinceLabel"
-            ></p-select>
+              placeholder="Enter province"
+              class="formInput"
+              [class.input-invalid]="
+                supplierForm.get('address.province')?.invalid &&
+                supplierForm.get('address.province')?.touched
+              "
+            />
             @if (
               supplierForm.get('address.province')?.invalid &&
               supplierForm.get('address.province')?.touched
             ) {
-              <small class="p-error block mt-1">Province is required.</small>
+              <span class="errorMsg">Province is required</span>
             }
           </div>
 
-          <div class="field col-6">
-            <p id="editCityLabel">City</p>
-            <p-select
-              inputId="edit-city"
-              [options]="cities"
-              formControlName="city"
-              optionLabel="name"
-              optionValue="name"
-              placeholder="Select a City"
-              class="w-full"
-              [filter]="true"
-              ariaLabelledBy="editCityLabel"
-            ></p-select>
-            @if (
-              supplierForm.get('address.city')?.invalid && supplierForm.get('address.city')?.touched
-            ) {
-              <small class="p-error block mt-1">City is required.</small>
-            }
-          </div>
-
-          <div class="field col-12">
-            <label for="edit-addressLine">Street Address</label>
+          <div class="fieldGroup cityField">
+            <label class="fieldLabel" for="edit-city">City <span class="required">*</span></label>
             <input
-              id="edit-addressLine"
-              type="text"
               pInputText
-              formControlName="addressLine"
-              placeholder="123 Corporate Blvd, Suite 400"
+              id="edit-city"
+              type="text"
+              formControlName="city"
+              placeholder="Enter city"
+              class="formInput"
+              [class.input-invalid]="
+                supplierForm.get('address.city')?.invalid &&
+                supplierForm.get('address.city')?.touched
+              "
             />
+            @if (
+              supplierForm.get('address.city')?.invalid &&
+              supplierForm.get('address.city')?.touched
+            ) {
+              <span class="errorMsg">City is required</span>
+            }
+          </div>
+
+          <div class="fieldGroup streetField">
+            <label class="fieldLabel" for="edit-addressLine">Street Address</label>
+            <textarea
+              pTextarea
+              id="edit-addressLine"
+              formControlName="addressLine"
+              placeholder="Enter street address"
+              class="formTextarea"
+              [class.textarea-invalid]="supplierForm.get('address.addressLine')?.invalid && supplierForm.get('address.addressLine')?.touched"
+              rows="3"
+            ></textarea>
             @if (
               supplierForm.get('address.addressLine')?.invalid &&
               supplierForm.get('address.addressLine')?.touched
             ) {
-              <small class="p-error block mt-1">Street address is required.</small>
+              <span class="errorMsg">Street address is required</span>
             }
           </div>
         </div>
       </div>
+
+      <div class="footerBar">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="onCancel()"
+          [disabled]="isSubmitting"
+        />
+        <p-button label="Save Changes" severity="primary" (onClick)="onSubmit()" [loading]="isSubmitting" />
+      </div>
     </form>
   }
 </div>
-
-<p-toast></p-toast>

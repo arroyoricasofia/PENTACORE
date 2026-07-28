@@ -27,7 +27,8 @@ export interface InventorySummary {
   inactive: number;
   critical: number;
   lowStock: number;
-  needsFulfillment: number;
+  backorder: number;
+  needsFulfillment?: number;
   outOfStock: number;
   slowMoving: number;
 }

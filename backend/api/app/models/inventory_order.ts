@@ -64,9 +64,12 @@ export default class InventoryOrder extends BaseModel {
   declare expectedPallets: number | null
 
   @column()
+  declare expectedContainers: number | null
+
+  @column()
   declare receivedPallets: number | null
 
-  @column.dateTime({ autoCreate: true, serializeAs: null })
+  @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
@@ -77,10 +80,10 @@ export default class InventoryOrder extends BaseModel {
     inventoryOrder.id = randomUUID()
   }
 
-  @belongsTo(() => User, { foreignKey: 'created_by' })
+  @belongsTo(() => User, { foreignKey: 'createdBy' })
   declare creator: BelongsTo<typeof User>
 
-  @belongsTo(() => User, { foreignKey: 'verified_by' })
+  @belongsTo(() => User, { foreignKey: 'verifiedBy' })
   declare verifier: BelongsTo<typeof User>
 
   @belongsTo(() => Warehouse)

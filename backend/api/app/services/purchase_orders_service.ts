@@ -21,6 +21,7 @@ import PurchaseOrder from '#models/purchase_order'
 import PurchaseRequisition from '#models/purchase_requisition'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
+import File from '#models/file'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -80,7 +81,19 @@ export default class PurchaseOrdersService {
       )
 
       order.expectedPallets = request.expectedPallets ?? requisition.pallets
+      order.expectedContainers = request.expectedContainers ?? null
       await order.useTransaction(trx).save()
+
+      // Link uploaded attachment to this inventory order if fileId was provided
+      if (request.attachmentFileId) {
+        await File.query({ client: trx })
+          .where('id', request.attachmentFileId)
+          .update({ resourceId: order.id })
+        logger.info('Attachment linked to inventory order', {
+          fileId: request.attachmentFileId,
+          inventoryOrderId: order.id,
+        })
+      }
 
       logger.info('Linked inventory order created for purchase order', {
         inventoryOrderId: order.id,

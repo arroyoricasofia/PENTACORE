@@ -8,7 +8,6 @@
   padding-bottom: 5rem;
 }
 
-// ── Page Title ─────────────────────────────────────────────
 .pageTitle {
   display: flex;
   align-items: center;
@@ -20,39 +19,27 @@
   }
 }
 
-.topSection {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.requestCard,
-.detailsCard,
+.infoCard,
+.proformaCard,
+.trackingCard,
 .section,
 .itemsSection {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
+  width: 100%;
 }
 
-.requestCard,
-.detailsCard,
+.infoCard,
+.proformaCard,
+.trackingCard,
 .section {
   padding: 1rem 1.25rem;
 }
 
-.requestCard {
-  flex: 1;
-  min-width: 280px;
-  max-width: 520px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.detailsCard {
-  flex: 1;
-  min-width: 280px;
+.infoCard,
+.proformaCard,
+.trackingCard {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
@@ -76,13 +63,26 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: #374151;
-  min-width: 170px;
+  min-width: 180px;
 }
 
 .formValue,
 .viewValue {
   font-size: 0.875rem;
   color: #111827;
+}
+
+.attachmentBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
 }
 
 .noteText {
@@ -161,7 +161,6 @@
   }
 }
 
-// ── Items Section ──────────────────────────────────────────
 .itemsSection {
   overflow: hidden;
 }
@@ -190,6 +189,7 @@
     text-align: left;
 
     &.colAmount,
+    &.colConfirmed,
     &.colUnit {
       text-align: center;
     }
@@ -207,12 +207,17 @@
 }
 
 .colProduct {
-  width: 50%;
+  width: 40%;
 }
 
 .colAmount,
+.colConfirmed {
+  width: 20%;
+  text-align: center;
+}
+
 .colUnit {
-  width: 25%;
+  width: 20%;
   text-align: center;
 }
 
@@ -243,7 +248,6 @@
   font-size: 0.875rem;
 }
 
-// ── Footer ─────────────────────────────────────────────────
 .formFooter {
   display: flex;
   justify-content: space-between;
@@ -279,7 +283,6 @@
   }
 }
 
-// ── Load States ────────────────────────────────────────────
 .loadStateCard {
   display: flex;
   flex-direction: column;

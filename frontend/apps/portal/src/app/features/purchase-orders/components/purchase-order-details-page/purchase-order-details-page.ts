@@ -13,6 +13,7 @@ import {
   PurchaseRequisition,
   PurchaseRequisitionStatus,
   PermissionAction,
+  UserType,
 } from '@pentacore/models';
 import { finalize, timeout } from 'rxjs';
 
@@ -24,6 +25,7 @@ interface DisplayItem {
   readonly sku: string;
   readonly unit: string;
   readonly amount: number;
+  readonly confirmedAmount?: number;
 }
 
 @Component({
@@ -57,6 +59,35 @@ export class PurchaseOrderDetailsPage implements OnInit {
   isCancelling = false;
   isDownloading = false;
   loadError: string | null = null;
+
+  get canViewAttachment(): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+
+    if (user.userType === UserType.ROOT || (user.userType as string) === 'root') {
+      return true;
+    }
+
+    const roleNames: string[] = [];
+    if (user.accessContext?.roles) {
+      roleNames.push(...user.accessContext.roles);
+    }
+    if (user.roles) {
+      user.roles.forEach(r => {
+        if (r?.roleName) roleNames.push(r.roleName);
+      });
+    }
+    const record = user as unknown as Record<string, unknown>;
+    if (typeof record['roleName'] === 'string') roleNames.push(record['roleName']);
+    if (record['role'] && typeof (record['role'] as { name?: string }).name === 'string') {
+      roleNames.push((record['role'] as { name: string }).name);
+    }
+
+    return roleNames.some(r => {
+      const lower = r.toLowerCase();
+      return lower === 'administrator' || lower === 'root administrator' || lower === 'owner' || lower === 'root';
+    });
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle('Purchase Order Details | Pentacore');
@@ -127,15 +158,21 @@ export class PurchaseOrderDetailsPage implements OnInit {
       return;
     }
 
-    this.items = this.requisition.items.map(item => ({
-      id: item.id,
-      variationId: item.variationId,
-      productName: item.variation?.product?.name || 'Unknown Product',
-      variant: item.variation?.sku || 'Unknown Variant',
-      sku: item.variation?.sku || 'N/A',
-      unit: item.variation?.product?.measurement || 'pcs',
-      amount: item.amount,
-    }));
+    const inventoryOrderItems = this.requisition.purchaseOrder?.inventoryOrder?.items || [];
+
+    this.items = this.requisition.items.map(item => {
+      const ioItem = inventoryOrderItems.find(i => i.variationId === item.variationId);
+      return {
+        id: item.id,
+        variationId: item.variationId,
+        productName: item.variation?.product?.name || 'Unknown Product',
+        variant: item.variation?.name || item.variation?.sku || 'Unknown Variant',
+        sku: item.variation?.sku || 'N/A',
+        unit: item.variation?.product?.measurement || 'pcs',
+        amount: item.amount,
+        confirmedAmount: ioItem?.expectedAmount ?? ioItem?.amount ?? item.amount,
+      };
+    });
 
     this.totalUnits = this.items.reduce((sum, item) => sum + item.amount, 0);
   }
@@ -160,6 +197,83 @@ export class PurchaseOrderDetailsPage implements OnInit {
       default:
         return '';
     }
+  }
+
+  getSupplierName(): string {
+    if (!this.requisition) return 'N/A';
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const supplier =
+      (req['supplier'] as { name?: string } | undefined) ||
+      (this.requisition.purchaseOrder as unknown as Record<string, unknown> | undefined)?.[
+        'supplier'
+      ] as { name?: string } | undefined;
+    return supplier?.name || 'N/A';
+  }
+
+  getPoTypeLabel(): string {
+    if (!this.requisition) return 'Restock';
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const rawType = ((req['poType'] || req['type'] || req['po_type']) as string | undefined)?.toUpperCase();
+    if (rawType === 'BACKORDER') return 'Backorder';
+    if (rawType === 'GENERAL') return 'General Purchase';
+    return 'Restock';
+  }
+
+  getExpectedDeliveryDate(): string | null {
+    if (!this.requisition) return null;
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const dateVal = (req['expectedDeliveryDate'] ||
+      req['expected_delivery_date'] ||
+      this.requisition.purchaseOrder?.inventoryOrder?.expectedDeliveryDate) as string | undefined;
+    return dateVal || null;
+  }
+
+  getConfirmedBy(): string {
+    const creator = this.requisition?.purchaseOrder?.inventoryOrder?.creator;
+    if (creator?.firstName || creator?.lastName) {
+      return `${creator.firstName ?? ''} ${creator.lastName ?? ''}`.trim();
+    }
+    return 'N/A';
+  }
+
+  getDateConfirmed(): string | null {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.createdAt || null;
+  }
+
+  getProformaInvoiceNo(): string {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.name || 'N/A';
+  }
+
+  getConfirmedDeliveryDate(): string | null {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.expectedDeliveryDate || null;
+  }
+
+  getExpectedContainers(): number | string {
+    const containers = (this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown>)?.[
+      'expectedContainers'
+    ] as number | undefined | null;
+    return containers !== null && containers !== undefined ? containers : 'N/A';
+  }
+
+  getExpectedPallets(): number | string {
+    const pallets =
+      this.requisition?.expectedPallets ??
+      this.requisition?.purchaseOrder?.inventoryOrder?.expectedPallets;
+    return pallets !== null && pallets !== undefined ? pallets : 'N/A';
+  }
+
+  getAttachment(): { name: string; url: string } | null {
+    const order = this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown> | undefined;
+    const attachments = (order?.['attachments'] || order?.['files']) as
+      | { name?: string; fileUrl?: string; url?: string; path?: string }[]
+      | undefined;
+    if (!attachments || attachments.length === 0) return null;
+    const file = attachments[0];
+    const url = file.fileUrl || file.url || (file.path ? `/uploads/${file.path}` : '');
+    return {
+      name: file.name || 'Proforma Invoice Attachment',
+      url: url || '#',
+    };
   }
 
   onCancelRequisition(): void {

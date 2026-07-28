@@ -176,7 +176,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   }
 
   onAddNew(): void {
-    this.router.navigate(['/purchase-orders/create']);
+    const whId = this.selectedWarehouse !== 'all' ? this.selectedWarehouse : undefined;
+    this.router.navigate(['/purchase-orders/create'], {
+      queryParams: whId ? { warehouse_id: whId } : undefined,
+    });
   }
 
   onReviewAndConfirm(order: PurchaseRequisition): void {

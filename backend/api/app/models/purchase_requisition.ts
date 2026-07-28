@@ -5,6 +5,7 @@ import Warehouse from '#models/warehouse'
 import User from '#models/user'
 import PurchaseRequisitionItem from '#models/purchase_requisition_item'
 import PurchaseOrder from '#models/purchase_order'
+import Supplier from '#models/supplier'
 import { randomUUID } from 'node:crypto'
 
 export default class PurchaseRequisition extends PurchaseRequisitionSchema {
@@ -17,6 +18,9 @@ export default class PurchaseRequisition extends PurchaseRequisitionSchema {
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => Supplier)
+  declare supplier: BelongsTo<typeof Supplier>
 
   @belongsTo(() => User, { foreignKey: 'createdBy' })
   declare creator: BelongsTo<typeof User>

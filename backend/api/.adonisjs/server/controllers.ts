@@ -55,6 +55,7 @@ export const controllers = {
   Roles: () => import('#controllers/roles_controller'),
   Sales: () => import('#controllers/sales_controller'),
   SubCategories: () => import('#controllers/sub_categories_controller'),
+  SupplierCommitments: () => import('#controllers/supplier_commitments_controller'),
   Suppliers: () => import('#controllers/suppliers_controller'),
   SystemAdmins: () => import('#controllers/system_admins_controller'),
   TransferOrders: () => import('#controllers/transfer_orders_controller'),

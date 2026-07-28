@@ -37,6 +37,7 @@ describe('EditSuppliersPage', () => {
           useValue: {
             snapshot: {
               paramMap: convertToParamMap({}),
+              queryParamMap: convertToParamMap({}),
             },
           },
         },

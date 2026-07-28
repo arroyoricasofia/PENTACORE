@@ -80,7 +80,6 @@ export class WarehouseConfigurationPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
 
-  // ── URL query param inputs ─────────────────────────────────────────────
   warehouse_id = input<string | null>(null);
   query = input<string>('');
   category_id = input<string | null>(null);
@@ -89,12 +88,10 @@ export class WarehouseConfigurationPage implements OnInit {
   page = input<number>(1);
   page_size = input<number>(10);
 
-  // ── Search & Filter State ──────────────────────────────────────────────
   warehouseSearchQuery = '';
   warehouseSearchSuggestions: string[] = [];
   showFilterModal = false;
 
-  // ── Edit state ─────────────────────────────────────────────────────────
   editingConfigId: number | null = null;
   editingOriginalValues: { lowStockLevel: number; criticalLevel: number } | null = null;
   @ViewChild('configOp') configOp!: Popover;
@@ -116,7 +113,6 @@ export class WarehouseConfigurationPage implements OnInit {
           query: q,
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
-          // null → backend will default to active-only; explicit statuses pass through unchanged
           status: statusArray.length ? statusArray : null,
           page: Number(p) || 1,
           pageSize: Number(ps) || 10,
@@ -126,12 +122,9 @@ export class WarehouseConfigurationPage implements OnInit {
       });
     });
 
-    // Called inside the constructor (injection context) so rxMethod can
-    // track the signal and re-run automatically whenever loadParams changes.
     this.store.load(this.store.loadParams);
   }
 
-  // ── Navigation helpers ─────────────────────────────────────────────────
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
 
@@ -211,7 +204,6 @@ export class WarehouseConfigurationPage implements OnInit {
     this.applyFilters({ page: newPage, page_size: newRows });
   }
 
-  // ── Editing & Config Actions ───────────────────────────────────────────
   openConfigMenu(event: Event, config: Inventory) {
     this.activeConfig = config;
     this.configOp.show(event);
@@ -311,18 +303,12 @@ export class WarehouseConfigurationPage implements OnInit {
     });
   }
 
-  // ── Status Display Helpers ─────────────────────────────────────────────
   computeStatus(item: Inventory): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
 
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
 
-    // Needs Fulfillment is global — any product type backordered
-    if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
-
-    // Slow Moving items are exempt from stock-level alerts if stock >= 0
-    if (item.variation?.product?.type === 'slow moving') return InventoryStatus.SLOW_MOVING;
-
+    if (available < 0) return InventoryStatus.BACKORDER;
     if (available === 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
@@ -333,7 +319,7 @@ export class WarehouseConfigurationPage implements OnInit {
     status: string
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 'info';
       case InventoryStatus.IN_STOCK:
         return 'success';
@@ -361,7 +347,7 @@ export class WarehouseConfigurationPage implements OnInit {
       whiteSpace: 'nowrap',
     };
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
       case InventoryStatus.IN_STOCK:
         return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
@@ -387,8 +373,8 @@ export class WarehouseConfigurationPage implements OnInit {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:

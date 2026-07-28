@@ -22,6 +22,7 @@ export interface InventoryOrder {
     createdAt: string | null
     updatedAt: string | null
     expectedPallets?: number | null
+    expectedContainers?: number | null
     receivedPallets?: number | null
     creator: User | null
     verifier: User | null

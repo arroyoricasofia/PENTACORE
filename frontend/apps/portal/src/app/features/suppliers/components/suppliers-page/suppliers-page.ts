@@ -7,7 +7,11 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { InputGroupModule } from 'primeng/inputgroup';
+import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { SupplierApiService } from '../../services/supplier-api';
 import { Supplier, PermissionAction } from '@pentacore/models';
 import { SuppliersIndexRequestRaw } from '@pentacore/validators';
@@ -16,8 +20,19 @@ import { AuthService } from '../../../../core/services/auth-service';
 
 @Component({
   selector: 'app-suppliers-page',
-  imports: [CommonModule, FormsModule, ButtonModule, TableModule, ToastModule],
-  providers: [MessageService],
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    TableModule,
+    ToastModule,
+    ConfirmDialogModule,
+    InputGroupModule,
+    InputGroupAddonModule,
+    AutoCompleteModule,
+  ],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './suppliers-page.html',
   styleUrl: './suppliers-page.scss',
 })
@@ -27,6 +42,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   private router = inject(Router);
   private supplierApi = inject(SupplierApiService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
 
@@ -35,6 +51,9 @@ export class SuppliersPage implements OnInit, OnDestroy {
 
   suppliers: Supplier[] = [];
   isLoading = true;
+
+  searchQuery = '';
+  searchSuggestions: string[] = [];
 
   pageSize = 10;
   currentPage = 0;
@@ -90,25 +109,88 @@ export class SuppliersPage implements OnInit, OnDestroy {
     const newFirst = event.first ?? 0;
     const newPage = Math.floor(newFirst / newPageSize);
 
-    // Only fetch if page or rows change. PrimeNG fires lazy load on init initially
-    // but we already called loadSuppliers in ngOnInit. Wait, actually if lazy=true,
-    // p-table might fire onLazyLoad initially. Let's just update and load.
     this.currentPage = newPage;
     this.pageSize = newPageSize;
     this.loadSuppliers();
   }
 
+  onSearch(event: AutoCompleteCompleteEvent): void {
+    const query = event.query.toLowerCase();
+    this.searchSuggestions = [
+      ...new Set(
+        this.suppliers
+          .filter(
+            s =>
+              s.name?.toLowerCase().includes(query) ||
+              s.email?.toLowerCase().includes(query) ||
+              s.phoneNumber?.toLowerCase().includes(query)
+          )
+          .flatMap(s => [s.name, s.email ?? '', s.phoneNumber ?? ''])
+          .filter(Boolean)
+      ),
+    ];
+  }
+
+  get filteredSuppliers(): Supplier[] {
+    if (!this.searchQuery) return this.suppliers;
+    const q = this.searchQuery.toLowerCase();
+    return this.suppliers.filter(
+      s =>
+        s.name?.toLowerCase().includes(q) ||
+        s.email?.toLowerCase().includes(q) ||
+        s.phoneNumber?.toLowerCase().includes(q)
+    );
+  }
+
+  onSearchClear(): void {
+    this.searchQuery = '';
+  }
+
   onCreateNewSource(): void {
-    this.router.navigate(['/receiving/suppliers/create']);
+    this.router.navigate(['/suppliers/create']);
   }
 
   onEditSupplier(supplier: Supplier): void {
-    this.router.navigate(['/receiving/edit/supplier_id'], {
-      queryParams: { id: supplier.id },
+    this.router.navigate(['/suppliers/edit', supplier.id]);
+  }
+
+  onDeleteSupplier(supplier: Supplier): void {
+    this.confirmationService.confirm({
+      message: `Are you sure you want to delete supplier "${supplier.name}"?`,
+      header: 'Confirm Deletion',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.supplierApi.delete(supplier.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Success',
+              detail: 'Supplier deleted successfully.',
+            });
+            this.loadSuppliers();
+          },
+          error: (err: HttpErrorResponse) => {
+            const detail = err.error?.message || 'Failed to delete supplier.';
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail,
+            });
+          },
+        });
+      },
     });
   }
 
-  navigateToReceive(): void {
-    this.router.navigate(['/receiving']);
+  formatAddress(supplier: Supplier): string {
+    if (!supplier.address) return '';
+    const parts = [
+      supplier.address.street,
+      supplier.address.cityMunicipality,
+      supplier.address.province,
+    ].filter(Boolean);
+    return parts.join(', ');
   }
 }

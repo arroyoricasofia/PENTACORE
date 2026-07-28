@@ -1077,6 +1077,7 @@ export class InventoryOrderSchema extends BaseModel {
     'receivingStatus',
     'createdAt',
     'updatedAt',
+    'expectedContainers',
   ] as const
   $columns = InventoryOrderSchema.$columns
   @column({ isPrimary: true })
@@ -1109,6 +1110,8 @@ export class InventoryOrderSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare expectedContainers: number | null
 }
 
 export class InventorySnapshotItemSchema extends BaseModel {
@@ -1777,6 +1780,9 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'pallets',
     'createdAt',
     'updatedAt',
+    'supplierId',
+    'type',
+    'expectedDeliveryDate',
   ] as const
   $columns = PurchaseRequisitionSchema.$columns
   @column({ isPrimary: true })
@@ -1797,6 +1803,12 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare supplierId: string | null
+  @column()
+  declare type: string | null
+  @column.date()
+  declare expectedDeliveryDate: DateTime | null
 }
 
 export class RateLimitSchema extends BaseModel {
@@ -2101,6 +2113,39 @@ export class SubCategorySchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class SupplierItemCommitmentSchema extends BaseModel {
+  static $columns = [
+    'id',
+    'warehouseId',
+    'variationId',
+    'supplierId',
+    'status',
+    'quantityPromised',
+    'createdAt',
+    'updatedAt',
+    'updatedByUserId',
+  ] as const
+  $columns = SupplierItemCommitmentSchema.$columns
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare warehouseId: string
+  @column()
+  declare variationId: number
+  @column()
+  declare supplierId: string
+  @column()
+  declare status: string
+  @column()
+  declare quantityPromised: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare updatedByUserId: string | null
 }
 
 export class SupplierSchema extends BaseModel {

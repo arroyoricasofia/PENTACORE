@@ -64,7 +64,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
   ngOnInit() {
     this.titleService.setTitle('Inventory | Pentacore');
     this.statuses = [
-      { key: InventoryStatus.NEEDS_FULFILLMENT, name: 'Needs Fulfillment' },
+      { key: InventoryStatus.BACKORDER, name: 'Backorder' },
       { key: InventoryStatus.IN_STOCK, name: 'In Stock' },
       { key: InventoryStatus.SLOW_MOVING, name: 'Slow Moving' },
       { key: InventoryStatus.LOW_STOCK, name: 'Low Stock' },

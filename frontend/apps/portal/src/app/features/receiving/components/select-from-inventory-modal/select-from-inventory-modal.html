@@ -8,29 +8,59 @@
   [style]="{ width: '760px' }"
   styleClass="selectItemsDialog"
 >
-  <!-- Search -->
-  <div class="modalSearch">
-    <p-inputgroup class="p-inputtext-sm">
-      <p-inputgroup-addon>
-        <p-button icon="pi pi-search" variant="text" />
-      </p-inputgroup-addon>
-      <p-autocomplete
-        [(ngModel)]="searchQuery"
-        [suggestions]="searchSuggestions"
-        (completeMethod)="onSearch($event)"
-        (onSelect)="onSearchSelect()"
-        (onClear)="onSearchClear()"
+  <div class="modalToolbar">
+    <div class="modalSearch">
+      <p-inputgroup class="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onSelect)="onSearchSelect()"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search inventory..."
+          [fluid]="true"
+          appendTo="body"
+        />
+      </p-inputgroup>
+    </div>
+
+    <div class="movementFilter">
+      <p-select
+        [options]="movementTypeOptions"
+        [(ngModel)]="selectedMovementType"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+        placeholder="Movement Type"
+        class="type-filter"
         [showClear]="true"
-        placeholder="Search..."
-        [fluid]="true"
         appendTo="body"
-      />
-    </p-inputgroup>
+      >
+        <ng-template let-option pTemplate="item">
+          <div class="type-option">
+            <i
+              [class]="option.icon ?? 'pi pi-tag'"
+              [ngStyle]="{
+                color:
+                  option.value === ProductType.SLOW
+                    ? 'var(--p-orange-700)'
+                    : option.value === ProductType.FAST
+                      ? 'var(--p-primary-700)'
+                      : 'var(--p-grey-500)'
+              }"
+            ></i>
+            <span>{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+    </div>
   </div>
 
-  <!-- Filters Row -->
   <div class="filtersRow">
-    <!-- Status Filter Tabs (hidden for transfer orders) -->
     @if (!isTransferOrder) {
       <div class="statusTabs">
         @for (tab of statusTabs; track tab.value) {
@@ -46,7 +76,6 @@
     }
 
     @if (isTransferOrder) {
-      <!-- Supply Type Radio -->
       <div class="supplyTypeGroup">
         @for (opt of supplyTypeOptions; track opt.value) {
           <div class="supplyTypeItem">
@@ -63,15 +92,13 @@
     }
   </div>
 
-  <!-- Table -->
   <div class="tableWrapper" (scroll)="onTableScroll($event)">
     <table class="inventoryTable">
       <thead>
         <tr class="tableHeader">
           <th class="checkCol"></th>
-          <th class="colProduct">Product</th>
+          <th class="colProduct">Item</th>
           <th class="colStock">Current Stock</th>
-          <th class="colOrder">Needed</th>
           <th class="colStatus">Status</th>
           <th class="colUnit">Unit</th>
         </tr>
@@ -79,14 +106,14 @@
       <tbody>
         @if (loading) {
           <tr>
-            <td colspan="6" class="emptyState">
+            <td colspan="5" class="emptyState">
               <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
               <p>Loading inventory...</p>
             </td>
           </tr>
         } @else if (noSourceSelected) {
           <tr>
-            <td colspan="6" class="emptyState">
+            <td colspan="5" class="emptyState">
               <i
                 class="pi pi-info-circle"
                 style="font-size: 1.5rem; color: var(--p-text-muted-color)"
@@ -96,7 +123,7 @@
           </tr>
         } @else if (filteredItems.length === 0) {
           <tr>
-            <td colspan="6" class="emptyState">No items found.</td>
+            <td colspan="5" class="emptyState">No items found.</td>
           </tr>
         } @else {
           @for (item of filteredItems; track item.id) {
@@ -109,31 +136,22 @@
                 />
               </td>
               <td class="colProduct">
-                <p class="itemName">{{ item.productName }}</p>
-                <p class="itemVariant">{{ item.variant }}</p>
-                <p class="itemSku">{{ item.sku }}</p>
+                <p class="itemName">{{ item.variant }}</p>
+                @if (item.productName) {
+                  <p class="itemVariant">{{ item.productName }}</p>
+                }
+                <p class="itemSku">SKU: {{ item.sku }}</p>
               </td>
               <td class="colStock">{{ getDisplayStock(item) }}</td>
-              <td class="colOrder">
-                @if (item.orderAmount) {
-                  <span
-                    [class.orderAmountCritical]="
-                      item.status === InventoryStatus.CRITICAL ||
-                      item.status === InventoryStatus.NEEDS_FULFILLMENT ||
-                      item.status === InventoryStatus.OUT_OF_STOCK
-                    "
-                    [class.orderAmountLow]="item.status === InventoryStatus.LOW_STOCK"
-                  >
-                    {{ item.orderAmount }} {{ item.unit }}
-                  </span>
-                } @else {
-                  <span class="noAmount">–</span>
-                }
-              </td>
               <td class="colStatus">
                 <span class="statusText" [ngClass]="getStatusClass(item.status)">
                   {{ getStatusLabel(item.status) }}
                 </span>
+                @if (item.status === InventoryStatus.BACKORDER || item.currentStock < 0) {
+                  <div class="shortfallSubtext">
+                    Shortfall: {{ Math.abs(item.currentStock) }} {{ item.unit }}
+                  </div>
+                }
               </td>
               <td class="colUnit">{{ item.unit }}</td>
             </tr>
@@ -147,7 +165,6 @@
     <div class="loadMoreHint" aria-live="polite">Loading more items...</div>
   }
 
-  <!-- Footer -->
   <ng-template #footer>
     <div class="modalFooter">
       <span class="selectedCount">{{ selectedCount }} items selected</span>

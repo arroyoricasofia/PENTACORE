@@ -18,17 +18,6 @@
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">
-    <p-datepicker
-      [(ngModel)]="selectedDate"
-      (ngModelChange)="onDateChange($event)"
-      [showIcon]="true"
-      dateFormat="yy-mm-dd"
-      placeholder="Select date"
-      [maxDate]="today"
-      styleClass="w-full"
-      [showClear]="true"
-      appendTo="body"
-    />
     <p-select
       [options]="typeOptions"
       [(ngModel)]="selectedMovementType"
@@ -57,12 +46,6 @@
         </div>
       </ng-template>
     </p-select>
-    <div class="filterButton">
-      <p-button severity="contrast" (click)="showFilterModal = true">
-        <i class="pi pi-filter" pButtonIcon></i>
-        <span pButtonLabel>Filter</span>
-      </p-button>
-    </div>
   </div>
 </div>
 
@@ -105,103 +88,30 @@
     >
       <ng-template #header>
         <tr>
-          <th style="width: 22%">Product</th>
-          <th style="width: 22%">Variation</th>
-          <th style="width: 22%">SKU</th>
-          <th style="width: 10%">
-            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem">
-              <span>Good</span>
-              <i class="pi pi-info-circle" style="visibility: hidden; font-size: 0.8rem"></i>
-            </div>
-          </th>
-          <th style="width: 8%; text-align: right">Damaged</th>
-          <th style="width: 8%; text-align: right">Semi-Damaged</th>
-          <th style="width: 8%">Status</th>
+          <th style="width: 32%">Item</th>
+          <th style="width: 11%; text-align: right">On-Hand Good</th>
+          <th style="width: 11%; text-align: right">Good</th>
+          <th style="width: 9%; text-align: right">Damaged</th>
+          <th style="width: 9%; text-align: right">Semi-Damaged</th>
+          <th style="width: 11%; text-align: right">Reserved Good</th>
+          <th style="width: 15%; text-align: center">Status</th>
+          <th style="width: 6%"></th>
         </tr>
       </ng-template>
       <ng-template #body let-item>
         <tr>
           <td>
-            <div class="product-cell">
-              <span class="product-name-text">{{ item.variation?.product?.name ?? '—' }}</span>
+            <div class="item-info-cell">
+              <div class="variation-name">{{ item.variation?.name ?? '—' }}</div>
+              <div class="product-name">{{ item.variation?.product?.name ?? '—' }}</div>
+              <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
             </div>
           </td>
-          <td>{{ item.variation?.name ?? '—' }}</td>
-          <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
-          <td>
-            <div class="quantityInfo">
-              <span class="qty-number">{{ item.good }}</span>
-              <i
-                class="pi pi-info-circle qty-icon"
-                (mouseenter)="op.show($event)"
-                (mouseleave)="op.hide()"
-                (click)="op.toggle($event)"
-                (keyup.enter)="op.toggle($event)"
-                tabindex="0"
-                role="button"
-                aria-label="View quantity details"
-              ></i>
-              <p-popover #op>
-                <div class="warehouse-breakdown">
-                  <h4 class="popover-title">Stock Breakdown</h4>
-                  <div class="popover-row">
-                    <span class="popover-label">Good</span>
-                    <span class="popover-value">{{ item.good }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Semi-Damaged</span>
-                    <span class="popover-value">{{ item.semiDamaged }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Damaged</span>
-                    <span class="popover-value">{{ item.damaged }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Reserved</span>
-                    <span class="popover-value">{{ item.reserved }}</span>
-                  </div>
-
-                  @if (item.batches?.length) {
-                    <h4
-                      class="popover-title"
-                      style="
-                        margin-top: 0.5rem;
-                        border-top: 1px solid var(--p-gray-200);
-                        padding-top: 12px;
-                      "
-                    >
-                      Batches
-                    </h4>
-                    @for (batch of item.batches; track batch.id) {
-                      <div
-                        class="popover-row"
-                        style="flex-direction: column; align-items: flex-start; gap: 4px"
-                      >
-                        <div style="font-size: 0.8rem; color: #6b7280; margin-bottom: 2px">
-                          Lot: {{ batch.lotNumber || 'N/A' }} ({{
-                            batch.createdAt | date: 'shortDate'
-                          }})
-                        </div>
-                        <div style="display: flex; gap: 8px; width: 100%; font-size: 0.8rem">
-                          <span title="Good" style="color: #15845d; font-weight: 500"
-                            >G: {{ batch.good }}</span
-                          >
-                          <span title="Semi-Damaged" style="color: #a16207; font-weight: 500"
-                            >S: {{ batch.semiDamaged }}</span
-                          >
-                          <span title="Damaged" style="color: #b91c1c; font-weight: 500"
-                            >D: {{ batch.damaged }}</span
-                          >
-                        </div>
-                      </div>
-                    }
-                  }
-                </div>
-              </p-popover>
-            </div>
-          </td>
+          <td class="numericCell">{{ item.good }}</td>
+          <td class="numericCell">{{ getAvailableGood(item) }}</td>
           <td class="numericCell">{{ item.damaged }}</td>
           <td class="numericCell">{{ item.semiDamaged }}</td>
+          <td class="numericCell">{{ item.reserved || 0 }}</td>
           <td style="text-align: center">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
@@ -210,12 +120,23 @@
                 [style]="getStatusStyle(computeStatus(item))"
                 class="status-tag"
               ></p-tag>
-              @if (computeStatus(item) === 'needs fulfillment') {
+              @if (computeStatus(item) === InventoryStatus.BACKORDER) {
                 <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6">
                   {{ getFulfillmentNeeded(item) }} needed
                 </span>
               }
             </div>
+          </td>
+          <td style="text-align: center">
+            @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE) || (computeStatus(item) !== InventoryStatus.IN_STOCK && computeStatus(item) !== InventoryStatus.UNAVAILABLE)) {
+              <p-button
+                icon="pi pi-ellipsis-v"
+                variant="text"
+                [rounded]="true"
+                size="small"
+                (click)="actionMenu.toggle($event); selectActiveItem(item)"
+              />
+            }
           </td>
         </tr>
       </ng-template>
@@ -232,11 +153,12 @@
               <td style="text-align: center">
                 <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
               </td>
+              <td><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="7" style="text-align: center; padding: 2rem">
+            <td colspan="8" style="text-align: center; padding: 2rem">
               No inventory records found.
             </td>
           </tr>
@@ -246,16 +168,30 @@
   </div>
 </div>
 
-<app-inventory-filter-modal
-  [visible]="showFilterModal"
-  [activeCategory]="
-    store.category()
-      ? 'cat_' + store.category()
-      : store.subCategory()
-        ? 'sub_' + store.subCategory()
-        : null
-  "
-  [activeStatuses]="store.status() || []"
-  (visibleChange)="showFilterModal = $event"
-  (filterApplied)="onFilterApplied($event)"
-/>
+<p-popover #actionMenu>
+  <div class="action-popover-menu">
+    @if (activeItem && computeStatus(activeItem) !== InventoryStatus.IN_STOCK && computeStatus(activeItem) !== InventoryStatus.UNAVAILABLE) {
+      <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
+        {{ authService.hasPermission(PermissionAction.SUPPLIER_MANAGE) ? 'Contact Supplier' : 'Contacted Suppliers' }}
+      </button>
+    }
+    @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+      <button class="action-menu-item" (click)="onIssuePO(); actionMenu.hide()">
+        Issue PO
+      </button>
+      <button class="action-menu-item" (click)="onIssueTO(); actionMenu.hide()">
+        Issue TO
+      </button>
+    }
+  </div>
+</p-popover>
+
+@if (showSupplierModal && activeItem) {
+  <app-contact-supplier-modal
+    [visible]="showSupplierModal"
+    [item]="activeItem"
+    [warehouseId]="warehouse_id()"
+    [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
+    (visibleChange)="showSupplierModal = $event"
+  />
+}

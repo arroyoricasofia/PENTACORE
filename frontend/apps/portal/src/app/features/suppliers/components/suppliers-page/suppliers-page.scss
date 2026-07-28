@@ -1,150 +1,152 @@
-// suppliers-page.scss
 $md: 768px;
 
 .suppliersPage {
-  min-height: 100vh;
   display: flex;
   flex-direction: column;
+  gap: 1.25rem;
 }
 
-// ── Page Title ─────────────────────────────────────────────
-.pageTitle {
+.pageHeader {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.25rem;
   margin-bottom: 0.5rem;
+}
 
-  @media (max-width: $md) {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-
-  p {
-    font-size: 22px;
-    font-weight: 600;
-  }
+.pageTitle {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
 }
 
 // ── Toolbar ────────────────────────────────────────────────
-.toolbar {
+.supplierToolbar {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  background: #ffffff;
+  justify-content: space-between;
   border: 1px solid var(--p-grey-100);
-  border-radius: 8px;
-  padding-right: 0.5rem;
-  margin-bottom: 1rem;
+  border-radius: var(--p-border-radius-sm);
+  padding-right: var(--p-padding-md);
+  margin-bottom: 0.5rem;
 
   @media (max-width: $md) {
     flex-direction: column;
     align-items: stretch;
     padding: var(--p-padding-md);
+    gap: 1rem;
   }
-}
 
-.searchContainer {
-  flex: 1;
-}
-
-.createBtn {
-  :deep(.p-button) {
-    background-color: var(--p-yellow-200) !important;
-    border-color: var(--p-yellow-200) !important;
-    color: #1a1a1a !important;
-    font-weight: 600;
-    border-radius: 8px;
-    white-space: nowrap;
+  .searchContainer {
+    flex: 1;
+    min-width: 0;
 
     @media (max-width: $md) {
       width: 100%;
     }
 
-    &:hover {
-      background-color: var(--p-yellow-100) !important;
-      border-color: var(--p-yellow-100) !important;
+    p-inputtext {
+      width: 100%;
+    }
+  }
+
+  .supplierFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    @media (max-width: $md) {
+      justify-content: flex-end;
     }
   }
 }
 
-// ── Table ──────────────────────────────────────────────────
-.tableContainer {
-  background: #ffffff;
-  border: 1px solid var(--p-grey-100);
-  border-radius: 5px;
+.tableCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
   overflow: hidden;
-}
 
-::ng-deep .suppliersTable {
-  .p-datatable-wrapper {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
+  ::ng-deep .suppliersTable {
+    .p-datatable-wrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
 
-  .p-datatable-table {
-    @media (max-width: $md) {
+    .p-datatable-table {
+      table-layout: auto !important;
       min-width: 100%;
     }
-  }
 
-  // Blue header
-  .p-datatable-thead > tr > th {
-    background-color: var(--p-primary-100) !important;
-    color: var(--p-primary-400) !important;
-    font-size: 0.875rem;
-    font-weight: 600;
-    padding: 0.75rem 1rem;
-    border-bottom: 1px solid var(--p-primary-200);
-  }
+    .p-datatable-thead > tr > th {
+      background: #fff;
+      color: #6b7280;
+      font-size: 0.8rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 0.75rem 1.25rem;
+      border-bottom: 1px solid #e5e7eb;
 
-  // Rows
-  .p-datatable-tbody > tr > td {
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    color: var(--p-grey-700);
-    border-bottom: 1px solid var(--p-grey-100);
-  }
+      &:last-child {
+        text-align: right;
+      }
+    }
 
-  .p-datatable-tbody > tr:last-child > td {
-    border-bottom: none;
-  }
+    .p-datatable-tbody > tr {
+      border-bottom: 1px solid #f3f4f6;
+      transition: background 0.15s;
 
-  .p-datatable-tbody > tr:hover > td {
-    background-color: #f9fafb;
-  }
-}
+      &:hover {
+        background: #f9fafb;
+      }
 
-.colName {
-  width: 30%;
-}
-.colPhone {
-  width: 25%;
-}
-.colEmail {
-  width: 30%;
-}
-.colAction {
-  width: 15%;
-}
+      &:last-child {
+        border-bottom: none;
+      }
 
-// ── Edit Button ────────────────────────────────────────────
-.editBtn {
-  :deep(.p-button) {
-    color: var(--p-grey-600);
-    font-size: 0.875rem;
-    padding: 0;
+      > td {
+        padding: 1rem 1.25rem;
+        vertical-align: middle;
 
-    &:hover {
-      color: var(--p-black-50);
-      background: transparent;
+        &:last-child {
+          text-align: right;
+        }
+      }
     }
   }
 }
 
-// ── Empty State ────────────────────────────────────────────
-.emptyState {
-  text-align: center;
-  color: var(--p-grey-400);
+.supplierCell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+
+  .supplierName {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #111827;
+  }
+
+  .supplierAddress {
+    font-size: 0.78rem;
+    color: #6b7280;
+  }
+}
+
+.supplierContact {
   font-size: 0.875rem;
-  padding: 3rem !important;
+  color: #374151;
+}
+
+.actionBtns {
+  display: inline-flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.emptyMessage {
+  text-align: center;
+  color: #9ca3af;
+  padding: 2rem !important;
+  font-size: 0.875rem;
 }

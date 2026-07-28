@@ -15,7 +15,8 @@ interface inventorySummary {
   critical: number;
   lowStock: number;
   outOfStock: number;
-  needsFulfillment: number;
+  backorder: number;
+  needsFulfillment?: number;
   slowMoving: number;
 }
 

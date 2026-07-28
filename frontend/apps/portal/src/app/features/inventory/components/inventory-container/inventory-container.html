@@ -18,18 +18,21 @@
 
     <div class="headerControls">
       @if (warehouses().length > 1) {
-        <p-select
-          [options]="warehouses()"
-          optionLabel="name"
-          optionValue="id"
-          [ngModel]="selectedWarehouseId()"
-          (ngModelChange)="selectedWarehouseId.set($event); onWarehouseChange()"
-          [style]="{ width: '220px' }"
-          placeholder="Select Warehouse"
-          [showClear]="true"
-        />
+        <div style="display: flex; align-items: center; gap: 0.5rem">
+          <i class="pi pi-building" style="font-size: 1.1rem; color: var(--p-text-muted-color, #6b7280)"></i>
+          <p-select
+            [options]="warehouses()"
+            optionLabel="name"
+            optionValue="id"
+            [ngModel]="selectedWarehouseId()"
+            (ngModelChange)="selectedWarehouseId.set($event); onWarehouseChange()"
+            [style]="{ width: '220px' }"
+            placeholder="Select Warehouse"
+          />
+        </div>
       } @else if (warehouses().length === 1) {
-        <div class="activeWarehouseLabel">
+        <div class="activeWarehouseLabel" style="display: flex; align-items: center; gap: 0.5rem">
+          <i class="pi pi-building" style="font-size: 1.1rem; color: var(--p-text-muted-color, #6b7280)"></i>
           <span class="labelPrefix">Warehouse:</span>
           <span class="labelValue">{{ selectedWarehouseName() }}</span>
         </div>

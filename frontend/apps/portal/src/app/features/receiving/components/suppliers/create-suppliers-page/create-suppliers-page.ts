@@ -1,7 +1,14 @@
 import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormBuilder,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
@@ -10,11 +17,9 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
 import { CreateSupplierRequestRaw, UpdateSupplierRequest } from '@pentacore/validators';
-import { Supplier, Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
+import { Supplier } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
-import { SelectModule } from 'primeng/select';
 import { finalize } from 'rxjs';
-import { AddressApiService } from '../../../../../shared/services/address-api';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { HttpErrorResponse } from '@angular/common/http';
 
@@ -28,7 +33,6 @@ import { HttpErrorResponse } from '@angular/common/http';
     ConfirmDialogModule,
     InputNumberModule,
     ToastModule,
-    SelectModule,
   ],
   providers: [MessageService],
   templateUrl: './create-suppliers-page.html',
@@ -43,7 +47,6 @@ export class CreateSuppliersPage implements OnInit {
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private supplierApi = inject(SupplierApiService);
-  private addressApi = inject(AddressApiService);
   private authService = inject(AuthService);
 
   isEditMode = false;
@@ -51,32 +54,37 @@ export class CreateSuppliersPage implements OnInit {
   isSubmitting = false;
   isLoading = false;
 
-  countries: Country[] = [];
-  provinces: Psgc[] = [];
-  cities: PsgcCityMunicipality[] = [];
-  isLoadingCities = false;
-
   supplierForm!: FormGroup;
+
+  private contactValidator = (control: AbstractControl): ValidationErrors | null => {
+    const email = control.get('email')?.value;
+    const phone = control.get('phone_number')?.value;
+    const hasEmail = typeof email === 'string' && email.trim().length > 0;
+    const hasPhone =
+      (typeof phone === 'string' && phone.trim().length > 0) ||
+      (typeof phone === 'number' && !isNaN(phone));
+    return hasEmail || hasPhone ? null : { atLeastOneContactRequired: true };
+  };
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Supplier | Pentacore');
     this.supplierId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
 
-    this.supplierForm = this.fb.group({
-      name: ['', Validators.required],
-      phone_number: [null, Validators.required],
-      email: ['', Validators.email],
-      address: this.fb.group({
-        addressLine: [''],
-        country: [null],
-        province: [null as Psgc | null],
-        city: [null as PsgcCityMunicipality | null],
-      }),
-    });
-
-    this.loadCountries();
-    this.loadProvinces();
+    this.supplierForm = this.fb.group(
+      {
+        name: ['', Validators.required],
+        phone_number: [null],
+        email: ['', Validators.email],
+        address: this.fb.group({
+          addressLine: ['', Validators.required],
+          country: ['Philippines', Validators.required],
+          province: ['', Validators.required],
+          city: ['', Validators.required],
+        }),
+      },
+      { validators: [this.contactValidator] }
+    );
 
     if (this.isEditMode && this.supplierId) {
       this.loadSupplier();
@@ -98,53 +106,14 @@ export class CreateSuppliersPage implements OnInit {
 
           if (supplier.address) {
             const addr = supplier.address;
-            // Patch addressLine
-            this.supplierForm
-              .get('address.addressLine')
-              ?.setValue(addr.addressLine ?? addr.street ?? '');
-
-            // Patch country
-            if (addr.countryId) {
-              this.supplierForm.get('address.country')?.setValue(addr.countryId);
-            }
-
-            // Match province object from loaded list
-            const provinceName = addr.province ?? '';
-            const matchedProvince = this.provinces.find(
-              p => p.name.toLowerCase() === provinceName.toLowerCase()
-            );
-            if (matchedProvince) {
-              this.supplierForm.get('address.province')?.setValue(matchedProvince);
-              // Load cities for matched province, then match city
-              this.isLoadingCities = true;
-              this.addressApi.getCitiesMunicipalities(matchedProvince.code).subscribe({
-                next: cities => {
-                  this.cities = cities;
-                  this.isLoadingCities = false;
-                  const cityName = addr.cityMunicipality ?? '';
-                  const matchedCity = cities.find(
-                    c => c.name.toLowerCase() === cityName.toLowerCase()
-                  );
-                  if (matchedCity) {
-                    this.supplierForm.get('address.city')?.setValue(matchedCity);
-                  }
-                },
-                error: () => (this.isLoadingCities = false),
-              });
-            } else if (addr.cityMunicipality) {
-              // No province matched — pre-load all cities and try to match
-              this.addressApi.getCitiesMunicipalities().subscribe({
-                next: cities => {
-                  this.cities = cities;
-                  const matchedCity = cities.find(
-                    c => c.name.toLowerCase() === (addr.cityMunicipality ?? '').toLowerCase()
-                  );
-                  if (matchedCity) {
-                    this.supplierForm.get('address.city')?.setValue(matchedCity);
-                  }
-                },
-              });
-            }
+            this.supplierForm.patchValue({
+              address: {
+                addressLine: addr.addressLine ?? addr.street ?? '',
+                country: addr.country?.name ?? 'Philippines',
+                province: addr.province ?? '',
+                city: addr.cityMunicipality ?? '',
+              },
+            });
           }
         },
         error: () => {
@@ -155,39 +124,6 @@ export class CreateSuppliersPage implements OnInit {
           });
         },
       });
-  }
-
-  loadCountries(): void {
-    this.addressApi.getCountries().subscribe({
-      next: countries => (this.countries = countries),
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load countries.',
-        });
-      },
-    });
-  }
-
-  loadProvinces(): void {
-    this.addressApi.getProvinces().subscribe(p => (this.provinces = p));
-  }
-
-  onProvinceChange(): void {
-    const province = this.supplierForm.get('address.province')?.value as Psgc | null;
-    this.supplierForm.get('address.city')?.reset();
-    this.cities = [];
-    if (province?.code) {
-      this.isLoadingCities = true;
-      this.addressApi.getCitiesMunicipalities(province.code).subscribe({
-        next: c => {
-          this.cities = c;
-          this.isLoadingCities = false;
-        },
-        error: () => (this.isLoadingCities = false),
-      });
-    }
   }
 
   onSubmit(): void {
@@ -202,43 +138,17 @@ export class CreateSuppliersPage implements OnInit {
     const addr = formValue.address;
     const currentUser = this.authService.currentUser();
 
-    // Address Validation: city is the minimum required if any address field is filled
-    const hasAddressInput = !!(addr?.addressLine || addr?.country || addr?.province || addr?.city);
-    const isAddressComplete = !!(addr?.city && addr?.addressLine && currentUser?.id);
-
-    if (hasAddressInput && !isAddressComplete) {
-      this.isSubmitting = false;
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Incomplete Address',
-        detail:
-          'Please provide at least a City/Municipality and an Address Line, or leave all address fields empty.',
-      });
-      return;
-    }
-
-    const selectedProvince = addr.province as Psgc | null;
-    const selectedCity = addr.city as PsgcCityMunicipality | null;
-
     const commonPayload: CreateSupplierRequestRaw = {
       name: formValue.name,
       email: formValue.email || undefined,
       phone_number: formValue.phone_number?.toString(),
-      address: isAddressComplete
-        ? {
-            userId: currentUser!.id,
-            addressLine: addr.addressLine as string,
-            countryId: addr.country
-              ? typeof addr.country === 'object'
-                ? Number((addr.country as { id: number }).id)
-                : Number(addr.country)
-              : undefined,
-            province: selectedProvince?.name,
-            provinceCode: selectedProvince?.code,
-            cityMunicipality: selectedCity!.name,
-            cityMunicipalityCode: selectedCity?.code,
-          }
-        : undefined,
+      address: {
+        userId: currentUser?.id ?? '',
+        addressLine: (addr?.addressLine || '') as string,
+        countryId: 1,
+        province: addr?.province || '',
+        cityMunicipality: addr?.city || '',
+      },
     };
 
     if (this.isEditMode && this.supplierId) {

@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Country, Psgc, PsgcCityMunicipality } from '@pentacore/models';
-import { Observable, shareReplay } from 'rxjs';
+import { Observable, map, shareReplay } from 'rxjs';
 
 @Injectable({
   providedIn: 'root',
@@ -16,14 +16,18 @@ export class AddressApiService {
 
   getCountries(): Observable<Country[]> {
     if (!this.countriesCache$) {
-      this.countriesCache$ = this.http.get<Country[]>('address/countries').pipe(shareReplay(1));
+      this.countriesCache$ = this.http
+        .get<{ data: Country[] }>('address/countries')
+        .pipe(map(res => res.data), shareReplay(1));
     }
     return this.countriesCache$;
   }
 
   getProvinces(): Observable<Psgc[]> {
     if (!this.provincesCache$) {
-      this.provincesCache$ = this.http.get<Psgc[]>('address/provinces').pipe(shareReplay(1));
+      this.provincesCache$ = this.http
+        .get<{ data: Psgc[] }>('address/provinces')
+        .pipe(map(res => res.data), shareReplay(1));
     }
     return this.provincesCache$;
   }
@@ -32,16 +36,16 @@ export class AddressApiService {
     if (!provinceCode) {
       if (!this.allCitiesCache$) {
         this.allCitiesCache$ = this.http
-          .get<PsgcCityMunicipality[]>('address/cities-municipalities')
-          .pipe(shareReplay(1));
+          .get<{ data: PsgcCityMunicipality[] }>('address/cities-municipalities')
+          .pipe(map(res => res.data), shareReplay(1));
       }
       return this.allCitiesCache$;
     }
 
     if (!this.cityByProvinceCache.has(provinceCode)) {
       const cache$ = this.http
-        .get<PsgcCityMunicipality[]>(`address/cities-municipalities?provinceCode=${provinceCode}`)
-        .pipe(shareReplay(1));
+        .get<{ data: PsgcCityMunicipality[] }>(`address/cities-municipalities?provinceCode=${provinceCode}`)
+        .pipe(map(res => res.data), shareReplay(1));
       this.cityByProvinceCache.set(provinceCode, cache$);
     }
 

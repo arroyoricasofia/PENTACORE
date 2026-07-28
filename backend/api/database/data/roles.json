@@ -43,6 +43,7 @@
     "rank": 70,
     "permissions": [
       "inventory:read",
+      "suppliers:read",
       "customers:*",
       "orders:*",
       "promotions:*",

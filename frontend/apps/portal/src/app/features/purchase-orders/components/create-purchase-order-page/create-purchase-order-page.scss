@@ -22,6 +22,7 @@
   gap: 0.5rem;
   flex-wrap: wrap;
   margin-bottom: 0.5rem;
+  width: 100%;
 }
 
 .requestCard {
@@ -32,9 +33,7 @@
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
-  flex: 1;
-  min-width: 280px;
-  max-width: 520px;
+  width: 100%;
 }
 
 .cardTitle {

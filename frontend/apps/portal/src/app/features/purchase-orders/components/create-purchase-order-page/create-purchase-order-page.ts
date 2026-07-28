@@ -1,8 +1,8 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -10,11 +10,8 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { TextareaModule } from 'primeng/textarea';
+import { DatePickerModule } from 'primeng/datepicker';
 
-import {
-  SelectFromNeededModal,
-  SupplyItem,
-} from '../../../receiving/components/select-from-needed-modal/select-from-needed-modal';
 import {
   InventoryItem,
   SelectFromInventoryModal,
@@ -22,6 +19,7 @@ import {
 
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
 import { SupplyType } from '@pentacore/models';
@@ -64,7 +62,7 @@ interface RequisitionItem {
     ConfirmDialogModule,
     ToastModule,
     TextareaModule,
-    SelectFromNeededModal,
+    DatePickerModule,
     SelectFromInventoryModal,
   ],
   providers: [MessageService],
@@ -74,16 +72,21 @@ interface RequisitionItem {
 export class CreatePurchaseOrderPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private cdr = inject(ChangeDetectorRef);
 
   private apiService = inject(PurchaseRequisitionsApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private supplierApi = inject(SupplierApiService);
   private inventoryApi = inject(InventoryApiService);
 
-  selectedWarehouse = 'all';
+  selectedWarehouse = '';
+  selectedSupplier = '';
+  selectedPoType = 'RESTOCK';
+  expectedDeliveryDate: Date | null = null;
   orderNote = '';
-  expectedPallets: number | null = null;
 
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
@@ -92,32 +95,95 @@ export class CreatePurchaseOrderPage implements OnInit {
   isSubmitting = false;
 
   warehouseOptions: SelectOption[] = [];
+  supplierOptions: SelectOption[] = [];
+  readonly poTypeOptions: SelectOption[] = [
+    { label: 'Backorder', value: 'BACKORDER' },
+    { label: 'Restock', value: 'RESTOCK' },
+    { label: 'General Purchase', value: 'GENERAL' },
+  ];
+
   items: RequisitionItem[] = [];
 
   private nextRowId = 1;
 
   ngOnInit(): void {
     this.titleService.setTitle('Create Purchase Order | Pentacore');
+    this.processQueryParams();
     this.loadOptions();
   }
 
   loadOptions(): void {
-    this.warehouseApi.getAll().subscribe({
-      next: warehouses => {
-        this.warehouseOptions = [
-          { label: 'All Warehouses', value: 'all' },
-          ...warehouses.map(w => ({
-            label: w.name,
-            value: w.id as string,
-          })),
-        ];
-      },
-      error: () =>
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load warehouses.',
-        }),
+    forkJoin({
+      warehouses: this.warehouseApi.getAll().pipe(catchError(() => of([]))),
+      suppliersData: this.supplierApi.getAll({ page: 1, include_deleted: false }).pipe(catchError(() => of({ suppliers: [] }))),
+    }).subscribe(({ warehouses, suppliersData }) => {
+      this.warehouseOptions = warehouses
+        .filter(w => w.id && w.id !== 'all')
+        .map(w => ({
+          label: w.name,
+          value: w.id as string,
+        }));
+
+      const suppliers = Array.isArray(suppliersData?.suppliers) ? suppliersData.suppliers : [];
+      this.supplierOptions = suppliers.map(s => ({
+        label: s.name,
+        value: s.id,
+      }));
+
+      if (!this.selectedWarehouse && this.warehouseOptions.length > 0) {
+        const bulacan = this.warehouseOptions.find(w => w.label.toLowerCase().includes('bulacan'));
+        this.selectedWarehouse = bulacan ? bulacan.value : this.warehouseOptions[0].value;
+      }
+      this.cdr.markForCheck();
+    });
+  }
+
+  private processQueryParams(): void {
+    this.route.queryParams.subscribe(params => {
+      const targetWh = params['warehouse_id'];
+      const targetVarId = params['variation_id'] ? Number(params['variation_id']) : null;
+      const shortfall = params['shortfall'] ? Number(params['shortfall']) : 1;
+      const poType = params['po_type'];
+      const targetSupplier = params['supplier_id'];
+
+      if (poType) {
+        this.selectedPoType = poType;
+      }
+
+      if (targetWh) {
+        this.selectedWarehouse = targetWh;
+      }
+
+      if (targetSupplier) {
+        this.selectedSupplier = targetSupplier;
+      }
+
+      if (targetVarId && !this.items.some(i => i.variationId === targetVarId)) {
+        this.inventoryApi.get(targetWh || null, targetVarId).subscribe({
+          next: inv => {
+            const invObj = inv as unknown as Record<string, unknown>;
+            const variationObj = invObj['variation'] as Record<string, unknown> | undefined;
+            const productObj = variationObj?.['product'] as Record<string, unknown> | undefined;
+            const resolvedVarId = Number(invObj['variationId'] || invObj['variation_id'] || targetVarId);
+
+            const newItem: RequisitionItem = {
+              rowId: this.createRowId(),
+              variationId: resolvedVarId,
+              productName: String(invObj['productName'] || productObj?.['name'] || 'Inventory Item'),
+              variant: String(invObj['variant'] || variationObj?.['name'] || ''),
+              sku: String(invObj['sku'] || variationObj?.['sku'] || ''),
+              amount: shortfall > 0 ? shortfall : 1,
+              unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
+              destinationStock: this.toBreakdown(inv),
+            };
+            this.items = [...this.items, newItem];
+            this.cdr.markForCheck();
+          },
+          error: () => {
+            // fallback if needed
+          },
+        });
+      }
     });
   }
 
@@ -145,8 +211,6 @@ export class CreatePurchaseOrderPage implements OnInit {
     };
   }
 
-  // ── Stock helpers ──────────────────────────────────────────────
-
   getDisplayStock(item: RequisitionItem): number {
     return item.destinationStock.good;
   }
@@ -154,7 +218,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   refreshAllStocks(): void {
     if (this.items.length === 0) return;
 
-    const warehouseId = this.selectedWarehouse === 'all' ? null : this.selectedWarehouse;
+    const warehouseId = this.selectedWarehouse || null;
 
     const requests = this.items.map(item =>
       this.inventoryApi.get(warehouseId, item.variationId).pipe(
@@ -175,14 +239,12 @@ export class CreatePurchaseOrderPage implements OnInit {
     this.refreshAllStocks();
   }
 
-  // ── Modal actions ──────────────────────────────────────────────
-
-  onSelectFromNeeded(): void {
-    this.showSelectFromNeededModal = true;
-  }
-
   onChooseItem(): void {
     this.showSelectFromInventoryModal = true;
+  }
+
+  get existingVariationIds(): number[] {
+    return this.items.map(i => i.variationId);
   }
 
   private buildItemKey(variationId: number): string {
@@ -190,8 +252,8 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   private addItemsWithRules(
-    selected: readonly (SupplyItem | InventoryItem)[],
-    toItem: (source: SupplyItem | InventoryItem) => RequisitionItem
+    selected: readonly InventoryItem[],
+    toItem: (source: InventoryItem) => RequisitionItem
   ): void {
     const existingKeys = new Set(this.items.map(i => this.buildItemKey(i.variationId)));
     const newItems: RequisitionItem[] = [];
@@ -217,27 +279,6 @@ export class CreatePurchaseOrderPage implements OnInit {
       this.items = [...this.items, ...newItems];
       this.refreshAllStocks();
     }
-  }
-
-  onNeededAdded(selected: SupplyItem[]): void {
-    this.addItemsWithRules(selected, source => {
-      const item = source as SupplyItem;
-      return {
-        rowId: this.createRowId(),
-        variationId: item.variationId || Number(item.id),
-        productName: item.productName,
-        variant: item.variant,
-        sku: item.sku,
-        amount: item.orderAmount ?? item.amount ?? 0,
-        unit: item.unit,
-        destinationStock: {
-          good: item.stockGood ?? item.currentStock ?? 0,
-          semiDamaged: item.stockSemiDamaged ?? 0,
-          damaged: item.stockDamaged ?? 0,
-          reserved: 0,
-        },
-      };
-    });
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {
@@ -276,8 +317,6 @@ export class CreatePurchaseOrderPage implements OnInit {
     });
   }
 
-  // ── Validation helpers ─────────────────────────────────────────
-
   get isWarehouseInvalid(): boolean {
     return this.submitted && !this.selectedWarehouse;
   }
@@ -293,8 +332,6 @@ export class CreatePurchaseOrderPage implements OnInit {
   get isFormValid(): boolean {
     return !!this.selectedWarehouse && this.items.length > 0 && this.items.every(i => i.amount > 0);
   }
-
-  // ── Submission ─────────────────────────────────────────────────
 
   onConfirm(): void {
     this.submitted = true;
@@ -340,9 +377,12 @@ export class CreatePurchaseOrderPage implements OnInit {
     this.isSubmitting = true;
 
     const payload: PurchaseRequisitionCreateRequest = {
-      warehouseId: this.selectedWarehouse === 'all' ? null : this.selectedWarehouse,
+      warehouseId: this.selectedWarehouse || null,
+      supplierId: this.selectedSupplier || null,
+      type: this.selectedPoType || 'RESTOCK',
+      expectedDeliveryDate: this.expectedDeliveryDate ? (this.expectedDeliveryDate as unknown as Date) : null,
       note: this.orderNote || undefined,
-      expectedPallets: this.expectedPallets !== null ? Number(this.expectedPallets) : null,
+      expectedPallets: null,
       items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,

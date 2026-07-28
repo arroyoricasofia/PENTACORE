@@ -112,8 +112,13 @@ export default class PurchaseRequisitionsService {
       })
       .preload('creator')
       .preload('warehouse')
+      .preload('supplier')
       .preload('purchaseOrder', (poQuery) => {
-        poQuery.preload('inventoryOrder')
+        poQuery.preload('inventoryOrder', (ioQuery) => {
+          ioQuery.preload('items')
+          ioQuery.preload('creator')
+          ioQuery.preload('attachments')
+        })
       })
       .firstOrFail()
 
@@ -155,6 +160,11 @@ export default class PurchaseRequisitionsService {
         {
           name: generatedName,
           warehouseId: data.warehouseId ?? undefined,
+          supplierId: data.supplierId ?? undefined,
+          type: data.type ?? undefined,
+          expectedDeliveryDate: data.expectedDeliveryDate
+            ? DateTime.fromJSDate(new Date(data.expectedDeliveryDate))
+            : undefined,
           createdBy: userId,
           note: data.note ?? null,
           status: PurchaseRequisitionStatus.PENDING,

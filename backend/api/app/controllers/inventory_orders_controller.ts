@@ -179,7 +179,7 @@ export default class InventoryOrdersController {
 
     const file = request.file('file', {
       size: '25mb',
-      extnames: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
+      extnames: ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'mp4', 'mov', 'webm'],
     })
 
     if (!file) {

@@ -50,33 +50,18 @@ export class InventoryContainer implements OnInit {
 
     const filtered = isRestricted ? baseList.filter(w => allowedIds.includes(w.id)) : baseList;
 
-    const options = filtered.map(({ id, name }) => ({ id, name }));
-
-    if (filtered.length > 1) {
-      return [{ id: 'all', name: 'All Warehouses' }, ...options];
-    }
-    return options;
+    return filtered.map(({ id, name }) => ({ id, name }));
   });
 
-  selectedWarehouseId = signal<string | null>('all');
+  selectedWarehouseId = signal<string | null>(null);
 
   selectedWarehouseName = computed(() => {
     const list = this.warehouses();
     const id = this.selectedWarehouseId();
 
     if (list.length === 0) return '';
-
-    // If only one warehouse, always show its name regardless of ID sync
-    if (list.length === 1) {
-      return list[0].name;
-    }
-
-    if (!id || id === 'all') {
-      return 'All Warehouses';
-    }
-
     const selected = list.find(w => w.id === id);
-    return selected ? selected.name : '';
+    return selected ? selected.name : list[0]?.name || '';
   });
 
   readonly allTabs = [
@@ -125,32 +110,32 @@ export class InventoryContainer implements OnInit {
       const list = this.warehouses();
       const params = paramsSignal() || {};
       const urlId = params['warehouse_id'];
-      const currentUrl = this.router.url;
-      const isConfigPage = currentUrl.includes('/configuration');
 
       untracked(() => {
-        let finalId = 'all';
-        if (urlId) {
-          finalId = urlId;
-        } else if (list.length > 0) {
-          // Default to 'all' if available, otherwise first warehouse
-          const hasAll = list.some(w => w.id === 'all');
+        if (list.length === 0) return;
 
-          if (isConfigPage && hasAll && list.length > 1) {
-            // If on config page and 'all' is selected, auto-select the first REAL warehouse
-            finalId = list.find(w => w.id !== 'all')?.id || 'all';
-          } else {
-            finalId = hasAll ? 'all' : list[0].id;
-          }
-        }
+        // Default to Bulacan Warehouse for unrestricted staff or if available in list, otherwise first assigned warehouse
+        const bulacanWarehouse = list.find(w => w.name.toLowerCase().includes('bulacan'));
+        const defaultId = bulacanWarehouse ? bulacanWarehouse.id : list[0].id;
+
+        const isValidUrlId = Boolean(urlId && urlId !== 'all' && list.some(w => w.id === urlId));
+        const finalId = isValidUrlId ? urlId : defaultId;
 
         if (this.selectedWarehouseId() !== finalId) {
           this.selectedWarehouseId.set(finalId);
         }
 
-        const storeId = finalId === 'all' ? null : finalId;
-        this.inventoryStore.patch({ warehouseId: storeId });
-        this.movementStore.patch({ warehouseId: storeId });
+        this.inventoryStore.patch({ warehouseId: finalId });
+        this.movementStore.patch({ warehouseId: finalId });
+
+        if (!isValidUrlId) {
+          this.router.navigate([], {
+            relativeTo: this.route,
+            queryParams: { warehouse_id: finalId },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          });
+        }
       });
     });
   }
@@ -161,13 +146,14 @@ export class InventoryContainer implements OnInit {
 
   onWarehouseChange(): void {
     const id = this.selectedWarehouseId();
-    const storeId = id === 'all' ? null : id;
-    this.inventoryStore.patch({ warehouseId: storeId, page: 1 });
-    this.movementStore.patch({ warehouseId: storeId, page: 1 });
+    if (!id) return;
+
+    this.inventoryStore.patch({ warehouseId: id, page: 1 });
+    this.movementStore.patch({ warehouseId: id, page: 1 });
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { warehouse_id: id === 'all' ? null : id, page: 1 },
+      queryParams: { warehouse_id: id, page: 1 },
       queryParamsHandling: 'merge',
     });
   }

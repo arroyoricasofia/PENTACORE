@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
-import { DatePipe, NgStyle } from '@angular/common';
+import { NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -11,22 +11,19 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { PopoverModule } from 'primeng/popover';
 import { ActivatedRoute, Router } from '@angular/router';
-import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
-import { DatePickerModule } from 'primeng/datepicker';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-
-interface FilterCategory {
-  key?: string;
-  label?: string;
-}
+import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier-modal';
 
 interface InventoryRow {
+  id?: number;
+  warehouseId?: string;
+  variationId?: number;
   isActive: boolean;
   good: number;
   semiDamaged: number;
@@ -34,7 +31,12 @@ interface InventoryRow {
   reserved: number;
   criticalLevel: number;
   lowStockLevel: number;
-  variation?: { product?: { type?: string | null } | null } | null;
+  variation?: {
+    id?: number;
+    name?: string | null;
+    sku?: string | null;
+    product?: { name?: string | null; type?: string | null } | null;
+  } | null;
 }
 
 @Component({
@@ -50,15 +52,12 @@ interface InventoryRow {
     TableModule,
     TagModule,
     PopoverModule,
-    SelectModule,
-    InventoryFilterModal,
     AutoCompleteModule,
     PaginatorModule,
     MessageModule,
     SkeletonModule,
-    DatePickerModule,
-    DatePipe,
     NgStyle,
+    ContactSupplierModal,
   ],
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
@@ -66,10 +65,8 @@ interface InventoryRow {
 export class InventoryPage implements OnInit {
   private titleService = inject(Title);
 
-  // ── Store ──────────────────────────────────────────────────────────────
   protected store = inject(InventoryStore);
 
-  // ── URL query param inputs (withComponentInputBinding) ─────────────────
   query = input<string>('');
   warehouse_id = input<string | null>(null);
   status = input<InventoryStatus[]>([]);
@@ -81,8 +78,8 @@ export class InventoryPage implements OnInit {
   page_size = input<number>(10);
 
   readonly ProductType = ProductType;
+  readonly InventoryStatus = InventoryStatus;
 
-  // ── Injected services ─────────────────────────────────────────────────
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   protected authService = inject(AuthService);
@@ -90,7 +87,6 @@ export class InventoryPage implements OnInit {
   readonly PermissionAction = PermissionAction;
 
   constructor() {
-    // Sync URL inputs → store whenever any of them change
     effect(() => {
       const q = this.query() ?? '';
       const s = this.status() ?? [];
@@ -106,7 +102,6 @@ export class InventoryPage implements OnInit {
       untracked(() => {
         this.store.patch({
           query: q,
-          // null → backend will default to active-only; explicit statuses pass through unchanged
           status: statusArray.length ? statusArray : null,
           type: movementType,
           category: catId ? Number(catId) : null,
@@ -118,21 +113,19 @@ export class InventoryPage implements OnInit {
 
         this.inventorySearchQuery = q;
         this.selectedMovementType = movementType;
-        this.selectedDate = d ? new Date(d) : null;
         this.selectedStatus =
           statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
     });
   }
 
-  // ── Status select-button ───────────────────────────────────────────────
   get statusOptions() {
     const summary = this.store.summary();
     return [
       { label: 'All', value: 'all' },
       {
-        label: `${summary?.needsFulfillment ?? 0} Needs Fulfillment`,
-        value: InventoryStatus.NEEDS_FULFILLMENT,
+        label: `${summary?.backorder ?? summary?.needsFulfillment ?? 0} Backorder`,
+        value: InventoryStatus.BACKORDER,
         color: '#7c3aed',
       },
       {
@@ -156,11 +149,6 @@ export class InventoryPage implements OnInit {
         color: '#ef4444',
       },
       {
-        label: `${summary?.slowMoving ?? 0} Slow Moving`,
-        value: InventoryStatus.SLOW_MOVING,
-        color: '#d97706',
-      },
-      {
         label: `${summary?.inactive ?? 0} Unavailable`,
         value: InventoryStatus.UNAVAILABLE,
         color: '#64748b',
@@ -170,38 +158,26 @@ export class InventoryPage implements OnInit {
 
   selectedStatus: string | null = 'all';
   selectedMovementType: ProductType | null = null;
-  selectedDate: Date | null = null;
-  today: Date = new Date();
+
+  activeItem: InventoryRow | null = null;
+  showSupplierModal = false;
 
   readonly typeOptions = [
-    { label: 'All Types', value: null },
+    { label: 'All Movement Types', value: null },
     { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
     { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-clock' },
   ];
 
-  // ── Search ─────────────────────────────────────────────────────────────
   inventorySearchQuery = '';
   inventorySearchSuggestions: string[] = [];
-
-  // ── Filter modal ───────────────────────────────────────────────────────
-  showFilterModal = false;
 
   ngOnInit(): void {
     this.titleService.setTitle('Inventory | Pentacore');
     this.store.load(this.store.loadParams);
   }
 
-  // ── Navigation helpers ─────────────────────────────────────────────────
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
-
-    // Format date specifically as YYYY-MM-DD to avoid timezone offset issues in URL
-    let dateStr = null;
-    if (this.selectedDate) {
-      const offset = this.selectedDate.getTimezoneOffset();
-      const localDate = new Date(this.selectedDate.getTime() - offset * 60 * 1000);
-      dateStr = localDate.toISOString().split('T')[0];
-    }
 
     this.router.navigate([], {
       relativeTo: this.route,
@@ -211,17 +187,11 @@ export class InventoryPage implements OnInit {
         sub_category_id: currentParams['sub_category_id'] || null,
         status: this.selectedStatus && this.selectedStatus !== 'all' ? [this.selectedStatus] : null,
         movement_type: this.selectedMovementType || null,
-        date: dateStr,
         page: 1,
         ...overrides,
       },
       queryParamsHandling: 'merge',
     });
-  }
-
-  onDateChange(event: Date | null): void {
-    this.selectedDate = event;
-    this.applyFilters();
   }
 
   onInventorySearch(event: AutoCompleteCompleteEvent): void {
@@ -254,6 +224,66 @@ export class InventoryPage implements OnInit {
   onInventorySearchClear(): void {
     this.inventorySearchQuery = '';
     this.applyFilters({ query: null });
+  }
+
+  selectActiveItem(item: InventoryRow): void {
+    this.activeItem = item;
+  }
+
+  onContactSupplier(): void {
+    this.showSupplierModal = true;
+  }
+
+  getPoType(item?: InventoryRow | null): 'BACKORDER' | 'GENERAL' | 'RESTOCK' {
+    if (!item) return 'RESTOCK';
+
+    const itemObj = item as unknown as Record<string, unknown>;
+    const status = (itemObj['status'] as string | undefined) || null;
+    const netGood = (item.good ?? 0) - (item.reserved ?? 0);
+
+    if (status === InventoryStatus.BACKORDER || status === 'backorder' || netGood < 0) {
+      return 'BACKORDER';
+    }
+
+    if (status === InventoryStatus.IN_STOCK || status === 'in_stock') {
+      return 'GENERAL';
+    }
+
+    if (!status && netGood > 0 && item.good >= (item.lowStockLevel ?? 10)) {
+      return 'GENERAL';
+    }
+
+    return 'RESTOCK';
+  }
+
+  onIssuePO(item?: InventoryRow): void {
+    const targetItem = item || this.activeItem;
+    if (!targetItem) {
+      this.router.navigate(['/purchase-orders/create']);
+      return;
+    }
+    const itemObj = targetItem as unknown as Record<string, unknown>;
+    const whId = (this.warehouse_id() || itemObj['warehouseId'] || itemObj['warehouse_id'] || (itemObj['warehouse'] as Record<string, unknown>)?.[
+      'id'
+    ]) as string | undefined;
+    const varId = (itemObj['variationId'] || itemObj['variation_id'] || (itemObj['variation'] as Record<string, unknown>)?.[
+      'id'
+    ]) as number | undefined;
+    const shortfall = Math.abs(Math.min(0, (targetItem.good ?? 0) - (targetItem.reserved ?? 0)));
+    const poType = this.getPoType(targetItem);
+
+    this.router.navigate(['/purchase-orders/create'], {
+      queryParams: {
+        warehouse_id: whId || undefined,
+        variation_id: varId || undefined,
+        shortfall: shortfall > 0 ? shortfall : 1,
+        po_type: poType,
+      },
+    });
+  }
+
+  onIssueTO(): void {
+    this.router.navigate(['/receiving']);
   }
 
   onStatusChange(event: { value?: string }): void {
@@ -295,14 +325,15 @@ export class InventoryPage implements OnInit {
   }): InventoryStatus {
     if (!item.isActive) return InventoryStatus.UNAVAILABLE;
     const available = item.good + item.semiDamaged + item.damaged - item.reserved;
-    // Needs Fulfillment is global — any product type backordered
-    if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
-    // Slow Moving items are exempt from stock-level alerts if stock >= 0
-    if (item.variation?.product?.type === ProductType.SLOW) return InventoryStatus.SLOW_MOVING;
+    if (available < 0) return InventoryStatus.BACKORDER;
     if (available === 0) return InventoryStatus.OUT_OF_STOCK;
     if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
     if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
     return InventoryStatus.IN_STOCK;
+  }
+
+  getAvailableGood(item: { good: number; reserved?: number | null }): number {
+    return Math.max(0, (item.good || 0) - (item.reserved || 0));
   }
 
   getFulfillmentNeeded(item: {
@@ -319,7 +350,7 @@ export class InventoryPage implements OnInit {
     status: string
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 'info';
       case InventoryStatus.IN_STOCK:
         return 'success';
@@ -343,7 +374,7 @@ export class InventoryPage implements OnInit {
       border: 'none',
     };
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
       case InventoryStatus.IN_STOCK:
         return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
@@ -369,8 +400,8 @@ export class InventoryPage implements OnInit {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:
@@ -398,30 +429,5 @@ export class InventoryPage implements OnInit {
 
   getTypeIcon(type: ProductType | string | null | undefined): string {
     return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
-  }
-
-  onFilterApplied(filter: {
-    category: FilterCategory | null;
-    statuses: { key: string; name: string }[];
-  }) {
-    const categoryKey = filter.category?.key;
-    const statusKeys = filter.statuses?.map(s => s.key).filter(Boolean) || [];
-
-    let categoryId = null;
-    let subCategoryId = null;
-
-    if (categoryKey) {
-      if (categoryKey.startsWith('cat_')) {
-        categoryId = Number(categoryKey.replace('cat_', ''));
-      } else if (categoryKey.startsWith('sub_')) {
-        subCategoryId = Number(categoryKey.replace('sub_', ''));
-      }
-    }
-
-    this.applyFilters({
-      category_id: categoryId,
-      sub_category_id: subCategoryId,
-      status: statusKeys.length > 0 ? statusKeys : null,
-    });
   }
 }

@@ -385,8 +385,8 @@ export class SelectAdjustmentItemsModal implements OnChanges {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:

@@ -30,6 +30,7 @@ export const routes: Routes = [
         ['/purchase-orders', PermissionAction.PROCUREMENT_MANAGE],
         ['/releasing', PermissionAction.RELEASING_READ],
         ['/warehouses', PermissionAction.WAREHOUSE_READ],
+        ['/suppliers', PermissionAction.SUPPLIER_READ],
         ['/adjustments', PermissionAction.ADJUSTMENT_READ],
         ['/sales', PermissionAction.SALES_READ],
         ['/accounts', PermissionAction.EMPLOYEE_READ],
@@ -133,6 +134,13 @@ export const routes: Routes = [
         data: { permission: PermissionAction.WAREHOUSE_READ },
         loadChildren: () =>
           import('./features/warehouses/warehouses.routes').then(m => m.WAREHOUSES_ROUTES),
+      },
+      {
+        path: 'suppliers',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.SUPPLIER_READ },
+        loadChildren: () =>
+          import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
       },
       {
         path: 'adjustments',

@@ -47,4 +47,46 @@ export class SupplierApiService {
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
+
+  getSupplierCommitments(
+    variationId: number,
+    warehouseId: string
+  ): Observable<{
+    commitments: {
+      supplier: Supplier;
+      status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
+      quantityPromised: number | null;
+    }[];
+    lastUpdated: string | null;
+    lastUpdatedBy: string | null;
+  }> {
+    return this.http.get<{
+      commitments: {
+        supplier: Supplier;
+        status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
+        quantityPromised: number | null;
+      }[];
+      lastUpdated: string | null;
+      lastUpdatedBy: string | null;
+    }>(`inventory/items/${variationId}/suppliers`, {
+      params: { warehouse_id: warehouseId },
+    });
+  }
+
+  saveSupplierCommitments(
+    variationId: number,
+    payload: {
+      warehouse_id: string;
+      commitments: {
+        supplier_id: string;
+        status: string;
+        quantity_promised: number | null;
+      }[];
+    }
+  ): Observable<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }> {
+    return this.http.put<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }>(
+      `inventory/items/${variationId}/suppliers`,
+      payload
+    );
+  }
 }

@@ -281,8 +281,12 @@ router
     ])
 
     // Inventory
+    const SupplierCommitmentsController = () =>
+      import('#controllers/supplier_commitments_controller')
     router.get('inventory', [controllers.Inventories, 'index'])
     router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
+    router.get('inventory/items/:variationId/suppliers', [SupplierCommitmentsController, 'index'])
+    router.put('inventory/items/:variationId/suppliers', [SupplierCommitmentsController, 'update'])
     router.get('inventory/:id', [controllers.Inventories, 'showGlobal'])
     router
       .resource('warehouse.inventory', controllers.Inventories)

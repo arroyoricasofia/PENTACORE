@@ -1,36 +1,44 @@
-<!-- suppliers-page.html -->
 <p-toast />
+<p-confirmdialog />
 
 <div class="suppliersPage">
-  <div class="pageTitle">
-    <p-button
-      variant="text"
-      [rounded]="true"
-      icon="pi pi-angle-left"
-      (click)="navigateToReceive()"
-    />
-
-    <p>Suppliers</p>
+  <div class="pageHeader">
+    <h1 class="pageTitle">Suppliers</h1>
   </div>
 
-  <!-- Toolbar -->
-  <div class="toolbar">
-    <div class="searchContainer"></div>
+  <div class="supplierToolbar">
+    <div class="searchContainer">
+      <p-inputgroup styleClass="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-search" variant="text" />
+        </p-inputgroup-addon>
+        <p-autocomplete
+          [(ngModel)]="searchQuery"
+          [suggestions]="searchSuggestions"
+          (completeMethod)="onSearch($event)"
+          (onClear)="onSearchClear()"
+          [showClear]="true"
+          placeholder="Search Suppliers..."
+          [fluid]="true"
+        />
+      </p-inputgroup>
+    </div>
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
-      <p-button
-        label="Create New Supplier"
-        severity="primary"
-        (onClick)="onCreateNewSource()"
-        class="createBtn"
-      />
+      <div class="supplierFilters">
+        <p-button
+          label="Add Supplier"
+          icon="pi pi-plus"
+          severity="primary"
+          (onClick)="onCreateNewSource()"
+        />
+      </div>
     }
   </div>
 
-  <!-- Table -->
-  <div class="tableContainer">
+  <div class="tableCard">
     @if (authService.hasPermission(PermissionAction.SUPPLIER_READ)) {
       <p-table
-        [value]="suppliers"
+        [value]="filteredSuppliers"
         [lazy]="true"
         (onLazyLoad)="onPageChange($event)"
         [paginator]="true"
@@ -41,33 +49,54 @@
       >
         <ng-template #header>
           <tr>
-            <th class="colName">Name</th>
-            <th class="colPhone">Phone Number</th>
-            <th class="colEmail">Email</th>
-            <th class="colAction">Action</th>
+            <th>Supplier</th>
+            <th>Phone Number</th>
+            <th>Email</th>
+            <th>Actions</th>
           </tr>
         </ng-template>
+
         <ng-template #body let-supplier>
           <tr>
-            <td class="colName">{{ supplier.name }}</td>
-            <td class="colPhone">{{ supplier.phoneNumber || '-' }}</td>
-            <td class="colEmail">{{ supplier.email || '-' }}</td>
-            <td class="colAction">
-              @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
-                <p-button
-                  label="Edit Details"
-                  [text]="true"
-                  [plain]="true"
-                  (onClick)="onEditSupplier(supplier)"
-                  class="editBtn"
-                />
-              }
+            <td>
+              <div class="supplierCell">
+                <span class="supplierName">{{ supplier.name }}</span>
+                @if (formatAddress(supplier)) {
+                  <span class="supplierAddress">{{ formatAddress(supplier) }}</span>
+                }
+              </div>
+            </td>
+            <td>
+              <span class="supplierContact">{{ supplier.phoneNumber || '-' }}</span>
+            </td>
+            <td>
+              <span class="supplierContact">{{ supplier.email || '-' }}</span>
+            </td>
+            <td>
+              <div class="actionBtns">
+                @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+                  <p-button
+                    label="Edit"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (onClick)="onEditSupplier(supplier)"
+                  />
+                  <p-button
+                    label="Delete"
+                    severity="danger"
+                    size="small"
+                    (onClick)="onDeleteSupplier(supplier)"
+                  />
+                }
+              </div>
             </td>
           </tr>
         </ng-template>
+
         <ng-template #emptymessage>
           <tr>
-            <td colspan="4" class="emptyState">No suppliers found.</td>
+            <td colspan="4" class="emptyMessage">No suppliers found.</td>
           </tr>
         </ng-template>
       </p-table>

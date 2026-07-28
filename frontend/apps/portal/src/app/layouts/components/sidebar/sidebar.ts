@@ -100,6 +100,12 @@ export class Sidebar {
           routerLink: '/warehouses',
           permission: PermissionAction.WAREHOUSE_READ,
         },
+        {
+          label: 'Suppliers',
+          icon: 'pi pi-fw pi-truck',
+          routerLink: '/suppliers',
+          permission: PermissionAction.SUPPLIER_READ,
+        },
       ],
     },
     {
