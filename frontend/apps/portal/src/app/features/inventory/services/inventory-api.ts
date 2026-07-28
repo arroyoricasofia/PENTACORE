@@ -40,6 +40,7 @@ interface updateThresholdResponse {
   message: string;
   criticalLevel: number;
   lowStockLevel: number;
+  bufferStock: number;
 }
 
 @Injectable({

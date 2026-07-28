@@ -21,7 +21,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { InventoryStore } from '../../store/inventory.store';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { Inventory, InventoryStatus, PermissionAction } from '@pentacore/models';
+import { Inventory, InventoryStatus, PermissionAction, ProductType } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { TagModule } from 'primeng/tag';
 import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
@@ -35,6 +35,8 @@ interface FilterCategory {
   key?: string;
   label?: string;
 }
+
+import { SelectModule } from 'primeng/select';
 
 @Component({
   selector: 'app-warehouse-configuration-page',
@@ -55,6 +57,7 @@ interface FilterCategory {
     ConfirmDialogModule,
     MessageModule,
     SkeletonModule,
+    SelectModule,
   ],
   providers: [MessageService],
   templateUrl: './warehouse-configuration-page.html',
@@ -79,11 +82,21 @@ export class WarehouseConfigurationPage implements OnInit {
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly ProductType = ProductType;
+
+  readonly movementTypeOptions = [
+    { label: 'All Movement Types', value: null },
+    { label: 'Fast Moving', value: ProductType.FAST },
+    { label: 'Slow Moving', value: ProductType.SLOW },
+  ];
+
+  selectedMovementType: ProductType | null = null;
 
   warehouse_id = input<string | null>(null);
   query = input<string>('');
   category_id = input<string | null>(null);
   sub_category_id = input<string | null>(null);
+  movement_type = input<ProductType | null>(null);
   status = input<InventoryStatus[]>([]);
   page = input<number>(1);
   page_size = input<number>(10);
@@ -91,9 +104,10 @@ export class WarehouseConfigurationPage implements OnInit {
   warehouseSearchQuery = '';
   warehouseSearchSuggestions: string[] = [];
   showFilterModal = false;
+  selectedCategoryId: string | null = null;
 
   editingConfigId: number | null = null;
-  editingOriginalValues: { lowStockLevel: number; criticalLevel: number } | null = null;
+  editingOriginalValues: { lowStockLevel: number; criticalLevel: number; bufferStock: number } | null = null;
   @ViewChild('configOp') configOp!: Popover;
   activeConfig: Inventory | null = null;
 
@@ -103,6 +117,7 @@ export class WarehouseConfigurationPage implements OnInit {
       const catId = this.category_id();
       const subCatId = this.sub_category_id();
       const s = this.status() ?? [];
+      const movementType = this.movement_type() ?? null;
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10;
 
@@ -114,11 +129,13 @@ export class WarehouseConfigurationPage implements OnInit {
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
           status: statusArray.length ? statusArray : null,
+          type: movementType,
           page: Number(p) || 1,
           pageSize: Number(ps) || 10,
         });
 
         this.warehouseSearchQuery = q;
+        this.selectedMovementType = movementType;
       });
     });
 
@@ -215,6 +232,7 @@ export class WarehouseConfigurationPage implements OnInit {
     this.editingOriginalValues = {
       lowStockLevel: cfg.lowStockLevel,
       criticalLevel: cfg.criticalLevel,
+      bufferStock: cfg.bufferStock ?? 0,
     };
     this.cdr.detectChanges();
   }
@@ -236,6 +254,7 @@ export class WarehouseConfigurationPage implements OnInit {
         payload: {
           criticalLevel: item.criticalLevel || 0,
           lowStockLevel: item.lowStockLevel || 0,
+          bufferStock: item.bufferStock ?? 0,
         },
         onSuccess: () => {
           this.editingConfigId = null;
@@ -262,10 +281,27 @@ export class WarehouseConfigurationPage implements OnInit {
     if (this.editingOriginalValues) {
       cfg.lowStockLevel = this.editingOriginalValues.lowStockLevel;
       cfg.criticalLevel = this.editingOriginalValues.criticalLevel;
+      cfg.bufferStock = this.editingOriginalValues.bufferStock;
     }
     this.editingConfigId = null;
     this.editingOriginalValues = null;
     this.cdr.detectChanges();
+  }
+
+  onMovementTypeFilterChange(): void {
+    this.applyFilters({ movement_type: this.selectedMovementType || null });
+  }
+
+  onCategoryFilterChange(): void {
+    if (!this.selectedCategoryId) {
+      this.applyFilters({ category_id: null, sub_category_id: null });
+      return;
+    }
+    if (this.selectedCategoryId.startsWith('cat_')) {
+      this.applyFilters({ category_id: this.selectedCategoryId.replace('cat_', ''), sub_category_id: null });
+    } else if (this.selectedCategoryId.startsWith('sub_')) {
+      this.applyFilters({ category_id: null, sub_category_id: this.selectedCategoryId.replace('sub_', '') });
+    }
   }
 
   toggleAvailability(cfg: Inventory) {

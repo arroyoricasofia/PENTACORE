@@ -31,6 +31,7 @@ interface InventoryRow {
   reserved: number;
   criticalLevel: number;
   lowStockLevel: number;
+  bufferStock?: number;
   variation?: {
     id?: number;
     name?: string | null;
@@ -269,14 +270,28 @@ export class InventoryPage implements OnInit {
     const varId = (itemObj['variationId'] || itemObj['variation_id'] || (itemObj['variation'] as Record<string, unknown>)?.[
       'id'
     ]) as number | undefined;
-    const shortfall = Math.abs(Math.min(0, (targetItem.good ?? 0) - (targetItem.reserved ?? 0)));
+
+    const netStock = (targetItem.good ?? 0) - (targetItem.reserved ?? 0);
+    const targetLevel = (targetItem.lowStockLevel ?? 0) + (targetItem.bufferStock ?? 0);
+    const status = this.computeStatus(targetItem);
+    const isPriorityStatus = [
+      InventoryStatus.OUT_OF_STOCK,
+      InventoryStatus.CRITICAL,
+      InventoryStatus.LOW_STOCK,
+      InventoryStatus.BACKORDER,
+    ].includes(status);
+
+    const recommendedQty = isPriorityStatus
+      ? Math.max(1, targetLevel - netStock)
+      : 1;
+
     const poType = this.getPoType(targetItem);
 
     this.router.navigate(['/purchase-orders/create'], {
       queryParams: {
         warehouse_id: whId || undefined,
         variation_id: varId || undefined,
-        shortfall: shortfall > 0 ? shortfall : 1,
+        shortfall: recommendedQty,
         po_type: poType,
       },
     });

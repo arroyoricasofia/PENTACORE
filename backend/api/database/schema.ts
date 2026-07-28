@@ -2602,6 +2602,7 @@ export class WarehouseStockSchema extends BaseModel {
     'damaged',
     'createdAt',
     'updatedAt',
+    'bufferStock',
   ] as const
   $columns = WarehouseStockSchema.$columns
   @column({ isPrimary: true })
@@ -2628,6 +2629,8 @@ export class WarehouseStockSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare bufferStock: number
 }
 
 export class WarehouseSchema extends BaseModel {

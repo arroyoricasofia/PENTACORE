@@ -531,7 +531,11 @@ export default class InventoriesService {
   ) {
     logger.info(
       `Updating threshold for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId})`,
-      { criticalLevel: request.criticalLevel, lowStockLevel: request.lowStockLevel }
+      {
+        criticalLevel: request.criticalLevel,
+        lowStockLevel: request.lowStockLevel,
+        bufferStock: request.bufferStock,
+      }
     )
 
     const stock = await WarehouseStock.query()
@@ -542,6 +546,7 @@ export default class InventoriesService {
 
     stock.criticalLevel = request.criticalLevel
     stock.lowStockLevel = request.lowStockLevel
+    stock.bufferStock = request.bufferStock ?? 0
     await stock.save()
 
     logger.info(`Warehouse stock thresholds updated successfully`, {
@@ -549,6 +554,7 @@ export default class InventoriesService {
       variationId,
       criticalLevel: stock.criticalLevel,
       lowStockLevel: stock.lowStockLevel,
+      bufferStock: stock.bufferStock,
     })
 
     if (actor) {
@@ -566,6 +572,7 @@ export default class InventoriesService {
       message: 'Warehouse stock thresholds updated successfully',
       criticalLevel: stock.criticalLevel,
       lowStockLevel: stock.lowStockLevel,
+      bufferStock: stock.bufferStock,
     }
   }
 

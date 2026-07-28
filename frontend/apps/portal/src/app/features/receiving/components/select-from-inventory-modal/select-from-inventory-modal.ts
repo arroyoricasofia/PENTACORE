@@ -50,6 +50,7 @@ export interface InventoryItem {
   inventoryId: number;
   amount?: number;
   supply?: SupplyType;
+  bufferStock: number;
 }
 
 interface StatusTab {
@@ -368,23 +369,18 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
     productType: ProductType | null;
     currentStock: number;
     lowStockLevel: number;
+    bufferStock: number;
     shortageAmount: number;
   }): number {
-    if (input.productType === ProductType.SLOW) {
-      if (input.status === InventoryStatus.BACKORDER) {
-        return Math.max(input.shortageAmount, 0);
-      }
+    // Only auto-fill for priority statuses
+    if (!this.fastMovingPriorityStatuses.has(input.status)) {
       return 0;
     }
 
-    if (
-      input.productType === ProductType.FAST &&
-      this.fastMovingPriorityStatuses.has(input.status)
-    ) {
-      return Math.max(input.lowStockLevel - input.currentStock + 1, 0);
-    }
-
-    return Math.max(input.shortageAmount, 0);
+    // Recommended qty: bring stock up to lowStockLevel + bufferStock
+    const target = input.lowStockLevel + input.bufferStock;
+    const recommended = target - input.currentStock;
+    return Math.max(1, recommended);
   }
 
   private sortByStatusPriority(items: InventoryItem[]): InventoryItem[] {
@@ -480,6 +476,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
     const itemStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.IN_STOCK;
     const productType = inv.variation?.product?.type ?? null;
     const varId = inv.variationId;
+    const bufferStock = inv.bufferStock ?? 0;
 
     return {
       id: varId.toString(),
@@ -493,11 +490,13 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
       stockGood: inv.good,
       stockSemiDamaged: inv.semiDamaged,
       stockDamaged: inv.damaged,
+      bufferStock,
       orderAmount: this.getDefaultOrderAmount({
         status: itemStatus,
         productType,
         currentStock: available,
         lowStockLevel: inv.lowStockLevel,
+        bufferStock,
         shortageAmount: available < 0 ? Math.abs(available) : 0,
       }),
       status: itemStatus,

@@ -10,6 +10,7 @@ export interface Inventory {
     isActive: boolean
     criticalLevel: number
     lowStockLevel: number
+    bufferStock: number
     reserved: number
     good: number
     semiDamaged: number

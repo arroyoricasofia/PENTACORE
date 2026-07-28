@@ -27,6 +27,9 @@ export default class WarehouseStock extends BaseModel {
   declare lowStockLevel: number
 
   @column()
+  declare bufferStock: number
+
+  @column()
   declare reserved: number
 
   @column()

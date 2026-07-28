@@ -188,6 +188,7 @@ export const InventoryStore = signalStore(
                           ...item,
                           criticalLevel: response.criticalLevel,
                           lowStockLevel: response.lowStockLevel,
+                          bufferStock: response.bufferStock,
                         }
                       : item
                   ),

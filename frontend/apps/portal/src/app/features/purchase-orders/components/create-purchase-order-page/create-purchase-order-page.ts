@@ -22,7 +22,7 @@ import { WarehouseApiService } from '../../../warehouses/services/warehouse-api'
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
-import { SupplyType } from '@pentacore/models';
+import { InventoryStatus, SupplyType } from '@pentacore/models';
 import type { PurchaseRequisitionCreateRequest } from '@pentacore/validators';
 import { forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
@@ -166,13 +166,33 @@ export class CreatePurchaseOrderPage implements OnInit {
             const productObj = variationObj?.['product'] as Record<string, unknown> | undefined;
             const resolvedVarId = Number(invObj['variationId'] || invObj['variation_id'] || targetVarId);
 
+            const good = Number(inv.good || 0);
+            const semiDamaged = Number(inv.semiDamaged || 0);
+            const damaged = Number(inv.damaged || 0);
+            const reserved = Number(inv.reserved || 0);
+            const available = good + semiDamaged + damaged - reserved;
+            const lowStockLevel = Number(inv.lowStockLevel || 0);
+            const bufferStock = Number(inv.bufferStock || 0);
+            const status = (inv.status as string) || '';
+
+            const isPriorityStatus = [
+              InventoryStatus.OUT_OF_STOCK,
+              InventoryStatus.CRITICAL,
+              InventoryStatus.LOW_STOCK,
+              InventoryStatus.BACKORDER,
+            ].some(s => s.toLowerCase() === status.toLowerCase() || available <= 0);
+
+            const recommendedQty = isPriorityStatus
+              ? Math.max(1, (lowStockLevel + bufferStock) - available)
+              : (shortfall > 0 ? shortfall : 1);
+
             const newItem: RequisitionItem = {
               rowId: this.createRowId(),
               variationId: resolvedVarId,
               productName: String(invObj['productName'] || productObj?.['name'] || 'Inventory Item'),
               variant: String(invObj['variant'] || variationObj?.['name'] || ''),
               sku: String(invObj['sku'] || variationObj?.['sku'] || ''),
-              amount: shortfall > 0 ? shortfall : 1,
+              amount: recommendedQty,
               unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
               destinationStock: this.toBreakdown(inv),
             };

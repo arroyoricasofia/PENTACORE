@@ -1,8 +1,9 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 export const InventoryUpdateThresholdRequestSchema = z.object({
     criticalLevel: z.coerce.number().min(0),
-    lowStockLevel: z.coerce.number().min(0)
+    lowStockLevel: z.coerce.number().min(0),
+    bufferStock: z.coerce.number().min(0).optional().default(0),
 }).refine(
     (data) => data.lowStockLevel >= data.criticalLevel,
     {
