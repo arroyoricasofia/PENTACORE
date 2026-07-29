@@ -237,6 +237,32 @@
       font-size: 1.4rem;
       color: var(--p-purple-200);
     }
+    .summary-warehouse-field {
+      margin: 1.25rem 0 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+
+      .summary-field-label {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--p-grey-600);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+
+        i {
+          color: var(--p-primary-600);
+          font-size: 0.95rem;
+        }
+      }
+
+      ::ng-deep .cart-warehouse-dropdown {
+        width: 100%;
+        border-radius: var(--p-border-radius-md, 8px);
+        font-size: 0.9rem;
+      }
+    }
     .summary-row {
       display: flex;
       justify-content: space-between;

@@ -16,6 +16,7 @@ import { AddCartItemsRequest } from '@pentacore/validators';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../core/services/get-image-url';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export interface CartItem {
   id: number;
@@ -29,6 +30,7 @@ export interface CartItem {
   imageUrl: string;
   selected: boolean;
   specs: { label: string; value: string }[];
+  rawVariation?: CartItemDto['variation'];
 }
 
 export interface AddGuestCartItemPayload {
@@ -45,6 +47,7 @@ export interface AddGuestCartItemPayload {
 
 export interface CartState {
   items: CartItem[];
+  selectedWarehouseId: string | null;
   updatingItemIds: number[];
   isGlobalUpdating: boolean;
   loading: boolean;
@@ -53,6 +56,7 @@ export interface CartState {
 
 const initialState: CartState = {
   items: [],
+  selectedWarehouseId: null,
   updatingItemIds: [],
   isGlobalUpdating: false,
   loading: false,
@@ -87,7 +91,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
     categoryId: dto.variation?.product?.categoryId || 0,
     variationId: dto.variationId,
     name: dto.variation?.product?.name || dto.variation?.name || 'Unknown Product',
-    price: dto.variation?.price || 0,
+    price: getDefaultPrice(dto.variation),
     quantity: dto.quantity,
     increment: dto.variation?.product?.increment ?? 1,
     imageUrl: getImageUrl(dto.variation?.image?.url),
@@ -99,6 +103,7 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
           value: av.value,
         })
       ) || [],
+    rawVariation: dto.variation,
   };
 }
 
@@ -116,12 +121,65 @@ export const CartStore = signalStore(
   withState<CartState>(initialState),
 
   withComputed(store => ({
-    subtotal: computed(() =>
-      store
+    availableWarehouses: computed(() => {
+      const items = store.items();
+      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+      for (const item of items) {
+        if (item.rawVariation?.prices) {
+          for (const p of item.rawVariation.prices) {
+            const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
+            const whId = p.warehouseId || (wh?.['id'] as string);
+            if (whId && !map.has(whId)) {
+              map.set(whId, {
+                id: whId,
+                name: (wh?.['name'] as string) || p.warehouse?.name || `Warehouse ${whId.substring(0, 6)}`,
+                isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? p.warehouse?.isDefault ?? false),
+              });
+            }
+          }
+        }
+      }
+      const warehouses = Array.from(map.values());
+      return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+    }),
+
+    effectiveItemPrices: computed(() => {
+      const selectedWhId = store.selectedWarehouseId();
+      const items = store.items();
+      const priceMap = new Map<number, number>();
+
+      for (const item of items) {
+        let price = item.price;
+        if (selectedWhId && item.rawVariation?.prices) {
+          const match = item.rawVariation.prices.find(p => p.warehouseId === selectedWhId);
+          if (match && match.price != null) {
+            price = match.price;
+          }
+        }
+        priceMap.set(item.id, price);
+      }
+      return priceMap;
+    }),
+  })),
+
+  withComputed(store => ({
+    warehouseOptions: computed(() => {
+      return store.availableWarehouses().map(wh => ({
+        label: wh.isDefault ? `${wh.name} (Default)` : wh.name,
+        value: wh.id,
+      }));
+    }),
+
+    subtotal: computed(() => {
+      const priceMap = store.effectiveItemPrices();
+      return store
         .items()
         .filter(item => item.selected)
-        .reduce((acc, item) => acc + item.price * item.quantity, 0)
-    ),
+        .reduce((acc, item) => {
+          const price = priceMap.get(item.id) ?? item.price;
+          return acc + price * item.quantity;
+        }, 0);
+    }),
     selectedCount: computed(() => store.items().filter(item => item.selected).length),
     totalCount: computed(() => store.items().length),
     isAllSelected: computed(
@@ -141,6 +199,10 @@ export const CartStore = signalStore(
       authService = inject(AuthService)
     ) => {
       return {
+        setSelectedWarehouse: (warehouseId: string | null) => {
+          patchState(store, { selectedWarehouseId: warehouseId });
+        },
+
         loadItems: rxMethod<void>(
           pipe(
             tap(() => {
@@ -161,8 +223,35 @@ export const CartStore = signalStore(
                 tapResponse({
                   next: items => {
                     const validItems = (Array.isArray(items) ? items : []).filter(isCartItemDto);
+                    const uiItems = validItems.map(mapDtoToUi);
+
+                    let currentWhId = store.selectedWarehouseId();
+                    if (!currentWhId) {
+                      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+                      for (const item of uiItems) {
+                        if (item.rawVariation?.prices) {
+                          for (const p of item.rawVariation.prices) {
+                            if (p.warehouseId && !map.has(p.warehouseId)) {
+                              map.set(p.warehouseId, {
+                                id: p.warehouseId,
+                                name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
+                                isDefault: p.warehouse?.isDefault ?? false,
+                              });
+                            }
+                          }
+                        }
+                      }
+                      const warehouses = Array.from(map.values()).sort(
+                        (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
+                      );
+                      if (warehouses.length > 0) {
+                        currentWhId = warehouses[0].id;
+                      }
+                    }
+
                     patchState(store, {
-                      items: validItems.map(mapDtoToUi),
+                      items: uiItems,
+                      selectedWarehouseId: currentWhId,
                       loading: false,
                       error: null,
                     });

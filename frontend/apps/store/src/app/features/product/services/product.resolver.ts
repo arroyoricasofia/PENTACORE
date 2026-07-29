@@ -8,6 +8,7 @@ import { ProductDetailResponse } from './products-api';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { getImageUrl } from '../../../core/services/get-image-url';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) => {
   const store = inject(ProductStore);
@@ -47,7 +48,7 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
         '';
       const fullImageUrl = imageUrl ? (imageUrl.startsWith('http') ? imageUrl : getImageUrl(imageUrl)) : '';
 
-      const price = primaryVariation?.price ?? primaryVariation?.srp ?? 0;
+      const price = getDefaultPrice(primaryVariation);
       const sku = primaryVariation?.sku || `PROD-${product.id}`;
 
       const inStock = primaryVariation

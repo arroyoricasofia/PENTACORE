@@ -62,6 +62,7 @@ export const controllers = {
   ValueCoupons: () => import('#controllers/value_coupons_controller'),
   Variations: () => import('#controllers/variations_controller'),
   Wallets: () => import('#controllers/wallets_controller'),
+  WarehousePrices: () => import('#controllers/warehouse_prices_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
   XenditWebhooks: () => import('#controllers/xendit_webhooks_controller'),
 }

@@ -19,6 +19,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -60,6 +61,7 @@ export class ChooseOptionsModal implements OnChanges {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   readonly ProductType = ProductType;
+  readonly getDefaultPrice = getDefaultPrice;
 
   selectedVariation: Variation | null = null;
   quantity = 1;
@@ -91,7 +93,7 @@ export class ChooseOptionsModal implements OnChanges {
 
   get subtotal(): number {
     return (
-      (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity
+      getDefaultPrice(this.selectedVariation ?? this.product?.defaultVariation) * this.quantity
     );
   }
 
@@ -174,7 +176,7 @@ export class ChooseOptionsModal implements OnChanges {
       variationId: this.selectedVariation.id,
       quantity: this.quantity,
       name: this.product.name,
-      price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
+      price: getDefaultPrice(this.selectedVariation),
       increment: this.productIncrement,
       imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
       specs,
@@ -214,7 +216,7 @@ export class ChooseOptionsModal implements OnChanges {
       variationId: this.selectedVariation.id,
       quantity: this.quantity,
       name: this.product.name,
-      price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
+      price: getDefaultPrice(this.selectedVariation),
       increment: this.productIncrement,
       imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
       specs,

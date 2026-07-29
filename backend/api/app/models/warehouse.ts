@@ -21,6 +21,7 @@ import Variation from '#models/variation'
 import WarehouseStock from '#models/warehouse_stock'
 import ReleaseForm from '#models/release_form'
 import CustomerOrder from '#models/customer_order'
+import WarehousePrice from '#models/warehouse_price'
 
 export default class Warehouse extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -36,6 +37,9 @@ export default class Warehouse extends BaseModel {
 
   @column()
   declare isActive: boolean
+
+  @column()
+  declare isDefault: boolean
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
@@ -137,4 +141,7 @@ export default class Warehouse extends BaseModel {
 
   @hasMany(() => PhysicalCountReport)
   declare physicalCountReports: HasMany<typeof PhysicalCountReport>
+
+  @hasMany(() => WarehousePrice)
+  declare prices: HasMany<typeof WarehousePrice>
 }

@@ -18,6 +18,9 @@ export class CustomerCartItemsService {
         variationQuery.preload('attributeValues', (avQuery) => {
           avQuery.preload('attribute')
         })
+        variationQuery.preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
       })
     logger.info('Successfully retrieved %d items for %s', cartItems.length, userId)
     return cartItems

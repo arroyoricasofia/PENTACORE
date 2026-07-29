@@ -96,6 +96,7 @@ export class WarehousePage implements OnInit {
           address: this.formatWarehouseAddress(w),
           status: w.isActive ? 'Operational' : 'Offline',
           releases: w.releases_count || 0,
+          isDefault: w.isDefault,
         }));
         this.applyFilters();
         this.cdr.detectChanges();
@@ -177,8 +178,6 @@ export class WarehousePage implements OnInit {
   }
 
   onEdit(warehouse: WarehouseListItem): void {
-    this.router.navigate(['/warehouses/create'], {
-      queryParams: { id: warehouse.id },
-    });
+    this.router.navigate(['/warehouses/edit', warehouse.id]);
   }
 }

@@ -5,10 +5,12 @@ import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
 import { ProductsApi, ProductDetailResponse, EdgebandingOption } from '../services/products-api';
 import { AttributeValue } from '@pentacore/models';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export interface ProductState {
   product: ProductDetailResponse | null;
   selectedAttributes: Record<string, string>;
+  selectedWarehouseId: string | null;
   quantity: number;
   selectedEdgebanding: EdgebandingOption[];
   edgebandingLengths: Record<number, number>;
@@ -21,6 +23,7 @@ export interface ProductState {
 const initialState: ProductState = {
   product: null,
   selectedAttributes: {},
+  selectedWarehouseId: null,
   quantity: 1,
   selectedEdgebanding: [],
   edgebandingLengths: {},
@@ -52,6 +55,42 @@ export const ProductStore = signalStore(
       );
     }),
 
+    availableWarehouses: computed(() => {
+      const product = store.product();
+      if (!product || !product.variations) return [];
+
+      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+      for (const v of product.variations) {
+        if (v.prices) {
+          for (const p of v.prices) {
+            if (p.warehouseId && !map.has(p.warehouseId)) {
+              map.set(p.warehouseId, {
+                id: p.warehouseId,
+                name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
+                isDefault: p.warehouse?.isDefault ?? false,
+              });
+            }
+          }
+        }
+        if (v.stocks) {
+          for (const s of v.stocks) {
+            if (s.warehouseId && !map.has(s.warehouseId)) {
+              const wh = (s as unknown as Record<string, unknown>)['warehouse'] as
+                | { id: string; name?: string; isDefault?: boolean }
+                | undefined;
+              map.set(s.warehouseId, {
+                id: s.warehouseId,
+                name: wh?.name || `Warehouse ${s.warehouseId.substring(0, 6)}`,
+                isDefault: wh?.isDefault ?? false,
+              });
+            }
+          }
+        }
+      }
+      const warehouses = Array.from(map.values());
+      return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+    }),
+
     totalEdgebandingCost: computed(() => {
       const selected = store.selectedEdgebanding();
       const lengths = store.edgebandingLengths();
@@ -68,7 +107,14 @@ export const ProductStore = signalStore(
     productIncrement: computed(() => store.product()?.increment ?? 1),
     currentStock: computed(() => {
       const v = store.currentVariation();
+      const selectedWhId = store.selectedWarehouseId();
       if (v) {
+        if (selectedWhId && v.stocks) {
+          const match = v.stocks.find(s => s.warehouseId === selectedWhId);
+          if (match) {
+            return Number(match.good) || 0;
+          }
+        }
         return v.maxStockQuantity ?? 0;
       }
       return store.product()?.stock ?? 0;
@@ -77,18 +123,47 @@ export const ProductStore = signalStore(
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      return (v ? (v.price ?? 0) : p.price) ?? 0;
+      const selectedWhId = store.selectedWarehouseId();
+      if (v) {
+        if (selectedWhId && v.prices) {
+          const match = v.prices.find(price => price.warehouseId === selectedWhId);
+          if (match && match.price != null) {
+            return match.price;
+          }
+        }
+        return getDefaultPrice(v);
+      }
+      return p.price ?? 0;
     }),
     totalPrice: computed(() => {
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      const price = (v ? (v.price ?? 0) : p.price) ?? 0;
+      const selectedWhId = store.selectedWarehouseId();
+      let price = 0;
+      if (v) {
+        if (selectedWhId && v.prices) {
+          const match = v.prices.find(pObj => pObj.warehouseId === selectedWhId);
+          if (match && match.price != null) {
+            price = match.price;
+          } else {
+            price = getDefaultPrice(v);
+          }
+        } else {
+          price = getDefaultPrice(v);
+        }
+      } else {
+        price = p.price ?? 0;
+      }
       return price * store.quantity() + store.totalEdgebandingCost();
     }),
   })),
 
   withMethods((store, api = inject(ProductsApi), injector = inject(Injector)) => ({
+    setSelectedWarehouse: (warehouseId: string | null) => {
+      patchState(store, { selectedWarehouseId: warehouseId });
+    },
+
     setAttribute: (attributeName: string, value: string) => {
       patchState(store, state => ({
         selectedAttributes: { ...state.selectedAttributes, [attributeName]: value },
@@ -160,9 +235,33 @@ export const ProductStore = signalStore(
                     initialAttributes[attr.name] = attr.values[0];
                   }
                 });
+
+                // Auto select default warehouse
+                const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+                if (response.variations) {
+                  for (const v of response.variations) {
+                    if (v.prices) {
+                      for (const p of v.prices) {
+                        if (p.warehouseId && !map.has(p.warehouseId)) {
+                          map.set(p.warehouseId, {
+                            id: p.warehouseId,
+                            name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
+                            isDefault: p.warehouse?.isDefault ?? false,
+                          });
+                        }
+                      }
+                    }
+                  }
+                }
+                const warehouses = Array.from(map.values()).sort(
+                  (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
+                );
+                const defaultWh = warehouses[0] ?? null;
+
                 patchState(store, {
                   product: response,
                   selectedAttributes: initialAttributes,
+                  selectedWarehouseId: defaultWh ? defaultWh.id : null,
                   quantity: response.increment ?? 1,
                   loading: false,
                 });

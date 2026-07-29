@@ -11,6 +11,7 @@ import {
   Variation,
   FileDto,
 } from '@pentacore/models';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export interface ProductAttribute {
   name: string;
@@ -113,7 +114,7 @@ export class ProductsApi {
           ) || 0;
 
         const defaultVar = p.defaultVariation || p.variations?.[0];
-        const price = defaultVar?.price ?? defaultVar?.srp ?? 0;
+        const price = getDefaultPrice(defaultVar);
         const sku = defaultVar?.sku || `PROD-${p.id}`;
 
         return {

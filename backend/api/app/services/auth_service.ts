@@ -104,13 +104,18 @@ export class AuthService {
       .select('id', 'warehouse_scope')
       .firstOrFail()
 
-    let warehouseRows: Array<{ id: string; name: string; expires_at?: Date | string | null }>
+    let warehouseRows: Array<{
+      id: string
+      name: string
+      is_default?: boolean
+      expires_at?: Date | string | null
+    }>
     if (user.warehouseScope === 'all') {
       warehouseRows = await db
         .from('warehouses')
         .where('is_active', true)
         .whereNull('deleted_at')
-        .select('id', 'name')
+        .select('id', 'name', 'is_default')
     } else {
       warehouseRows = await db
         .from('warehouse_scopes as scope')
@@ -122,7 +127,7 @@ export class AuthService {
         .where((query) => {
           query.whereNull('scope.expires_at').orWhere('scope.expires_at', '>', now.toSQL()!)
         })
-        .select('warehouse.id', 'warehouse.name', 'scope.expires_at')
+        .select('warehouse.id', 'warehouse.name', 'warehouse.is_default', 'scope.expires_at')
     }
 
     const accessBoundaries = [
@@ -137,7 +142,11 @@ export class AuthService {
       highestRank,
       permissions: [...permissionSet],
       warehouseIds: warehouseRows.map((warehouse) => warehouse.id),
-      warehouses: warehouseRows.map((warehouse) => ({ id: warehouse.id, name: warehouse.name })),
+      warehouses: warehouseRows.map((warehouse) => ({
+        id: warehouse.id,
+        name: warehouse.name,
+        isDefault: warehouse.is_default ?? false,
+      })),
       temporaryRoles: temporaryAssignments.map(
         (assignment) => assignment.serialize() as unknown as TemporaryRoleAssignment
       ),

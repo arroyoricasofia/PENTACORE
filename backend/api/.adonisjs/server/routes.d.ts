@@ -73,6 +73,8 @@ export type ScannedRoutes = {
     'customer_socials.store_for_customer': { paramsTuple: [ParamValue]; params: {'customer_id': ParamValue} }
     'customer_socials.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_socials.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouse.prices.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
+    'warehouse.prices.update': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'quotations.store': { paramsTuple?: []; params?: {} }
     'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -80,6 +82,7 @@ export type ScannedRoutes = {
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.store': { paramsTuple: [ParamValue]; params: {'quotation_id': ParamValue} }
+    'quotations.items.show': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'quotations.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
@@ -106,6 +109,7 @@ export type ScannedRoutes = {
     'warehouses.assign_staff': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.store': { paramsTuple?: []; params?: {} }
     'categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -361,8 +365,10 @@ export type ScannedRoutes = {
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouse.prices.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.items.show': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -480,8 +486,10 @@ export type ScannedRoutes = {
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.index': { paramsTuple?: []; params?: {} }
     'guest_customers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouse.prices.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'quotations.download_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.download_delivery_receipt_pdf': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'quotations.items.show': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.index_names': { paramsTuple?: []; params?: {} }
     'employees.index': { paramsTuple?: []; params?: {} }
     'employees.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -654,6 +662,7 @@ export type ScannedRoutes = {
     'customer_notes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_socials.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouse.prices.update': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
@@ -667,6 +676,7 @@ export type ScannedRoutes = {
     'warehouses.assign_staff': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouses.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_unit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -781,6 +791,7 @@ export type ScannedRoutes = {
     'customer_discounts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_notes.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'warehouse.prices.update': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'quotations.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

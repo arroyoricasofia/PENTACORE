@@ -22,6 +22,7 @@ import InventoryOrderItem from '#models/inventory_order_item'
 import PhysicalCountVariance from '#models/physical_count_variance'
 import CustomerOrder from '#models/customer_order'
 import CartItem from '#models/cart_item'
+import WarehousePrice from '#models/warehouse_price'
 
 export default class Variation extends BaseModel {
   @column({ isPrimary: true })
@@ -231,4 +232,7 @@ export default class Variation extends BaseModel {
 
   @hasMany(() => PhysicalCountVariance)
   declare variances: HasMany<typeof PhysicalCountVariance>
+
+  @hasMany(() => WarehousePrice)
+  declare prices: HasMany<typeof WarehousePrice>
 }

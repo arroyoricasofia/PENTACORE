@@ -63,4 +63,8 @@ export class VariationApiService {
   toggleAvailability(productId: number, id: number): Observable<Variation> {
     return this.http.patch<Variation>(`${this.url(productId, id)}/set-availability`, {});
   }
+
+  updateWarehousePrice(warehouseId: string, id: number, price: number): Observable<unknown> {
+    return this.http.put<unknown>(`warehouse/${warehouseId}/prices/${id}`, { price });
+  }
 }

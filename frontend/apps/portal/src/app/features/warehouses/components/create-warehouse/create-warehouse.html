@@ -1,9 +1,10 @@
 <p-toast></p-toast>
+<p-confirmdialog></p-confirmdialog>
 
 <div class="createWarehousePage" [formGroup]="form">
   <div class="pageHeader">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
-    <h1 class="pageTitle">{{ isEditMode ? 'Edit Warehouse' : 'Create Warehouse' }}</h1>
+    <h1 class="pageTitle">Create Warehouse</h1>
   </div>
 
   <!-- Basic Information -->
@@ -13,7 +14,7 @@
     </div>
 
     <div class="formGrid">
-      <div class="fieldGroup">
+      <div class="fieldGroup nameField">
         <label class="fieldLabel" for="warehouseName"
           >Warehouse Name <span class="required">*</span></label
         >
@@ -44,37 +45,48 @@
       </div>
 
       <div class="fieldGroup provinceField">
-        <p class="fieldLabel" id="provinceLabel">Province</p>
+        <p class="fieldLabel" id="provinceLabel">Province <span class="required">*</span></p>
         <p-select
           inputId="province"
-          [options]="provinces"
           formControlName="province"
+          [options]="provinces()"
           optionLabel="name"
-          optionValue="code"
           placeholder="Select a province"
-          class="formSelect"
           [filter]="true"
+          filterBy="name"
+          [showClear]="true"
+          [loading]="isLoadingProvinces()"
+          class="formSelect"
+          styleClass="w-full"
+          appendTo="body"
+          scrollHeight="220px"
           (onChange)="onProvinceChange($event.value)"
           ariaLabelledBy="provinceLabel"
         />
+        @if (isProvinceInvalid) {
+          <span class="errorMsg">Province is required</span>
+        }
       </div>
 
       <div class="fieldGroup cityField">
-        <p class="fieldLabel" id="cityLabel">City <span class="required">*</span></p>
+        <p class="fieldLabel" id="cityLabel">City</p>
         <p-select
           inputId="city"
-          [options]="cities"
           formControlName="cityMunicipality"
+          [options]="cities()"
           optionLabel="name"
-          optionValue="name"
           placeholder="Select a city"
-          class="formSelect"
           [filter]="true"
+          filterBy="name"
+          [showClear]="true"
+          [loading]="isLoadingCities()"
+          class="formSelect"
+          styleClass="w-full"
+          appendTo="body"
+          scrollHeight="220px"
+          (onChange)="onCityChange($event.value)"
           ariaLabelledBy="cityLabel"
         />
-        @if (isCityInvalid) {
-          <span class="errorMsg">City is required</span>
-        }
       </div>
 
       <div class="fieldGroup streetField">

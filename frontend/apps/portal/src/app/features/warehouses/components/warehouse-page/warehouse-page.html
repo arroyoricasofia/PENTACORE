@@ -57,7 +57,12 @@
           <tr>
             <td>
               <div class="warehouseCell">
-                <span class="warehouseName">{{ warehouse.name }}</span>
+                <span class="warehouseName">
+                  {{ warehouse.name }}
+                  @if (warehouse.isDefault) {
+                    <span class="default-badge">Default</span>
+                  }
+                </span>
                 <span class="warehouseCode">{{ warehouse.code }}</span>
                 <span class="warehouseAddress">{{ warehouse.address }}</span>
               </div>

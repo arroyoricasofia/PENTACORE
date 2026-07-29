@@ -292,6 +292,20 @@
   background-color: var(--p-primary-200) !important;
 }
 
+.divider-col,
+.divider-col-header {
+  border-left: 2px solid var(--p-grey-200) !important;
+  width: 1px;
+  padding: 0 !important;
+}
+
+.warehouse-select {
+  :deep(.p-select-label) {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.6rem;
+  }
+}
+
 // ─── Associated Variation ──────────────────────────────────────────────────
 
 .associatedRow {

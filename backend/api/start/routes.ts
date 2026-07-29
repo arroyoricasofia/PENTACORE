@@ -161,6 +161,12 @@ router
     router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
     router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
 
+    // Warehouse Prices
+    router
+      .resource('warehouse.prices', controllers.WarehousePrices)
+      .apiOnly()
+      .only(['update', 'show'])
+
     // Quotations
     router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
     router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
@@ -168,10 +174,7 @@ router
     router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadDeliveryReceiptPdf'])
 
     // Quotation Items
-    router
-      .resource('quotations.items', controllers.QuotationItems)
-      .apiOnly()
-      .except(['index', 'show'])
+    router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index'])
 
     // Employees
     router.get('employees/names', [controllers.Employees, 'indexNames'])
@@ -204,6 +207,7 @@ router
     router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
     router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
     router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
+    router.patch('warehouses/:id/default', [controllers.Warehouses, 'setDefault'])
 
     // Categories
     router.resource('categories', controllers.Categories).apiOnly().only(['store', 'destroy'])

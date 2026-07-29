@@ -17,7 +17,8 @@ import { OrdersApiService } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
   selector: 'app-orders-details-page',
@@ -42,6 +43,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   loading = true;
   regenerating = false;
   Number = Number;
+  readonly getDefaultPrice = getDefaultPrice;
 
   /** Stored so we can remove it in ngOnDestroy. */
   private popstateGuard: (() => void) | null = null;
@@ -266,7 +268,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (!this.order.items) return 0;
     return this.order.items.reduce((acc, item) => {
       const unitPrice = (item as unknown as Record<string, unknown>)['unitPrice'];
-      const price = unitPrice !== undefined ? Number(unitPrice) : item.variation?.price || 0;
+      const price = unitPrice !== undefined ? Number(unitPrice) : getDefaultPrice(item.variation);
       return acc + price * (item.quantity || 0);
     }, 0);
   }
@@ -507,5 +509,13 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
       item.variation?.product?.thumbnail?.url ||
       item.variation?.product?.images?.[0]?.url;
     return getImageUrl(path);
+  }
+
+  getItemUnitPrice(item: CustomerOrderItem): number {
+    if (item.unitPrice != null && !isNaN(Number(item.unitPrice))) {
+      return Number(item.unitPrice);
+    }
+    const varObj = item.variation as Record<string, unknown> | null;
+    return Number(item.variation?.srp) || Number(varObj?.['price']) || 0;
   }
 }

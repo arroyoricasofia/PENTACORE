@@ -359,7 +359,7 @@
             <div class="product-header">
               <h2>{{ item.variation?.product?.name || 'Unknown Product' }}</h2>
               <span class="price">{{
-                item.variation?.price || 0 | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
+                getItemUnitPrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
               }}</span>
             </div>
 
@@ -387,6 +387,34 @@
         <h3>Order ID</h3>
         <p>{{ order.trackingId }}</p>
       </div>
+
+      <div class="info-group">
+        <h3>Fulfillment Method</h3>
+        <p>
+          @if (order.shippingMethod === 'PICKUP') {
+            <i class="pi pi-map mr-1 text-primary"></i> Store Pickup
+          } @else {
+            <i class="pi pi-truck mr-1 text-primary"></i> Company Delivery
+          }
+        </p>
+      </div>
+
+      @if (order.warehouse) {
+        <div class="info-group">
+          <h3>Fulfillment Warehouse</h3>
+          <p class="font-semibold mb-0">{{ order.warehouse.name }}</p>
+          @if (order.warehouse.address) {
+            <p class="text-xs text-500 mt-1 mb-0">
+              <i class="pi pi-map-marker mr-1"></i>
+              {{ order.warehouse.address.addressLine }},
+              {{ order.warehouse.address.cityMunicipality }}
+              @if (order.warehouse.address.province) {
+                , {{ order.warehouse.address.province }}
+              }
+            </p>
+          }
+        </div>
+      }
 
       <div class="info-group">
         <h3>Mode of Payment</h3>

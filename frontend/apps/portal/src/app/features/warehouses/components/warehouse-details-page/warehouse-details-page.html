@@ -69,14 +69,27 @@
         <div class="sectionHeaderRow">
           <h2 class="sectionTitle">Basic Information</h2>
           @if (authService.hasPermission(PermissionAction.WAREHOUSE_MANAGE)) {
-            <p-button
-              icon="pi pi-file-edit"
-              [text]="true"
-              [rounded]="true"
-              severity="secondary"
-              size="small"
-              (onClick)="onEditBasicInfo()"
-            />
+            <div class="sectionHeaderActions" style="display: flex; gap: 0.5rem; align-items: center;">
+              @if (!warehouse.isDefault) {
+                <p-button
+                  label="Set as Default"
+                  icon="pi pi-star"
+                  severity="warn"
+                  [outlined]="true"
+                  size="small"
+                  [loading]="settingDefault"
+                  (onClick)="onSetDefault()"
+                />
+              }
+              <p-button
+                icon="pi pi-file-edit"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                size="small"
+                (onClick)="onEditBasicInfo()"
+              />
+            </div>
           }
         </div>
 
@@ -101,6 +114,16 @@
           <div class="infoItem">
             <span class="infoLabel">Date Created</span>
             <span class="infoValue">{{ warehouse.dateCreated | date: 'MM/dd/yyyy' }}</span>
+          </div>
+          <div class="infoItem">
+            <span class="infoLabel">Type</span>
+            <span class="infoValue" style="display: inline-flex; align-items: center;">
+              @if (warehouse.isDefault) {
+                <span class="default-badge">Default</span>
+              } @else {
+                Regular
+              }
+            </span>
           </div>
         </div>
 
@@ -171,15 +194,17 @@
                 <small>Uses your local time zone and is stored as UTC.</small>
               </label>
             }
-            <p-button
-              label="Add Access"
-              icon="pi pi-user-plus"
-              (onClick)="addAccess()"
-              [loading]="savingAccess"
-              [disabled]="
-                !selectedEmployeeId || (selectedDuration === 0 && !selectedExpiresAtLocal)
-              "
-            />
+            <div style="margin-top: 0.75rem;">
+              <p-button
+                label="Add Access"
+                icon="pi pi-user-plus"
+                (onClick)="addAccess()"
+                [loading]="savingAccess"
+                [disabled]="
+                  !selectedEmployeeId || (selectedDuration === 0 && !selectedExpiresAtLocal)
+                "
+              />
+            </div>
           </div>
         }
 
@@ -231,4 +256,5 @@
   }
 </div>
 
+<p-confirmDialog />
 <p-toast></p-toast>

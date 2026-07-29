@@ -262,30 +262,28 @@
                   <div class="box-content">
                     <div class="box-detail flex align-items-center gap-2 font-semibold">
                       <span>{{ fulfillment().method }}</span>
-                      @if (
-                        checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
-                        checkoutStore.selectedWarehouse()
-                      ) {
-                        <span class="status-pill" [class]="fulfillmentStatusClass()">
-                          {{ fulfillmentStatusLabel() }}
-                        </span>
-                      }
                     </div>
-                    @if (
-                      checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
-                      checkoutStore.selectedWarehouse()
-                    ) {
+                    @if (checkoutStore.selectedWarehouse()) {
                       <div class="box-detail font-bold mt-2 flex align-items-center">
                         <i class="pi pi-building text-primary mr-1_5"></i>
                         {{ checkoutStore.selectedWarehouse()?.name }}
+                        <span class="status-pill ml-2" [class]="fulfillmentStatusClass()">
+                          {{ fulfillmentStatusLabel() }}
+                        </span>
                       </div>
                       <div class="box-subtext">
                         {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }},
                         {{ checkoutStore.selectedWarehouse()?.address?.province }}
                       </div>
                     } @else {
-                      <div class="box-subtext">
-                        Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
+                      <div class="box-subtext text-red-500 font-medium mt-2 flex align-items-center gap-1">
+                        <i class="pi pi-exclamation-circle"></i>
+                        No warehouse location selected. Click "Change" to choose a location.
+                      </div>
+                    }
+                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY) {
+                      <div class="box-subtext mt-1">
+                        Delivery Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
                       </div>
                     }
                   </div>

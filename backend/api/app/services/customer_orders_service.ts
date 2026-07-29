@@ -14,14 +14,11 @@ import FulfillmentService from '#services/fulfillment_service'
 import PaymentApprovalsService from '#services/payment_approvals_service'
 import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
-import Warehouse from '#models/warehouse'
-import WarehouseStock from '#models/warehouse_stock'
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
 import {
   CustomerOrderStatus,
   CouponType,
-  DeliveryMethod,
   DirectDebitChannelCode,
   EWalletChannelCode,
   PaymentApprovalStatus,
@@ -291,14 +288,39 @@ export class CustomerOrdersService {
     }
   }
 
+  private resolveVariationUnitPrice(variation: Variation, warehouseId?: string | null): number {
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const match = variation.prices.find((p) => p.warehouseId === warehouseId)
+        if (match && match.price !== null) {
+          return Number(match.price)
+        }
+      }
+      const defaultWhPrice =
+        variation.prices.find((p) => p.warehouse?.isDefault) ?? variation.prices[0]
+      if (defaultWhPrice && defaultWhPrice.price !== null) {
+        return Number(defaultWhPrice.price)
+      }
+    }
+    return Number(variation.srp) || Number(variation.price) || 0
+  }
+
   async store(data: CustomerOrderCreateRequest, userId?: string, actor?: User, ctx?: HttpContext) {
     logger.info({ data, userId }, 'Creating customer order')
     const order = await db.transaction(async (trx) => {
-      // 1. Fetch variations to calculate prices reliably
+      const resolvedWarehouseId = data.warehouseId
+      if (!resolvedWarehouseId) {
+        throw new Error('Warehouse selection is required for customer order creation.')
+      }
+
+      // 1. Fetch variations with prices to calculate warehouse-specific prices reliably
       const variationIds = data.items.map((i: { variationId: number }) => i.variationId)
       const variations = await Variation.query({ client: trx })
         .whereIn('id', variationIds)
         .preload('product')
+        .preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
 
       let subtotal = 0
       const orderItemsData = data.items.map((item: { variationId: number; quantity: number }) => {
@@ -315,7 +337,7 @@ export class CustomerOrdersService {
           )
         }
 
-        const price = variation.price ?? 0
+        const price = this.resolveVariationUnitPrice(variation, resolvedWarehouseId)
         const itemSubtotal = price * item.quantity
 
         subtotal += itemSubtotal
@@ -331,18 +353,6 @@ export class CustomerOrdersService {
           releasedQuantity: 0,
         }
       })
-
-      // 1b. Smart Routing: auto-determine warehouse for delivery orders
-      let resolvedWarehouseId = data.warehouseId
-      if (!resolvedWarehouseId && data.shippingMethod === DeliveryMethod.DELIVERY) {
-        resolvedWarehouseId = await this.determineOptimalWarehouse(variationIds, data.items, trx)
-        logger.info({ resolvedWarehouseId }, 'Smart routing assigned warehouse for delivery order')
-      }
-      if (!resolvedWarehouseId) {
-        throw new Error(
-          'Could not determine a warehouse for this order. Please select one manually.'
-        )
-      }
 
       // 2. Coupon logic — calculate discount based on coupon type
       let discountTotal = 0
@@ -894,7 +904,7 @@ export class CustomerOrdersService {
       const query = CustomerOrder.query()
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-        .preload('warehouse')
+        .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')
         .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
         .preload('customer', (q) => q.preload('customerProfile'))
@@ -1083,18 +1093,22 @@ export class CustomerOrdersService {
           for (const newItem of data.items) {
             const variation = await Variation.query({ client: trx })
               .where('id', newItem.variationId)
+              .preload('prices', (pq) => {
+                pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+              })
               .firstOrFail()
 
-            const subtotal = variation.price * newItem.quantity
+            const unitPriceVal = this.resolveVariationUnitPrice(variation, trxOrder.warehouseId)
+            const subtotal = unitPriceVal * newItem.quantity
             totalAmount += subtotal
 
             await trxOrder.related('items').create(
               {
                 variationId: newItem.variationId,
                 quantity: newItem.quantity,
-                unitPrice: variation.price.toString(),
-                subtotal: subtotal.toString(),
-                totalAmount: subtotal.toString(), // For now, assume no per-item discount without a coupon recalculation
+                unitPrice: unitPriceVal.toFixed(2),
+                subtotal: subtotal.toFixed(2),
+                totalAmount: subtotal.toFixed(2), // For now, assume no per-item discount without a coupon recalculation
               },
               { client: trx }
             )
@@ -1474,73 +1488,73 @@ export class CustomerOrdersService {
     return order
   }
 
-  private async determineOptimalWarehouse(
-    variationIds: number[],
-    items: Array<{ variationId: number; quantity: number }>,
-    trx: import('@adonisjs/lucid/types/database').TransactionClientContract
-  ): Promise<string> {
-    const warehouses = await Warehouse.query({ client: trx })
-      .withScopes((scopes) => scopes.ignoreDeleted())
-      .where('is_active', true)
-      .orderBy('created_at', 'asc')
-
-    if (warehouses.length === 0) {
-      throw new Error('No active warehouses available for delivery order routing.')
-    }
-
-    // If only one warehouse exists, short-circuit
-    if (warehouses.length === 1) {
-      return warehouses[0].id
-    }
-
-    // Fetch all relevant stock rows across all warehouses for the requested variations
-    const stockRows = await WarehouseStock.query({ client: trx })
-      .whereIn(
-        'warehouse_id',
-        warehouses.map((w) => w.id)
-      )
-      .whereIn('variation_id', variationIds)
-
-    // Score each warehouse
-    const scores = warehouses.map((warehouse) => {
-      let fulfillmentScore = 0
-
-      for (const cartItem of items) {
-        const stock = stockRows.find(
-          (s) => s.warehouseId === warehouse.id && s.variationId === cartItem.variationId
-        )
-        const available = stock ? Math.max(0, stock.good - stock.reserved) : 0
-        // Add the number of units this warehouse can satisfy (capped at requested qty)
-        fulfillmentScore += Math.min(available, cartItem.quantity)
-      }
-
-      // Tie-breaker: total "good" stock volume across all products in this warehouse
-      const totalVolume = stockRows
-        .filter((s) => s.warehouseId === warehouse.id)
-        .reduce((sum, s) => sum + s.good, 0)
-
-      return {
-        warehouseId: warehouse.id,
-        fulfillmentScore,
-        totalVolume,
-      }
-    })
-
-    // Sort: highest fulfillment score first, then highest volume, then first created (already ordered by created_at)
-    scores.sort((a, b) => {
-      if (b.fulfillmentScore !== a.fulfillmentScore) return b.fulfillmentScore - a.fulfillmentScore
-      if (b.totalVolume !== a.totalVolume) return b.totalVolume - a.totalVolume
-      return 0 // preserve original order (earliest created first)
-    })
-
-    const winner = scores[0]
-    logger.info('Smart routing warehouse scores', {
-      scores,
-      winner: winner.warehouseId,
-    })
-
-    return winner.warehouseId
-  }
+  // private async determineOptimalWarehouse(
+  //   variationIds: number[],
+  //   items: Array<{ variationId: number; quantity: number }>,
+  //   trx: import('@adonisjs/lucid/types/database').TransactionClientContract
+  // ): Promise<string> {
+  //   const warehouses = await Warehouse.query({ client: trx })
+  //     .withScopes((scopes) => scopes.ignoreDeleted())
+  //     .where('is_active', true)
+  //     .orderBy('created_at', 'asc')
+  //
+  //   if (warehouses.length === 0) {
+  //     throw new Error('No active warehouses available for delivery order routing.')
+  //   }
+  //
+  //   // If only one warehouse exists, short-circuit
+  //   if (warehouses.length === 1) {
+  //     return warehouses[0].id
+  //   }
+  //
+  //   // Fetch all relevant stock rows across all warehouses for the requested variations
+  //   const stockRows = await WarehouseStock.query({ client: trx })
+  //     .whereIn(
+  //       'warehouse_id',
+  //       warehouses.map((w) => w.id)
+  //     )
+  //     .whereIn('variation_id', variationIds)
+  //
+  //   // Score each warehouse
+  //   const scores = warehouses.map((warehouse) => {
+  //     let fulfillmentScore = 0
+  //
+  //     for (const cartItem of items) {
+  //       const stock = stockRows.find(
+  //         (s) => s.warehouseId === warehouse.id && s.variationId === cartItem.variationId
+  //       )
+  //       const available = stock ? Math.max(0, stock.good - stock.reserved) : 0
+  //       // Add the number of units this warehouse can satisfy (capped at requested qty)
+  //       fulfillmentScore += Math.min(available, cartItem.quantity)
+  //     }
+  //
+  //     // Tie-breaker: total "good" stock volume across all products in this warehouse
+  //     const totalVolume = stockRows
+  //       .filter((s) => s.warehouseId === warehouse.id)
+  //       .reduce((sum, s) => sum + s.good, 0)
+  //
+  //     return {
+  //       warehouseId: warehouse.id,
+  //       fulfillmentScore,
+  //       totalVolume,
+  //     }
+  //   })
+  //
+  //   // Sort: highest fulfillment score first, then highest volume, then first created (already ordered by created_at)
+  //   scores.sort((a, b) => {
+  //     if (b.fulfillmentScore !== a.fulfillmentScore) return b.fulfillmentScore - a.fulfillmentScore
+  //     if (b.totalVolume !== a.totalVolume) return b.totalVolume - a.totalVolume
+  //     return 0 // preserve original order (earliest created first)
+  //   })
+  //
+  //   const winner = scores[0]
+  //   logger.info('Smart routing warehouse scores', {
+  //     scores,
+  //     winner: winner.warehouseId,
+  //   })
+  //
+  //   return winner.warehouseId
+  // }
 
   /**
    * Proactively fetches the latest status from Xendit and updates the order/approvals if needed.

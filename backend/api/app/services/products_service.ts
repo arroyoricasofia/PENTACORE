@@ -178,10 +178,11 @@ export default class ProductsService {
       .preload('defaultVariation', (variationQuery) => {
         variationQuery
           .withScopes((s) => s.ignoreDeleted())
-          .select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+          .select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
           .preload('stocks', (stocksQuery) => {
             stocksQuery.select('good', 'variationId')
           })
+          .preload('prices')
       })
       .preload('thumbnail', (thumbnailQuery) => {
         thumbnailQuery.select('id', 'url', 'disk', 'mimeType', 'key', 'originalFilename')
@@ -344,9 +345,12 @@ export default class ProductsService {
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
-        variationQuery.select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
         variationQuery.preload('stocks', (stocksQuery) => {
           stocksQuery.select('good', 'variationId')
+        })
+        variationQuery.preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
       })
       .preload('imagesRelation', (q) => {
@@ -377,6 +381,9 @@ export default class ProductsService {
         })
         q.preload('stocks')
         q.preload('image')
+        q.preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
       })
       .withCount('variations', (q) => {
         q.as('variationsCount')

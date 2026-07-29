@@ -17,8 +17,11 @@ export class AddressApiService {
   getCountries(): Observable<Country[]> {
     if (!this.countriesCache$) {
       this.countriesCache$ = this.http
-        .get<{ data: Country[] }>('address/countries')
-        .pipe(map(res => res.data), shareReplay(1));
+        .get<unknown>('address/countries')
+        .pipe(
+          map(res => (Array.isArray(res) ? (res as Country[]) : ((res as { data: Country[] })?.data ?? []))),
+          shareReplay(1)
+        );
     }
     return this.countriesCache$;
   }
@@ -26,8 +29,11 @@ export class AddressApiService {
   getProvinces(): Observable<Psgc[]> {
     if (!this.provincesCache$) {
       this.provincesCache$ = this.http
-        .get<{ data: Psgc[] }>('address/provinces')
-        .pipe(map(res => res.data), shareReplay(1));
+        .get<unknown>('address/provinces')
+        .pipe(
+          map(res => (Array.isArray(res) ? (res as Psgc[]) : ((res as { data: Psgc[] })?.data ?? []))),
+          shareReplay(1)
+        );
     }
     return this.provincesCache$;
   }
@@ -36,16 +42,30 @@ export class AddressApiService {
     if (!provinceCode) {
       if (!this.allCitiesCache$) {
         this.allCitiesCache$ = this.http
-          .get<{ data: PsgcCityMunicipality[] }>('address/cities-municipalities')
-          .pipe(map(res => res.data), shareReplay(1));
+          .get<unknown>('address/cities-municipalities')
+          .pipe(
+            map(res =>
+              Array.isArray(res)
+                ? (res as PsgcCityMunicipality[])
+                : ((res as { data: PsgcCityMunicipality[] })?.data ?? [])
+            ),
+            shareReplay(1)
+          );
       }
       return this.allCitiesCache$;
     }
 
     if (!this.cityByProvinceCache.has(provinceCode)) {
       const cache$ = this.http
-        .get<{ data: PsgcCityMunicipality[] }>(`address/cities-municipalities?provinceCode=${provinceCode}`)
-        .pipe(map(res => res.data), shareReplay(1));
+        .get<unknown>(`address/cities-municipalities?provinceCode=${provinceCode}`)
+        .pipe(
+          map(res =>
+            Array.isArray(res)
+              ? (res as PsgcCityMunicipality[])
+              : ((res as { data: PsgcCityMunicipality[] })?.data ?? [])
+          ),
+          shareReplay(1)
+        );
       this.cityByProvinceCache.set(provinceCode, cache$);
     }
 

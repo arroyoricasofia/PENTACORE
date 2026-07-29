@@ -595,15 +595,35 @@ export class CheckoutPage implements OnInit {
 
       const updatedItems = checkoutItems.map(i => {
         let warning = '';
+        let resolvedPrice = i.price;
+
         if (warehouse) {
           const variationStock = this.checkoutStore
             .variationStocks()
             .find(v => v.id === i.variationId);
-          const stock = variationStock?.stocks?.find(s => s.warehouseId === warehouse.id);
-          const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
 
-          if (availableGood < i.qty) {
-            warning = `Only ${availableGood} available in ${warehouse.name}. reduce quantity,  or select a different warehouse, or wait for restock.`;
+          if (variationStock) {
+            if (variationStock.prices && variationStock.prices.length > 0) {
+              const whPrice = variationStock.prices.find(p => p.warehouseId === warehouse.id);
+              if (whPrice && whPrice.price != null) {
+                resolvedPrice = whPrice.price;
+              } else {
+                const defaultWhPrice =
+                  variationStock.prices.find(p => p.warehouse?.isDefault) ?? variationStock.prices[0];
+                if (defaultWhPrice && defaultWhPrice.price != null) {
+                  resolvedPrice = defaultWhPrice.price;
+                }
+              }
+            } else if (variationStock.srp != null) {
+              resolvedPrice = variationStock.srp;
+            }
+
+            const stock = variationStock.stocks?.find(s => s.warehouseId === warehouse.id);
+            const availableGood = (stock?.good || 0) - (stock?.reserved || 0);
+
+            if (availableGood < i.qty) {
+              warning = `Only ${availableGood} available in ${warehouse.name}. reduce quantity,  or select a different warehouse, or wait for restock.`;
+            }
           }
         }
 
@@ -614,7 +634,7 @@ export class CheckoutPage implements OnInit {
           variationId: i.variationId,
           name: i.name,
           image: i.image || '',
-          price: i.price,
+          price: resolvedPrice,
           qty: i.qty,
           specs: i.specs.map(s => ({ label: s.label, val: s.val })),
           warning: warning,
@@ -668,6 +688,16 @@ export class CheckoutPage implements OnInit {
         );
       }
     });
+    effect(() => {
+      const suggested = this.checkoutStore.suggestedWarehouse();
+      const current = this.checkoutStore.selectedWarehouse();
+      if (!current && suggested) {
+        untracked(() => {
+          this.checkoutStore.setSelectedWarehouse(suggested);
+        });
+      }
+    });
+
     // After a failed-payment cancel, the backend restores the coupon and
     // loadActiveCoupons() re-fetches the list. Once the coupon reappears
     // in the list, re-apply the selected ID so the UI shows it immediately.

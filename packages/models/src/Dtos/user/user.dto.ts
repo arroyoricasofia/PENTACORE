@@ -11,7 +11,7 @@ export interface AccessContext {
     highestRank: number
     permissions: string[]
     warehouseIds: string[]
-    warehouses?: { id: string; name: string }[]
+    warehouses?: { id: string; name: string; isDefault?: boolean }[]
     temporaryRoles?: TemporaryRoleAssignment[]
     nextAccessChangeAt?: string | null
 }

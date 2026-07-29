@@ -177,7 +177,7 @@
                   <span class="price"
                     >Php
                     {{
-                      (product.defaultVariation?.price ?? 0) * (product.increment ?? 1)
+                    getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
                         | number: '1.2-2'
                     }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
                   >
@@ -287,7 +287,7 @@
                     <span class="price"
                       >Php
                       {{
-                        (product.defaultVariation?.price ?? 0) * (product.increment ?? 1)
+                        getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
                           | number: '1.2-2'
                       }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
                     >

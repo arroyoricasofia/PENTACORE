@@ -2406,7 +2406,6 @@ export class VariationSchema extends BaseModel {
     'name',
     'sku',
     'isAvailable',
-    'price',
     'srp',
     'imageId',
     'forReview',
@@ -2426,8 +2425,6 @@ export class VariationSchema extends BaseModel {
   declare sku: string
   @column()
   declare isAvailable: boolean | null
-  @column()
-  declare price: string
   @column()
   declare srp: string | null
   @column()
@@ -2475,6 +2472,21 @@ export class WalletTransactionSchema extends BaseModel {
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+}
+
+export class WarehousePriceSchema extends BaseModel {
+  static $columns = ['variationId', 'warehouseId', 'price', 'createdAt', 'updatedAt'] as const
+  $columns = WarehousePriceSchema.$columns
+  @column()
+  declare variationId: number
+  @column()
+  declare warehouseId: string
+  @column()
+  declare price: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
 }
 
 export class WarehouseReleaseQueueSchema extends BaseModel {
@@ -2639,6 +2651,7 @@ export class WarehouseSchema extends BaseModel {
     'name',
     'addressId',
     'isActive',
+    'isDefault',
     'createdAt',
     'updatedAt',
     'deletedAt',
@@ -2652,6 +2665,8 @@ export class WarehouseSchema extends BaseModel {
   declare addressId: string | null
   @column()
   declare isActive: boolean | null
+  @column()
+  declare isDefault: boolean | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

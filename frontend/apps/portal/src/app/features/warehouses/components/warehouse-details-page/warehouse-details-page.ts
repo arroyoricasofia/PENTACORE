@@ -3,11 +3,12 @@ import { Component, OnInit, inject, ChangeDetectorRef, signal } from '@angular/c
 import { HttpErrorResponse } from '@angular/common/http';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { WarehouseApiService } from '../../services/warehouse-api';
 import { User, Warehouse, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -28,6 +29,7 @@ interface WarehouseDetail {
   id: string;
   name: string;
   status: 'Operational' | 'Offline';
+  isDefault: boolean;
   warehouseId: string;
   dateCreated: Date;
   streetAddress: string;
@@ -56,8 +58,9 @@ interface UserWithPivot extends User {
     MessageModule,
     SkeletonModule,
     SelectModule,
+    ConfirmDialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './warehouse-details-page.html',
   styleUrl: './warehouse-details-page.scss',
 })
@@ -72,8 +75,11 @@ export class WarehouseDetailsPage implements OnInit {
   private accountsApi = inject(AccountsApiService);
   protected authService = inject(AuthService);
 
+  private confirmationService = inject(ConfirmationService);
   readonly PermissionAction = PermissionAction;
   readonly canManageAccess = this.authService.hasRole(UserType.ROOT, UserType.SYSTEM_ADMIN);
+
+  settingDefault = false;
 
   employeeOptions = signal<{ label: string; value: string; role: string }[]>([]);
   selectedEmployeeId: string | null = null;
@@ -96,6 +102,7 @@ export class WarehouseDetailsPage implements OnInit {
     id: '',
     name: '',
     status: 'Operational',
+    isDefault: false,
     warehouseId: '',
     dateCreated: new Date(),
     streetAddress: '',
@@ -126,6 +133,7 @@ export class WarehouseDetailsPage implements OnInit {
           id: w.id || '',
           name: w.name || 'N/A',
           status: w.isActive ? 'Operational' : 'Offline',
+          isDefault: w.isDefault || false,
           warehouseId: w.id ? w.id.substring(0, 8).toUpperCase() : 'N/A',
           dateCreated: w.createdAt ? new Date(w.createdAt) : new Date(),
           streetAddress: w.address?.addressLine || 'N/A',
@@ -283,11 +291,46 @@ export class WarehouseDetailsPage implements OnInit {
   }
 
   onEditBasicInfo(): void {
-    if (this.warehouse) {
-      this.router.navigate(['/warehouses/create'], {
-        queryParams: { id: this.warehouse.id },
-      });
+    if (this.warehouseId) {
+      this.router.navigate(['/warehouses/edit', this.warehouseId]);
     }
+  }
+
+  onSetDefault(): void {
+    if (!this.warehouseId || this.settingDefault) return;
+    this.confirmationService.confirm({
+      header: 'Set Default Warehouse',
+      message: `Are you sure you want to set "${this.warehouse.name}" as the default warehouse? The current default warehouse will be unset.`,
+      icon: 'pi pi-star',
+      acceptLabel: 'Set as Default',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-warning',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.settingDefault = true;
+        this.warehouseApi.setDefault(this.warehouseId!).subscribe({
+          next: () => {
+            this.settingDefault = false;
+            // Patch local state — no full page reload needed
+            this.warehouse = { ...this.warehouse, isDefault: true };
+            this.cdr.detectChanges();
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Default Warehouse Set',
+              detail: `"${this.warehouse.name}" is now the default warehouse.`,
+            });
+          },
+          error: (err: HttpErrorResponse) => {
+            this.settingDefault = false;
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message ?? 'Failed to set default warehouse.',
+            });
+          }
+        });
+      },
+    });
   }
 
 }

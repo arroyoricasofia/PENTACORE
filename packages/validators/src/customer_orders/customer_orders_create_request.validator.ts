@@ -1,8 +1,6 @@
 import { z } from 'zod'
 import { DeliveryMethod, PaymentMethodType } from '@pentacore/models'
 
-// Xendit-based payment types that require a channelCode.
-// PENTACORE_WALLET is intentionally excluded — it is an internal payment.
 const DIGITAL_PAYMENT_TYPES = new Set<string>([
   PaymentMethodType.EWALLET,
   PaymentMethodType.OVER_THE_COUNTER,
@@ -13,34 +11,22 @@ const DIGITAL_PAYMENT_TYPES = new Set<string>([
 ])
 
 export const CustomerOrderCreateRequestSchema = z.object({
-  warehouseId: z.string().uuid().optional(),
+  warehouseId: z.uuid({ message: 'Invalid warehouse ID format' }),
   shippingAddress: z.string(),
   billingAddress: z.string().optional(),
-  customerEmail: z.preprocess((val) => (val === '' ? undefined : val), z.string().email().optional()),
+  customerEmail: z.preprocess((val) => (val === '' ? undefined : val), z.email().optional()),
   customerPhone: z.preprocess((val) => (val === '' ? undefined : val), z.string().optional()),
-  shippingMethod: z.nativeEnum(DeliveryMethod),
+  shippingMethod: z.enum(DeliveryMethod),
   customerCouponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({
     variationId: z.coerce.number().positive(),
     quantity: z.coerce.number().positive()
   })).min(1),
-  paymentMethodType: z.nativeEnum(PaymentMethodType).optional(),
+  paymentMethodType: z.enum(PaymentMethodType).optional(),
   channelCode: z.string().optional(),
   isDirectCheckout: z.boolean().optional(),
   customerPaymentMethodId: z.coerce.number().optional(),
 }).refine(
-  (data) => {
-    // warehouseId is required for PICKUP orders
-    if (data.shippingMethod === DeliveryMethod.PICKUP) {
-      return Boolean(data.warehouseId)
-    }
-    return true
-  },
-  {
-    message: 'A warehouseId is required for pickup orders.',
-    path: ['warehouseId'],
-  }
-).refine(
   (data) => {
     if (data.customerPaymentMethodId) {
       return true
@@ -56,4 +42,4 @@ export const CustomerOrderCreateRequestSchema = z.object({
   }
 )
 
-export type CustomerOrderCreateRequest = z.infer<typeof CustomerOrderCreateRequestSchema>
+export type CustomerOrderCreateRequest = z.infer<typeof CustomerOrderCreateRequestSchema>

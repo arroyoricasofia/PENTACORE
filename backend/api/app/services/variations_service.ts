@@ -27,7 +27,7 @@ export default class VariationsService {
     const variations = await product
       .related('variations')
       .query()
-      .select('id', 'name', 'sku', 'price', 'srp', 'isAvailable', 'imageId', 'forReview')
+      .select('id', 'name', 'sku', 'srp', 'isAvailable', 'imageId', 'forReview')
       .preload('attributeValues', (avQuery) => {
         avQuery.select('id', 'value', 'attributeId')
       })
@@ -35,6 +35,7 @@ export default class VariationsService {
         imgQuery.select('id', 'url')
       })
       .preload('stocks')
+      .preload('prices')
 
     logger.info(`Fetched ${variations.length} variations for product ${productId}`)
     return variations
@@ -234,7 +235,6 @@ export default class VariationsService {
     const oldValues = variation.toJSON()
 
     variation.merge({
-      price: request.price !== undefined ? request.price : variation.price,
       srp: request.srp !== undefined ? request.srp : variation.srp,
     })
 
@@ -391,6 +391,9 @@ export default class VariationsService {
       .whereIn('id', ids)
       .preload('product', (productQuery) => {
         productQuery.preload('category')
+      })
+      .preload('prices', (pq) => {
+        pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
       })
       .preload('stocks', (stocksQuery) => {
         stocksQuery.preload('warehouse', (warehouseQuery) => {

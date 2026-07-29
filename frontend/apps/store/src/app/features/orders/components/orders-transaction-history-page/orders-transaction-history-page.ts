@@ -9,6 +9,7 @@ import { ReturnsApiService } from '../../../returns/services/returns-api.service
 import { CustomerOrder, CustomerOrderStatus, RefundRequest } from '@pentacore/models';
 import { CurrencyPipe } from '@angular/common';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
   selector: 'app-orders-transaction-history-page',
@@ -177,14 +178,14 @@ export class OrdersTransactionHistoryPage implements OnInit {
   get totalAmountFallback(): number {
     if (!this.order?.items) return 0;
     return this.order.items.reduce((acc, item) => {
-      const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
+      const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
       const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal;
       return acc + price * item.quantity;
     }, 0);
   }
 
   calculatePrice(item: NonNullable<CustomerOrder['items']>[number]): number {
-    const priceVal = item.variation?.price ?? item.unitPrice ?? 0;
+    const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? 0;
     return typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
   }
 
@@ -245,7 +246,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
     if (!this.order?.items || !Array.isArray(this.order.items)) return 0;
 
     return this.order.items.reduce((acc, item) => {
-      const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
+      const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
       const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
       return acc + price * (item.quantity || 0);
     }, 0);

@@ -128,4 +128,5 @@ export * from './Dtos/notification/notification.dto.js'
 export * from './Dtos/audit_log/audit_log.dto.js'
 export * from './Dtos/customer-payment-method/customer-payment-method.dto.js'
 export * from './Dtos/discrepancy-report/discrepancy-report.dto.js'
+export * from './Dtos/shared/warehouse_price.dto.js'
 

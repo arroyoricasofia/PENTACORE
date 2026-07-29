@@ -19,10 +19,16 @@ import { ReturnPolicyApiService } from '../../../categories/services/return-poli
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ProductDetailStore } from '../../store/product-detail.store';
-import { Variation, ReturnPolicy, PermissionAction } from '@pentacore/models';
+import { Variation, ReturnPolicy, PermissionAction, WarehousePrice } from '@pentacore/models';
+
+/** Minimal warehouse shape compatible with both accessContext.warehouses and the full Warehouse DTO */
+interface WarehouseRef { id: string; name: string; isDefault?: boolean; isActive?: boolean; }
 import { ViewChild, ElementRef } from '@angular/core';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
+import { SelectModule } from 'primeng/select';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { VariationApiService } from '../../services/variation-api';
 
 interface PriceEdit {
   price: number | null;
@@ -47,6 +53,7 @@ interface PriceEdit {
     MenuModule,
     CheckboxModule,
     ReturnPolicyListModal,
+    SelectModule,
   ],
   providers: [MessageService],
   templateUrl: './product-listing-page.html',
@@ -57,6 +64,59 @@ export class ProductListingPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle('Product Listing | Pentacore');
+    this.loadWarehouses();
+  }
+
+  loadWarehouses(): void {
+    const cached = this.authService.currentUser()?.accessContext?.warehouses;
+    if (cached && cached.length > 0) {
+      this.warehouses = cached.map(w => ({ ...w, isActive: true }));
+      this.setSelectedWarehouse();
+      return;
+    }
+
+    const hasFullAccess = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ);
+    const warehouses$ = hasFullAccess
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
+      next: (res) => {
+        this.warehouses = res.filter(w => w.isActive);
+        this.setSelectedWarehouse();
+      },
+      error: (err) => {
+        console.error('Failed to load warehouses', err);
+      }
+    });
+  }
+
+  private setSelectedWarehouse(): void {
+    // 1. Prefer the warehouse marked as default
+    const defaultWarehouse = this.warehouses.find(w => w.isDefault);
+    if (defaultWarehouse) {
+      this.selectedWarehouse = defaultWarehouse;
+      this.cdr.markForCheck();
+      return;
+    }
+
+    // 2. Fall back to the first warehouse in the user's allowed scope
+    const allowed = this.authService.allowedWarehouseIds();
+    const allowedId = allowed && allowed.length > 0 ? allowed[0] : null;
+    if (allowedId) {
+      const match = this.warehouses.find(w => w.id === allowedId);
+      if (match) {
+        this.selectedWarehouse = match;
+        this.cdr.markForCheck();
+        return;
+      }
+    }
+
+    // 3. Fall back to the first available warehouse
+    if (!this.selectedWarehouse && this.warehouses.length > 0) {
+      this.selectedWarehouse = this.warehouses[0];
+    }
+    this.cdr.markForCheck();
   }
 
   private router = inject(Router);
@@ -66,6 +126,19 @@ export class ProductListingPage implements OnInit {
   private returnPolicyApi = inject(ReturnPolicyApiService);
   store = inject(ProductDetailStore);
   protected authService = inject(AuthService);
+  private warehouseApi = inject(WarehouseApiService);
+  private variationApi = inject(VariationApiService);
+
+  warehouses: WarehouseRef[] = [];
+  selectedWarehouse: WarehouseRef | null = null;
+
+  editingLeftVariationId: number | null = null;
+  editLeftDraft = { srp: null as number | null };
+  editLeftSaving = false;
+
+  editingWarehousePriceId: number | null = null;
+  warehousePriceDraft: number | null = null;
+  warehousePriceSaving = false;
 
   readonly PermissionAction = PermissionAction;
 
@@ -129,68 +202,119 @@ export class ProductListingPage implements OnInit {
     }
   }
 
-  startEdit(variant: Variation): void {
-    this.editingVariationId = variant.id;
-    this.editDraft = {
-      price: variant.price ?? null,
+  startLeftEdit(variant: Variation): void {
+    this.editingLeftVariationId = variant.id;
+    this.editLeftDraft = {
       srp: variant.srp ?? null,
     };
   }
 
-  cancelEdit(): void {
-    this.editingVariationId = null;
-    this.editDraft = { price: null, srp: null };
+  cancelLeftEdit(): void {
+    this.editingLeftVariationId = null;
+    this.editLeftDraft = { srp: null };
   }
 
-  saveEdit(variant: Variation): void {
-    if (this.editSaving) return;
+  saveLeftEdit(variant: Variation): void {
+    if (this.editLeftSaving) return;
 
-    const dto: { price?: number; srp?: number } = {};
-    if (this.editDraft.price !== variant.price) {
-      dto.price = this.editDraft.price ?? undefined;
-    }
-    if (this.editDraft.srp !== variant.srp) {
-      dto.srp = this.editDraft.srp ?? undefined;
+    const dto: { srp?: number } = {};
+    if (this.editLeftDraft.srp !== variant.srp) {
+      dto.srp = this.editLeftDraft.srp ?? undefined;
     }
 
     if (Object.keys(dto).length === 0) {
-      this.cancelEdit();
+      this.cancelLeftEdit();
       return;
     }
 
-    this.editSaving = true;
+    this.editLeftSaving = true;
     this.store.setVariationPrice(variant.id, dto).subscribe({
       next: () => {
-        this.editingVariationId = null;
-        this.editDraft = { price: null, srp: null };
-        this.editSaving = false;
+        this.editingLeftVariationId = null;
+        this.editLeftDraft = { srp: null };
+        this.editLeftSaving = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Suggested retail price updated.',
+        });
       },
       error: (err: unknown) => {
-        console.error('Failed to set variation price', err);
-        this.editSaving = false;
+        console.error('Failed to set variation SRP', err);
+        this.editLeftSaving = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update suggested retail price.',
+        });
       },
     });
   }
 
-  isEditing(variant: Variation): boolean {
-    return this.editingVariationId === variant.id;
+  isLeftEditing(variant: Variation): boolean {
+    return this.editingLeftVariationId === variant.id;
   }
 
-  get isPriceInvalid(): boolean {
-    const srp = this.editDraft.srp;
-    const price = this.editDraft.price;
-
-    // SRP must be at least the Sale Price
-    if (srp !== null && price !== null) {
-      return srp < price;
-    }
-
-    return false;
+  isLeftDirty(variant: Variation): boolean {
+    return this.editLeftDraft.srp !== variant.srp;
   }
 
-  isDirty(variant: Variation): boolean {
-    if (!this.isEditing(variant)) return false;
-    return this.editDraft.price !== variant.price || this.editDraft.srp !== variant.srp;
+  getWarehousePriceDisplay(variant: Variation): number | null {
+    const wh = this.selectedWarehouse;
+    if (!wh) return null;
+    const customPriceObj = variant.prices?.find((p: WarehousePrice) => p.warehouseId === (wh as WarehouseRef).id);
+    return customPriceObj ? customPriceObj.price : null;
+  }
+
+  startWarehousePriceEdit(variant: Variation): void {
+    this.editingWarehousePriceId = variant.id;
+    const currentPrice = this.getWarehousePriceDisplay(variant);
+    this.warehousePriceDraft = currentPrice !== null ? currentPrice : (variant.srp ?? 0);
+  }
+
+  cancelWarehousePriceEdit(): void {
+    this.editingWarehousePriceId = null;
+    this.warehousePriceDraft = null;
+  }
+
+  saveWarehousePriceEdit(variant: Variation): void {
+    const wh = this.selectedWarehouse;
+    if (!wh || this.warehousePriceDraft === null || this.warehousePriceSaving) return;
+
+    const newPrice = this.warehousePriceDraft;
+    this.warehousePriceSaving = true;
+    this.variationApi.updateWarehousePrice(wh.id, variant.id, newPrice).subscribe({
+      next: () => {
+        this.editingWarehousePriceId = null;
+        this.warehousePriceDraft = null;
+        this.warehousePriceSaving = false;
+        // Patch local state without reloading
+        this.store.updateVariationWarehousePrice(variant.id, wh.id, newPrice);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Warehouse price updated successfully.',
+        });
+      },
+      error: (err) => {
+        console.error('Failed to update warehouse price', err);
+        this.warehousePriceSaving = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update warehouse price.',
+        });
+      }
+    });
+  }
+
+  isRightEditing(variant: Variation): boolean {
+    return this.editingWarehousePriceId === variant.id;
+  }
+
+  isRightDirty(variant: Variation): boolean {
+    const currentPrice = this.getWarehousePriceDisplay(variant);
+    return this.warehousePriceDraft !== currentPrice;
   }
 
   triggerFileInput(): void {

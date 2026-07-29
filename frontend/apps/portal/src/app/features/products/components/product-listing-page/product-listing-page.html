@@ -265,28 +265,46 @@
 
   <!-- Pricing Section -->
   <div class="pricingSection">
-    <div class="cardHeader">
-      <h3 class="cardTitle">
+    <div class="cardHeader" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+      <h3 class="cardTitle" style="margin: 0; display: flex; align-items: center; gap: 0.5rem;">
         <i class="pi pi-tag"></i>
         Variations and Pricing
       </h3>
+      <div class="warehouse-selector-container" style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="font-size: 0.875rem; font-weight: 500; color: var(--p-grey-500);">Warehouse:</span>
+        <p-select
+          [options]="warehouses"
+          [(ngModel)]="selectedWarehouse"
+          optionLabel="name"
+          placeholder="Select a Warehouse"
+          styleClass="warehouse-select"
+          [style]="{ width: '220px' }"
+        />
+      </div>
     </div>
 
     <p-table [value]="product.variations ?? []" class="pricing-table">
       <ng-template #header>
         <tr>
+          <!-- Left side -->
           <th>Image</th>
           <th>SKU</th>
           <th>Attributes</th>
           <th>SRP</th>
+          <th style="width: 80px;"></th> <!-- Left side actions -->
+
+          <!-- Divider -->
+          <th class="divider-col-header" style="width: 1px; padding: 0; border-left: 2px solid var(--p-grey-200);"></th>
+
+          <!-- Right side -->
           <th>Sale Price</th>
-          <th>Status</th>
-          <th></th>
+          <th style="width: 120px;"></th> <!-- Right side actions -->
         </tr>
       </ng-template>
 
       <ng-template #body let-variant>
-        <tr [class.row--editing]="isEditing(variant)">
+        <tr>
+          <!-- Left side data -->
           <td>
             <div
               class="variantImgWrapper"
@@ -350,85 +368,41 @@
             }
           </td>
 
-          <!-- SRP: read-only display / editable input -->
+          <!-- SRP editing cell -->
           <td>
-            @if (isEditing(variant)) {
+            @if (isLeftEditing(variant)) {
               <div class="flex flex-col gap-1">
                 <p-inputnumber
-                  [(ngModel)]="editDraft.srp"
+                  [(ngModel)]="editLeftDraft.srp"
                   mode="currency"
                   currency="PHP"
                   locale="en-PH"
                   [min]="0"
+                  [allowEmpty]="true"
                   [maxFractionDigits]="2"
                   class="price-input"
-                  [class.ng-invalid]="isPriceInvalid"
-                  [class.ng-dirty]="isPriceInvalid"
-                  [disabled]="editSaving"
+                  [disabled]="editLeftSaving"
                   id="srpInput"
                 />
-                @if (isPriceInvalid) {
-                  <small class="p-error block mt-1" id="srpError"
-                    >SRP must be greater than or equal to Sale Price.</small
-                  >
-                }
               </div>
             } @else {
               <span class="priceDisplay">{{ formatPrice(variant.srp) }}</span>
             }
           </td>
 
-          <!-- Sale Price: read-only display / editable input -->
-          <td>
-            @if (isEditing(variant)) {
-              <div class="flex flex-col gap-1">
-                <p-inputnumber
-                  [(ngModel)]="editDraft.price"
-                  mode="currency"
-                  currency="PHP"
-                  locale="en-PH"
-                  [min]="0"
-                  [maxFractionDigits]="2"
-                  class="price-input"
-                  [class.ng-invalid]="isPriceInvalid"
-                  [class.ng-dirty]="isPriceInvalid"
-                  [disabled]="editSaving"
-                  id="salePriceInput"
-                />
-                @if (isPriceInvalid) {
-                  <small class="p-error block mt-1" id="salePriceError">
-                    {{ 'Sale Price must be less than or equal to SRP.' }}
-                  </small>
-                }
-              </div>
-            } @else {
-              <span class="priceDisplay">{{ formatPrice(variant.price) }}</span>
-            }
-          </td>
-
-          <td>
-            <p-tag
-              [value]="variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive')"
-              [style]="
-                getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))
-              "
-            />
-          </td>
-
-          <!-- Row actions -->
+          <!-- Left Actions Cell -->
           <td class="actionsCell">
-            @if (isEditing(variant)) {
+            @if (isLeftEditing(variant)) {
               <p-button
                 icon="pi pi-check"
                 severity="success"
                 [text]="true"
-                pTooltip="Save"
+                pTooltip="Save SRP"
                 tooltipPosition="top"
-                (onClick)="saveEdit(variant)"
-                [loading]="editSaving"
-                [disabled]="!isDirty(variant) || editSaving || isPriceInvalid"
+                (onClick)="saveLeftEdit(variant)"
+                [loading]="editLeftSaving"
+                [disabled]="!isLeftDirty(variant) || editLeftSaving"
                 class="row-action-btn"
-                id="savePriceBtn"
               />
               <p-button
                 icon="pi pi-times"
@@ -436,8 +410,8 @@
                 [plain]="true"
                 pTooltip="Cancel"
                 tooltipPosition="top"
-                (onClick)="cancelEdit()"
-                [disabled]="editSaving"
+                (onClick)="cancelLeftEdit()"
+                [disabled]="editLeftSaving"
                 class="row-action-btn"
               />
             } @else {
@@ -470,11 +444,78 @@
                   icon="pi pi-pencil"
                   [text]="true"
                   [plain]="true"
-                  pTooltip="Edit Prices"
+                  pTooltip="Edit SRP"
                   tooltipPosition="top"
-                  (onClick)="startEdit(variant)"
+                  (onClick)="startLeftEdit(variant)"
                   class="row-action-btn"
-                  [disabled]="editingVariationId !== null && !isEditing(variant)"
+                  [disabled]="editingLeftVariationId !== null && !isLeftEditing(variant)"
+                />
+              }
+            }
+          </td>
+
+          <!-- Divider column -->
+          <td class="divider-col" style="width: 1px; padding: 0; border-left: 2px solid var(--p-grey-200);"></td>
+
+          <!-- Right side data: Sale Price -->
+          <td>
+            @if (isRightEditing(variant)) {
+              <div class="flex flex-col gap-1">
+                <p-inputnumber
+                  [(ngModel)]="warehousePriceDraft"
+                  mode="currency"
+                  currency="PHP"
+                  locale="en-PH"
+                  [min]="0"
+                  [allowEmpty]="true"
+                  [maxFractionDigits]="2"
+                  class="price-input"
+                  [disabled]="warehousePriceSaving"
+                  id="warehousePriceInput"
+                />
+              </div>
+            } @else {
+              <span class="priceDisplay">
+                {{ getWarehousePriceDisplay(variant) !== null ? formatPrice(getWarehousePriceDisplay(variant)) : '—' }}
+              </span>
+            }
+          </td>
+
+          <!-- Right side actions: Edit Warehouse Sale Price -->
+          <td class="actionsCell">
+            @if (isRightEditing(variant)) {
+              <p-button
+                icon="pi pi-check"
+                severity="success"
+                [text]="true"
+                pTooltip="Save Warehouse Price"
+                tooltipPosition="top"
+                (onClick)="saveWarehousePriceEdit(variant)"
+                [loading]="warehousePriceSaving"
+                [disabled]="!isRightDirty(variant) || warehousePriceSaving"
+                class="row-action-btn"
+              />
+              <p-button
+                icon="pi pi-times"
+                [text]="true"
+                [plain]="true"
+                pTooltip="Cancel"
+                tooltipPosition="top"
+                (onClick)="cancelWarehousePriceEdit()"
+                [disabled]="warehousePriceSaving"
+                class="row-action-btn"
+              />
+            } @else {
+              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Edit Warehouse Sale Price"
+                  tooltipPosition="top"
+                  [disabled]="!selectedWarehouse || (editingWarehousePriceId !== null && !isRightEditing(variant))"
+                  (onClick)="startWarehousePriceEdit(variant)"
+                  class="row-action-btn"
                 />
               }
             }

@@ -81,6 +81,10 @@ export class WarehouseApiService {
     return this.http.patch<Warehouse>(`${this.base}/${id}/assign`, dto);
   }
 
+  setDefault(id: string): Observable<void> {
+    return this.http.patch<void>(`${this.base}/${id}/default`, {});
+  }
+
   getMyWarehouses(): Observable<Warehouse[]> {
     return this.http.get<WarehouseListResponse>(`${this.base}/mine`).pipe(
       map(res => {

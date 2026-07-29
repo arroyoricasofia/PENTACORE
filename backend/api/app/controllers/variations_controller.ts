@@ -216,7 +216,7 @@ export default class VariationsController {
     logger.trace('Setting image for variation with ID: %d', params.id)
     const validateProductId = z.coerce.number().int().min(1).safeParse(params.product_id)
     const validateVariationId = z.coerce.number().int().min(1).safeParse(params.id)
-    const validateImageId = z.string().uuid().safeParse(params.image_id)
+    const validateImageId = z.uuid().safeParse(params.image_id)
 
     if (!validateProductId.success) {
       logger.warn('Invalid product ID: %o', validateProductId.error)

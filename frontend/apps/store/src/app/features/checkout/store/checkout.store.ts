@@ -162,6 +162,20 @@ export const CheckoutStore = signalStore(
   })),
   withComputed(store => ({
     suggestedWarehouse: computed(() => {
+      const pickupAvailability = store.pickupAvailability();
+      if (pickupAvailability.length > 0) {
+        const defaultWh =
+          pickupAvailability.find(p => p.warehouse?.isDefault)?.warehouse ??
+          pickupAvailability[0]?.warehouse;
+        if (defaultWh) return defaultWh;
+      }
+
+      const activeWarehouses = store.allActiveWarehouses();
+      if (activeWarehouses.length > 0) {
+        const defaultWh = activeWarehouses.find(w => w.isDefault);
+        if (defaultWh) return defaultWh;
+      }
+
       const variations = store.variationStocks() || [];
       if (variations.length === 0) return null;
 
@@ -203,7 +217,7 @@ export const CheckoutStore = signalStore(
   withMethods(store => ({
     setFulfillmentMethod: (method: DeliveryMethod) => {
       patchState(store, { fulfillmentMethod: method });
-      if (method === DeliveryMethod.DELIVERY) {
+      if (!store.selectedWarehouse() && store.suggestedWarehouse()) {
         patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
       }
     },

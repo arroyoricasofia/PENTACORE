@@ -114,7 +114,7 @@
                 {{ product.subCategory?.name || '' }}
               </p>
               <p class="product-price">
-                {{ formatPrice(product.defaultVariation?.price) }}
+                {{ formatPrice(getDefaultWarehousePrice(product.defaultVariation)) }}
               </p>
               <div class="product-meta">
                 <p-tag
@@ -200,7 +200,7 @@
                         }
                       </div>
                       <span class="variant-sku">{{ variation.sku }}</span>
-                      <span class="variant-price">{{ formatPrice(variation.price) }}</span>
+                      <span class="variant-price">{{ formatPrice(getDefaultWarehousePrice(variation)) }}</span>
                       <div class="variant-meta">
                         <p-tag
                           [value]="variation.isAvailable ? 'Active' : 'Inactive'"

@@ -121,8 +121,8 @@
       <span class="infoValue">{{ product.subCategory?.name ?? '—' }}</span>
 
       @if (product.defaultVariation) {
-        <span class="infoLabel">Base Price:</span>
-        <span class="infoValue">{{ formatPrice(product.defaultVariation.price) }}</span>
+        <span class="infoLabel">Sale Price ({{ defaultWarehouse?.name || 'Default Warehouse' }}):</span>
+        <span class="infoValue">{{ formatPrice(getDefaultWarehousePrice(product.defaultVariation)) }}</span>
 
         <span class="infoLabel">SRP:</span>
         <span class="infoValue">{{ formatPrice(product.defaultVariation.srp) }}</span>

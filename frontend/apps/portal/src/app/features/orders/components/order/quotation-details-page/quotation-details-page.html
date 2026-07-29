@@ -130,6 +130,18 @@
           <span class="label">Address:</span>
           <span class="value">{{ order.shippingAddress || 'N/A' }}</span>
         </div>
+        <div class="info-row">
+          <span class="label">Delivery Method:</span>
+          <span class="value font-semibold">
+            {{ order.shippingMethod === 'PICKUP' ? 'Store Pickup' : 'Company Delivery' }}
+          </span>
+        </div>
+        @if (order.warehouse) {
+          <div class="info-row">
+            <span class="label">Fulfillment Warehouse:</span>
+            <span class="value font-semibold">{{ order.warehouse.name }}</span>
+          </div>
+        }
       </div>
     </div>
 

@@ -36,8 +36,8 @@ export default class WarehousesService {
       warehouses.whereILike('name', `%${params.query}%`)
     }
 
-    if (params?.status) {
-      warehouses.whereIn('status', params.status)
+    if (params?.isActive) {
+      warehouses.where('isActive', params.isActive)
     }
 
     const columns: string[] = ['id', 'name', 'is_active']
@@ -276,6 +276,34 @@ export default class WarehousesService {
     }
 
     return warehouse.serialize()
+  }
+
+  async setDefault(id: string, actor?: User) {
+    logger.info('WarehousesService set default called', { id })
+    const warehouse = await Warehouse.findOrFail(id)
+
+    if (warehouse.isDefault) {
+      logger.warn('warehouse is already the default', { warehouse })
+      return warehouse.serialize()
+    }
+
+    db.transaction(async (trx) => {
+      await Warehouse.query({ client: trx }).where('isDefault', true).update({ isDefault: false })
+
+      warehouse.useTransaction(trx)
+      warehouse.isDefault = true
+      await warehouse.save()
+    })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'warehouse.default',
+        auditableType: 'Warehouse',
+        auditableId: warehouse.id,
+      })
+
+      return true
+    }
   }
 
   async restoreWarehouse(id: string, actor?: User, ctx?: HttpContext) {

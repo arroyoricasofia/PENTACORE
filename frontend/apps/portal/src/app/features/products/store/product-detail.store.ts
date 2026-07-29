@@ -6,7 +6,7 @@ import { pipe, switchMap, tap, Observable } from 'rxjs';
 import { ProductApiService } from '../services/product-api';
 import { VariationApiService } from '../services/variation-api';
 import { ProductImageApiService } from '../services/product-image-api';
-import { FileDto, Product, Variation } from '@pentacore/models';
+import {FileDto, Product, Variation, WarehousePrice} from '@pentacore/models';
 import {
   ProductUpdateBasicInfoRequest,
   ProductUpdateIncrementRequest,
@@ -181,6 +181,36 @@ export const ProductDetailStore = signalStore(
             });
           })
         );
+      },
+
+      updateVariationWarehousePrice(
+        variationId: number,
+        warehouseId: string,
+        price: number
+      ): void {
+        const current = store.productInfo();
+        if (!current) return;
+        patchState(store, {
+          productInfo: {
+            ...current,
+            variations: (current.variations ?? []).map(v => {
+              if (v.id !== variationId) return v;
+              const existingPrices: WarehousePrice[] = v.prices ?? [];
+              const priceIndex = existingPrices.findIndex(p => p.warehouseId === warehouseId);
+              let newPrices: WarehousePrice[];
+              if (priceIndex >= 0) {
+                // Update existing warehouse price entry
+                newPrices = existingPrices.map((p, i) =>
+                  i === priceIndex ? { ...p, price } : p
+                );
+              } else {
+                // Create a new warehouse price entry
+                newPrices = [...existingPrices, { variationId, warehouseId, price }];
+              }
+              return { ...v, prices: newPrices };
+            }),
+          },
+        });
       },
 
       createVariation(attributeValueIds: number[]): ReturnType<typeof variationApi.create> {

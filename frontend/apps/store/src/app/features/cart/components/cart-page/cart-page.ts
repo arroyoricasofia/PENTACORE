@@ -6,6 +6,7 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { SkeletonModule } from 'primeng/skeleton';
+import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CartItem, CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -13,7 +14,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, SkeletonModule],
+  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, SkeletonModule, SelectModule],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
 })
@@ -108,5 +109,9 @@ export class CartPage implements OnInit {
         void this.router.navigate(['/checkout']);
       },
     });
+  }
+
+  getItemPrice(item: CartItem): number {
+    return this.store.effectiveItemPrices().get(item.id) ?? item.price;
   }
 }

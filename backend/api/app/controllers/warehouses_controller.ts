@@ -234,4 +234,19 @@ export default class WarehousesController {
     const warehouses = await this.warehouses.getWarehousesForStaffUser(user.id)
     return response.ok({ data: warehouses })
   }
+
+  async setDefault({ logger, params, response, bouncer, auth }: HttpContext) {
+    logger.trace('Warehouse set default called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.warn('Invalid parameters for warehouse set default', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.warehouses.setDefault(params.id, auth.user!)
+    logger.trace('Default warehouse set successfully', { warehouseId: params.id })
+
+    return response.noContent()
+  }
 }

@@ -47,73 +47,77 @@
       </div>
     </div>
 
-    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
-      <span class="section-label">2. Select Warehouse Location</span>
+    <span class="section-label">
+      @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY) {
+        2. Select Dispatch / Fulfillment Warehouse
+      } @else {
+        2. Select Store Pickup Location
+      }
+    </span>
 
-      <div class="warehouse-selection-container relative" style="min-height: 200px">
-        @if (checkoutStore.isLoading()) {
-          <div class="loading-overlay flex justify-content-center align-items-center py-5">
-            <p-progressSpinner
-              class="w-3rem h-3rem"
-              strokeWidth="4"
-              fill="var(--surface-ground)"
-              animationDuration=".5s"
-            />
-          </div>
-        }
-
-        <div class="warehouse-grid mt-2" [class.opacity-50]="checkoutStore.isLoading()">
-          @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
-            <div
-              class="warehouse-card"
-              [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
-              [class.insufficient]="item.requiresBackorder"
-              [class.restricted]="item.hasRestrictedItems"
-              [class.unavailable]="item.isUnavailable"
-              tabindex="0"
-              (click)="selectWarehouse(item.warehouse)"
-              (keydown.enter)="selectWarehouse(item.warehouse)"
-              (keydown.space)="selectWarehouse(item.warehouse)"
-              [pTooltip]="getWarehouseTooltip(item)"
-              tooltipPosition="top"
-            >
-              <div class="card-info">
-                <div class="warehouse-name text-truncate" [title]="item.warehouse.name">
-                  {{ item.warehouse.name }}
-                </div>
-                <span class="warehouse-status-badge" [class]="getWarehouseStatusClass(item)">
-                  @if (item.isFullyStocked) {
-                    <i class="pi pi-check-circle"></i>
-                  } @else if (item.requiresBackorder && !item.hasRestrictedItems) {
-                    <i class="pi pi-clock"></i>
-                  } @else if (item.hasRestrictedItems) {
-                    <i class="pi pi-ban"></i>
-                  } @else {
-                    <i class="pi pi-times-circle"></i>
-                  }
-                  {{ getWarehouseStatusLabel(item) }}
-                </span>
-              </div>
-              <div class="warehouse-sub text-truncate">
-                <i class="pi pi-map-marker"></i>
-                {{ item.warehouse.address?.cityMunicipality }}
-              </div>
-
-              <div class="check-badge mini"><i class="pi pi-check"></i></div>
-            </div>
-          }
+    <div class="warehouse-selection-container relative" style="min-height: 200px">
+      @if (checkoutStore.isLoading()) {
+        <div class="loading-overlay flex justify-content-center align-items-center py-5">
+          <p-progressSpinner
+            class="w-3rem h-3rem"
+            strokeWidth="4"
+            fill="var(--surface-ground)"
+            animationDuration=".5s"
+          />
         </div>
-        @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
-          <div class="text-center p-5 text-500 border-2 border-dashed surface-border border-round">
-            <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
-            <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
-            <p class="text-sm line-height-3">
-              We couldn't find any warehouses that can fulfill these items. Try adjusting your cart
-              or quantities.
-            </p>
+      }
+
+      <div class="warehouse-grid mt-2" [class.opacity-50]="checkoutStore.isLoading()">
+        @for (item of checkoutStore.warehousesWithStockStatus(); track item.warehouse.id) {
+          <div
+            class="warehouse-card"
+            [class.active]="checkoutStore.selectedWarehouse()?.id === item.warehouse.id"
+            [class.insufficient]="item.requiresBackorder"
+            [class.restricted]="item.hasRestrictedItems"
+            [class.unavailable]="item.isUnavailable"
+            tabindex="0"
+            (click)="selectWarehouse(item.warehouse)"
+            (keydown.enter)="selectWarehouse(item.warehouse)"
+            (keydown.space)="selectWarehouse(item.warehouse)"
+            [pTooltip]="getWarehouseTooltip(item)"
+            tooltipPosition="top"
+          >
+            <div class="card-info">
+              <div class="warehouse-name text-truncate" [title]="item.warehouse.name">
+                {{ item.warehouse.name }}
+              </div>
+              <span class="warehouse-status-badge" [class]="getWarehouseStatusClass(item)">
+                @if (item.isFullyStocked) {
+                  <i class="pi pi-check-circle"></i>
+                } @else if (item.requiresBackorder && !item.hasRestrictedItems) {
+                  <i class="pi pi-clock"></i>
+                } @else if (item.hasRestrictedItems) {
+                  <i class="pi pi-ban"></i>
+                } @else {
+                  <i class="pi pi-times-circle"></i>
+                }
+                {{ getWarehouseStatusLabel(item) }}
+              </span>
+            </div>
+            <div class="warehouse-sub text-truncate">
+              <i class="pi pi-map-marker"></i>
+              {{ item.warehouse.address?.cityMunicipality }}
+            </div>
+
+            <div class="check-badge mini"><i class="pi pi-check"></i></div>
           </div>
         }
       </div>
-    }
+      @if (checkoutStore.warehousesWithStockStatus().length === 0 && !checkoutStore.isLoading()) {
+        <div class="text-center p-5 text-500 border-2 border-dashed surface-border border-round">
+          <i class="pi pi-inbox text-4xl mb-3 block opacity-50"></i>
+          <div class="font-bold text-900 mb-1">No Fulfillment Locations Found</div>
+          <p class="text-sm line-height-3">
+            We couldn't find any warehouses that can fulfill these items. Try adjusting your cart
+            or quantities.
+          </p>
+        </div>
+      }
+    </div>
   </div>
 </p-dialog>

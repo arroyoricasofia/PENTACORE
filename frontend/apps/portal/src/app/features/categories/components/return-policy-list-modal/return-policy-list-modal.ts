@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
@@ -13,12 +13,8 @@ import { ReturnPolicy } from '@pentacore/models';
   templateUrl: './return-policy-list-modal.html',
   styleUrl: './return-policy-list-modal.scss',
 })
-export class ReturnPolicyListModal implements OnInit {
+export class ReturnPolicyListModal {
   private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Return Policies | Pentacore');
-  }
 
   @Input() visible = false;
   @Input() policies: ReturnPolicy[] = [];

@@ -44,6 +44,7 @@ export default class WarehouseSeeder extends BaseSeeder {
           name: data.name,
           addressId: address.id,
           isActive: data.isActive,
+          isDefault: data.isDefault,
         }
       )
     }

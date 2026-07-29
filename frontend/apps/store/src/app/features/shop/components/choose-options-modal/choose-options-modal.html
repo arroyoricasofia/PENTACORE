@@ -24,7 +24,7 @@
           <p class="base-price">
             Php
             {{
-              (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) * productIncrement
+              getDefaultPrice(selectedVariation ?? product.defaultVariation) * productIncrement
                 | number: '1.2-2'
             }}/{{ product.measurement | formatMeasurement: productIncrement }}
           </p>

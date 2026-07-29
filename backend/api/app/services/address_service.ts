@@ -45,7 +45,7 @@ export class AddressService {
       addressLine: request.addressLine,
       province: request.province ?? null,
       provinceCode: request.provinceCode ?? null,
-      cityMunicipality: request.cityMunicipality,
+      cityMunicipality: request.cityMunicipality ?? '',
       cityMunicipalityCode: request.cityMunicipalityCode ?? null,
       barangay: request.barangay,
       barangayCode: request.barangayCode,
