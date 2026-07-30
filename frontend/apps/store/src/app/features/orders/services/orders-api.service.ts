@@ -35,7 +35,12 @@ export class OrdersApiService {
     return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}/cancel-request`, {});
   }
 
-  regeneratePaymentCode(id: string): Observable<CustomerOrder> {
-    return this.http.post<CustomerOrder>(`${this.endpoint}/${id}/regenerate-payment-code`, {});
+  submitPaymentProof(id: string, proofImage: File): Observable<{ data: CustomerOrder; message: string }> {
+    const formData = new FormData();
+    formData.append('proofImage', proofImage);
+    return this.http.post<{ data: CustomerOrder; message: string }>(
+      `${this.endpoint}/${id}/submit-payment-proof`,
+      formData
+    );
   }
 }

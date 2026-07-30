@@ -25,8 +25,8 @@ import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { CheckboxModule } from 'primeng/checkbox';
-
-import { CartStore } from '../../../cart/store/cart.store';
+import { ImageModule } from 'primeng/image';
+import { CartStore } from '@cart-store';
 import { CheckoutStore } from '../../store/checkout.store';
 import { AuthService } from '../../../../core/services/auth-service';
 import {
@@ -34,45 +34,22 @@ import {
   CustomerOrder,
   CustomerCouponWithDetails,
   CustomerOrderStatus,
-  CustomerPaymentMethodDto,
   DeliveryMethod,
   PaymentMethod,
   PaymentMethodType,
   Psgc,
   PsgcCityMunicipality,
-  Warehouse,
-  WarehouseItemStatus,
+
 } from '@pentacore/models';
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
-import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
-import {
-  PaymentMethodSelect,
-  PAYMENT_GROUPS,
-} from '../payment-method-select/payment-method-select';
 import { CouponSelect } from '../coupon-select/coupon-select';
 import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialogue';
-
-export interface XenditPaymentChannel {
-  label: string;
-  code: string;
-  type: PaymentMethodType;
-  icon: string;
-  maxLimit?: number;
-  minLimit?: number;
-}
-
-export interface UserInfo {
-  id: string;
-  name: string;
-  company: string;
-  address: string;
-  email: string;
-  phone: string;
-}
+import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
+import {WalletCashInPage} from '../../../wallet/components/wallet-cash-in-page/wallet-cash-in-page';
 
 export interface ProductSpec {
   label: string;
@@ -110,11 +87,6 @@ export interface FulfillmentMethod {
   charge: number;
 }
 
-export interface PaymentMethodProp {
-  id: string;
-  method: string;
-}
-
 @Component({
   selector: 'app-checkout-page',
   standalone: true,
@@ -134,10 +106,11 @@ export interface PaymentMethodProp {
     NgOptimizedImage,
     RouterModule,
     FulfillmentSelectDialogue,
-    PaymentMethodSelect,
     CouponSelect,
     OrderStatusDialogue,
     CheckboxModule,
+    WalletCashInPage,
+    ImageModule,
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -221,16 +194,6 @@ export class CheckoutPage implements OnInit {
     }
     return null;
   });
-
-  isChannelDisabled(ch: XenditPaymentChannel): boolean {
-    if (ch.type === PaymentMethodType.PENTACORE_WALLET) {
-      return this.total() > this.walletBalance();
-    }
-    const total = this.total();
-    if (ch.minLimit && total < ch.minLimit) return true;
-    if (ch.maxLimit && total > ch.maxLimit) return true;
-    return false;
-  }
 
   protected cartStore = inject(CartStore);
   protected checkoutStore = inject(CheckoutStore);
@@ -351,7 +314,7 @@ export class CheckoutPage implements OnInit {
     const minPurchase = Number(coupon.minimumPurchaseAmount || 0);
     if (subtotal < minPurchase) return 0;
 
-    let discount = 0;
+    let discount: number;
     if (coupon.isPercentage) {
       discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
     } else {
@@ -392,12 +355,6 @@ export class CheckoutPage implements OnInit {
     return this.subtotal() - this.discountAmount() + this.vatAmount() + this.fulfillment().charge;
   });
 
-  hasFulfillmentIssues = computed(() => {
-    const status = this.selectedWarehouseStatus();
-    if (!status) return false;
-    return !status.isFullyStocked;
-  });
-
   fulfillmentStatusLabel = computed(() => {
     const status = this.selectedWarehouseStatus();
     if (!status || status.isFullyStocked) return 'For Pickup';
@@ -414,17 +371,6 @@ export class CheckoutPage implements OnInit {
     return 'partial';
   });
 
-  getWarehouseStatusLabel(
-    item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
-  ): string {
-    if (item.isFullyStocked) return 'In Stock';
-    if (item.requiresBackorder && !item.hasRestrictedItems) return 'Backorder Required';
-    if (item.hasRestrictedItems && !item.requiresBackorder) return 'Items Not Available Here';
-    if (item.hasRestrictedItems) return 'Partial – Items Restricted';
-    if (item.isUnavailable) return 'Not Available';
-    return 'Partial';
-  }
-
   getWarehouseStatusClass(
     item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
   ): string {
@@ -433,26 +379,6 @@ export class CheckoutPage implements OnInit {
     if (item.hasRestrictedItems) return 'status-restricted';
     if (item.isUnavailable) return 'status-none';
     return 'status-partial';
-  }
-
-  getWarehouseTooltip(
-    item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]
-  ): string {
-    if (item.isFullyStocked) return 'All items in your cart are available at this location.';
-
-    const notCarried =
-      item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.NOT_CARRIED) ?? [];
-    const outOfStock =
-      item.itemDetails?.filter(d => d.itemStatus === WarehouseItemStatus.OUT_OF_STOCK) ?? [];
-
-    const parts: string[] = [];
-    if (outOfStock.length > 0) {
-      parts.push(`${outOfStock.length} item(s) need backorder (out of stock).`);
-    }
-    if (notCarried.length > 0) {
-      parts.push(`${notCarried.length} item(s) are not carried at this location.`);
-    }
-    return parts.join(' ') || 'Some items cannot be fulfilled here.';
   }
 
   validationMessage = computed(() => {
@@ -467,36 +393,41 @@ export class CheckoutPage implements OnInit {
     ) {
       return 'Please select a warehouse for pickup.';
     }
-    // A saved method is always valid (it's already active on Xendit's end)
-    if (this.selectedSavedMethod()) return null;
-    const channel = this.selectedChannel();
-    if (!channel) return 'Please select a payment method.';
-    if (this.isChannelDisabled(channel)) {
-      if (channel.type === PaymentMethodType.PENTACORE_WALLET) {
-        return 'Insufficient wallet balance for this purchase.';
-      }
-      if (channel.minLimit && this.total() < channel.minLimit) {
-        return `Order amount must be at least ₱${channel.minLimit.toFixed(2)} for this method.`;
-      }
-      return 'Payment amount exceeds maximum limit for this channel.';
+    if (
+      this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&
+      !this.isWalletBalanceSufficient()
+    ) {
+      return `Insufficient E-Wallet balance. Top up your wallet or select Bank Transfer / Cash to proceed.`;
     }
     return null;
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
 
+  selectedPrimaryMethod = signal<'BANK_TRANSFER' | 'PENTACORE_WALLET'>('BANK_TRANSFER');
+  selectedBankChannel = signal<'BPI' | 'BDO'>('BPI');
+  showCashInModal = signal(false);
+
+  bpiLogoUrl = computed(() => getPaymentMethodIcon('bpi'));
+  bdoLogoUrl = computed(() => getPaymentMethodIcon('bdo'));
+
+  isWalletBalanceSufficient = computed(() => {
+    return this.walletBalance() >= this.total();
+  });
+
+  walletDeficitAmount = computed(() => {
+    const diff = this.total() - this.walletBalance();
+    return diff > 0 ? diff : 0;
+  });
+
+  onCashInCompleted(): void {
+    if (this.userId()) {
+      this.checkoutStore.loadCustomerProfile(this.userId());
+    }
+  }
+
   showFulfillmentDialog = signal(false);
-  showPaymentDialog = signal(false);
   showPromoDialog = signal(false);
-
-  // --- Payment Method Selection ---
-  /** Pseudo-type token used when the user selects a saved reusable method */
-  readonly SAVED_METHOD_TYPE = 'SAVED' as const;
-  selectedPaymentType = signal<PaymentMethodType | 'SAVED' | ''>('');
-  selectedChannel = signal<XenditPaymentChannel | null>(null);
-  selectedSavedMethod = signal<CustomerPaymentMethodDto | null>(null);
-
-  readonly paymentGroups = PAYMENT_GROUPS;
 
   // PSGC Address Form
   private addressApi = inject(AddressApiService);
@@ -754,10 +685,6 @@ export class CheckoutPage implements OnInit {
     this.showFulfillmentDialog.set(true);
   }
 
-  onChangePayment() {
-    this.showPaymentDialog.set(true);
-  }
-
   onChangePromo() {
     this.showPromoDialog.set(true);
   }
@@ -782,15 +709,6 @@ export class CheckoutPage implements OnInit {
     });
   }
 
-  onRemoveCoupon() {
-    this.checkoutStore.setSelectedCouponId(null);
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Coupon Removed',
-      detail: 'The coupon was removed from this checkout.',
-    });
-  }
-
   isCouponApplicable(id: number): boolean {
     return this.couponValidationInfo()[id]?.isApplicable ?? false;
   }
@@ -811,16 +729,6 @@ export class CheckoutPage implements OnInit {
     this.checkoutStore.setDefaultShippingAddress({ userId, addressId: address.id });
   }
 
-  selectWarehouse(warehouse: Warehouse) {
-    this.checkoutStore.setSelectedWarehouse(warehouse);
-    this.showFulfillmentDialog.set(false);
-  }
-
-  selectPayment(method: PaymentMethod) {
-    this.checkoutStore.setPaymentMethod(method);
-    this.showPaymentDialog.set(false);
-  }
-
   onProceed() {
     const selectedWarehouse = this.checkoutStore.selectedWarehouse();
     if (!selectedWarehouse) {
@@ -834,57 +742,23 @@ export class CheckoutPage implements OnInit {
       return;
     }
 
-    const channel = this.selectedChannel();
-    const savedMethod = this.selectedSavedMethod();
+    const isWallet = this.selectedPrimaryMethod() === 'PENTACORE_WALLET';
 
-    if (!channel && !savedMethod) {
-      if (isPlatformBrowser(this.platformId)) {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Payment Method Required',
-          detail: 'Please select a specific payment channel to proceed.',
-        });
-      }
-      return;
-    }
-
-    const isWallet = channel?.type === PaymentMethodType.PENTACORE_WALLET;
-    const isDirectCheckout = !!this.directCheckoutItem();
-
-    let payload: CustomerOrderCreateRequest;
-
-    if (savedMethod) {
-      payload = {
-        warehouseId: selectedWarehouse.id,
-        shippingAddress: this.userAddress(),
-        shippingMethod: this.checkoutStore.fulfillmentMethod(),
-        items: this.items().map(i => ({
-          variationId: i.variationId,
-          quantity: i.qty,
-        })),
-        customerEmail: this.userEmail() || undefined,
-        customerPhone: this.userPhone() || undefined,
-        customerPaymentMethodId: savedMethod.id,
-        customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
-        isDirectCheckout,
-      };
-    } else {
-      payload = {
-        warehouseId: selectedWarehouse.id,
-        shippingAddress: this.userAddress(),
-        shippingMethod: this.checkoutStore.fulfillmentMethod(),
-        items: this.items().map(i => ({
-          variationId: i.variationId,
-          quantity: i.qty,
-        })),
-        customerEmail: this.userEmail() || undefined,
-        customerPhone: this.userPhone() || undefined,
-        paymentMethodType: channel!.type,
-        ...(isWallet ? {} : { channelCode: channel!.code }),
-        customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
-        isDirectCheckout,
-      };
-    }
+    const payload: CustomerOrderCreateRequest = {
+      warehouseId: selectedWarehouse.id,
+      shippingAddress: this.userAddress(),
+      shippingMethod: this.checkoutStore.fulfillmentMethod(),
+      items: this.items().map(i => ({
+        variationId: i.variationId,
+        quantity: i.qty,
+      })),
+      customerEmail: this.userEmail() || undefined,
+      customerPhone: this.userPhone() || undefined,
+      customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
+      isDirectCheckout: true,
+      paymentMethodType: isWallet ? PaymentMethodType.PENTACORE_WALLET : 'BANK_TRANSFER',
+      channelCode: !isWallet ? this.selectedBankChannel() : undefined,
+    };
 
     const currentCompany = this.checkoutStore.customerProfile()?.companyName;
     const currentPhone =
@@ -907,10 +781,14 @@ export class CheckoutPage implements OnInit {
       shouldUpdateProfile = true;
     }
 
+    const confirmMessage = isWallet
+      ? `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} will be deducted from your E-Wallet balance immediately.`
+      : `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} via ${this.selectedBankChannel()} Bank Transfer? You will upload proof of payment from your order details page.`;
+
     this.confirmationService.confirm({
       header: 'Confirm Purchase',
-      message: `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} using ${this.getSelectedPaymentLabel()}?`,
-      icon: 'pi pi-credit-card',
+      message: confirmMessage,
+      icon: isWallet ? 'pi pi-wallet' : 'pi pi-shopping-bag',
       acceptLabel: 'Place Order',
       acceptButtonProps: { severity: 'primary' },
       rejectButtonProps: { label: 'Review Order', severity: 'secondary', text: true },
@@ -958,9 +836,6 @@ export class CheckoutPage implements OnInit {
       const prefs = {
         couponId: this.checkoutStore.selectedCustomerCouponId(),
         fulfillmentMethod: this.checkoutStore.fulfillmentMethod(),
-        paymentType: this.selectedPaymentType(),
-        channelCode: this.selectedChannel()?.code ?? null,
-        savedMethodId: this.selectedSavedMethod()?.id ?? null,
         directCheckoutItem: this.directCheckoutItem(),
       };
       sessionStorage.setItem('pentacore_checkout_prefs', JSON.stringify(prefs));
@@ -996,21 +871,6 @@ export class CheckoutPage implements OnInit {
       }
       if (prefs.fulfillmentMethod) {
         this.checkoutStore.setFulfillmentMethod(prefs.fulfillmentMethod);
-      }
-      if (prefs.paymentType === 'SAVED' && prefs.savedMethodId) {
-        this.selectedPaymentType.set('SAVED');
-        this.selectedSavedMethod.set({ id: prefs.savedMethodId } as CustomerPaymentMethodDto);
-      } else if (prefs.paymentType) {
-        this.selectedPaymentType.set(prefs.paymentType as PaymentMethodType);
-        if (prefs.channelCode) {
-          for (const group of this.paymentGroups) {
-            const channel = group.channels.find(c => c.code === prefs.channelCode);
-            if (channel) {
-              this.selectedChannel.set(channel);
-              break;
-            }
-          }
-        }
       }
     } catch (e) {
       console.error('Failed to restore checkout preferences', e);
@@ -1178,7 +1038,7 @@ export class CheckoutPage implements OnInit {
   private captureDirectCheckoutItem(): void {
     if (!isPlatformBrowser(this.platformId)) return;
 
-    const navigation = this.router.getCurrentNavigation();
+    const navigation = this.router.currentNavigation();
     const fromNavigation = navigation?.extras.state?.['directCheckoutItem'] as
       | DirectCheckoutItem
       | undefined;
@@ -1373,23 +1233,6 @@ export class CheckoutPage implements OnInit {
     );
   }
 
-  private getSelectedPaymentLabel(): string {
-    const saved = this.selectedSavedMethod();
-    if (saved) return saved.displayName;
-    const channel = this.selectedChannel();
-    if (!channel) return 'the selected payment method';
-    return channel.type === PaymentMethodType.PENTACORE_WALLET
-      ? 'your wallet balance'
-      : channel.label;
-  }
-
-  getSavedMethodIcon(method: CustomerPaymentMethodDto): string {
-    return getPaymentMethodIcon(method.channelCode);
-  }
-
-  getChannelIcon(ch: XenditPaymentChannel): string {
-    return getPaymentMethodIcon(ch.icon);
-  }
   getApplicabilityText(coupon: CustomerCouponWithDetails): string {
     if (coupon.products && coupon.products.length > 0) {
       const names = coupon.products

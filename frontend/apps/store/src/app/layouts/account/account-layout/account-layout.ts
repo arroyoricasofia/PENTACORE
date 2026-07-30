@@ -27,7 +27,7 @@ export class AccountLayout {
   fullName = this.authService.fullName;
   companyName = computed(() => this.user()?.customerProfile?.companyName || 'No Company Name');
 
-  sections: NavSection[] = [
+  sections = computed<NavSection[]>(() => [
     {
       title: 'Manage My Account',
       items: [
@@ -46,8 +46,7 @@ export class AccountLayout {
           icon: 'pi pi-arrow-right-arrow-left',
         },
         { label: 'Coupons', route: '/account/coupons', icon: 'pi pi-tag' },
-        // { label: 'Rewards', route: '/account/rewards', icon: 'pi pi-star' },
       ],
     },
-  ];
+  ]);
 }

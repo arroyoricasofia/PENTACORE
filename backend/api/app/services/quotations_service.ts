@@ -53,14 +53,20 @@ export class QuotationsService {
       trx = await db.transaction()
 
       const variationIds = request.items.map((i) => i.variationId)
-      const variations = await Variation.query({ client: trx }).whereIn('id', variationIds)
+      const variations = await Variation.query({ client: trx })
+        .whereIn('id', variationIds)
+        .preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
 
       let subtotal = 0
       const orderItemsData = request.items.map((item) => {
         const variation = variations.find((v) => v.id === item.variationId)
         if (!variation) throw new Error(`Variation ${item.variationId} not found`)
 
-        const price = item.customPrice ?? variation.price ?? 0
+        const price =
+          item.customPrice ?? this.resolveVariationUnitPrice(variation, request.warehouseId)
+
         const itemSubtotal = price * item.quantity
 
         subtotal += itemSubtotal
@@ -593,5 +599,22 @@ export class QuotationsService {
       await trx.rollback()
       throw error
     }
+  }
+
+  private resolveVariationUnitPrice(variation: Variation, warehouseId?: string | null): number {
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const match = variation.prices.find((p) => p.warehouseId === warehouseId)
+        if (match && match.price !== null) {
+          return Number(match.price)
+        }
+      }
+      const defaultWhPrice =
+        variation.prices.find((p) => p.warehouse?.isDefault) ?? variation.prices[0]
+      if (defaultWhPrice && defaultWhPrice.price !== null) {
+        return Number(defaultWhPrice.price)
+      }
+    }
+    return Number(variation.srp ?? variation.price ?? 0)
   }
 }

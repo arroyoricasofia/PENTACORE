@@ -300,7 +300,13 @@ export class OrdersTransactionHistoryPage implements OnInit {
     if (!this.refundRequest?.refundMethod) return 'N/A';
     const method = this.refundRequest.refundMethod;
     if (method === 'wallet') return `${this.brandThemeService.companyName()} Wallet`;
-    if (method === 'xendit') return 'Original Payment Method';
+    if (method === 'xendit' || method === 'manual' || method === 'saved_payment_method') {
+      const channel = this.order?.channelCode;
+      const type = this.order?.paymentMethodType;
+      if (channel) return `Original Payment Method (${channel})`;
+      if (type && type !== 'MANUAL') return `Original Payment Method (${type.replace(/_/g, ' ')})`;
+      return 'Original Payment Method';
+    }
     return method;
   }
 }

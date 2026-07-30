@@ -52,7 +52,16 @@
             </div>
             <div class="order-card">
               <div>
-                <p class="order-id">Order Number: {{ request.order?.trackingId }}</p>
+                <p class="order-id">
+                  Order Number:
+                  @if (request.order?.id || request.orderId) {
+                    <a [routerLink]="['/orders', request.order?.id || request.orderId]" class="order-details-link">
+                      {{ request.order?.trackingId || request.order?.id || request.orderId }}
+                    </a>
+                  } @else {
+                    {{ request.order?.trackingId || 'N/A' }}
+                  }
+                </p>
                 <p class="order-id">
                   Warehouse: {{ request.order?.warehouse?.name || 'Loading...' }}
                 </p>
@@ -455,17 +464,9 @@
       </p-inputGroup>
     </div>
     <div class="dialog-field mt">
-      <span class="field-label">Refund Method</span>
+      <span class="field-label">Customer Preferred Payment Method</span>
       <div class="refund-method-display">
-        @if (!request?.refundMethod || request?.refundMethod === 'xendit') {
-          <div class="method-row">
-            <span class="method-icon method-icon--xendit"><i class="pi pi-credit-card"></i></span>
-            <div class="method-info">
-              <span class="method-name">Original Payment Method</span>
-              <span class="method-sub">Refunded via original Xendit payment channel</span>
-            </div>
-          </div>
-        } @else if (request?.refundMethod === 'wallet') {
+        @if (request?.refundMethod === 'wallet') {
           <div class="method-row">
             <span class="method-icon method-icon--wallet"><i class="pi pi-wallet"></i></span>
             <div class="method-info">
@@ -473,23 +474,12 @@
               <span class="method-sub">Refund credited directly to customer's in-app wallet</span>
             </div>
           </div>
-        } @else if (request?.refundMethod === 'saved_payment_method') {
-          <div class="method-row">
-            <span class="method-icon method-icon--saved"
-              ><i class="pi pi-building-columns"></i
-            ></span>
-            <div class="method-info">
-              <span class="method-name">{{
-                request?.notes?.replace('Saved Payment Method: ', '') || 'Saved Payment Method'
-              }}</span>
-              <span class="method-sub">Customer's linked payment account</span>
-            </div>
-          </div>
         } @else {
           <div class="method-row">
-            <span class="method-icon method-icon--default"><i class="pi pi-send"></i></span>
+            <span class="method-icon method-icon--xendit"><i class="pi pi-credit-card"></i></span>
             <div class="method-info">
-              <span class="method-name">{{ request?.refundMethod }}</span>
+              <span class="method-name">Original Payment Method ({{ orderPaymentChannelLabel }})</span>
+              <span class="method-sub">Payment method used in customer order: {{ orderPaymentChannelLabel }}</span>
             </div>
           </div>
         }
@@ -592,115 +582,70 @@
       Refund Amount: <strong>₱ {{ request?.totalRefund | number: '1.2-2' }}</strong>
     </p>
 
-    @if (!isQuotation) {
-      <div
-        class="customer-preference-card"
-        [ngClass]="{
-          'pref-wallet': request?.refundMethod === 'wallet',
-          'pref-xendit': request?.refundMethod === 'xendit',
-          'pref-saved': request?.refundMethod === 'saved_payment_method',
-        }"
-      >
-        <span class="pref-title">Customer Preferred Refund Method</span>
-        <div class="pref-details">
-          @if (request?.refundMethod === 'wallet') {
-            <span class="pref-icon"><i class="pi pi-wallet"></i></span>
-            <div class="pref-info">
-              <span class="pref-name">Pentacore E-Wallet</span>
-            </div>
-          } @else if (request?.refundMethod === 'xendit') {
-            <span class="pref-icon"><i class="pi pi-credit-card"></i></span>
-            <div class="pref-info">
-              <span class="pref-name">Original Payment Method</span>
-            </div>
-          } @else if (request?.refundMethod === 'saved_payment_method') {
-            <span class="pref-icon"><i class="pi pi-building-columns"></i></span>
-            <div class="pref-info">
-              <span class="pref-name">{{
-                request?.notes?.replace('Saved Payment Method: ', '') || 'Saved Payment Method'
-              }}</span>
-            </div>
-          } @else {
-            <span class="pref-icon"><i class="pi pi-question-circle"></i></span>
-            <div class="pref-info">
-              <span class="pref-name">{{ getRefundMethodLabel(request?.refundMethod) }}</span>
-            </div>
-          }
-        </div>
-      </div>
-
-      <p class="field-label mb">Select payout method:</p>
-      <div class="payout-options">
-        <label class="condition-radio-label" for="payout-wallet">
-          <p-radioButton
-            inputId="payout-wallet"
-            name="payoutMethod"
-            value="wallet"
-            [(ngModel)]="payoutMethod"
-          />
-          <div>
-            <div style="display: flex; align-items: center; gap: 0.5rem">
-              <strong>E-Wallet</strong>
-              @if (request?.refundMethod === 'wallet') {
-                <span class="pref-badge">Preferred</span>
-              }
-            </div>
-            <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-              Credit immediately to customer's in-app wallet.
-            </p>
+    <div
+      class="customer-preference-card"
+      [ngClass]="{
+        'pref-wallet': request?.refundMethod === 'wallet',
+        'pref-xendit': request?.refundMethod !== 'wallet',
+      }"
+    >
+      <span class="pref-title">Customer Preferred Refund Method</span>
+      <div class="pref-details">
+        @if (request?.refundMethod === 'wallet') {
+          <span class="pref-icon"><i class="pi pi-wallet"></i></span>
+          <div class="pref-info">
+            <span class="pref-name">Pentacore E-Wallet</span>
           </div>
-        </label>
-        @if (request?.order?.paymentMethodType !== 'PENTACORE_WALLET') {
-          <label class="condition-radio-label" for="payout-xendit">
-            <p-radioButton
-              inputId="payout-xendit"
-              name="payoutMethod"
-              value="xendit"
-              [(ngModel)]="payoutMethod"
-            />
-            <div>
-              <div style="display: flex; align-items: center; gap: 0.5rem">
-                <strong>Original Payment Method</strong>
-                @if (request?.refundMethod === 'xendit') {
-                  <span class="pref-badge">Preferred</span>
-                }
-              </div>
-              <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-                Initiate a direct Xendit Refund to return funds to the original channel.
-              </p>
-            </div>
-          </label>
+        } @else {
+          <span class="pref-icon"><i class="pi pi-credit-card"></i></span>
+          <div class="pref-info">
+            <span class="pref-name">Original Payment Method ({{ orderPaymentChannelLabel }})</span>
+          </div>
         }
-        <label class="condition-radio-label" for="payout-manual">
-          <p-radioButton
-            inputId="payout-manual"
-            name="payoutMethod"
-            value="manual"
-            [(ngModel)]="payoutMethod"
-          />
-          <div>
-            <div style="display: flex; align-items: center; gap: 0.5rem">
-              <strong>Manual Refund</strong>
-              @if (request?.refundMethod === 'manual') {
-                <span class="pref-badge">Preferred</span>
-              }
-            </div>
-            <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-              Process the refund offline (e.g. Cash, Check, Bank Transfer).
-            </p>
+      </div>
+    </div>
+
+    <p class="field-label mb">Select payout method:</p>
+    <div class="payout-options">
+      <label class="condition-radio-label" for="payout-wallet">
+        <p-radioButton
+          inputId="payout-wallet"
+          name="payoutMethod"
+          value="wallet"
+          [(ngModel)]="payoutMethod"
+        />
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem">
+            <strong>Pentacore E-Wallet</strong>
+            @if (request?.refundMethod === 'wallet') {
+              <span class="pref-badge">Preferred</span>
+            }
           </div>
-        </label>
-      </div>
-    } @else {
-      <div class="dialog-info-box info-green mt" style="margin-bottom: 1rem">
-        <i class="pi pi-info-circle" style="color: var(--green-600)"></i>
-        <span style="margin-left: 0.5rem; font-size: 0.95rem">
-          This refund is processed Manually. Please verify that the amount of
-          <strong>₱{{ request?.totalRefund | number: '1.2-2' }}</strong> has been paid to the
-          customer offline (e.g. Cash, Check, or Bank Transfer).
-        </span>
-      </div>
-    }
+          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+            Credit immediately to customer's in-app wallet.
+          </p>
+        </div>
+      </label>
+      <label class="condition-radio-label" for="payout-manual">
+        <p-radioButton
+          inputId="payout-manual"
+          name="payoutMethod"
+          value="manual"
+          [(ngModel)]="payoutMethod"
+        />
+        <div>
+          <div style="display: flex; align-items: center; gap: 0.5rem">
+            <strong>{{ originalPaymentMethodLabel }}</strong>
+            @if (request?.refundMethod === 'manual' || request?.refundMethod === 'xendit' || request?.refundMethod === 'saved_payment_method') {
+              <span class="pref-badge">Preferred</span>
+            }
+          </div>
+          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+            Process the refund offline via original payment channel ({{ request?.order?.channelCode || request?.order?.paymentMethodType || 'Bank Transfer / Cash' }}).
+          </p>
+        </div>
+      </label>
+    </div>
 
     <div class="dialog-field mt">
       <label for="payoutNote" class="field-label">Note (optional)</label>
@@ -713,39 +658,18 @@
       />
     </div>
 
-    @if (!isQuotation) {
-      @if (payoutMethod === 'wallet') {
-        <div class="dialog-info-box info-green mt">
-          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
-          <span style="margin-left: 0.5rem; font-size: 0.9rem">
-            The refund amount will be <strong>credited immediately</strong> to the customer's
-            E-Wallet.
-          </span>
-        </div>
-      } @else if (payoutMethod === 'manual') {
-        <div class="dialog-info-box info-green mt">
-          <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
-          <span style="margin-left: 0.5rem; font-size: 0.9rem">
-            The refund will be marked as <strong>manually paid</strong> offline. No external payment
-            API will be called.
-          </span>
-        </div>
-      } @else {
-        <div class="dialog-info-box info-yellow mt">
-          <i class="pi pi-clock" style="color: var(--yellow-600)"></i>
-          <span style="margin-left: 0.5rem; font-size: 0.9rem">
-            A Xendit refund will be <strong>initiated immediately</strong>. Funds will be returned
-            to the customer's original payment channel. The refund request will be marked
-            <strong>Completed</strong> once Xendit confirms the transfer — this may take a moment.
-          </span>
-        </div>
-      }
+    @if (payoutMethod === 'wallet') {
+      <div class="dialog-info-box info-green mt">
+        <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+        <span style="margin-left: 0.5rem; font-size: 0.9rem">
+          The refund amount will be <strong>credited immediately</strong> to the customer's E-Wallet.
+        </span>
+      </div>
     } @else {
       <div class="dialog-info-box info-green mt">
         <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
         <span style="margin-left: 0.5rem; font-size: 0.9rem">
-          Confirming this will mark the payout as completed manually. No external payment API will
-          be called.
+          The refund will be marked as <strong>manually paid</strong> offline via original payment channel ({{ request?.order?.channelCode || request?.order?.paymentMethodType || 'Bank Transfer / Cash' }}). No external payment API will be called.
         </span>
       </div>
     }
@@ -755,9 +679,9 @@
     <div class="dialog-footer">
       <p-button label="Cancel" [text]="true" (click)="showConfirmPayoutDialog = false" />
       <p-button
-        [label]="isQuotation ? 'Confirm Payout' : 'Process Payout'"
+        label="Confirm Payout"
         severity="success"
-        [icon]="isQuotation ? 'pi pi-check' : 'pi pi-send'"
+        icon="pi pi-check"
         (click)="submitConfirmPayout()"
         [disabled]="store.loading()"
         [loading]="store.loading()"

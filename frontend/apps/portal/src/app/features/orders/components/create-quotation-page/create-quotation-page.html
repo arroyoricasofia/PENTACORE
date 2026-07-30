@@ -32,7 +32,7 @@
                 <div class="text-xs text-slate-500">{{ c.email }} &bull; {{ c.contactNo }}</div>
               } @else if (form.get('clientName')?.value) {
                 <div class="font-semibold text-slate-800">{{ form.get('clientName')?.value }}</div>
-                <div class="text-xs text-slate-500">Customer details entered manually</div>
+                <div class="text-xs text-slate-500">New customer</div>
               } @else {
                 <div class="font-semibold text-slate-800">Select Customer Profile</div>
                 <div class="text-xs text-slate-500">Search existing registered or guest customers to auto-fill details</div>

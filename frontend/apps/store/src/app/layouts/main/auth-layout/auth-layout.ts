@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import {
@@ -20,10 +20,18 @@ import { CustomerChatLauncherService } from '../../../features/customer-chat/ser
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
-export class AuthLayout {
+export class AuthLayout implements OnInit {
   displayContact = false;
   mobileMenuVisible = signal(false);
   protected brandThemeService = inject(BrandThemeService);
+
+  ngOnInit(): void {
+    this.brandThemeService.loadBrandSettings().subscribe({
+      error: () => {
+        // Fallback gracefully if API is offline
+      },
+    });
+  }
   contactDialogStyle: Record<string, string> = {
     width: '300px',
     top: '60px',

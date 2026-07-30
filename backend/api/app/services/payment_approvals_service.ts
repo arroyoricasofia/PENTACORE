@@ -12,6 +12,7 @@ import PaymentApproval from '#models/payment_approval'
 import OrderStatusHistory from '#models/order_status_history'
 import WalletTransaction from '#models/wallet_transaction'
 import FulfillmentService from '#services/fulfillment_service'
+import StocksService from '#services/stocks_service'
 import { NotificationsService } from '#services/notifications_service'
 import AuditService from '#services/audit_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
@@ -25,6 +26,7 @@ import {
   RefundRequestStatus,
   RefundReason,
   PaymentRequestCurrency,
+  SupplyType,
 } from '@pentacore/models'
 import RefundRequest from '#models/refund_request'
 import { PaymentsService } from '#services/payments_service'
@@ -43,7 +45,8 @@ export default class PaymentApprovalsService {
     protected notifications: NotificationsService,
     protected audit: AuditService,
     protected cartItems: CustomerCartItemsService,
-    protected payments: PaymentsService
+    protected payments: PaymentsService,
+    protected stocks: StocksService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest) {
     paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
@@ -226,7 +229,7 @@ export default class PaymentApprovalsService {
     }
   }
 
-  private async applyApproval(trx: TransactionClientContract, approval: PaymentApproval) {
+  async applyApproval(trx: TransactionClientContract, approval: PaymentApproval) {
     if (
       approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
       approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
@@ -281,8 +284,22 @@ export default class PaymentApprovalsService {
           'Order status set to AWAITING_STOCK after payment approval'
         )
 
-        // Trigger FIFO allocation for every item in the order
+        // Reserve stock now that payment is approved
         await order.load('items')
+        for (const item of order.items) {
+          if (order.warehouseId && item.variationId && item.quantity) {
+            await this.stocks.reserveStock(
+              order.warehouseId,
+              item.variationId,
+              item.quantity,
+              trx,
+              SupplyType.GOOD,
+              true
+            )
+          }
+        }
+
+        // Trigger FIFO allocation for every item in the order
         const variationIds = new Set(
           order.items.map((item) => item.variationId).filter((id): id is number => id !== null)
         )

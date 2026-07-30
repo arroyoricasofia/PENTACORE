@@ -188,11 +188,6 @@ export class PaymentOptionsPage implements OnInit {
         this.closeAddModal();
         const method = res.data;
 
-        console.log('[linkMethod] method:', method);
-        console.log('[linkMethod] status:', method.status);
-        console.log('[linkMethod] actions:', method.actions);
-        console.log('[linkMethod] isPlatformBrowser:', isPlatformBrowser(this.platformId));
-
         if (method.status === 'ACTIVE') {
           this.messageService.add({
             severity: 'success',

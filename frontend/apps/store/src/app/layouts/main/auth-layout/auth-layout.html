@@ -1,17 +1,17 @@
 <div class="navbar-fixed" [style.background-color]="brandThemeService.primaryColor()">
-  <p-menubar [model]="menuItems()">
-    <ng-template pTemplate="start">
-      <button
-        type="button"
-        class="mobile-burger-btn"
-        (click)="mobileMenuVisible.set(true)"
-        aria-label="Open Menu"
-      >
-        <i class="pi pi-bars"></i>
-      </button>
-    </ng-template>
-    <ng-template pTemplate="end">
-      @if (this.auth.isLoggedIn()) {
+  @if (this.auth.isLoggedIn()) {
+    <p-menubar [model]="menuItems()">
+      <ng-template pTemplate="start">
+        <button
+          type="button"
+          class="mobile-burger-btn"
+          (click)="mobileMenuVisible.set(true)"
+          aria-label="Open Menu"
+        >
+          <i class="pi pi-bars"></i>
+        </button>
+      </ng-template>
+      <ng-template pTemplate="end">
         <div class="right-links-desktop">
           @if (this.auth.hasShoppingAccess()) {
             <a routerLink="/account/user" class="user-name" aria-label="Go to your profile">
@@ -21,9 +21,22 @@
             <span class="user-name-text">{{ this.auth.fullName() }}</span>
           }
         </div>
-      }
-    </ng-template>
-  </p-menubar>
+      </ng-template>
+    </p-menubar>
+  } @else {
+    <p-menubar [model]="menuItems()">
+      <ng-template pTemplate="start">
+        <button
+          type="button"
+          class="mobile-burger-btn"
+          (click)="mobileMenuVisible.set(true)"
+          aria-label="Open Menu"
+        >
+          <i class="pi pi-bars"></i>
+        </button>
+      </ng-template>
+    </p-menubar>
+  }
 </div>
 
 <p-drawer [(visible)]="mobileMenuVisible" header="Menu" position="left">

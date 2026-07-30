@@ -68,6 +68,7 @@ export default class InventoriesService {
       .preload('variation', (variationQuery) => {
         variationQuery
           .select('id', 'name', 'sku', 'productId')
+          .preload('prices')
           .preload('product', (productQuery) => {
             productQuery.select('id', 'name', 'type', 'categoryId').preload('category')
           })
@@ -226,9 +227,14 @@ export default class InventoriesService {
     allowedWarehouseIds: string[] | null
   ) {
     const query = WarehouseStock.query().preload('variation', (variationQuery) => {
-      variationQuery.select('id', 'name', 'sku', 'productId').preload('product', (productQuery) => {
-        productQuery.select('id', 'name', 'type', 'categoryId', 'subCategoryId').preload('category')
-      })
+      variationQuery
+        .select('id', 'name', 'sku', 'productId')
+        .preload('prices')
+        .preload('product', (productQuery) => {
+          productQuery
+            .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+            .preload('category')
+        })
     })
 
     if (allowedWarehouseIds) {

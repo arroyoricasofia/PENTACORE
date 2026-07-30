@@ -48,70 +48,84 @@
 
     <!-- ══════════════ STATUS BANNERS ══════════════ -->
 
-    <!-- Awaiting Payment (unpaid, no proof yet) -->
+    <!-- Awaiting Payment (unpaid, upload proof) -->
     @if (isPendingPayment) {
       <div class="status-banner banner-yellow mb-4" role="alert">
         <div class="banner-body">
           <i class="pi pi-clock banner-icon"></i>
           <div>
             <strong>Awaiting Payment</strong>
-            <span
-              >Your order is waiting for payment. Use the code or link below to complete it.</span
-            >
+            <span>Please send your payment to the bank account shown below and upload your payment receipt to confirm your order.</span>
           </div>
         </div>
 
-        @if (isPaymentCode && paymentCode) {
-          <div class="payment-code-block text-center mt-3">
-            <p class="text-sm mb-1 opacity-80">Present this code to complete payment:</p>
-            <div
-              id="order-details-payment-code"
-              class="payment-code-display"
-              role="region"
-              aria-label="Payment code"
-            >
-              {{ paymentCode }}
-            </div>
-            <div class="payment-code-actions">
-              <p-button
-                label="Copy Code"
-                icon="pi pi-copy"
-                severity="secondary"
-                [outlined]="true"
-                [rounded]="true"
-                size="small"
-                id="order-details-copy-code-btn"
-                (click)="copyCode()"
-              />
-              <p-button
-                label="Regenerate Code"
-                icon="pi pi-refresh"
-                severity="warn"
-                [outlined]="true"
-                [rounded]="true"
-                size="small"
-                [loading]="regenerating"
-                id="order-details-regen-btn"
-                (click)="regenerateCode()"
-              />
-            </div>
-            <p class="text-xs mt-2 opacity-60">
-              Payment codes expire after 24 hours. If expired, click "Regenerate Code".
-            </p>
+        <div class="bank-details-card mt-3 mb-3 p-3 bg-white border border-yellow-200 rounded-xl shadow-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-gray-700">Bank Account Details ({{ bankChannelName }})</span>
+            <span class="text-xs text-primary font-semibold"><i class="pi pi-search-plus mr-1"></i>Click to view full screen</span>
           </div>
-        }
+          <div class="bank-banner-wrapper flex justify-center">
+            <p-image
+              [src]="bankPaymentImageUrl"
+              [alt]="bankChannelName + ' Payment Details'"
+              [preview]="true"
+              appendTo="body"
+              imageClass="order-bank-large-banner"
+              styleClass="order-bank-image-container"
+            />
+          </div>
+        </div>
 
-        @if (showPayNow) {
-          <p-button
-            label="Pay Now"
-            icon="pi pi-external-link"
-            severity="warn"
-            [rounded]="true"
-            (click)="openPaymentUrl()"
-            aria-label="Open payment page in a new tab"
-            class="mt-2"
-          />
-        }
+        <div class="payment-proof-section">
+          @if (!selectedProofFile) {
+            <div class="proof-upload-area">
+              <label for="proof-file-input" class="upload-label">
+                <i class="pi pi-upload"></i>
+                <span>Choose Payment Proof Image</span>
+                <small>JPG, PNG, or WebP — max 5MB</small>
+              </label>
+              <input
+                id="proof-file-input"
+                type="file"
+                accept=".jpg,.jpeg,.png,.webp"
+                (change)="onSelectProofFile($event)"
+                hidden
+              />
+            </div>
+          } @else {
+            <div class="proof-preview">
+              <img
+                [src]="proofPreviewUrl"
+                alt="Payment proof preview"
+                class="proof-preview-image"
+              />
+              <div class="proof-actions">
+                <p-button
+                  label="Change Image"
+                  icon="pi pi-refresh"
+                  severity="secondary"
+                  [outlined]="true"
+                  [rounded]="true"
+                  size="small"
+                  (click)="clearProofFile()"
+                />
+                <p-button
+                  label="Submit Payment Proof"
+                  icon="pi pi-check"
+                  severity="success"
+                  [rounded]="true"
+                  size="small"
+                  [loading]="submittingProof"
+                  [disabled]="submittingProof"
+                  (click)="submitPaymentProof()"
+                />
+              </div>
+            </div>
+          }
+          <p class="text-xs mt-2 opacity-60">
+            Once submitted, our team will verify your payment. You'll be notified when it's approved.
+          </p>
+        </div>
       </div>
     }
 

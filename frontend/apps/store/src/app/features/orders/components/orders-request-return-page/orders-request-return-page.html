@@ -128,14 +128,14 @@
             @if (order.paymentMethodType !== 'PENTACORE_WALLET') {
               <label
                 class="method-card"
-                [class.selected]="returnForm.get('refundMethod')?.value === 'xendit'"
+                [class.selected]="returnForm.get('refundMethod')?.value === 'manual' || returnForm.get('refundMethod')?.value === 'xendit'"
               >
-                <input type="radio" formControlName="refundMethod" value="xendit" hidden />
+                <input type="radio" formControlName="refundMethod" value="manual" hidden />
                 <i class="pi pi-credit-card method-icon"></i>
                 <div class="method-info">
-                  <span class="method-title">Original Payment Method</span>
+                  <span class="method-title">{{ originalPaymentMethodTitle }}</span>
                   <span class="method-sub"
-                    >Refunded via your original payment channel (e.g. GCash, Card)</span
+                    >Refunded via your original payment channel ({{ order.channelCode || order.paymentMethodType || 'Bank Transfer / Cash' }})</span
                   >
                 </div>
               </label>

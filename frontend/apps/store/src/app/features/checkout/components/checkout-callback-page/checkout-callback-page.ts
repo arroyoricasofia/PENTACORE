@@ -51,7 +51,8 @@ export class CheckoutCallbackPage implements OnInit, OnDestroy {
     }
 
     if (status === 'success') {
-      this.pollForConfirmation(orderId, 0);
+      sessionStorage.removeItem('pentacore_checkout_prefs');
+      window.location.replace(`/account/orders/${orderId}/details?paymentSuccess=true`);
     } else {
       // failure or cancel — auto-cancel the order then bounce back to checkout.
       this.isFailing.set(true);

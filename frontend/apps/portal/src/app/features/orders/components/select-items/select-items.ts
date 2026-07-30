@@ -21,7 +21,7 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import {Inventory, SupplyType, InventoryReportTime, Variation, WarehousePrice} from '@pentacore/models';
+import { Inventory, SupplyType, InventoryReportTime, Variation } from '@pentacore/models';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -164,14 +164,24 @@ export class SelectItems implements OnInit {
 
   getVariationPrice(variation: Variation | null | undefined, warehouseId: string | null): number {
     if (!variation) return 0;
-    if (warehouseId) {
-      const customPrice = variation.prices?.find((p: WarehousePrice) => p.warehouseId === warehouseId);
-      if (customPrice && customPrice.price !== null) {
-        return customPrice.price;
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const customPrice = variation.prices.find(
+          (p: { warehouseId?: string | null; warehouse_id?: string | null; price?: number | string | null }) =>
+            p.warehouseId === warehouseId || p.warehouse_id === warehouseId
+        );
+        if (customPrice && customPrice.price !== null && customPrice.price !== undefined) {
+          return Number(customPrice.price);
+        }
       }
-    }
-    if (variation.prices && variation.prices.length > 0 && variation.prices[0].price !== null) {
-      return variation.prices[0].price;
+      const defaultPrice =
+        variation.prices.find(
+          (p: { warehouse?: { isDefault?: boolean; is_default?: boolean } | null; price?: number | string | null }) =>
+            p.warehouse?.isDefault || p.warehouse?.is_default
+        ) ?? variation.prices[0];
+      if (defaultPrice && defaultPrice.price !== null && defaultPrice.price !== undefined) {
+        return Number(defaultPrice.price);
+      }
     }
     return 0;
   }

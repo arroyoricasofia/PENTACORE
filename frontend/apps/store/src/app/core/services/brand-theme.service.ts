@@ -194,7 +194,7 @@ export class BrandThemeService {
       })
       .pipe(
         tap((config) => {
-          if (!isPlatformServer(this.platformId)) {
+          if (isPlatformServer(this.platformId)) {
             this.transferState.set(this.BRAND_KEY, config);
           }
           if (typeof window !== 'undefined' && window.localStorage) {

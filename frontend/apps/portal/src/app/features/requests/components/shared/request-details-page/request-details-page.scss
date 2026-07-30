@@ -168,6 +168,16 @@
   .order-id {
     font-size: 0.8rem;
     color: #6b7280;
+
+    .order-details-link {
+      color: var(--primary-color, #0052cc);
+      text-decoration: underline;
+      font-weight: 600;
+      cursor: pointer;
+      &:hover {
+        color: var(--p-primary-600, #003db3);
+      }
+    }
   }
 }
 

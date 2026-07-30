@@ -2,7 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { Component, OnInit, OnDestroy, inject, effect, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -30,6 +30,7 @@ import { Subscription } from 'rxjs';
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     ButtonModule,
     SelectModule,
     ConfirmDialogModule,
@@ -215,9 +216,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     return this.store.selectedRefund();
   }
 
-  get isQuotation(): boolean {
-    return this.request?.refundMethod === 'manual';
-  }
+  readonly isQuotation = false;
 
   /** True only when the current status allows employee action. */
   get canAct(): boolean {
@@ -333,28 +332,45 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     this.showRejectDialog = true;
   }
 
-  onConfirmPayout() {
-    const paymentMethodType = this.request?.order?.paymentMethodType;
-    const preferredMethod = this.request?.refundMethod as
-      | 'wallet'
-      | 'xendit'
-      | 'manual'
-      | null
-      | undefined;
-    const hasXenditId = !!this.request?.order?.xenditId;
+  get orderPaymentChannelLabel(): string {
+    const order = this.request?.order;
+    const channel = order?.channelCode;
+    const methodType = order?.paymentMethodType;
 
-    if (paymentMethodType === 'PENTACORE_WALLET') {
+    if (channel) return channel;
+    if (methodType && methodType !== 'MANUAL') return methodType.replace(/_/g, ' ');
+    if (this.request?.notes?.includes('Saved Payment Method:')) {
+      return this.request.notes.replace('Saved Payment Method: ', '');
+    }
+    return 'Bank Transfer / Cash';
+  }
+
+  get originalPaymentMethodLabel(): string {
+    const order = this.request?.order;
+    const channel = order?.channelCode;
+    const methodType = order?.paymentMethodType;
+
+    if (channel) {
+      return `Manual Payment (${channel})`;
+    }
+    if (methodType && methodType !== 'MANUAL') {
+      const formatted = methodType.replace(/_/g, ' ');
+      return `Manual Payment (${formatted})`;
+    }
+    if (this.request?.refundMethod === 'saved_payment_method' && this.request?.notes) {
+      const cleanNotes = this.request.notes.replace('Saved Payment Method: ', '');
+      return `Manual Payment (${cleanNotes})`;
+    }
+    return 'Manual Payment (Original Payment Method)';
+  }
+
+  onConfirmPayout() {
+    const preferredMethod = this.request?.refundMethod;
+
+    if (preferredMethod === 'wallet') {
       this.payoutMethod = 'wallet';
-    } else if (!hasXenditId) {
-      this.payoutMethod = 'manual';
-    } else if (
-      preferredMethod === 'wallet' ||
-      preferredMethod === 'xendit' ||
-      preferredMethod === 'manual'
-    ) {
-      this.payoutMethod = preferredMethod;
     } else {
-      this.payoutMethod = 'xendit';
+      this.payoutMethod = 'manual';
     }
 
     this.payoutNote = '';

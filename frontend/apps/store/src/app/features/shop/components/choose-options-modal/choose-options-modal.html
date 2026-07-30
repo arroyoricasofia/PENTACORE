@@ -28,6 +28,10 @@
                 | number: '1.2-2'
             }}/{{ product.measurement | formatMeasurement: productIncrement }}
           </p>
+          <div class="default-warehouse-tag">
+            <i class="pi pi-building"></i>
+            Default Warehouse Price
+          </div>
 
           @if (isSlowMoving) {
             <div class="availability-status mto-availability">
@@ -110,7 +114,7 @@
         >
         <div class="subtotal-amount">
           <span>₱ {{ subtotal | number: '1.2-2' }}</span>
-          <small>Taxes excluded. Discounts and shipping calculated at checkout.</small>
+          <small>Price based on default warehouse, subject to change</small>
         </div>
       </div>
 

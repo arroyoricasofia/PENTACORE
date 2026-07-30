@@ -289,16 +289,140 @@
                   </div>
                 </div>
 
-                <div class="nested-box">
+                <div class="nested-box payment-method-box">
                   <div class="box-header">
-                    <span class="box-label">Payment Method</span>
+                    <span class="box-label flex align-items-center gap-2">
+                      <i class="pi pi-credit-card text-primary font-bold text-xl"></i>
+                      Payment Method
+                    </span>
                   </div>
-                  <app-payment-method-select
-                    [total]="total()"
-                    [(selectedPaymentType)]="selectedPaymentType"
-                    [(selectedChannel)]="selectedChannel"
-                    [(selectedSavedMethod)]="selectedSavedMethod"
-                  />
+                  <div class="box-content">
+                    <div class="primary-payment-methods">
+                      <div
+                        class="payment-option-card"
+                        [class.selected]="selectedPrimaryMethod() === 'BANK_TRANSFER'"
+                        (click)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                        tabindex="0"
+                        (keyup.enter)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                      >
+                        <div class="option-radio">
+                          <p-radioButton
+                            name="primaryMethod"
+                            value="BANK_TRANSFER"
+                            [ngModel]="selectedPrimaryMethod()"
+                            (ngModelChange)="selectedPrimaryMethod.set($event)"
+                          />
+                        </div>
+                        <div class="option-info">
+                          <span class="option-title">Bank Transfer / Cash (Proof Upload)</span>
+                          <span class="option-desc">Pay via bank deposit and upload receipt on order details page</span>
+                        </div>
+                        <i class="pi pi-building-columns option-icon"></i>
+                      </div>
+
+                      <div
+                        class="payment-option-card"
+                        [class.selected]="selectedPrimaryMethod() === 'PENTACORE_WALLET'"
+                        (click)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                        tabindex="0"
+                        (keyup.enter)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                      >
+                        <div class="option-radio">
+                          <p-radioButton
+                            name="primaryMethod"
+                            value="PENTACORE_WALLET"
+                            [ngModel]="selectedPrimaryMethod()"
+                            (ngModelChange)="selectedPrimaryMethod.set($event)"
+                          />
+                        </div>
+                        <div class="option-info">
+                          <span class="option-title">Pentacore E-Wallet</span>
+                          <span class="option-desc">Pay instantly using your E-Wallet balance</span>
+                        </div>
+                        <i class="pi pi-wallet option-icon"></i>
+                      </div>
+                    </div>
+
+                    @if (selectedPrimaryMethod() === 'BANK_TRANSFER') {
+                      <div class="bank-transfer-details mt-3">
+                        <p class="block text-xs font-bold text-gray-700 uppercase mb-2 tracking-wider">Select Bank Channel</p>
+
+                        <div class="bank-selector-grid mb-3">
+                          <button
+                            type="button"
+                            class="bank-option-btn"
+                            [class.active]="selectedBankChannel() === 'BPI'"
+                            (click)="selectedBankChannel.set('BPI')"
+                          >
+                            <img [src]="bpiLogoUrl()" alt="BPI Logo" class="bank-btn-logo" />
+                            <div class="bank-btn-info">
+                              <span class="bank-btn-title">BPI</span>
+                              <span class="bank-btn-sub">Bank of the Philippine Islands</span>
+                            </div>
+                            @if (selectedBankChannel() === 'BPI') {
+                              <i class="pi pi-check-circle active-check"></i>
+                            }
+                          </button>
+
+                          <button
+                            type="button"
+                            class="bank-option-btn"
+                            [class.active]="selectedBankChannel() === 'BDO'"
+                            (click)="selectedBankChannel.set('BDO')"
+                          >
+                            <img [src]="bdoLogoUrl()" alt="BDO Logo" class="bank-btn-logo" />
+                            <div class="bank-btn-info">
+                              <span class="bank-btn-title">BDO</span>
+                              <span class="bank-btn-sub">Banco de Oro</span>
+                            </div>
+                            @if (selectedBankChannel() === 'BDO') {
+                              <i class="pi pi-check-circle active-check"></i>
+                            }
+                          </button>
+                        </div>
+
+                        <div class="bank-instruction-notice p-3 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-2.5 text-blue-900">
+                          <i class="pi pi-info-circle text-primary text-lg mt-0.5 flex-shrink-0"></i>
+                          <div class="text-xs">
+                            <strong class="block text-sm font-semibold mb-0.5">Payment Instructions Notice</strong>
+                            <span>
+                              Payment details and account numbers for <strong>{{ selectedBankChannel() === 'BPI' ? 'BPI' : 'BDO' }}</strong> will be provided on your order details page immediately after placing your order. You can upload your payment receipt there to confirm your purchase.
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    }
+
+                    @if (selectedPrimaryMethod() === 'PENTACORE_WALLET') {
+                      <div class="ewallet-details mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                          <span class="text-sm font-semibold text-gray-700">Current Wallet Balance:</span>
+                          <span class="text-lg font-bold text-gray-900">₱ {{ walletBalance() | number: '1.2-2' }}</span>
+                        </div>
+
+                        @if (isWalletBalanceSufficient()) {
+                          <div class="balance-status success-banner p-2 rounded flex items-center gap-2 bg-green-50 text-green-700 text-xs border border-green-200">
+                            <i class="pi pi-check-circle text-green-600"></i>
+                            <span>Sufficient balance. <strong>₱ {{ total() | number: '1.2-2' }}</strong> will be deducted immediately upon placing order.</span>
+                          </div>
+                        } @else {
+                          <div class="balance-status warning-banner p-2 rounded flex items-center justify-between gap-2 bg-amber-50 text-amber-800 text-xs border border-amber-200">
+                            <div class="flex items-center gap-2">
+                              <i class="pi pi-exclamation-triangle text-amber-600"></i>
+                              <span>Insufficient balance. You need <strong>₱ {{ walletDeficitAmount() | number: '1.2-2' }}</strong> more.</span>
+                            </div>
+                            <button
+                              type="button"
+                              class="btn-topup-inline"
+                              (click)="showCashInModal.set(true)"
+                            >
+                              <i class="pi pi-plus-circle mr-1"></i> Top Up Wallet
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
                 </div>
               </div>
             </div>
@@ -475,3 +599,9 @@
 
 <!-- Select Coupon Modal -->
 <app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />
+
+<!-- Wallet Cash In Modal -->
+<app-wallet-cash-in-page
+  [(visible)]="showCashInModal"
+  (cashInCompleted)="onCashInCompleted()"
+/>

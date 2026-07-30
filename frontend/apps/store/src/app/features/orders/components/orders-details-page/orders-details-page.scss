@@ -434,3 +434,112 @@ $mobile-breakpoint: 576px;
     grid-template-columns: 1fr;
   }
 }
+
+.payment-proof-section {
+  padding: 0.75rem 0;
+
+  .proof-upload-area {
+    display: flex;
+    justify-content: center;
+  }
+
+  .upload-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.75rem 2rem;
+    border: 2px dashed var(--p-primary-300, #93c5fd);
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
+    width: 100%;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
+
+    &:hover {
+      border-color: var(--p-primary-500, #2563eb);
+      background-color: var(--p-primary-50, #eff6ff);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    }
+
+    i {
+      font-size: 2.25rem;
+      color: var(--p-primary-600, #2563eb);
+      margin-bottom: 0.2rem;
+    }
+
+    span {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--p-grey-800, #1e293b);
+    }
+
+    small {
+      font-size: 0.78rem;
+      color: var(--p-grey-500, #64748b);
+    }
+  }
+
+  .proof-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem;
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  }
+
+  .proof-preview-image {
+    max-width: 320px;
+    max-height: 240px;
+    border-radius: 8px;
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    object-fit: contain;
+    background: #000000;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .proof-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.bank-details-card {
+  background: #ffffff;
+  border-radius: 14px;
+
+  ::ng-deep .order-bank-image-container {
+    width: 100%;
+    max-width: 520px;
+    display: flex;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 12px;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.15);
+    }
+  }
+
+  ::ng-deep .order-bank-large-banner {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 520 / 240;
+    object-fit: contain;
+    display: block;
+    border-radius: 12px;
+  }
+}
+

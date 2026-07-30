@@ -78,6 +78,25 @@
       margin: 0;
     }
 
+    .default-warehouse-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--p-grey-600, #475569);
+      background: var(--p-grey-100, #f1f5f9);
+      padding: 0.15rem 0.5rem;
+      border-radius: 6px;
+      margin-top: 0.15rem;
+      width: fit-content;
+
+      i {
+        font-size: 0.75rem;
+        color: var(--brand-primary-color, var(--p-primary-600));
+      }
+    }
+
     .availability-status {
       margin-top: 0.2rem;
       display: flex;
@@ -232,8 +251,15 @@
       text-align: right;
       line-height: 1.4;
       max-width: 180px;
-    }
   }
+}
+
+.warehouse-notice-banner {
+  background: var(--p-primary-50, #eff6ff);
+  border: 1px solid var(--p-primary-200, #bfdbfe);
+  border-radius: 8px;
+  line-height: 1.4;
+  color: var(--p-primary-900, #1e3a8a);
 }
 
 .action-buttons {
@@ -322,4 +348,5 @@
       height: 120px;
     }
   }
+}
 }

@@ -1,4 +1,4 @@
-import { computed, inject, PLATFORM_ID } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -16,6 +16,7 @@ import {
   type PickupAvailabilityResult,
 } from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
+import { CartStore } from '../../cart/store/cart.store';
 import {
   Address,
   CustomerCouponWithDetails,
@@ -29,7 +30,6 @@ import {
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
-import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from 'primeng/api';
 
 export interface CheckoutState {
@@ -239,8 +239,8 @@ export const CheckoutStore = signalStore(
       checkoutApi = inject(CheckoutApi),
       userApi = inject(UserApi),
       router = inject(Router),
-      platformId = inject(PLATFORM_ID),
-      messageService = inject(MessageService)
+      messageService = inject(MessageService),
+      cartStore = inject(CartStore)
     ) => ({
       loadAddresses: rxMethod<string>(
         pipe(
@@ -509,20 +509,9 @@ export const CheckoutStore = signalStore(
               tapResponse({
                 next: res => {
                   patchState(store, { isSubmitting: false, error: null });
-                  // If Xendit returned a payment URL, redirect the browser to the payment gateway.
+                  cartStore.loadItems();
                   const order = extractOrderResponse(res);
-                  const paymentUrl = order?.paymentUrl || order?.payment_url;
-                  if (
-                    paymentUrl &&
-                    !paymentUrl.startsWith('CODE:') &&
-                    isPlatformBrowser(platformId)
-                  ) {
-                    window.location.replace(paymentUrl);
-                  } else {
-                    router.navigate(['/checkout'], {
-                      queryParams: { status: 'success', orderId: order.id },
-                    });
-                  }
+                  void router.navigate([`/account/orders/${order.id}/details`]);
                 },
                 error: (err: unknown) => {
                   const detail = getErrorMessage(err, 'Unable to place your order right now.');

@@ -386,6 +386,10 @@ export class CreateQuotationPage implements OnInit {
       this.form.get('deliveryCharge')?.setValue(0);
       this.form.get('deliveryCharge')?.updateValueAndValidity();
     } else {
+      const currentWh = this.form.get('warehouseId')?.value;
+      if (!currentWh && this.warehouses().length > 0) {
+        this.form.patchValue({ warehouseId: this.warehouses()[0].id });
+      }
       this.form.patchValue({
         shippingMethod: DeliveryMethod.DELIVERY,
       });

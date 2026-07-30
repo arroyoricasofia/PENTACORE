@@ -114,12 +114,21 @@ export class OrdersRequestReturnPage implements OnInit {
     });
   }
 
+  get originalPaymentMethodTitle(): string {
+    if (!this.order) return 'Original Payment Method';
+    const channel = this.order.channelCode;
+    const type = this.order.paymentMethodType;
+    if (channel) return `Original Payment Method (${channel})`;
+    if (type && type !== 'MANUAL') return `Original Payment Method (${type.replace(/_/g, ' ')})`;
+    return 'Original Payment Method';
+  }
+
   private initForm() {
     this.returnForm = this.fb.group({
       requestType: ['Full Refund', Validators.required],
       reason: [null, Validators.required],
       description: [''],
-      refundMethod: ['xendit', Validators.required],
+      refundMethod: ['manual', Validators.required],
     });
   }
 
@@ -412,7 +421,7 @@ export class OrdersRequestReturnPage implements OnInit {
       selected.length === this.itemSelections.length &&
       selected.every(i => i.quantity === i.maxQuantity);
 
-    const refundMethod = formValue.refundMethod as 'wallet' | 'xendit';
+    const refundMethod = formValue.refundMethod as 'wallet' | 'manual' | 'xendit';
     const notes: string | undefined = undefined;
 
     const payload: RefundRequestCreateRequest = {

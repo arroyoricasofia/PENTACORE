@@ -19,11 +19,12 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
+import { ImageModule } from 'primeng/image';
 
 @Component({
   selector: 'app-orders-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [CommonModule, ButtonModule, ImageModule],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
@@ -41,9 +42,25 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   order: CustomerOrder | null = null;
   loading = true;
-  regenerating = false;
+  selectedProofFile: File | null = null;
+  proofPreviewUrl: string | null = null;
+  submittingProof = false;
   Number = Number;
   readonly getDefaultPrice = getDefaultPrice;
+
+  get bankPaymentImageUrl(): string {
+    const channel = (this.order?.channelCode || '').toUpperCase();
+    if (channel === 'BDO') {
+      return getImageUrl('uploads/payment_methods/bdo.jpg');
+    }
+    return getImageUrl('uploads/payment_methods/bpi.jpg');
+  }
+
+  get bankChannelName(): string {
+    const channel = (this.order?.channelCode || '').toUpperCase();
+    if (channel === 'BDO') return 'BDO (Banco de Oro)';
+    return 'BPI (Bank of the Philippine Islands)';
+  }
 
   /** Stored so we can remove it in ngOnDestroy. */
   private popstateGuard: (() => void) | null = null;
@@ -226,6 +243,74 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (this.popstateGuard) {
       window.removeEventListener('popstate', this.popstateGuard);
     }
+    if (this.proofPreviewUrl) {
+      URL.revokeObjectURL(this.proofPreviewUrl);
+    }
+  }
+
+  onSelectProofFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid File Type',
+        detail: 'Please upload a JPG, PNG, or WebP image.',
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'File Too Large',
+        detail: 'Image must be 5MB or smaller.',
+      });
+      return;
+    }
+
+    this.selectedProofFile = file;
+    this.proofPreviewUrl = URL.createObjectURL(file);
+    this.cdr.markForCheck();
+  }
+
+  clearProofFile(): void {
+    if (this.proofPreviewUrl) {
+      URL.revokeObjectURL(this.proofPreviewUrl);
+    }
+    this.selectedProofFile = null;
+    this.proofPreviewUrl = null;
+    this.cdr.markForCheck();
+  }
+
+  submitPaymentProof(): void {
+    if (!this.order || !this.selectedProofFile) return;
+
+    this.submittingProof = true;
+    this.ordersApi.submitPaymentProof(this.order.id, this.selectedProofFile).subscribe({
+      next: () => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Proof Submitted',
+          detail: 'Your payment proof has been submitted for review.',
+          life: 5000,
+        });
+        this.clearProofFile();
+        this.submittingProof = false;
+        this.fetchOrderDetails(this.order!.id);
+      },
+      error: (err: { error?: { message?: string } }) => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Submission Failed',
+          detail: err.error?.message || 'Could not submit payment proof. Please try again.',
+        });
+        this.submittingProof = false;
+        this.cdr.markForCheck();
+      },
+    });
   }
 
   get showConfirmReceipt(): boolean {
@@ -454,48 +539,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  regenerateCode(): void {
-    if (!this.order || this.regenerating) return;
 
-    this.confirmationService.confirm({
-      header: 'Regenerate Payment Code',
-      message:
-        'Your previous code may have expired. Generate a new one? This will invalidate any existing code.',
-      icon: 'pi pi-refresh',
-      acceptLabel: 'Regenerate',
-      rejectLabel: 'Cancel',
-      accept: () => {
-        this.regenerating = true;
-        this.cdr.markForCheck();
-        this.ordersApi.regeneratePaymentCode(this.order!.id).subscribe({
-          next: (res: unknown) => {
-            const payload = res as { data?: CustomerOrder };
-            this.order = payload?.data ?? (res as CustomerOrder);
-            this.regenerating = false;
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Code Regenerated',
-              detail: 'A new payment code has been generated. Please use this new code.',
-              life: 6000,
-            });
-            this.cdr.markForCheck();
-          },
-          error: (err: unknown) => {
-            this.regenerating = false;
-            const apiError = err as { error?: { message?: string } };
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Regeneration Failed',
-              detail:
-                apiError.error?.message ||
-                'Could not regenerate the payment code. Please try again.',
-            });
-            this.cdr.markForCheck();
-          },
-        });
-      },
-    });
-  }
 
   openPaymentUrl(): void {
     if (this.order?.paymentUrl && isPlatformBrowser(this.platformId)) {

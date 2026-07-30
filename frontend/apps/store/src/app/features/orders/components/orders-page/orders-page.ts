@@ -70,8 +70,6 @@ export class OrdersPage implements OnInit {
       if (this.authService.isLoggedIn()) {
         untracked(() => this.fetchOrders());
       } else if (this.authService.initialAppLoaded() && !this.authService.isLoggedIn()) {
-        // Redirect to login if auth check finishes and we are not logged in.
-        // Although the guard should handle this, this is a safety measure.
         this.router.navigate(['/auth/login']);
       }
     });

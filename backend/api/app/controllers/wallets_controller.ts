@@ -1,15 +1,21 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import { randomUUID } from 'node:crypto'
 import WalletsService from '#services/wallets_service'
+import { FilesService } from '#services/files_service'
 import CustomerPolicy from '#policies/customer_policy'
 import logger from '@adonisjs/core/services/logger'
 import { parseError } from '#helpers/error_narrowing'
 import { TopUpWalletRequestSchema, WithdrawWalletRequestSchema } from '@pentacore/validators'
+import { FileResourceType, FileType } from '@pentacore/models'
 const paymentLogger = logger.use('payments')
 
 @inject()
 export default class WalletsController {
-  constructor(protected wallets: WalletsService) {}
+  constructor(
+    protected wallets: WalletsService,
+    protected filesService: FilesService
+  ) {}
 
   async index({ auth, bouncer, request, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
@@ -50,28 +56,45 @@ export default class WalletsController {
       })
     }
 
+    const proofFile = request.file('proofImage', {
+      size: '5mb',
+      extnames: ['jpg', 'png', 'jpeg', 'webp'],
+    })
+
+    if (!proofFile) {
+      return response.badRequest({ message: 'Payment proof image is required' })
+    }
+
+    if (!proofFile.isValid) {
+      return response.badRequest({ message: proofFile.errors })
+    }
+
     try {
+      const referenceId = `topup-${randomUUID()}`
+
+      const fileRecord = await this.filesService.uploadMultipart(proofFile, {
+        resourceType: FileResourceType.PAYMENT_APPROVAL,
+        resourceId: referenceId,
+        fileType: FileType.PAYMENT_RECEIPT,
+        uploadedBy: user.id,
+        folder: 'wallet-topup-proofs',
+      })
+      const proofUrl = await this.filesService.getUrl(fileRecord)
+
       const customerName = `${user.firstName} ${user.lastName}`.trim()
-      const result = await this.wallets.topUp(user.id, customerName, validateRequest.data)
+      const result = await this.wallets.topUp(
+        user.id,
+        customerName,
+        validateRequest.data.amount,
+        proofUrl
+      )
+
       paymentLogger.info(
-        {
-          userId: user.id,
-          xenditId: result.id,
-          customerPaymentMethodId:
-            'customerPaymentMethodId' in validateRequest.data
-              ? validateRequest.data.customerPaymentMethodId
-              : undefined,
-          paymentMethodType:
-            'paymentMethodType' in validateRequest.data
-              ? validateRequest.data.paymentMethodType
-              : undefined,
-          channelCode:
-            'channelCode' in validateRequest.data ? validateRequest.data.channelCode : undefined,
-        },
-        'Wallet top-up initiated successfully'
+        { userId: user.id, approvalId: result.approvalId, amount: validateRequest.data.amount },
+        'Wallet top-up submitted for approval'
       )
       return response.ok({
-        message: 'Successfully initiated wallet top-up',
+        message: 'Successfully submitted wallet top-up request for approval',
         ...result,
       })
     } catch (error) {
