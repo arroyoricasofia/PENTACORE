@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
+import { Component, effect, inject, input, OnInit, untracked, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 import { NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -32,6 +32,8 @@ interface InventoryRow {
   criticalLevel: number;
   lowStockLevel: number;
   bufferStock?: number;
+  supplierStocks?: number;
+  supplier_stocks?: number;
   variation?: {
     id?: number;
     name?: string | null;
@@ -63,10 +65,17 @@ interface InventoryRow {
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
 })
-export class InventoryPage implements OnInit {
+export class InventoryPage implements OnInit, AfterViewInit {
   private titleService = inject(Title);
 
   protected store = inject(InventoryStore);
+
+  @ViewChild('topScrollbar') topScrollbarRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('bottomScrollbar') bottomScrollbarRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('tableContainer') tableContainerRef?: ElementRef<HTMLDivElement>;
+
+  topScrollbarWidth = '1450px';
+  private isSyncingScroll = false;
 
   query = input<string>('');
   warehouse_id = input<string | null>(null);
@@ -117,6 +126,61 @@ export class InventoryPage implements OnInit {
         this.selectedStatus =
           statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
+    });
+  }
+
+  ngAfterViewInit(): void {
+    const tableWrapper = this.tableContainerRef?.nativeElement?.querySelector(
+      '.p-datatable-table-container, .p-datatable-wrapper'
+    ) as HTMLElement | null;
+
+    if (tableWrapper) {
+      this.syncTopScrollbarWidth(tableWrapper);
+      tableWrapper.addEventListener('scroll', (e: Event) => this.onScrollSource(e.target as HTMLElement));
+      if (typeof ResizeObserver !== 'undefined') {
+        const resizeObserver = new ResizeObserver(() => this.syncTopScrollbarWidth(tableWrapper));
+        resizeObserver.observe(tableWrapper);
+      }
+    }
+  }
+
+  private syncTopScrollbarWidth(tableWrapper: Element): void {
+    if (tableWrapper.scrollWidth) {
+      this.topScrollbarWidth = `${tableWrapper.scrollWidth}px`;
+    }
+  }
+
+  onTopScroll(event: Event): void {
+    this.onScrollSource(event.target as HTMLElement);
+  }
+
+  onBottomScroll(event: Event): void {
+    this.onScrollSource(event.target as HTMLElement);
+  }
+
+  private onScrollSource(source: HTMLElement): void {
+    if (this.isSyncingScroll) return;
+    this.isSyncingScroll = true;
+
+    const scrollLeft = source.scrollLeft;
+    const topDiv = this.topScrollbarRef?.nativeElement;
+    const bottomDiv = this.bottomScrollbarRef?.nativeElement;
+    const tableWrapper = this.tableContainerRef?.nativeElement?.querySelector(
+      '.p-datatable-table-container, .p-datatable-wrapper'
+    ) as HTMLElement | null;
+
+    if (topDiv && topDiv !== source) {
+      topDiv.scrollLeft = scrollLeft;
+    }
+    if (bottomDiv && bottomDiv !== source) {
+      bottomDiv.scrollLeft = scrollLeft;
+    }
+    if (tableWrapper && tableWrapper !== source) {
+      tableWrapper.scrollLeft = scrollLeft;
+    }
+
+    requestAnimationFrame(() => {
+      this.isSyncingScroll = false;
     });
   }
 
@@ -328,36 +392,41 @@ export class InventoryPage implements OnInit {
     return items.filter(item => this.computeStatus(item) === this.selectedStatus);
   }
 
-  computeStatus(item: {
-    isActive: boolean;
-    good: number;
-    semiDamaged: number;
-    damaged: number;
-    reserved: number;
-    criticalLevel: number;
-    lowStockLevel: number;
-    variation?: { product?: { type?: string | null } | null } | null;
-  }): InventoryStatus {
-    if (!item.isActive) return InventoryStatus.UNAVAILABLE;
-    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+  computeStatus(item: InventoryRow): InventoryStatus {
+    const raw = item as unknown as Record<string, unknown>;
+    const active = item.isActive ?? (raw['is_active'] as boolean | undefined) ?? true;
+    if (!active) return InventoryStatus.UNAVAILABLE;
+
+    const good = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const semiDamaged = item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0;
+    const damaged = item.damaged ?? (raw['damaged'] as number | undefined) ?? 0;
+    const reserved = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+    const critical = item.criticalLevel ?? (raw['critical_level'] as number | undefined) ?? 0;
+    const lowStock = item.lowStockLevel ?? (raw['low_stock_level'] as number | undefined) ?? 0;
+
+    const available = good + semiDamaged + damaged - reserved;
     if (available < 0) return InventoryStatus.BACKORDER;
     if (available === 0) return InventoryStatus.OUT_OF_STOCK;
-    if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
-    if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
+    if (available <= critical) return InventoryStatus.CRITICAL;
+    if (available <= lowStock) return InventoryStatus.LOW_STOCK;
     return InventoryStatus.IN_STOCK;
   }
 
-  getAvailableGood(item: { good: number; reserved?: number | null }): number {
-    return Math.max(0, (item.good || 0) - (item.reserved || 0));
+  getAvailableGood(item: { good?: number; reserved?: number | null }): number {
+    const raw = item as unknown as Record<string, unknown>;
+    const g = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const r = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+    return Math.max(0, g - r);
   }
 
-  getFulfillmentNeeded(item: {
-    good: number;
-    semiDamaged: number;
-    damaged: number;
-    reserved: number;
-  }): number {
-    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+  getFulfillmentNeeded(item: InventoryRow): number {
+    const raw = item as unknown as Record<string, unknown>;
+    const good = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const semiDamaged = item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0;
+    const damaged = item.damaged ?? (raw['damaged'] as number | undefined) ?? 0;
+    const reserved = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+
+    const available = good + semiDamaged + damaged - reserved;
     return available < 0 ? Math.abs(available) : 0;
   }
 
@@ -444,5 +513,9 @@ export class InventoryPage implements OnInit {
 
   getTypeIcon(type: ProductType | string | null | undefined): string {
     return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
+  }
+
+  onSupplierCommitmentsUpdated(event: { variationId: number; totalSupplierStocks: number }): void {
+    this.store.updateSupplierStocks(event.variationId, event.totalSupplierStocks);
   }
 }

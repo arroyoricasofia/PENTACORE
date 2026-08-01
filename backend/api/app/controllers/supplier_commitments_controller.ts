@@ -45,6 +45,7 @@ export default class SupplierCommitmentsController {
         supplier,
         status: commitment?.status ?? 'NOT_CONTACTED',
         quantityPromised: commitment?.quantityPromised ?? null,
+        updatedAt: commitment?.updatedAt ? commitment.updatedAt.toISO() : null,
       }
     })
 

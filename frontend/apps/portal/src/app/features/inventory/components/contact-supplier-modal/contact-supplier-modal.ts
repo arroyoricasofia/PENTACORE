@@ -1,4 +1,5 @@
-import { Component, effect, inject, input, model, signal } from '@angular/core';
+import { Component, effect, inject, input, model, output, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -19,6 +20,7 @@ export interface SupplierContactEntry {
   supplier: Supplier;
   status: SupplierContactStatus;
   quantityPromised: number | null;
+  updatedAt?: string | null;
 }
 
 interface InventoryItem {
@@ -48,6 +50,7 @@ interface InventoryItem {
     FormsModule,
     SkeletonModule,
     TooltipModule,
+    DatePipe,
   ],
   templateUrl: './contact-supplier-modal.html',
   styleUrls: ['./contact-supplier-modal.scss'],
@@ -61,8 +64,55 @@ export class ContactSupplierModal {
   warehouseId = input<string | null>(null);
   readOnly = input<boolean>(false);
 
+  commitmentsUpdated = output<{ variationId: number; totalSupplierStocks: number }>();
+
   loading = signal(false);
   saving = signal(false);
+  savingRowId = signal<string | null>(null);
+
+  onSaveRow(entry: SupplierContactEntry): void {
+    const varId = this.getVariationId();
+    const whId = this.getWarehouseId();
+
+    if (!varId || !whId) return;
+
+    this.savingRowId.set(entry.supplier.id);
+
+    const payload = {
+      warehouse_id: whId,
+      commitments: [
+        {
+          supplier_id: entry.supplier.id,
+          status: entry.status,
+          quantity_promised: entry.quantityPromised,
+        },
+      ],
+    };
+
+    this.supplierApi.saveSupplierCommitments(varId, payload).subscribe({
+      next: ({ lastUpdated, lastUpdatedBy }) => {
+        this.savingRowId.set(null);
+        const nowIso = new Date().toISOString();
+        entry.updatedAt = nowIso;
+        if (lastUpdated) {
+          this.lastUpdated.set(lastUpdated);
+        } else {
+          this.lastUpdated.set(nowIso);
+        }
+        if (lastUpdatedBy) {
+          this.lastUpdatedBy.set(lastUpdatedBy);
+        }
+        this.originalMap.set(entry.supplier.id, {
+          status: entry.status,
+          quantityPromised: entry.quantityPromised,
+        });
+
+        const totalSupplierStocks = this.entries().reduce((sum, e) => sum + (e.quantityPromised || 0), 0);
+        this.commitmentsUpdated.emit({ variationId: varId, totalSupplierStocks });
+      },
+      error: () => this.savingRowId.set(null),
+    });
+  }
   entries = signal<SupplierContactEntry[]>([]);
   lastUpdated = signal<string | null>(null);
   lastUpdatedBy = signal<string | null>(null);
@@ -131,7 +181,7 @@ export class ContactSupplierModal {
       .subscribe({
         next: ({ commitments, lastUpdated, lastUpdatedBy }) => {
           this.originalMap.clear();
-          this.lastUpdated.set(lastUpdated ? new Date(lastUpdated).toLocaleString() : null);
+          this.lastUpdated.set(lastUpdated ?? null);
           this.lastUpdatedBy.set(lastUpdatedBy ?? null);
           const list = Array.isArray(commitments) ? commitments : [];
           this.entries.set(
@@ -144,6 +194,7 @@ export class ContactSupplierModal {
                 supplier: item.supplier,
                 status: item.status,
                 quantityPromised: item.quantityPromised,
+                updatedAt: item.updatedAt ?? null,
               };
             })
           );
@@ -244,7 +295,7 @@ export class ContactSupplierModal {
       next: ({ lastUpdated, lastUpdatedBy }) => {
         this.saving.set(false);
         if (lastUpdated) {
-          this.lastUpdated.set(new Date(lastUpdated).toLocaleString());
+          this.lastUpdated.set(lastUpdated);
         }
         if (lastUpdatedBy) {
           this.lastUpdatedBy.set(lastUpdatedBy);

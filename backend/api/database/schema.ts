@@ -594,7 +594,7 @@ export class CustomerOrderSchema extends BaseModel {
   @column()
   declare shippingAddress: string | null
   @column()
-  declare warehouseId: string | null
+  declare warehouseId: string
   @column()
   declare billingAddress: string | null
   @column()

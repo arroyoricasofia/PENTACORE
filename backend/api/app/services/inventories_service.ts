@@ -8,6 +8,7 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
+import SupplierItemCommitment from '#models/supplier_item_commitment'
 import { InventoryStatus, ProductType, WarehouseScope } from '@pentacore/models'
 import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
@@ -215,6 +216,22 @@ export default class InventoriesService {
     logger.info('successfully grabbed inventory data, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize || 20)
 
+    const commitments = await SupplierItemCommitment.query()
+      .where('warehouse_id', requestedWarehouseId)
+      .select('variation_id')
+      .sum('quantity_promised as total_promised')
+      .groupBy('variation_id')
+
+    const commitmentMap = new Map<number, number>()
+    for (const c of commitments) {
+      commitmentMap.set(c.variationId, Number(c.$extras.total_promised || 0))
+    }
+
+    for (const stock of paginated) {
+      stock.$extras.supplierStocks = commitmentMap.get(stock.variationId) ?? 0
+      stock.$extras.supplier_stocks = commitmentMap.get(stock.variationId) ?? 0
+    }
+
     logger.info('pagination applied, returning response with summary')
     return {
       ...paginated.toJSON(),
@@ -375,6 +392,21 @@ export default class InventoriesService {
     const lastPage = Math.max(1, Math.ceil(total / perPage))
     const offset = (currentPage - 1) * perPage
     const data = aggregated.slice(offset, offset + perPage)
+
+    const commitments = await SupplierItemCommitment.query()
+      .select('variation_id')
+      .sum('quantity_promised as total_promised')
+      .groupBy('variation_id')
+
+    const commitmentMap = new Map<number, number>()
+    for (const c of commitments) {
+      commitmentMap.set(c.variationId, Number(c.$extras.total_promised || 0))
+    }
+
+    for (const stock of data) {
+      stock.$extras.supplierStocks = commitmentMap.get(stock.variationId) ?? 0
+      stock.$extras.supplier_stocks = commitmentMap.get(stock.variationId) ?? 0
+    }
 
     return {
       meta: {

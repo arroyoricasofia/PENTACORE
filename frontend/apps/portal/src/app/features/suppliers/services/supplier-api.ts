@@ -56,6 +56,7 @@ export class SupplierApiService {
       supplier: Supplier;
       status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
       quantityPromised: number | null;
+      updatedAt?: string | null;
     }[];
     lastUpdated: string | null;
     lastUpdatedBy: string | null;
@@ -65,6 +66,7 @@ export class SupplierApiService {
         supplier: Supplier;
         status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
         quantityPromised: number | null;
+        updatedAt?: string | null;
       }[];
       lastUpdated: string | null;
       lastUpdatedBy: string | null;

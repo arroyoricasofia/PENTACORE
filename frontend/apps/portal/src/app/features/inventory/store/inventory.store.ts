@@ -234,6 +234,22 @@ export const InventoryStore = signalStore(
         )
       )
     ),
+
+    updateSupplierStocks(variationId: number, totalSupplierStocks: number) {
+      patchState(store, state => ({
+        items: state.items.map(item => {
+          const vId = item.variationId ?? item.variation?.id;
+          if (vId === variationId) {
+            return {
+              ...item,
+              supplierStocks: totalSupplierStocks,
+              supplier_stocks: totalSupplierStocks,
+            };
+          }
+          return item;
+        }),
+      }));
+    },
   })),
 
   withHooks({

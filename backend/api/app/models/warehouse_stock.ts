@@ -98,6 +98,11 @@ export default class WarehouseStock extends BaseModel {
     return InventoryStatus.IN_STOCK
   }
 
+  @computed()
+  get supplierStocks(): number {
+    return Number(this.$extras.supplierStocks ?? this.$extras.supplier_stocks ?? 0)
+  }
+
   @hasMany(() => PhysicalCountReportItem)
   declare PhysicalCountReportItems: HasMany<typeof PhysicalCountReportItem>
 

@@ -73,7 +73,11 @@
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
   }
 
-  <div class="inventoryTableContainer">
+  <div class="custom-scrollbar-wrapper" #topScrollbar (scroll)="onTopScroll($event)">
+    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+  </div>
+
+  <div class="inventoryTableContainer" #tableContainer>
     <p-table
       [value]="displayItems()"
       [loading]="store.loading() && displayItems().length > 0"
@@ -85,34 +89,39 @@
       [first]="(store.currentPage() - 1) * store.pageSize()"
       [rowsPerPageOptions]="[5, 10, 30, 40]"
       (onPage)="onPageChange($event)"
+      [scrollable]="true"
+      scrollDirection="horizontal"
+      styleClass="inventory-scrollable-table"
     >
       <ng-template #header>
         <tr>
-          <th style="width: 32%">Item</th>
-          <th style="width: 11%; text-align: right">On-Hand Good</th>
-          <th style="width: 11%; text-align: right">Good</th>
-          <th style="width: 9%; text-align: right">Damaged</th>
-          <th style="width: 9%; text-align: right">Semi-Damaged</th>
-          <th style="width: 11%; text-align: right">Reserved Good</th>
-          <th style="width: 15%; text-align: center">Status</th>
-          <th style="width: 6%"></th>
+          <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 280px; min-width: 280px;">Item</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">On-Hand Good</th>
+          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Good</th>
+          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Semi-Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Reserved Good</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Supplier Stocks</th>
+          <th class="scroll-col status-header" style="width: 150px; min-width: 150px;">Status</th>
+          <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 60px; min-width: 60px;"></th>
         </tr>
       </ng-template>
       <ng-template #body let-item>
         <tr>
-          <td>
+          <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
             <div class="item-info-cell">
               <div class="variation-name">{{ item.variation?.name ?? '—' }}</div>
               <div class="product-name">{{ item.variation?.product?.name ?? '—' }}</div>
               <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
             </div>
           </td>
-          <td class="numericCell">{{ item.good }}</td>
-          <td class="numericCell">{{ getAvailableGood(item) }}</td>
-          <td class="numericCell">{{ item.damaged }}</td>
-          <td class="numericCell">{{ item.semiDamaged }}</td>
-          <td class="numericCell">{{ item.reserved || 0 }}</td>
-          <td style="text-align: center">
+          <td class="scroll-col numericCell">{{ item.good ?? item['good'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ getAvailableGood(item) }}</td>
+          <td class="scroll-col numericCell">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}</td>
+          <td class="scroll-col status-col">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
                 [value]="getStatusLabel(computeStatus(item))"
@@ -127,16 +136,14 @@
               }
             </div>
           </td>
-          <td style="text-align: center">
-            @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE) || (computeStatus(item) !== InventoryStatus.IN_STOCK && computeStatus(item) !== InventoryStatus.UNAVAILABLE)) {
-              <p-button
-                icon="pi pi-ellipsis-v"
-                variant="text"
-                [rounded]="true"
-                size="small"
-                (click)="actionMenu.toggle($event); selectActiveItem(item)"
-              />
-            }
+          <td pFrozenColumn alignFrozen="right" class="frozen-right-col">
+            <p-button
+              icon="pi pi-ellipsis-v"
+              variant="text"
+              [rounded]="true"
+              size="small"
+              (click)="actionMenu.toggle($event); selectActiveItem(item)"
+            />
           </td>
         </tr>
       </ng-template>
@@ -144,21 +151,22 @@
         @if (store.loading()) {
           @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
             <tr>
-              <td><p-skeleton width="80%" height="1.2rem" /></td>
-              <td><p-skeleton width="70%" height="1.2rem" /></td>
-              <td><p-skeleton width="60%" height="1.2rem" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td style="text-align: center">
+              <td class="frozen-left-col"><p-skeleton width="80%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="70%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="60%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col status-col">
                 <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
               </td>
-              <td><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
+              <td class="frozen-right-col"><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="8" style="text-align: center; padding: 2rem">
+            <td colspan="9" style="text-align: center; padding: 2rem">
               No inventory records found.
             </td>
           </tr>
@@ -166,21 +174,25 @@
       </ng-template>
     </p-table>
   </div>
+
+  <div class="custom-scrollbar-wrapper" #bottomScrollbar (scroll)="onBottomScroll($event)">
+    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+  </div>
 </div>
 
 <p-popover #actionMenu>
   <div class="action-popover-menu">
-    @if (activeItem && computeStatus(activeItem) !== InventoryStatus.IN_STOCK && computeStatus(activeItem) !== InventoryStatus.UNAVAILABLE) {
+    @if (activeItem) {
       <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
-        {{ authService.hasPermission(PermissionAction.SUPPLIER_MANAGE) ? 'Contact Supplier' : 'Contacted Suppliers' }}
+        Suppliers On Hand
       </button>
     }
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
       <button class="action-menu-item" (click)="onIssuePO(); actionMenu.hide()">
-        Issue PO
+        Create Purchase Order
       </button>
       <button class="action-menu-item" (click)="onIssueTO(); actionMenu.hide()">
-        Issue TO
+        Create Transfer Order
       </button>
     }
   </div>
@@ -193,5 +205,6 @@
     [warehouseId]="warehouse_id()"
     [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
     (visibleChange)="showSupplierModal = $event"
+    (commitmentsUpdated)="onSupplierCommitmentsUpdated($event)"
   />
 }

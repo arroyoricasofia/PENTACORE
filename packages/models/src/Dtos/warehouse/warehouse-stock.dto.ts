@@ -1,4 +1,4 @@
-﻿import {InventoryStatus} from "../../enums/inventory_status.js";
+import {InventoryStatus} from "../../enums/inventory_status.js";
 import {Warehouse} from "./warehouse.dto.js";
 
 export interface WarehouseStock {
@@ -12,6 +12,8 @@ export interface WarehouseStock {
     good: number
     semiDamaged: number
     damaged: number
+    supplierStocks?: number
+    supplier_stocks?: number
     status: InventoryStatus | null
     createdAt: string | null
     updatedAt: string | null

@@ -79,6 +79,169 @@ $md: 768px;
   text-align: right;
 }
 
+.custom-scrollbar-wrapper {
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  width: 100% !important;
+  height: 10px !important;
+  margin: 6px 0;
+  background-color: var(--p-grey-50, #f8fafc);
+  border: 1px solid var(--p-grey-200, #e2e8f0);
+  border-radius: 4px;
+
+  &::-webkit-scrollbar {
+    height: 6px !important;
+  }
+
+  &::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 3px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: #94a3b8 !important;
+    border-radius: 3px;
+
+    &:hover {
+      background: #64748b !important;
+    }
+  }
+
+  .custom-scrollbar-dummy {
+    height: 1px;
+  }
+}
+
+:host ::ng-deep .inventoryTableContainer {
+  width: 100%;
+  overflow: hidden;
+
+  .p-datatable-table-container,
+  .p-datatable-wrapper,
+  .p-datatable-scrollable-body,
+  .p-datatable-scrollable-wrapper {
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    max-width: 100% !important;
+    display: block !important;
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+
+    &::-webkit-scrollbar {
+      display: none !important;
+      height: 0 !important;
+      width: 0 !important;
+    }
+  }
+
+  table,
+  .p-datatable-table,
+  .p-datatable-scrollable-table {
+    width: max-content !important;
+    min-width: 1450px !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+  }
+
+  th {
+    white-space: nowrap !important;
+    vertical-align: middle !important;
+    padding: 0.85rem 1.25rem !important;
+    background-color: var(--p-grey-50, #f9fafb) !important;
+    border-right: 1px solid var(--p-grey-200, #e2e8f0) !important;
+    border-bottom: 1px solid var(--p-grey-200, #e2e8f0) !important;
+
+    &:last-child {
+      border-right: none !important;
+    }
+  }
+
+  td {
+    vertical-align: middle !important;
+    padding: 0.85rem 1.25rem !important;
+    background-color: #ffffff;
+    border-right: 1px solid var(--p-grey-100, #f1f5f9) !important;
+    border-bottom: 1px solid var(--p-grey-100, #f1f5f9) !important;
+
+    &:last-child {
+      border-right: none !important;
+    }
+  }
+
+  tr:hover > td {
+    background-color: var(--p-grey-50, #f9fafb) !important;
+  }
+
+  .numeric-header {
+    text-align: right !important;
+  }
+
+  .status-header,
+  .status-col {
+    text-align: center !important;
+  }
+
+  .scroll-col {
+    white-space: nowrap !important;
+  }
+
+  /* ── Sticky Left Column (Item) ─────────────────────────────────── */
+  .frozen-left-col,
+  th.frozen-left-col,
+  td.frozen-left-col {
+    position: sticky !important;
+    left: 0 !important;
+    z-index: 10 !important;
+    width: 280px !important;
+    min-width: 280px !important;
+    max-width: 280px !important;
+    border-right: 2px solid var(--p-grey-300, #cbd5e1) !important;
+    box-shadow: 4px 0 10px -2px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  th.frozen-left-col {
+    z-index: 12 !important;
+    background-color: var(--p-grey-50, #f9fafb) !important;
+  }
+
+  td.frozen-left-col {
+    background-color: #ffffff !important;
+  }
+
+  tr:hover > td.frozen-left-col {
+    background-color: var(--p-grey-50, #f9fafb) !important;
+  }
+
+  /* ── Sticky Right Column (Actions 3-Dot Menu) ──────────────────── */
+  .frozen-right-col,
+  th.frozen-right-col,
+  td.frozen-right-col {
+    position: sticky !important;
+    right: 0 !important;
+    z-index: 10 !important;
+    width: 60px !important;
+    min-width: 60px !important;
+    max-width: 60px !important;
+    text-align: center !important;
+    border-left: 2px solid var(--p-grey-300, #cbd5e1) !important;
+    box-shadow: -4px 0 10px -2px rgba(0, 0, 0, 0.1) !important;
+  }
+
+  th.frozen-right-col {
+    z-index: 12 !important;
+    background-color: var(--p-grey-50, #f9fafb) !important;
+  }
+
+  td.frozen-right-col {
+    background-color: #ffffff !important;
+  }
+
+  tr:hover > td.frozen-right-col {
+    background-color: var(--p-grey-50, #f9fafb) !important;
+  }
+}
+
 .quantityInfo {
   display: flex;
   align-items: center;

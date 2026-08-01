@@ -32,10 +32,11 @@
   >
     <ng-template #header>
       <tr>
-        <th style="width: 42%">Supplier</th>
-        <th style="width: 12%; text-align: center">Status</th>
-        <th style="width: 22%">Quantity</th>
-        <th style="width: 24%"></th>
+        <th style="width: 30%">Supplier</th>
+        <th style="width: 10%; text-align: center">Status</th>
+        <th style="width: 16%">Quantity</th>
+        <th style="width: 18%">Last Updated</th>
+        <th style="width: 26%"></th>
       </tr>
     </ng-template>
 
@@ -77,6 +78,16 @@
           }
         </td>
         <td>
+          @if (entry.updatedAt) {
+            <span class="commitment-date" [pTooltip]="(entry.updatedAt | date: 'medium') ?? ''" tooltipPosition="top">
+              <i class="pi pi-calendar"></i>
+              {{ entry.updatedAt | date: 'MMM dd, yyyy' }}
+            </span>
+          } @else {
+            <span class="text-muted">—</span>
+          }
+        </td>
+        <td>
           <div class="row-actions">
             @if (!readOnly()) {
               @if (entry.status === 'NOT_CONTACTED') {
@@ -84,7 +95,7 @@
                   class="row-action-btn"
                   (click)="onAdvanceStep(entry)"
                 >
-                  Contacted
+                  Input Amount
                 </button>
               } @else if (entry.status === 'CONTACTED') {
                 <button
@@ -92,17 +103,28 @@
                   [disabled]="!entry.quantityPromised || entry.quantityPromised <= 0"
                   (click)="onAdvanceStep(entry)"
                 >
-                  Responded
+                  Cancel
                 </button>
               } @else if (entry.status === 'RESPONDED') {
                 <button
                   class="row-action-btn row-action-btn--primary"
                   (click)="onIssuePO(entry)"
                 >
-                  Issue PO
+                  Create Purchase Order
                 </button>
               }
               @if (isEntryChanged(entry)) {
+                <button
+                  class="row-action-btn row-action-btn--save"
+                  [disabled]="savingRowId() === entry.supplier.id"
+                  (click)="onSaveRow(entry)"
+                >
+                  @if (savingRowId() === entry.supplier.id) {
+                    <i class="pi pi-spin pi-spinner"></i> Saving...
+                  } @else {
+                    <i class="pi pi-check"></i> Save
+                  }
+                </button>
                 <button
                   class="row-action-btn row-action-btn--undo"
                   (click)="onUndoStep(entry)"
@@ -125,12 +147,13 @@
             <td><p-skeleton width="80%" height="1.1rem" /></td>
             <td><p-skeleton width="60%" height="1.1rem" /></td>
             <td><p-skeleton width="50%" height="1.1rem" /></td>
+            <td><p-skeleton width="50%" height="1.1rem" /></td>
             <td><p-skeleton width="70%" height="1.1rem" /></td>
           </tr>
         }
       } @else {
         <tr>
-          <td colspan="4" style="text-align: center; padding: 2rem; color: #6b7280">
+          <td colspan="5" style="text-align: center; padding: 2rem; color: #6b7280">
             No suppliers found.
           </td>
         </tr>
@@ -143,23 +166,16 @@
       <div class="footer-left">
         @if (lastUpdated()) {
           <span class="footer-timestamp">
-            <i class="pi pi-clock"></i> Last updated: {{ lastUpdated() }}
+            <i class="pi pi-clock"></i> Last updated: {{ lastUpdated() | date: 'MMM dd, yyyy, h:mm a' }}
             @if (!readOnly() && lastUpdatedBy()) {
-              | {{ lastUpdatedBy() }}
+              by {{ lastUpdatedBy() }}
             }
           </span>
         }
       </div>
       <div class="footer-right">
-        @if (!readOnly()) {
-          <p-button
-            label="Save"
-            [loading]="saving()"
-            (onClick)="onSaveChanges()"
-          />
-        }
         <p-button
-          [label]="readOnly() ? 'Close' : 'Cancel'"
+          label="Close"
           variant="outlined"
           severity="secondary"
           (onClick)="close()"
