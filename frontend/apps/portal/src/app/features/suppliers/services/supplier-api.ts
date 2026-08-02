@@ -49,8 +49,7 @@ export class SupplierApiService {
   }
 
   getSupplierCommitments(
-    variationId: number,
-    warehouseId: string
+    variationId: number
   ): Observable<{
     commitments: {
       supplier: Supplier;
@@ -70,15 +69,12 @@ export class SupplierApiService {
       }[];
       lastUpdated: string | null;
       lastUpdatedBy: string | null;
-    }>(`inventory/items/${variationId}/suppliers`, {
-      params: { warehouse_id: warehouseId },
-    });
+    }>(`inventory/items/${variationId}/suppliers`);
   }
 
   saveSupplierCommitments(
     variationId: number,
     payload: {
-      warehouse_id: string;
       commitments: {
         supplier_id: string;
         status: string;

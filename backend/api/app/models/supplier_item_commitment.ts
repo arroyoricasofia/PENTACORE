@@ -1,7 +1,6 @@
 import { DateTime } from 'luxon'
 import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
-import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
 import Supplier from '#models/supplier'
 import User from '#models/user'
@@ -9,9 +8,6 @@ import User from '#models/user'
 export default class SupplierItemCommitment extends BaseModel {
   @column({ isPrimary: true })
   declare id: string
-
-  @column()
-  declare warehouseId: string
 
   @column()
   declare variationId: number
@@ -33,9 +29,6 @@ export default class SupplierItemCommitment extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
-
-  @belongsTo(() => Warehouse)
-  declare warehouse: BelongsTo<typeof Warehouse>
 
   @belongsTo(() => Variation)
   declare variation: BelongsTo<typeof Variation>

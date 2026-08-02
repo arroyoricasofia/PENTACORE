@@ -8,13 +8,12 @@ import { PermissionAction } from '@pentacore/models'
 
 @inject()
 export default class SupplierCommitmentsController {
-  async index({ params, request, response, bouncer, logger }: HttpContext) {
+  async index({ params, response, bouncer, logger }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
 
     const variationId = Number(params.variationId)
-    const warehouseId = request.qs().warehouse_id
 
-    logger.trace('SupplierCommitmentsController index called', { variationId, warehouseId })
+    logger.trace('SupplierCommitmentsController index called', { variationId })
 
     const suppliers = await Supplier.query().preload('address').orderBy('name', 'asc')
 
@@ -22,9 +21,8 @@ export default class SupplierCommitmentsController {
     let lastUpdated: string | null = null
     let lastUpdatedBy: string | null = null
 
-    if (warehouseId && variationId) {
+    if (variationId) {
       const commitments = await SupplierItemCommitment.query()
-        .where('warehouse_id', warehouseId)
         .where('variation_id', variationId)
         .preload('updatedBy')
 
@@ -62,18 +60,17 @@ export default class SupplierCommitmentsController {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
 
     const variationId = Number(params.variationId)
-    const { warehouse_id: warehouseId, commitments } = request.body()
+    const { commitments } = request.body()
     const user = auth.user!
 
-    if (!warehouseId || !Array.isArray(commitments)) {
+    if (!Array.isArray(commitments)) {
       return response.badRequest({
-        message: 'Invalid payload: warehouse_id and commitments array required',
+        message: 'Invalid payload: commitments array required',
       })
     }
 
     logger.trace('SupplierCommitmentsController update called', {
       variationId,
-      warehouseId,
       count: commitments.length,
     })
 
@@ -83,7 +80,6 @@ export default class SupplierCommitmentsController {
         if (!c.supplier_id) continue
         await SupplierItemCommitment.updateOrCreate(
           {
-            warehouseId,
             variationId,
             supplierId: c.supplier_id,
           },
@@ -97,7 +93,7 @@ export default class SupplierCommitmentsController {
       }
 
       await trx.commit()
-      logger.info('SupplierCommitmentsController update succeeded', { variationId, warehouseId })
+      logger.info('SupplierCommitmentsController update succeeded', { variationId })
       const lastUpdatedBy = user ? `${user.firstName} ${user.lastName}`.trim() : null
       return response.ok({
         message: 'Commitments updated successfully',

@@ -217,7 +217,6 @@ export default class InventoriesService {
     const paginated = await query.paginate(request.page, request.pageSize || 20)
 
     const commitments = await SupplierItemCommitment.query()
-      .where('warehouse_id', requestedWarehouseId)
       .select('variation_id')
       .sum('quantity_promised as total_promised')
       .groupBy('variation_id')

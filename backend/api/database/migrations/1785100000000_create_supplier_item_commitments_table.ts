@@ -6,7 +6,6 @@ export default class extends BaseSchema {
   async up() {
     this.schema.createTable(this.tableName, (table) => {
       table.uuid('id').primary().defaultTo(this.db.rawQuery('gen_random_uuid()').knexQuery)
-      table.uuid('warehouse_id').notNullable().references('warehouses.id').onDelete('CASCADE')
       table
         .integer('variation_id')
         .unsigned()
@@ -19,7 +18,7 @@ export default class extends BaseSchema {
       table.timestamp('created_at')
       table.timestamp('updated_at')
 
-      table.unique(['warehouse_id', 'variation_id', 'supplier_id'])
+      table.unique(['variation_id', 'supplier_id'])
     })
   }
 

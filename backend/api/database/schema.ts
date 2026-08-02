@@ -2118,7 +2118,6 @@ export class SubCategorySchema extends BaseModel {
 export class SupplierItemCommitmentSchema extends BaseModel {
   static $columns = [
     'id',
-    'warehouseId',
     'variationId',
     'supplierId',
     'status',
@@ -2130,8 +2129,6 @@ export class SupplierItemCommitmentSchema extends BaseModel {
   $columns = SupplierItemCommitmentSchema.$columns
   @column({ isPrimary: true })
   declare id: string
-  @column()
-  declare warehouseId: string
   @column()
   declare variationId: number
   @column()

@@ -88,51 +88,54 @@
           }
         </td>
         <td>
-          <div class="row-actions">
+          <div class="row-actions-container">
             @if (!readOnly()) {
-              @if (entry.status === 'NOT_CONTACTED') {
-                <button
-                  class="row-action-btn"
-                  (click)="onAdvanceStep(entry)"
-                >
-                  Input Amount
-                </button>
-              } @else if (entry.status === 'CONTACTED') {
-                <button
-                  class="row-action-btn"
-                  [disabled]="!entry.quantityPromised || entry.quantityPromised <= 0"
-                  (click)="onAdvanceStep(entry)"
-                >
-                  Cancel
-                </button>
-              } @else if (entry.status === 'RESPONDED') {
-                <button
-                  class="row-action-btn row-action-btn--primary"
-                  (click)="onIssuePO(entry)"
-                >
-                  Create Purchase Order
-                </button>
-              }
               @if (isEntryChanged(entry)) {
-                <button
-                  class="row-action-btn row-action-btn--save"
-                  [disabled]="savingRowId() === entry.supplier.id"
-                  (click)="onSaveRow(entry)"
-                >
-                  @if (savingRowId() === entry.supplier.id) {
-                    <i class="pi pi-spin pi-spinner"></i> Saving...
-                  } @else {
-                    <i class="pi pi-check"></i> Save
+                <div class="row-edit-actions-group">
+                  <button
+                    class="row-action-btn row-action-btn--save row-action-btn--half"
+                    [disabled]="savingRowId() === entry.supplier.id"
+                    (click)="onSaveRow(entry)"
+                  >
+                    @if (savingRowId() === entry.supplier.id) {
+                      <i class="pi pi-spin pi-spinner"></i> Saving...
+                    } @else {
+                      <i class="pi pi-check"></i> Save
+                    }
+                  </button>
+                  <button
+                    class="row-action-btn row-action-btn--cancel row-action-btn--half"
+                    (click)="onUndoStep(entry)"
+                  >
+                    <i class="pi pi-times"></i> Cancel
+                  </button>
+                </div>
+              } @else {
+                <div class="row-primary-action">
+                  @if (entry.status === 'NOT_CONTACTED') {
+                    <button
+                      class="row-action-btn row-action-btn--full"
+                      (click)="onAdvanceStep(entry)"
+                    >
+                      Input Amount
+                    </button>
+                  } @else if (entry.status === 'CONTACTED') {
+                    <button
+                      class="row-action-btn row-action-btn--full"
+                      [disabled]="!entry.quantityPromised || entry.quantityPromised <= 0"
+                      (click)="onAdvanceStep(entry)"
+                    >
+                      Cancel
+                    </button>
+                  } @else if (entry.status === 'RESPONDED') {
+                    <button
+                      class="row-action-btn row-action-btn--primary row-action-btn--full"
+                      (click)="onIssuePO(entry)"
+                    >
+                      Create Purchase Order
+                    </button>
                   }
-                </button>
-                <button
-                  class="row-action-btn row-action-btn--undo"
-                  (click)="onUndoStep(entry)"
-                  pTooltip="Undo changes"
-                  tooltipPosition="top"
-                >
-                  <i class="pi pi-undo"></i>
-                </button>
+                </div>
               }
             }
           </div>

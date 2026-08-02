@@ -202,7 +202,6 @@
   <app-contact-supplier-modal
     [visible]="showSupplierModal"
     [item]="activeItem"
-    [warehouseId]="warehouse_id()"
     [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
     (visibleChange)="showSupplierModal = $event"
     (commitmentsUpdated)="onSupplierCommitmentsUpdated($event)"

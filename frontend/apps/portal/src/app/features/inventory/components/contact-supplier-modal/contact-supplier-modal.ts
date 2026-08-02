@@ -72,14 +72,12 @@ export class ContactSupplierModal {
 
   onSaveRow(entry: SupplierContactEntry): void {
     const varId = this.getVariationId();
-    const whId = this.getWarehouseId();
 
-    if (!varId || !whId) return;
+    if (!varId) return;
 
     this.savingRowId.set(entry.supplier.id);
 
     const payload = {
-      warehouse_id: whId,
       commitments: [
         {
           supplier_id: entry.supplier.id,
@@ -141,17 +139,12 @@ export class ContactSupplierModal {
     return item?.variationId ?? item?.variation?.id ?? null;
   }
 
-  private getWarehouseId(): string | null {
-    return this.warehouseId() ?? this.item()?.warehouseId ?? null;
-  }
-
   private loadSuppliers(): void {
     const varId = this.getVariationId();
-    const whId = this.getWarehouseId();
 
     this.loading.set(true);
 
-    if (!varId || !whId) {
+    if (!varId) {
       this.supplierApi
         .getAll({ page: 1, include_deleted: false })
         .pipe(finalize(() => this.loading.set(false)))
@@ -176,7 +169,7 @@ export class ContactSupplierModal {
     }
 
     this.supplierApi
-      .getSupplierCommitments(varId, whId)
+      .getSupplierCommitments(varId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ commitments, lastUpdated, lastUpdatedBy }) => {
@@ -271,47 +264,6 @@ export class ContactSupplierModal {
     }
   }
 
-  onSaveChanges(): void {
-    const varId = this.getVariationId();
-    const whId = this.getWarehouseId();
-
-    if (!varId || !whId) {
-      this.close();
-      return;
-    }
-
-    this.saving.set(true);
-
-    const payload = {
-      warehouse_id: whId,
-      commitments: this.entries().map(e => ({
-        supplier_id: e.supplier.id,
-        status: e.status,
-        quantity_promised: e.quantityPromised,
-      })),
-    };
-
-    this.supplierApi.saveSupplierCommitments(varId, payload).subscribe({
-      next: ({ lastUpdated, lastUpdatedBy }) => {
-        this.saving.set(false);
-        if (lastUpdated) {
-          this.lastUpdated.set(lastUpdated);
-        }
-        if (lastUpdatedBy) {
-          this.lastUpdatedBy.set(lastUpdatedBy);
-        }
-        for (const e of this.entries()) {
-          this.originalMap.set(e.supplier.id, {
-            status: e.status,
-            quantityPromised: e.quantityPromised,
-          });
-        }
-        this.close();
-      },
-      error: () => this.saving.set(false),
-    });
-  }
-
   getPoType(): 'BACKORDER' | 'GENERAL' | 'RESTOCK' {
     const item = this.item();
     if (!item) return 'RESTOCK';
@@ -335,7 +287,7 @@ export class ContactSupplierModal {
   }
 
   onIssuePO(targetEntry?: SupplierContactEntry): void {
-    const whId = this.getWarehouseId();
+    const whId = this.item()?.warehouseId;
     const varId = this.getVariationId();
     const deficitShortfall = this.getShortfall();
 
