@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -6,7 +5,6 @@ import {
   Output,
   OnChanges,
   inject,
-  OnInit,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -65,13 +63,7 @@ export interface SupplyItem {
   templateUrl: './select-from-needed-modal.html',
   styleUrl: './select-from-needed-modal.scss',
 })
-export class SelectFromNeededModal implements OnChanges, OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Select From Needed Supplies | Pentacore');
-  }
-
+export class SelectFromNeededModal implements OnChanges {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;

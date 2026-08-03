@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import { CommonModule, DatePipe } from '@angular/common';
 import {
   Component,
@@ -102,8 +101,6 @@ function getStatusLabel(status: InventoryOrderStatus): string {
   providers: [DatePipe, MessageService],
 })
 export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
-  private titleService = inject(Title);
-
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() ordersSelected = new EventEmitter<AddedAttachment[]>();
@@ -131,7 +128,6 @@ export class SelectOrdersModal implements OnInit, OnDestroy, OnChanges {
   filteredOrders: SelectableOrder[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Select Orders | Pentacore');
     if (this.visible) {
       this.loadOrders();
     }

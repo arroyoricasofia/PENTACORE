@@ -21,6 +21,7 @@ import { WarehouseApiService } from '../../services/warehouse-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { Psgc, PsgcCityMunicipality } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-edit-warehouse-page',
@@ -42,6 +43,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class EditWarehousePage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -94,7 +96,7 @@ export class EditWarehousePage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Edit Warehouse | Pentacore');
+    this.titleService.setTitle(`Edit Warehouse | ${this.brandThemeService.companyName()}`);
     this.warehouseId =
       this.route.snapshot.paramMap.get('warehouse_id') ||
       this.route.snapshot.queryParamMap.get('id');

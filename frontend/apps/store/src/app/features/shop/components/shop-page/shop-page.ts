@@ -64,7 +64,7 @@ export class ShopPage implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
-    this.titleService.setTitle('Shop Products | Pentacore');
+    this.titleService.setTitle(`Shop Products | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
 
     this.metaService.updateTag({
@@ -72,7 +72,7 @@ export class ShopPage implements OnInit {
       content: 'Browse our complete catalog of premium quality materials and industrial supplies.',
     });
 
-    this.metaService.updateTag({ property: 'og:title', content: 'Shop Products | Pentacore' });
+    this.metaService.updateTag({ property: 'og:title', content: `Shop Products | ${this.brandThemeService.companyName()}` });
     this.metaService.updateTag({
       property: 'og:description',
       content: 'Browse our complete catalog of premium quality materials and industrial supplies.',

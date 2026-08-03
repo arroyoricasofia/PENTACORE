@@ -11,6 +11,9 @@ export const routes: Routes = [
     component: AuthLayout,
     resolve: brandSettingsResolver,
     children: [
+      { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
+      { path: 'signup', redirectTo: 'auth/register', pathMatch: 'full' },
+      { path: 'register', redirectTo: 'auth/register', pathMatch: 'full' },
       {
         path: 'auth',
         loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),

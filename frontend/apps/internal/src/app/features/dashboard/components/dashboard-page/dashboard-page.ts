@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -9,8 +10,9 @@ import { Title } from '@angular/platform-browser';
 })
 export class DashboardPage implements OnInit {
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.title.setTitle('Dashboard │ Pentacore');
+    this.title.setTitle(`Dashboard │ ${this.brandThemeService.companyName()}`);
   }
 }

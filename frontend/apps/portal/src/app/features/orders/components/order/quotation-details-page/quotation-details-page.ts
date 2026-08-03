@@ -27,6 +27,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TextareaModule } from 'primeng/textarea';
 import { InputTextModule } from 'primeng/inputtext';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 interface QuotationDetail extends CustomerOrder {
   id: string;
@@ -81,6 +82,7 @@ interface MappedOrderItem {
 })
 export class QuotationDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private customerOrdersApi = inject(CustomerOrdersApiService);
   private quotationsApi = inject(QuotationsApiService);
   private refundsApi = inject(RefundsApiService);
@@ -189,7 +191,7 @@ export class QuotationDetailsPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Quotation Details | Pentacore');
+    this.titleService.setTitle(`Quotation Details | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('order-id');
 
     if (this.orderId) {

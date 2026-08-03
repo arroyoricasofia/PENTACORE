@@ -15,6 +15,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { InventoryStore } from '../../store/inventory.store';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { toSignal } from '@angular/core/rxjs-interop';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-inventory-container',
@@ -25,7 +26,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 })
 export class InventoryContainer implements OnInit {
   private titleService = inject(Title);
-
+  protected readonly brandThemeService = inject(BrandThemeService);
   private warehouseApi = inject(WarehouseApiService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -141,7 +142,7 @@ export class InventoryContainer implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Inventory | Pentacore');
+    this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
   }
 
   onWarehouseChange(): void {

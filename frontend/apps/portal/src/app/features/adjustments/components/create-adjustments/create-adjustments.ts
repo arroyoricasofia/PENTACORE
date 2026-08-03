@@ -27,6 +27,7 @@ import { AdjustmentCreateRequest } from '@pentacore/validators';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface AdjustmentItem {
   id: string;
@@ -63,6 +64,7 @@ interface AdjustmentItem {
 })
 export class CreateAdjustments implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -144,7 +146,7 @@ export class CreateAdjustments implements OnInit {
   adjustmentItems: AdjustmentItem[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Adjustment | Pentacore');
+    this.titleService.setTitle(`Create Adjustment | ${this.brandThemeService.companyName()}`);
     this.isLoadingWarehouses = true;
     this.warehouseApi.getAll().subscribe({
       next: (response: Warehouse[] | { data?: Warehouse[] } | null | undefined) => {

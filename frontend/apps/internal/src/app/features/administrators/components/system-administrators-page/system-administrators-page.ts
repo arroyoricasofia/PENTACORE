@@ -17,6 +17,7 @@ import { ConfirmationService, MessageService, MenuItem } from 'primeng/api';
 import { SystemAdminsStore } from '../../store/system-admins.store';
 import { AddSystemAdministratorDialog } from '../add-system-administrator-dialog/add-system-administrator-dialog';
 import { User } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-system-administrators-page',
@@ -42,6 +43,7 @@ import { User } from '@pentacore/models';
 export class SystemAdministratorsPage implements OnInit {
   readonly store = inject(SystemAdminsStore);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -52,7 +54,7 @@ export class SystemAdministratorsPage implements OnInit {
   showPasswordDialog = false;
 
   ngOnInit(): void {
-    this.title.setTitle('System Administrators │ Pentacore');
+    this.title.setTitle(`System Administrators │ ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 

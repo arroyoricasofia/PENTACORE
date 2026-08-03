@@ -21,6 +21,7 @@ import { SupplierApiService } from '../../services/supplier-api';
 import { UpdateSupplierRequest } from '@pentacore/validators';
 import { AuthService } from '../../../../core/services/auth-service';
 import { finalize } from 'rxjs';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-edit-suppliers-page',
@@ -40,6 +41,7 @@ import { finalize } from 'rxjs';
 })
 export class EditSuppliersPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private cdr = inject(ChangeDetectorRef);
 
   private confirmationService = inject(ConfirmationService);
@@ -64,7 +66,7 @@ export class EditSuppliersPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.titleService.setTitle('Edit Supplier | Pentacore');
+    this.titleService.setTitle(`Edit Supplier | ${this.brandThemeService.companyName()}`);
 
     this.supplierId =
       this.route.snapshot?.paramMap?.get('supplier_id') ??

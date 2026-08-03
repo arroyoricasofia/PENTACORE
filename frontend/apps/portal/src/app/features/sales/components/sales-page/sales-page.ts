@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { ButtonModule } from 'primeng/button';
@@ -15,18 +15,16 @@ import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { SalesApiService } from '../../services/sales-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { ProductApiService } from '../../../products/services/product-api';
 import {
-  SalesSummary,
-  SalesTimeSeries,
-  ProductPerformance,
-  StockoutRisk,
-  PermissionAction,
   ForecastVarianceItem,
+  PermissionAction,
+  ProductPerformance,
+  SalesSummary,
 } from '@pentacore/models';
 import { ChartData, ChartOptions } from 'chart.js';
 import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface KpiCard {
   title: string;
@@ -74,15 +72,14 @@ export type ProductPerformanceWithTrend = ProductPerformance & {
 })
 export class SalesPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private salesApi = inject(SalesApiService);
-  private productApi = inject(ProductApiService);
   private warehouseApi = inject(WarehouseApiService);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
 
   isLoading = signal(false);
-  showComparison = false;
   activeTab: ActiveTab = 'all';
 
   warehouses = signal<{ label: string; value: string }[]>([]);
@@ -93,8 +90,6 @@ export class SalesPage implements OnInit {
   allProducts: ProductPerformanceWithTrend[] = [];
   overForecasted = signal<ForecastVarianceItem[]>([]);
   underForecasted = signal<ForecastVarianceItem[]>([]);
-  stockoutRisks = signal<StockoutRisk[]>([]);
-
   modelRmse = signal<number | null>(null);
   modelMape = signal<number | null>(null);
   modelLastRun = signal<string | null>(null);
@@ -110,9 +105,6 @@ export class SalesPage implements OnInit {
 
   nextWeekForecast = signal<number | null>(null);
 
-
-
-  revenueChartData: ChartData | undefined;
   revenueChartOptions: ChartOptions | undefined;
 
   currentPage = signal(0);
@@ -151,14 +143,8 @@ export class SalesPage implements OnInit {
     return `${(100 - mape).toFixed(1)}%`;
   });
 
-  modelRmseLabel = computed(() => {
-    const rmse = this.modelRmse();
-    if (rmse === null) return null;
-    return `± ${rmse.toFixed(1)} units`;
-  });
-
   ngOnInit(): void {
-    this.titleService.setTitle('Sales | Pentacore');
+    this.titleService.setTitle(`Sales | ${this.brandThemeService.companyName()}`);
     this.initChartOptions();
     this.loadWarehouses();
   }
@@ -202,12 +188,11 @@ export class SalesPage implements OnInit {
         limit: 1000,
       })
       .subscribe(performance => {
-        const productsWithTrend: ProductPerformanceWithTrend[] = performance.map((p, i) => ({
+        this.allProducts = performance.map((p, i) => ({
           ...p,
           rank: i + 1,
           mockTrendScore: 0,
         }));
-        this.allProducts = productsWithTrend;
         this.setActiveTab(this.tabs[0]);
       });
   }
@@ -275,24 +260,6 @@ export class SalesPage implements OnInit {
         iconBg: '#fffbeb',
       },
     ]);
-  }
-
-  updateRevenueChart(timeSeries: SalesTimeSeries[]): void {
-    this.revenueChartData = {
-      labels: timeSeries.map(t => t.date),
-      datasets: [
-        {
-          label: 'Revenue',
-          data: timeSeries.map(t => t.revenue),
-          fill: true,
-          borderColor: '#3B82F6',
-          backgroundColor: 'rgba(59, 130, 246, 0.1)',
-          tension: 0.4,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-        },
-      ],
-    };
   }
 
   initChartOptions(): void {
@@ -464,7 +431,11 @@ export class SalesPage implements OnInit {
           if (!upcomingPrediction) {
             upcomingPrediction = predictions.find(p => {
               const pDate = new Date(p.weekStart);
-              const pLocalMidnight = new Date(pDate.getFullYear(), pDate.getMonth(), pDate.getDate());
+              const pLocalMidnight = new Date(
+                pDate.getFullYear(),
+                pDate.getMonth(),
+                pDate.getDate()
+              );
               pLocalMidnight.setHours(0, 0, 0, 0);
               return pLocalMidnight.getTime() >= currentMondayTime;
             });

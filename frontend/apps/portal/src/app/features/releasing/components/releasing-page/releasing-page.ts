@@ -36,6 +36,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-releasing-page',
@@ -72,6 +73,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private ngZone = inject(NgZone);
   protected authService = inject(AuthService);
   private destroy$ = new Subject<void>();
+  protected readonly brandThemeService = inject(BrandThemeService);
   private queueStop$ = new Subject<void>();
 
   readonly PermissionAction = PermissionAction;
@@ -98,7 +100,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   waitingOrders: WarehouseReleaseQueueDto[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Releasing | Pentacore');
+    this.titleService.setTitle(`Releasing | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.syncStateWithUrl();
   }
@@ -390,12 +392,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     this.refreshCurrentOrders();
   }
 
-  onProcessRelease(order: CustomerOrder): void {
-    this.router.navigate(['/releasing', order.id], {
-      queryParams: this.route.snapshot.queryParams,
-    });
-  }
-
   onAddToQueue(trackingId: number): void {
     if (this.selectedWarehouseId) {
       this.apiService
@@ -423,43 +419,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           },
         });
     }
-  }
-
-  onBeginProcessing(queueId: number): void {
-    this.apiService
-      .beginProcessing(queueId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Started Processing',
-            detail: 'Order is now being processed.',
-            life: 2000,
-          });
-          this.refreshQueue();
-        },
-        error: err => console.error('Error starting processing:', err),
-      });
-  }
-
-  onCancelQueue(queueId: number): void {
-    this.apiService
-      .cancelQueue(queueId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'info',
-            summary: 'Removed from Queue',
-            detail: 'Order has been removed from the queue.',
-            life: 2000,
-          });
-          this.refreshQueue();
-          this.refreshCurrentOrders(); // Re-show in bottom list
-        },
-        error: err => console.error('Error cancelling queue:', err),
-      });
   }
 
   onViewDetails(order: CustomerOrder): void {

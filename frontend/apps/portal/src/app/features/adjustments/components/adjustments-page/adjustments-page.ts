@@ -37,6 +37,7 @@ import {
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 /** Tab key is either 'all' or one of the backend AdjustmentStatus enum values */
 type TabKey = 'all' | AdjustmentStatus;
@@ -85,6 +86,7 @@ function getStatusTabLabel(status: AdjustmentStatus): string {
 })
 export class AdjustmentsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
@@ -123,7 +125,7 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle('Adjustments | Pentacore');
+    this.titleService.setTitle(`Adjustments | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
 
     /**

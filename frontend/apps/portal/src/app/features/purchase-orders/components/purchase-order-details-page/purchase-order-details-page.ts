@@ -16,6 +16,7 @@ import {
   UserType,
 } from '@pentacore/models';
 import { finalize, timeout } from 'rxjs';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface DisplayItem {
   readonly id: number;
@@ -38,6 +39,7 @@ interface DisplayItem {
 })
 export class PurchaseOrderDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -90,7 +92,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Purchase Order Details | Pentacore');
+    this.titleService.setTitle(`Purchase Order Details | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
 
     if (this.requisitionId) {

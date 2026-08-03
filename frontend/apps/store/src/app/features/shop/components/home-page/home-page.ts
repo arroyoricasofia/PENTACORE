@@ -77,7 +77,7 @@ export class HomePage implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
-    this.titleService.setTitle('Shop Products | Pentacore');
+    this.titleService.setTitle(`Shop Products | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
 
     this.metaService.updateTag({
@@ -85,7 +85,7 @@ export class HomePage implements OnInit {
       content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
     });
 
-    this.metaService.updateTag({ property: 'og:title', content: 'Shop Products | Pentacore' });
+    this.metaService.updateTag({ property: 'og:title', content: `Shop Products | ${this.brandThemeService.companyName()}` });
     this.metaService.updateTag({
       property: 'og:description',
       content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',

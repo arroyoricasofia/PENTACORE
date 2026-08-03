@@ -14,6 +14,7 @@ import { MessageModule } from 'primeng/message';
 import { EventsApiService, EventRecord } from '../../../services/events-api';
 import { PromotionStatus, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-events-upcoming-page',
@@ -33,6 +34,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class EventsUpcomingPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private eventApi = inject(EventsApiService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -47,7 +49,7 @@ export class EventsUpcomingPage implements OnInit {
   apiError: string | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Upcoming Events | Pentacore');
+    this.titleService.setTitle(`Upcoming Events | ${this.brandThemeService.companyName()}`);
     this.loadEvents();
   }
 

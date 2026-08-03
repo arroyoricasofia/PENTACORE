@@ -36,6 +36,7 @@ import {
 import { DiscrepancyReportsApiService } from '../../services/discrepancy-reports-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 type TabKey = 'all' | DiscrepancyReportStatus;
 
@@ -101,6 +102,7 @@ function getReasonLabel(reason: DiscrepancyReportReason | string): string {
 })
 export class DiscrepancyReportsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private api = inject(DiscrepancyReportsApiService);
@@ -139,7 +141,7 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle('Discrepancy Reports | Pentacore');
+    this.titleService.setTitle(`Discrepancy Reports | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
 
     const searchTrigger$ = this.searchSubject.pipe(debounceTime(400), distinctUntilChanged());

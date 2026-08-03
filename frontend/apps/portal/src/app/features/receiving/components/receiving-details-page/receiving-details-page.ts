@@ -38,6 +38,7 @@ import {
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 type OrderMode = 'PO' | 'TO';
 
@@ -117,6 +118,7 @@ interface Totals {
 })
 export class ReceivingDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -253,7 +255,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Receiving Details | Pentacore');
+    this.titleService.setTitle(`Receiving Details | ${this.brandThemeService.companyName()}`);
     this.orderId =
       this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';

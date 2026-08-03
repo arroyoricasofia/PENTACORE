@@ -40,6 +40,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TooltipModule } from 'primeng/tooltip';
 import { forkJoin, finalize, timeout } from 'rxjs';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -115,6 +116,7 @@ interface SelectOption {
 })
 export class CreateCouponsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   @Input() mode: 'create' | 'edit' = 'create';
   @Input() isEmbedded = false;
@@ -199,7 +201,7 @@ export class CreateCouponsPage implements OnInit {
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/promotions/coupons';
 
     if (!this.isEmbedded) {
-      this.titleService.setTitle(`${this.mode === 'edit' ? 'Edit' : 'Create'} Coupon | Pentacore`);
+      this.titleService.setTitle(`${this.mode === 'edit' ? 'Edit' : 'Create'} Coupon | ${this.brandThemeService.companyName()}`);
     }
 
     this.initForm();

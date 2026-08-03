@@ -16,6 +16,7 @@ import { FormsModule } from '@angular/forms';
 import { SelectModule } from 'primeng/select';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { UserType } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StaffMember {
   id: string;
@@ -66,6 +67,7 @@ interface UserWithPivot extends User {
 })
 export class WarehouseDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -113,7 +115,7 @@ export class WarehouseDetailsPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.titleService.setTitle('Warehouse Details | Pentacore');
+    this.titleService.setTitle(`Warehouse Details | ${this.brandThemeService.companyName()}`);
     this.warehouseId = this.route.snapshot.paramMap.get('warehouse_id');
     if (this.warehouseId) {
       this.loadWarehouse(this.warehouseId);

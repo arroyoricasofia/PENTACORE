@@ -35,7 +35,7 @@ export class MaintenancePage implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.title.setTitle('Maintenance │ Pentacore');
+    this.title.setTitle(`Maintenance │ ${this.brandThemeService.companyName()}`);
   }
 
   toggleMaintenance(system: SystemStatus) {

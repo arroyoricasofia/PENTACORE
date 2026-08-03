@@ -14,9 +14,11 @@ import { apiInterceptor } from './core/interceptors/api-interceptor';
 import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
 import { AuthService } from './core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideClientHydration(withEventReplay()),
     provideAnimationsAsync(),
     providePrimeNG({
       theme: {

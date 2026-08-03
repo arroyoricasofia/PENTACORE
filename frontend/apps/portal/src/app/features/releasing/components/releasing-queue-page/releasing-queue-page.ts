@@ -39,7 +39,7 @@ export class ReleasingQueuePage implements OnInit, OnDestroy {
   processingOrders: QueueOrder[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Releasing Queue | Pentacore');
+    this.titleService.setTitle(`Releasing Queue | ${this.brandThemeService.companyName()}`);
     this.refreshOrders();
 
     // Auto-refresh every 30 seconds for real-time updates

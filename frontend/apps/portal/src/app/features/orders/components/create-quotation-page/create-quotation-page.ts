@@ -27,7 +27,7 @@ import {
 } from '../fulfillment-method-modal/fulfillment-method-modal';
 import {
   GuestCustomerIndexResponse,
-  
+
   SupplyType,
   DeliveryMethod,
   Psgc,
@@ -42,6 +42,7 @@ import { WarehouseApiService } from '../../../warehouses/services/warehouse-api'
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface SocialFormValue {
   platform: string;
@@ -88,6 +89,7 @@ interface QuotationItem {
 })
 export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private quotationsApi = inject(QuotationsApiService);
   private warehouseApi = inject(WarehouseApiService);
@@ -159,7 +161,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Quotation | Pentacore');
+    this.titleService.setTitle(`Create Quotation | ${this.brandThemeService.companyName()}`);
 
     // Load all provinces on init (same pattern as store checkout)
     this.isLoadingProvinces.set(true);

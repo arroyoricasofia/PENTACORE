@@ -19,6 +19,7 @@ import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier-modal';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface InventoryRow {
   id?: number;
@@ -67,6 +68,7 @@ interface InventoryRow {
 })
 export class InventoryPage implements OnInit, AfterViewInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   protected store = inject(InventoryStore);
 
@@ -237,7 +239,7 @@ export class InventoryPage implements OnInit, AfterViewInit {
   inventorySearchSuggestions: string[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Inventory | Pentacore');
+    this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.loadParams);
   }
 
@@ -500,19 +502,6 @@ export class InventoryPage implements OnInit, AfterViewInit {
       default:
         return 'Critical';
     }
-  }
-
-  getTypeStyle(type: ProductType | string | null | undefined): Record<string, string> {
-    const base = {
-      border: 'none',
-    };
-    return type === ProductType.SLOW
-      ? { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' }
-      : { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' };
-  }
-
-  getTypeIcon(type: ProductType | string | null | undefined): string {
-    return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
   }
 
   onSupplierCommitmentsUpdated(event: { variationId: number; totalSupplierStocks: number }): void {

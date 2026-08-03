@@ -7,10 +7,11 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { RefundsStore } from '../../../store/refunds.store';
 import { RefundRequestStatus, RefundType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-refunds-page',
@@ -29,8 +30,8 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class RefundsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
@@ -41,7 +42,7 @@ export class RefundsPage implements OnInit {
   filteredSuggestions: string[] = [];
 
   ngOnInit() {
-    this.titleService.setTitle('Refunds | Pentacore');
+    this.titleService.setTitle(`Refunds | ${this.brandThemeService.companyName()}`);
     this.store.refresh();
   }
 

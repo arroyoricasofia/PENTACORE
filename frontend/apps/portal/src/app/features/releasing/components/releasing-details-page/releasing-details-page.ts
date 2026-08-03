@@ -32,6 +32,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ReleasingItem {
   id: number;
@@ -86,6 +87,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private destroy$ = new Subject<void>();
 
   readonly PermissionAction = PermissionAction;
@@ -117,7 +119,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   activeQueueEntry: WarehouseReleaseQueueDto | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Release Details | Pentacore');
+    this.titleService.setTitle(`Release Details | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('order-id');
     this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
     this.hasListWarehouseFilter = !!this.route.snapshot.queryParamMap.get('warehouseId');
@@ -155,15 +157,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         this.loadWarehouseStaff(this.selectedWarehouseId);
       }
     });
-  }
-
-  onWarehouseChange(): void {
-    if (this.selectedWarehouseId) {
-      this.loadWarehouseStaff(this.selectedWarehouseId);
-    } else {
-      this.warehouseStaff = [];
-      this.selectedCheckerId = null;
-    }
   }
 
   loadWarehouseStaff(warehouseId: string): void {
@@ -725,7 +718,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   // ── Media Upload ─────────────────────────────────────────
   private readonly VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
-  private readonly IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp']);
 
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;

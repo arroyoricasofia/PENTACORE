@@ -15,6 +15,7 @@ import {
   PaymentApprovalsApiService,
 } from '../../services/payment-approvals.api';
 import { environment } from '../../../../../environments/environment';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-payment-approval-details-page',
@@ -26,6 +27,7 @@ import { environment } from '../../../../../environments/environment';
 })
 export class PaymentApprovalDetailsPage implements OnInit {
   private readonly title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(PaymentApprovalsApiService);
@@ -42,7 +44,7 @@ export class PaymentApprovalDetailsPage implements OnInit {
   PaymentApprovalStatus = PaymentApprovalStatus;
 
   ngOnInit() {
-    this.title.setTitle('Payment Approval Details | Pentacore');
+    this.title.setTitle(`Payment Approval Details | ${this.brandThemeService.companyName()}`);
     this.approvalId = this.route.snapshot.paramMap.get('id');
     const stateApproval = history.state?.approval as PaymentApprovalRecord | undefined;
 

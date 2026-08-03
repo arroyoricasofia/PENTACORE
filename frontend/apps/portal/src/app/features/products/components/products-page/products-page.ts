@@ -47,6 +47,7 @@ import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-products-page',
@@ -167,6 +168,7 @@ export class ProductsPage implements OnInit {
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private variationApi = inject(VariationApiService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   searchQuery = '';
@@ -183,7 +185,7 @@ export class ProductsPage implements OnInit {
   selectedStatus: string | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Products | Pentacore');
+    this.titleService.setTitle(`Products | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
     this.loadDefaultWarehouse();
 

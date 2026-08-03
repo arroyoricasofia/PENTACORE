@@ -11,7 +11,6 @@ import { TooltipModule } from 'primeng/tooltip';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
@@ -19,6 +18,7 @@ import { ActivatedRoute } from '@angular/router';
 import { CategoriesApiService } from '../../services/categories-api';
 import { Category, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export type AppCategory = Category & {
   expanded?: boolean;
@@ -47,12 +47,12 @@ export type AppCategory = Category & {
 export class CategoriesPage implements OnInit {
   private titleService = inject(Title);
 
-  private confirmationService = inject(ConfirmationService);
   private router = inject(Router);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private categoriesApi = inject(CategoriesApiService);
   protected authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   readonly PermissionAction = PermissionAction;
 
@@ -93,7 +93,7 @@ export class CategoriesPage implements OnInit {
   filteredCategories: AppCategory[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Categories | Pentacore');
+    this.titleService.setTitle(`Categories | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');

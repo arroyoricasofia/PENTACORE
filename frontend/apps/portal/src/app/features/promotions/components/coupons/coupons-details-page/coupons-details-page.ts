@@ -42,6 +42,7 @@ import { CouponApiService } from '../../../services/coupon-api';
 import { Coupon, PercentageCoupon, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { CustomersApiService } from '../../../../customers/services/customers-api';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 interface ExtendedPercentageCoupon extends Omit<PercentageCoupon, 'percentage'> {
   percentage: number;
@@ -80,6 +81,7 @@ interface ExtendedCoupon extends Omit<Coupon, 'percentageCoupon'> {
 })
 export class CouponsDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private couponApi = inject(CouponApiService);
   private customersApi = inject(CustomersApiService);
   private route = inject(ActivatedRoute);
@@ -111,7 +113,7 @@ export class CouponsDetailsPage implements OnInit {
   private searchSubject = new Subject<string>();
 
   ngOnInit(): void {
-    this.titleService.setTitle('Coupon Details | Pentacore');
+    this.titleService.setTitle(`Coupon Details | ${this.brandThemeService.companyName()}`);
     this.couponId = this.route.snapshot.paramMap.get('coupon-id') ?? '';
     if (this.couponId) {
       this.loadCoupon(this.couponId);

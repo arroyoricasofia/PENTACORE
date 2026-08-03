@@ -20,6 +20,7 @@ import { MessageModule } from 'primeng/message';
 import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
 import { AccountsStore } from '../../store/accounts.store';
 import { User } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-accounts-page',
@@ -60,9 +61,10 @@ export class AccountsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit() {
-    this.title.setTitle('Accounts │ Pentacore');
+    this.title.setTitle(`Accounts │ ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 

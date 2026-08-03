@@ -21,6 +21,7 @@ import {
 } from '../../../services/points-settings-api';
 import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-point-settings-page',
@@ -45,6 +46,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class PointSettingsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private pointSettingsApi = inject(PointsSettingsApiService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -59,7 +61,7 @@ export class PointSettingsPage implements OnInit {
   suggestions: string[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Point Settings | Pentacore');
+    this.titleService.setTitle(`Point Settings | ${this.brandThemeService.companyName()}`);
     this.loadSettings();
   }
 

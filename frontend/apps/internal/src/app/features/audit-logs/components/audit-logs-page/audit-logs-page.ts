@@ -16,6 +16,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { AuditLogsStore } from '../../store/audit-logs.store';
 import { AuditLogDetailsModal } from '../audit-log-details-modal/audit-log-details-modal';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-audit-logs-page',
@@ -43,6 +44,7 @@ import { AuditLogDetailsModal } from '../audit-log-details-modal/audit-log-detai
 export class AuditLogsPage implements OnInit {
   readonly store = inject(AuditLogsStore);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private messageService = inject(MessageService);
 
   isFilterVisible = false;
@@ -66,7 +68,7 @@ export class AuditLogsPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.title.setTitle('Audit Logs │ Pentacore');
+    this.title.setTitle(`Audit Logs │ ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 

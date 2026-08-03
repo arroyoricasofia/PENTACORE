@@ -62,7 +62,6 @@ export class RegisterPage implements OnInit {
     email: FormControl<string>;
     password: FormControl<string>;
     confirmPassword: FormControl<string>;
-    agreeToTerms: FormControl<boolean>;
   }> = this.fb.nonNullable.group(
     {
       firstName: [
@@ -93,7 +92,6 @@ export class RegisterPage implements OnInit {
         ],
       ],
       confirmPassword: ['', [Validators.required]],
-      agreeToTerms: [false, [Validators.requiredTrue]],
     },
     { validators: this.passwordMatchValidator }
   );
@@ -121,9 +119,6 @@ export class RegisterPage implements OnInit {
   }
   get confirmPasswordControl(): FormControl<string> {
     return this.form.controls.confirmPassword;
-  }
-  get agreeToTermsControl(): FormControl<boolean> {
-    return this.form.controls.agreeToTerms;
   }
 
   goNextStep() {

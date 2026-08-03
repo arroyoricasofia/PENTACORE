@@ -10,6 +10,7 @@ import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 interface FeedbackOrder {
   id: string;
@@ -43,9 +44,10 @@ interface FeedbackOrder {
 })
 export class FeedbackPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Feedback | Pentacore');
+    this.titleService.setTitle(`Feedback | ${this.brandThemeService.companyName()}`);
   }
 
   private messageService = inject(MessageService);

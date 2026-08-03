@@ -29,6 +29,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { SelectModule } from 'primeng/select';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { VariationApiService } from '../../services/variation-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface PriceEdit {
   price: number | null;
@@ -61,9 +62,10 @@ interface PriceEdit {
 })
 export class ProductListingPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Product Listing | Pentacore');
+    this.titleService.setTitle(`Product Listing | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
   }
 

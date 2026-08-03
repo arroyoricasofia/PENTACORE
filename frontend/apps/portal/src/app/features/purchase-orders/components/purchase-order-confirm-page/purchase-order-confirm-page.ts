@@ -30,6 +30,7 @@ import {
 } from '../../../receiving/components/select-from-inventory-modal/select-from-inventory-modal';
 
 import { InventoryOrderApiService } from '../../../receiving/services/inventory-order-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StockBreakdown {
   good: number;
@@ -72,6 +73,7 @@ interface ConfirmItem {
 })
 export class PurchaseOrderConfirmPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -108,7 +110,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
   private nextRowId = 1;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Confirm Purchase Order | Pentacore');
+    this.titleService.setTitle(`Confirm Purchase Order | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
     this.loadWarehouses();
     if (this.requisitionId) {

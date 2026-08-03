@@ -25,6 +25,7 @@ import { AccountsStore } from '../../store/accounts.store';
 import { User, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { Router } from '@angular/router';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-accounts-page',
@@ -57,6 +58,7 @@ export class AccountsPage implements OnInit {
   @ViewChild(Table) accountsTable!: Table;
 
   private readonly titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   readonly store = inject(AccountsStore);
 
   actionItems: MenuItem[] = [];
@@ -77,7 +79,7 @@ export class AccountsPage implements OnInit {
   readonly PermissionAction = PermissionAction;
 
   ngOnInit() {
-    this.titleService.setTitle('Accounts | Pentacore');
+    this.titleService.setTitle(`Accounts | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 

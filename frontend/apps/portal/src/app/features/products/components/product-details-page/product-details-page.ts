@@ -26,6 +26,7 @@ interface WarehouseRef { id: string; name: string; isDefault?: boolean; isActive
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface VariantEditDraft {
   // attributeId → selected AttributeValue id
@@ -52,9 +53,10 @@ interface VariantEditDraft {
 })
 export class ProductDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Product Details | Pentacore');
+    this.titleService.setTitle(`Product Details | ${this.brandThemeService.companyName()}`);
     this.loadDefaultWarehouse();
   }
 

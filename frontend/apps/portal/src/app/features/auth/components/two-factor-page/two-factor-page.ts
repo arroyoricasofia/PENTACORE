@@ -47,7 +47,7 @@ private auth = inject(AuthService);
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Two-Factor Authentication | Pentacore');
+    this.title.setTitle(`Two-Factor Authentication | ${this.brandThemeService.companyName()}`);
   }
 
   toggleMode(): void {

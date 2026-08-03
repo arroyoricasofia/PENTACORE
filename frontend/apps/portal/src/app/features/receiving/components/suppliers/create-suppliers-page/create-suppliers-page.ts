@@ -22,6 +22,7 @@ import { ToastModule } from 'primeng/toast';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { HttpErrorResponse } from '@angular/common/http';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -40,7 +41,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 })
 export class CreateSuppliersPage implements OnInit {
   private titleService = inject(Title);
-
+  protected readonly brandThemeService = inject(BrandThemeService);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private fb = inject(FormBuilder);
@@ -67,7 +68,7 @@ export class CreateSuppliersPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Supplier | Pentacore');
+    this.titleService.setTitle(`Create Supplier | ${this.brandThemeService.companyName()}`);
     this.supplierId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
 

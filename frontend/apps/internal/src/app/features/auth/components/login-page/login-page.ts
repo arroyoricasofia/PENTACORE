@@ -70,7 +70,7 @@ export class LoginPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Login │ Pentacore');
+    this.title.setTitle(`Login │ ${this.brandThemeService.companyName()}`);
   }
 
   onLogin(): void {

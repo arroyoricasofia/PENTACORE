@@ -17,6 +17,7 @@ import { PermissionAction, Role, TemporaryRoleAssignment, User, UserType } from 
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-edit-accounts-page',
@@ -39,6 +40,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class EditAccountsPage implements OnInit {
   private readonly titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly fb = inject(FormBuilder);
@@ -132,7 +134,7 @@ export class EditAccountsPage implements OnInit {
   );
 
   ngOnInit(): void {
-    this.titleService.setTitle('Edit Employee | Pentacore');
+    this.titleService.setTitle(`Edit Employee | ${this.brandThemeService.companyName()}`);
     this.employeeId = this.route.snapshot.paramMap.get('account_id') ?? '';
     if (!this.employeeId) {
       this.error.set('Employee account was not found.');

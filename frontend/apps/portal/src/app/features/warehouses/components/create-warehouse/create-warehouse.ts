@@ -9,7 +9,7 @@ import {
   Validators,
   FormsModule,
 } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -21,6 +21,7 @@ import { WarehouseApiService } from '../../services/warehouse-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { Psgc, PsgcCityMunicipality } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-create-warehouse',
@@ -42,11 +43,11 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class CreateWarehouse implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private route = inject(ActivatedRoute);
   private warehouseApi = inject(WarehouseApiService);
   private addressApi = inject(AddressApiService);
   private authService = inject(AuthService);
@@ -87,13 +88,8 @@ export class CreateWarehouse implements OnInit {
   get isStreetAddressInvalid(): boolean {
     return this.submitted && (this.form.get('addressLine')?.invalid || false);
   }
-
-  get isCityInvalid(): boolean {
-    return this.submitted && (this.form.get('cityMunicipality')?.invalid || false);
-  }
-
   ngOnInit(): void {
-    this.titleService.setTitle('Create Warehouse | Pentacore');
+    this.titleService.setTitle(`Create Warehouse | ${this.brandThemeService.companyName()}`);
     this.loadProvinces();
     this.loadAllCities();
   }

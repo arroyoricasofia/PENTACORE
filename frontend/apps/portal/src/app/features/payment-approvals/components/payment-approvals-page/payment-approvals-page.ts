@@ -17,6 +17,7 @@ import {
   PaymentApprovalRecord,
   PaymentApprovalsApiService,
 } from '../../services/payment-approvals.api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-payment-approvals-page',
@@ -37,6 +38,7 @@ import {
 })
 export class PaymentApprovalsPage implements OnInit {
   private readonly title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private readonly api = inject(PaymentApprovalsApiService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -69,7 +71,7 @@ export class PaymentApprovalsPage implements OnInit {
   }));
 
   ngOnInit() {
-    this.title.setTitle('Payment Approvals | Pentacore');
+    this.title.setTitle(`Payment Approvals | ${this.brandThemeService.companyName()}`);
     this.load();
   }
 

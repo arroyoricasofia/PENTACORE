@@ -47,7 +47,7 @@
 //   loading = false;
 //
 //   ngOnInit(): void {
-//     this.titleService.setTitle('Suppliers | Pentacore');
+//     this.titleService.setTitle(`Suppliers | ${this.brandThemeService.companyName()}`);
 //     this.loadSuppliers();
 //
 //     const toast = this.route.snapshot.queryParamMap.get('toast');

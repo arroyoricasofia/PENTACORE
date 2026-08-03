@@ -48,7 +48,7 @@ export class TwoFactorPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Two-Factor Authentication │ Pentacore');
+    this.title.setTitle(`Two-Factor Authentication │ ${this.brandThemeService.companyName()}`);
   }
 
   toggleMode(): void {

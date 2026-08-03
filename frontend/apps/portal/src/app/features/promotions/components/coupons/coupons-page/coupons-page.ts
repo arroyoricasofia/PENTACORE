@@ -20,6 +20,7 @@ import {
 import { CouponApiService } from '../../../services/coupon-api';
 import { Coupon, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 interface ExtendedCoupon extends Coupon {
   discountDisplay?: string;
@@ -52,6 +53,7 @@ export class CouponsPage implements OnInit {
   @ViewChild('menu') menu!: Menu;
 
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private couponApi = inject(CouponApiService);
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -71,7 +73,7 @@ export class CouponsPage implements OnInit {
   actionItems: MenuItem[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Coupons | Pentacore');
+    this.titleService.setTitle(`Coupons | ${this.brandThemeService.companyName()}`);
     this.loadCoupons();
   }
 

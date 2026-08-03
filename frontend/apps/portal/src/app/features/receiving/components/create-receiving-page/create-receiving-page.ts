@@ -32,6 +32,7 @@ import { SupplyType } from '@pentacore/models';
 import { TransferOrderCreateRequest } from '@pentacore/validators';
 import { forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface SelectOption {
   label: string;
@@ -88,6 +89,7 @@ interface ReceiveItem {
 })
 export class CreateReceivingPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private cdr = inject(ChangeDetectorRef);
@@ -213,7 +215,7 @@ export class CreateReceivingPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Transfer Order | Pentacore');
+    this.titleService.setTitle(`Create Transfer Order | ${this.brandThemeService.companyName()}`);
     this.loadOptions();
   }
 

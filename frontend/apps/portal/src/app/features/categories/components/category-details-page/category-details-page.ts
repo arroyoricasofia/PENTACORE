@@ -31,6 +31,7 @@ import { AttributeApiService } from '../../services/attribute-api';
 import { AttributeValueApiService } from '../../services/attribute-value-api';
 import { Card } from 'primeng/card';
 import { AttributeCreateRequest } from '@pentacore/validators';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-category-details-page',
@@ -57,6 +58,7 @@ import { AttributeCreateRequest } from '@pentacore/validators';
 })
 export class CategoryDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -126,7 +128,7 @@ export class CategoryDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Category Details | Pentacore');
+    this.titleService.setTitle(`Category Details | ${this.brandThemeService.companyName()}`);
     this.categorySlug = this.route.snapshot.paramMap.get('category-id');
 
     if (this.categorySlug) {
@@ -250,13 +252,6 @@ export class CategoryDetailsPage implements OnInit {
     });
   }
 
-  onAddVariation(): void {
-    if (!this.category) return;
-    this.router.navigate(['/category/create'], {
-      queryParams: { id: this.category.id, mode: 'edit' },
-    });
-  }
-
   toggleEditSubcategory(sub: SubCategory): void {
     if (this.editingSubcategoryId === sub.id) {
       // Cancel edit
@@ -302,10 +297,6 @@ export class CategoryDetailsPage implements OnInit {
         this.cdr.detectChanges();
       },
     });
-  }
-
-  onViewSubcategory(sub: SubCategory): void {
-    this.router.navigate([`/category/${sub.slug}/details`]);
   }
 
   onDeleteSubcategory(sub: SubCategory): void {

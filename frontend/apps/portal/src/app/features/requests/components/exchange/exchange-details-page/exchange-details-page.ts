@@ -14,6 +14,7 @@ import { ToastModule } from 'primeng/toast';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputNumberModule } from 'primeng/inputnumber';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-exchange-details-page',
@@ -38,6 +39,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 })
 export class ExchangeDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private route = inject(ActivatedRoute);
   private router = inject(Router);
@@ -99,7 +101,7 @@ export class ExchangeDetailsPage implements OnInit {
   };
 
   ngOnInit() {
-    this.titleService.setTitle('Exchange Details | Pentacore');
+    this.titleService.setTitle(`Exchange Details | ${this.brandThemeService.companyName()}`);
     this.exchangeId = this.route.snapshot.paramMap.get('exchange_id');
     this.selectedStatus = 'Ongoing';
     this.approveExchangeAmount = this.request.refund.refundAmount;

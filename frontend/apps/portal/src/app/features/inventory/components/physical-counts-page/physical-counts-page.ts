@@ -12,6 +12,7 @@ import { Popover, PopoverModule } from 'primeng/popover';
 import { SelectModule } from 'primeng/select';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StockBreakdown {
   good: number;
@@ -54,6 +55,7 @@ interface StockCount {
 })
 export class PhysicalCountsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private cdr = inject(ChangeDetectorRef);
 
@@ -100,8 +102,7 @@ export class PhysicalCountsPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Physical Counts | Pentacore');
-    // TODO: replace with real API call once PhysicalCountsApiService is available.
+    this.titleService.setTitle(`Physical Counts | ${this.brandThemeService.companyName()}`);
     this.stockCount = [
       {
         sku: 'MP01-4X8-OAK-6MM',

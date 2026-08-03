@@ -8,6 +8,7 @@ import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SystemAdminsStore } from '../../store/system-admins.store';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-system-administrator-details-page',
@@ -21,13 +22,14 @@ export class SystemAdministratorDetailsPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
   showPasswordDialog = false;
 
   ngOnInit(): void {
-    this.title.setTitle('Administrator Details │ Pentacore');
+    this.title.setTitle(`Administrator Details │ ${this.brandThemeService.companyName()}`);
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.store.loadOne(id);

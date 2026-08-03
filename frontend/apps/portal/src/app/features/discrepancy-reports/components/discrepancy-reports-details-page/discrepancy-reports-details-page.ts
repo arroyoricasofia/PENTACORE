@@ -37,6 +37,7 @@ import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ExtendedDiscrepancyReport extends DiscrepancyReport {
   attachments?: FileDto[] | null;
@@ -89,6 +90,7 @@ interface EditableDiscrepancyAttachment {
 })
 export class DiscrepancyReportsDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private api = inject(DiscrepancyReportsApiService);
@@ -160,7 +162,7 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle('Discrepancy Report Details | Pentacore');
+    this.titleService.setTitle(`Discrepancy Report Details | ${this.brandThemeService.companyName()}`);
     const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       this.loadReport(id);

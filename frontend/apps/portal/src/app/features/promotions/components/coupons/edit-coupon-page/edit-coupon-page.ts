@@ -50,6 +50,7 @@ interface SelectOption {
 }
 
 import { ToastModule } from 'primeng/toast';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-edit-coupon-page',
@@ -77,6 +78,7 @@ import { ToastModule } from 'primeng/toast';
 })
 export class EditCouponPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -102,7 +104,7 @@ export class EditCouponPage implements OnInit {
   categoryOptions: SelectOption[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Edit Coupon | Pentacore');
+    this.titleService.setTitle(`Edit Coupon | ${this.brandThemeService.companyName()}`);
     this.couponId = this.route.snapshot.paramMap.get('coupon-id');
 
     this.initForm();

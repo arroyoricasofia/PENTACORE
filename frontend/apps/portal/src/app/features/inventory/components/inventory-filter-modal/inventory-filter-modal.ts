@@ -20,6 +20,7 @@ import { ButtonModule } from 'primeng/button';
 
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { InventoryStatus } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface Status {
   key: string;
@@ -42,6 +43,7 @@ interface Status {
 })
 export class InventoryFilterModal implements OnInit, OnChanges {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
@@ -62,7 +64,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Inventory | Pentacore');
+    this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
     this.statuses = [
       { key: InventoryStatus.BACKORDER, name: 'Backorder' },
       { key: InventoryStatus.IN_STOCK, name: 'In Stock' },

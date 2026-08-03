@@ -27,6 +27,7 @@ import {
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 /**
  * BACKEND LIMITATION — Pivot Field Names (`__pivot_supply`, `__pivot_quantity`):
@@ -119,6 +120,7 @@ function getSupplyLabel(value: string): string {
 })
 export class AdjustmentDetails implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
@@ -165,7 +167,7 @@ export class AdjustmentDetails implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Adjustment Details | Pentacore');
+    this.titleService.setTitle(`Adjustment Details | ${this.brandThemeService.companyName()}`);
     const id = this.route.snapshot.queryParamMap.get('id');
 
     if (id) {

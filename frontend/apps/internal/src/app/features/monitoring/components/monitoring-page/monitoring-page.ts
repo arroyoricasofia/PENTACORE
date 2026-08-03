@@ -1,6 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-monitoring-page',
@@ -11,6 +12,7 @@ import { CommonModule } from '@angular/common';
 })
 export class MonitoringPage implements OnInit {
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   public metrics = {
     cpu: '50%',
@@ -22,6 +24,6 @@ export class MonitoringPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.title.setTitle('Monitoring │ Pentacore');
+    this.title.setTitle(`Monitoring │ ${this.brandThemeService.companyName()}`);
   }
 }

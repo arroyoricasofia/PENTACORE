@@ -23,6 +23,7 @@ import {
 import { AuthService } from '../../../../core/services/auth-service';
 import { InventoryOrderIndexRequestRaw } from '@pentacore/validators';
 import { debounceTime, distinctUntilChanged, Subject, takeUntil, finalize } from 'rxjs';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StatusTab {
   label: string;
@@ -50,6 +51,7 @@ interface StatusTab {
 })
 export class ReceivingPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private messageService = inject(MessageService);
@@ -94,7 +96,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    * not displayed until the backend provides summary data in its response. */
 
   ngOnInit(): void {
-    this.titleService.setTitle('Receiving | Pentacore');
+    this.titleService.setTitle(`Receiving | ${this.brandThemeService.companyName()}`);
 
     this.searchSubject
       .pipe(debounceTime(400), distinctUntilChanged(), takeUntil(this.destroy$))

@@ -14,6 +14,7 @@ import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
 import { CustomerOrderStatus, CustomerOrder, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-orders-list-page',
@@ -35,6 +36,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class OrdersListPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   protected store = inject(CustomerOrdersStore);
   private router = inject(Router);
   protected authService = inject(AuthService);
@@ -45,7 +47,7 @@ export class OrdersListPage implements OnInit {
   searchValue = '';
 
   ngOnInit(): void {
-    this.titleService.setTitle('Orders | Pentacore');
+    this.titleService.setTitle(`Orders | ${this.brandThemeService.companyName()}`);
     this.store.load();
   }
 

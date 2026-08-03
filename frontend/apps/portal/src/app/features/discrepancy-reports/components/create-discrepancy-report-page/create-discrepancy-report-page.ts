@@ -33,6 +33,7 @@ import {
   SelectItemModal,
   SelectedItem,
 } from '../../../../shared/components/select-item-modal/select-item-modal';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ReportItem {
   id: string;
@@ -78,6 +79,7 @@ interface AttachmentEntry {
 })
 export class CreateDiscrepancyReportPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -154,7 +156,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle('Create Discrepancy Report | Pentacore');
+    this.titleService.setTitle(`Create Discrepancy Report | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
   }
 

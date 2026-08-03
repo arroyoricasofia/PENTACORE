@@ -26,6 +26,7 @@ import { InventoryStatus, SupplyType } from '@pentacore/models';
 import type { PurchaseRequisitionCreateRequest } from '@pentacore/validators';
 import { forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface SelectOption {
   label: string;
@@ -71,6 +72,7 @@ interface RequisitionItem {
 })
 export class CreatePurchaseOrderPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
@@ -107,7 +109,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   private nextRowId = 1;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Purchase Order | Pentacore');
+    this.titleService.setTitle(`Create Purchase Order | ${this.brandThemeService.companyName()}`);
     this.processQueryParams();
     this.loadOptions();
   }

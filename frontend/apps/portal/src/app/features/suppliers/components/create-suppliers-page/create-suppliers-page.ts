@@ -20,6 +20,7 @@ import { ToastModule } from 'primeng/toast';
 import { SupplierApiService } from '../../services/supplier-api';
 import { CreateSupplierRequestRaw } from '@pentacore/validators';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -39,6 +40,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class CreateSuppliersPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -59,7 +61,7 @@ export class CreateSuppliersPage implements OnInit {
   };
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Supplier | Pentacore');
+    this.titleService.setTitle(`Create Supplier | ${this.brandThemeService.companyName()}`);
 
     this.supplierForm = this.fb.group(
       {

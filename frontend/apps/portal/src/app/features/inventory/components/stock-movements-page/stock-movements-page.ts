@@ -16,6 +16,7 @@ import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { PermissionAction, StockMovement } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -41,6 +42,7 @@ import { PermissionAction, StockMovement } from '@pentacore/models';
 })
 export class StockMovementsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   readonly store = inject(StockMovementStore);
   private route = inject(ActivatedRoute);
@@ -62,7 +64,7 @@ export class StockMovementsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Stock Movements | Pentacore');
+    this.titleService.setTitle(`Stock Movements | ${this.brandThemeService.companyName()}`);
     // Read route query params to sync store state and local inputs
     this.route.queryParamMap.subscribe(params => {
       const warehouseId = params.get('warehouse_id');

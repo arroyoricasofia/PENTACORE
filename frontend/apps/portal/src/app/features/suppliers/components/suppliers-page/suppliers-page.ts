@@ -1,22 +1,23 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
-import { TableModule, TableLazyLoadEvent } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
+import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SupplierApiService } from '../../services/supplier-api';
-import { Supplier, PermissionAction } from '@pentacore/models';
+import { PermissionAction, Supplier } from '@pentacore/models';
 import { SuppliersIndexRequestRaw } from '@pentacore/validators';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-suppliers-page',
@@ -38,6 +39,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class SuppliersPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private supplierApi = inject(SupplierApiService);
@@ -60,7 +62,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   totalRecords = 0;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Suppliers | Pentacore');
+    this.titleService.setTitle(`Suppliers | ${this.brandThemeService.companyName()}`);
     this.loadSuppliers();
   }
 
@@ -107,9 +109,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   onPageChange(event: TableLazyLoadEvent): void {
     const newPageSize = event.rows ?? 10;
     const newFirst = event.first ?? 0;
-    const newPage = Math.floor(newFirst / newPageSize);
-
-    this.currentPage = newPage;
+    this.currentPage = Math.floor(newFirst / newPageSize);
     this.pageSize = newPageSize;
     this.loadSuppliers();
   }

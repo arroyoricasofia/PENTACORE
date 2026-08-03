@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -7,7 +6,6 @@ import {
   OnChanges,
   inject,
   ChangeDetectorRef,
-  OnInit,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -82,13 +80,7 @@ interface SupplyTypeOption {
   templateUrl: './select-from-inventory-modal.html',
   styleUrl: './select-from-inventory-modal.scss',
 })
-export class SelectFromInventoryModal implements OnChanges, OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Select From Inventory | Pentacore');
-  }
-
+export class SelectFromInventoryModal implements OnChanges {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;

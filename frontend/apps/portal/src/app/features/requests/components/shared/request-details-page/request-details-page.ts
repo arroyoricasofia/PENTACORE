@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, OnDestroy, inject, effect, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -23,6 +23,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../../core/services/get-image-url';
 import { TransmitService } from '../../../../../shared/services/transmit.service';
 import { Subscription } from 'rxjs';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-request-details-page',
@@ -50,12 +51,12 @@ import { Subscription } from 'rxjs';
 })
 export class RequestDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
-  private cdr = inject(ChangeDetectorRef);
   private transmitService = inject(TransmitService);
 
   readonly PermissionAction = PermissionAction;
@@ -155,17 +156,13 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
         if (refund.status === RefundRequestStatus.PENDING) {
           this.store.markAsUnderReview(Number(refund.id));
         }
-        if (refund.status === RefundRequestStatus.AWAITING_PAYOUT && refund.payoutConfirmedBy) {
-          this.awaitingXenditConfirmation = true;
-        } else {
-          this.awaitingXenditConfirmation = false;
-        }
+        this.awaitingXenditConfirmation = !!(refund.status === RefundRequestStatus.AWAITING_PAYOUT && refund.payoutConfirmedBy);
       }
     });
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Request Details | Pentacore');
+    this.titleService.setTitle(`Request Details | ${this.brandThemeService.companyName()}`);
     const idParam = this.route.snapshot.paramMap.get('request_id');
     if (idParam) {
       this.requestId = Number(idParam);
@@ -215,8 +212,6 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
   get request() {
     return this.store.selectedRefund();
   }
-
-  readonly isQuotation = false;
 
   /** True only when the current status allows employee action. */
   get canAct(): boolean {

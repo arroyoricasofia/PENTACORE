@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -6,8 +5,6 @@ import {
   OnChanges,
   Output,
   SimpleChanges,
-  OnInit,
-  inject,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -45,12 +42,7 @@ export interface CouponFilterValues {
   templateUrl: './coupons-filter-modal.html',
   styleUrl: './coupons-filter-modal.scss',
 })
-export class CouponsFilterModal implements OnChanges, OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Coupons | Pentacore');
-  }
+export class CouponsFilterModal implements OnChanges {
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();

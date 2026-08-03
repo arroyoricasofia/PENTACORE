@@ -35,6 +35,7 @@ import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { TransmitService } from '../../../../shared/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface TransmitMessagePayload extends MessageDto {
   type?: string;
@@ -79,6 +80,7 @@ type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload | TypingPaylo
 })
 export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private chatApi = inject(ChatApiService);
   private transmitService = inject(TransmitService);
   private messageService = inject(MessageService);
@@ -140,7 +142,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   >();
 
   ngOnInit(): void {
-    this.titleService.setTitle('Chat | Pentacore');
+    this.titleService.setTitle(`Chat | ${this.brandThemeService.companyName()}`);
     this.loadConversations();
     this.subscribeToGlobalChannel();
   }

@@ -81,7 +81,7 @@ export class BrandSettingsPage implements OnInit {
   storeBanners = signal<StoreBannerItem[]>([]);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Brand Settings | Pentacore');
+    this.titleService.setTitle(`Brand Settings | ${this.brandThemeService.companyName()}`);
     this.loadSettings();
   }
 

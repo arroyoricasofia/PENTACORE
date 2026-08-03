@@ -44,6 +44,7 @@ import { CreateEventRequest } from '@pentacore/validators';
 import { EventsApiService } from '../../../services/events-api';
 import { PromotionStatus, Coupon } from '@pentacore/models';
 import { ActivatedRoute, Router } from '@angular/router';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-create-event-page',
@@ -65,6 +66,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 })
 export class CreateEventPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private eventApi = inject(EventsApiService);
   private fb = inject(FormBuilder);
   private confirmationService = inject(ConfirmationService);
@@ -107,7 +109,7 @@ export class CreateEventPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Event | Pentacore');
+    this.titleService.setTitle(`Create Event | ${this.brandThemeService.companyName()}`);
     this.mode = (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit') ?? 'create';
     this.eventId = this.route.snapshot.queryParamMap.get('id');
     this.form = this.fb.group(

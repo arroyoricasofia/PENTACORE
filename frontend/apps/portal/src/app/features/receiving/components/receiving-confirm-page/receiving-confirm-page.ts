@@ -46,6 +46,7 @@ import {
 import { finalize, timeout } from 'rxjs';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 
 
@@ -160,6 +161,7 @@ interface Confirmation {
 })
 export class ReceivingConfirmPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
@@ -257,7 +259,7 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Confirm Receiving | Pentacore');
+    this.titleService.setTitle(`Confirm Receiving | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('id');
 
     this.loadStaffOptions();

@@ -37,6 +37,7 @@ interface FilterCategory {
 }
 
 import { SelectModule } from 'primeng/select';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-warehouse-configuration-page',
@@ -65,9 +66,10 @@ import { SelectModule } from 'primeng/select';
 })
 export class WarehouseConfigurationPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Warehouse Configuration | Pentacore');
+    this.titleService.setTitle(`Warehouse Configuration | ${this.brandThemeService.companyName()}`);
     this.store.patch({ includeAll: true });
   }
 
@@ -337,93 +339,5 @@ export class WarehouseConfigurationPage implements OnInit {
         }
       },
     });
-  }
-
-  computeStatus(item: Inventory): InventoryStatus {
-    if (!item.isActive) return InventoryStatus.UNAVAILABLE;
-
-    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
-
-    if (available < 0) return InventoryStatus.BACKORDER;
-    if (available === 0) return InventoryStatus.OUT_OF_STOCK;
-    if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
-    if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
-    return InventoryStatus.IN_STOCK;
-  }
-
-  getStatusSeverity(
-    status: string
-  ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
-    switch (status) {
-      case InventoryStatus.BACKORDER:
-        return 'info';
-      case InventoryStatus.IN_STOCK:
-        return 'success';
-      case InventoryStatus.OUT_OF_STOCK:
-        return 'danger';
-      case InventoryStatus.LOW_STOCK:
-        return 'warn';
-      case InventoryStatus.CRITICAL:
-        return 'warn';
-      case InventoryStatus.UNAVAILABLE:
-        return 'secondary';
-      case InventoryStatus.SLOW_MOVING:
-        return 'contrast';
-      default:
-        return 'info';
-    }
-  }
-
-  getStatusStyle(status: string): Record<string, string> {
-    const base = {
-      fontSize: '0.75rem',
-      padding: '0.35rem 0.75rem',
-      borderRadius: '1rem',
-      fontWeight: '500',
-      whiteSpace: 'nowrap',
-    };
-    switch (status) {
-      case InventoryStatus.BACKORDER:
-        return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
-      case InventoryStatus.IN_STOCK:
-        return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
-      case InventoryStatus.OUT_OF_STOCK:
-        return { ...base, backgroundColor: '#ffc4c4', color: '#b91c1c', border: 'none' };
-      case InventoryStatus.LOW_STOCK:
-        return { ...base, backgroundColor: '#fffc9e', color: '#a16207', border: 'none' };
-      case InventoryStatus.CRITICAL:
-        return { ...base, backgroundColor: '#fed7aa', color: '#9a3412', border: 'none' };
-      case InventoryStatus.UNAVAILABLE:
-        return { ...base, backgroundColor: '#d8d9dc', color: '#374151', border: 'none' };
-      case InventoryStatus.SLOW_MOVING:
-        return {
-          ...base,
-          backgroundColor: 'var(--p-orange-50)',
-          color: 'var(--p-orange-900)',
-          border: 'none',
-        };
-      default:
-        return base;
-    }
-  }
-
-  getStatusLabel(status: InventoryStatus): string {
-    switch (status) {
-      case InventoryStatus.BACKORDER:
-        return 'Backorder';
-      case InventoryStatus.OUT_OF_STOCK:
-        return 'Out of Stock';
-      case InventoryStatus.LOW_STOCK:
-        return 'Low Stock';
-      case InventoryStatus.SLOW_MOVING:
-        return 'Slow Moving';
-      case InventoryStatus.UNAVAILABLE:
-        return 'Unavailable';
-      case InventoryStatus.IN_STOCK:
-        return 'In Stock';
-      case InventoryStatus.CRITICAL:
-      default:
-        return 'Critical';
-    }
   }
 }

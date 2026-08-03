@@ -25,6 +25,7 @@ import {
 } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { forkJoin } from 'rxjs';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface MappedCustomerDetail {
   id: string;
@@ -73,6 +74,7 @@ export interface MappedCustomerDetail {
 })
 export class CustomerDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private customersApi = inject(CustomersApiService);
@@ -97,7 +99,7 @@ export class CustomerDetailsPage implements OnInit {
   savingNote = signal(false);
 
   ngOnInit() {
-    this.titleService.setTitle('Customer Details | Pentacore');
+    this.titleService.setTitle(`Customer Details | ${this.brandThemeService.companyName()}`);
     this.customerId = this.route.snapshot.paramMap.get('customer_id');
 
     if (this.customerId) {

@@ -20,6 +20,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StatusTab {
   label: string;
@@ -47,6 +48,7 @@ interface StatusTab {
 })
 export class PurchaseOrdersPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private apiService = inject(PurchaseRequisitionsApiService);
@@ -77,7 +79,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Purchase Orders | Pentacore');
+    this.titleService.setTitle(`Purchase Orders | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.loadData();
     this.showRouteToast();

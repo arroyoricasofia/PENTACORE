@@ -17,6 +17,7 @@ import { UserType } from '@pentacore/models';
 import { DatePipe } from '@angular/common';
 import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-customers-page',
@@ -40,6 +41,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class CustomersPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   readonly store = inject(CustomersStore);
   private datePipe = inject(DatePipe);
@@ -75,7 +77,7 @@ export class CustomersPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Customers | Pentacore');
+    this.titleService.setTitle(`Customers | ${this.brandThemeService.companyName()}`);
   }
 
   get filteredCustomers() {
