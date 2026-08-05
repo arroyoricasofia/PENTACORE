@@ -18,7 +18,7 @@ export default class EmployeesController {
   constructor(protected employees: EmployeesService) {}
   async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('retrieving employees index', request.qs())
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action')
     const validateRequest = EmployeeIndexRequestSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {

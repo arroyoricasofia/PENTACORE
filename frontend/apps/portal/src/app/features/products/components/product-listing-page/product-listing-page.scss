@@ -265,7 +265,18 @@
   font-weight: 500;
 }
 
+.pricing-table {
+  :deep(.p-datatable-table),
+  :deep(table) {
+    th,
+    td {
+      vertical-align: middle !important;
+    }
+  }
+}
+
 .price-input {
+  :deep(.p-inputnumber-input),
   :deep(.p-inputtext) {
     font-size: 0.875rem;
     padding: 0.4rem 0.6rem;
@@ -273,7 +284,11 @@
   }
 }
 
-.actionsCell {
+.actions-cell {
+  vertical-align: middle !important;
+}
+
+.actions-wrapper {
   display: flex;
   gap: 0.25rem;
   align-items: center;

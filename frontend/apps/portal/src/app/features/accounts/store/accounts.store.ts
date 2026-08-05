@@ -13,7 +13,7 @@ interface AccountsState {
   error: string | null;
   search: string;
   status: string | null;
-  role: number[];
+  role: string[];
   scope: WarehouseScope | null;
   warehouses: string[];
   page: number;
@@ -41,29 +41,24 @@ export const AccountsStore = signalStore(
   withComputed(store => ({
     apiParams: computed((): GetAccountsRequest => {
       const page = store.page();
-      const limit = store.pageSize();
+      const pageSize = store.pageSize();
       const search = store.search() || undefined;
       const status = store.status() || undefined;
       const role = store.role().length ? store.role() : undefined;
-      const scope = store.scope();
+      const scope = store.scope() || undefined;
+      const warehouses = store.warehouses().length ? store.warehouses() : undefined;
 
-      if (scope === WarehouseScope.ALL) {
-        return { page, limit, search, status, role, scope: WarehouseScope.ALL };
-      }
-
-      if (scope === WarehouseScope.SPECIFIC) {
-        return {
-          page,
-          limit,
-          search,
-          status,
-          role,
-          scope: WarehouseScope.SPECIFIC,
-          warehouses: store.warehouses(),
-        };
-      }
-
-      return { page, limit, search, status, role };
+      return {
+        page,
+        pageSize,
+        limit: pageSize,
+        search,
+        status,
+        role,
+        scope,
+        warehouses,
+        specificWarehouseOnly: false,
+      };
     }),
 
     hasAccounts: computed(() => store.accounts().length > 0),
@@ -75,7 +70,7 @@ export const AccountsStore = signalStore(
   withMethods((store, api = inject(AccountsApiService)) => ({
     setSearch: (search: string) => patchState(store, { search, page: 1 }),
     setStatus: (status: string | null) => patchState(store, { status, page: 1 }),
-    setRole: (role: number[]) => patchState(store, { role, page: 1 }),
+    setRole: (role: string[]) => patchState(store, { role, page: 1 }),
     setScope: (scope: WarehouseScope | null) => patchState(store, { scope, page: 1 }),
     setWarehouses: (warehouses: string[]) => patchState(store, { warehouses, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),

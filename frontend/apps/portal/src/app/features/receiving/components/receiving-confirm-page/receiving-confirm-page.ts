@@ -42,6 +42,7 @@ import {
   ConfirmInventoryOrderItem,
   ConfirmPurchaseOrderRequest,
   ConfirmTransferOrderRequest,
+  EmployeeIndexRequest,
 } from '@pentacore/validators';
 import { finalize, timeout } from 'rxjs';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
@@ -185,8 +186,6 @@ export class ReceivingConfirmPage implements OnInit {
 
 
   readonly PermissionAction = PermissionAction;
-  readonly OrderStatus = InventoryOrderStatus;
-  readonly ReceivingType = ReceivingType;
   protected getImageUrl = getImageUrl;
 
 
@@ -242,11 +241,6 @@ export class ReceivingConfirmPage implements OnInit {
     return this.order?.mode === 'RET';
   }
 
-  get statusLabel(): string {
-    if (!this.order) return '';
-    return this.getStatusLabel(this.order.status);
-  }
-
   get isConfirmationValid(): boolean {
     if (this.isReturnOrder) {
       return !!this.confirmation.warehouseSupervisor && !!this.confirmation.warehouseId;
@@ -271,13 +265,25 @@ export class ReceivingConfirmPage implements OnInit {
     }
   }
 
-  loadStaffOptions(): void {
-    this.accountsApi.getAll().subscribe({
+  loadStaffOptions(warehouseId?: string): void {
+    const targetWarehouse = warehouseId || this.confirmation.warehouseId || this.order?.warehouseId;
+    const params: EmployeeIndexRequest = {
+      role: ['warehouse-supervisor'],
+      pageSize: 100,
+      page: 1,
+    };
+
+    if (targetWarehouse) {
+      params.warehouses = [targetWarehouse];
+    }
+
+    this.accountsApi.getAll(params).subscribe({
       next: users => {
         this.supervisorOptions = users.map(u => ({
-          label: `${u.firstName} ${u.lastName}`,
+          label: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
           value: u.id,
         }));
+        this.cdr.detectChanges();
       },
       error: () => {
         this.messageService.add({
@@ -285,6 +291,7 @@ export class ReceivingConfirmPage implements OnInit {
           summary: 'Error',
           detail: 'Failed to load staff options',
         });
+        this.cdr.detectChanges();
       },
     });
   }
@@ -392,6 +399,10 @@ export class ReceivingConfirmPage implements OnInit {
       this.confirmation.warehouseId = this.warehouseOptions[0].value;
     } else {
       this.confirmation.warehouseId = defaultVal;
+    }
+
+    if (this.confirmation.warehouseId) {
+      this.loadStaffOptions(this.confirmation.warehouseId);
     }
     const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
     this.items = rawItems.map(item => {

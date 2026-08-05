@@ -5,6 +5,7 @@ import type { CustomerSocial } from '../customer-social/customer-social.dto.js'
 import { WarehouseScope } from '../../enums/warehouse_scope.js'
 import type { CustomerActivityReason } from '../../enums/customer_activity_reason.js'
 import type { TemporaryRoleAssignment } from './temporary-role-assignment.dto.js'
+import type { UserWarehouseScope } from './user-warehouse-scope.dto.js'
 
 export interface AccessContext {
     roles: string[]
@@ -36,6 +37,7 @@ export interface User {
     updatedAt: string | null
     roles: Role[] | null
     warehouseAccess?: string[]
+    warehouseScopes?: UserWarehouseScope[] | null
     customerProfile: CustomerProfile | null
     customerSocials: CustomerSocial[] | null
     ordersCount?: number | null

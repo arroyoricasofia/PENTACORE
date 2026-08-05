@@ -94,7 +94,6 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
   proformaInvoiceNumber = '';
   expectedArrivalDate: Date | null = null;
-  expectedContainers: number | null = null;
   expectedPallets: number | null = null;
   selectedFile: File | null = null;
   selectedFileName: string | null = null;
@@ -436,7 +435,6 @@ export class PurchaseOrderConfirmPage implements OnInit {
         expectedDeliveryDate: this.expectedArrivalDate!,
         purchaseRequisitionId: this.requisition!.id,
         expectedPallets: this.expectedPallets,
-        expectedContainers: this.expectedContainers,
         attachmentFileId: attachmentFileId ?? undefined,
         items: this.items.map(i => ({
           variationId: i.variationId,

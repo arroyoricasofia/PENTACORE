@@ -160,7 +160,7 @@
 
         @if (canManageAccess()) {
           <div class="accessEditor">
-            <p>
+            <p class="fieldLabel">
               <span>Employee</span>
               <p-select
                 [options]="employeeOptions()"
@@ -170,9 +170,10 @@
                 placeholder="Select employee"
                 [filter]="true"
                 appendTo="body"
+                styleClass="w-full"
               />
             </p>
-            <p>
+            <p class="fieldLabel">
               <span>Access duration</span>
               <p-select
                 [options]="durationOptions"
@@ -181,6 +182,7 @@
                 optionValue="value"
                 placeholder="Permanent"
                 appendTo="body"
+                styleClass="w-full"
               />
             </p>
             @if (selectedDuration === 0) {
@@ -228,7 +230,7 @@
                           : 'Permanent'
                     }}
                   </span>
-                  @if (canManageAccess()) {
+                  @if (canManageAccess() && !staff.inherited) {
                     <p-button
                       icon="pi pi-times"
                       [text]="true"

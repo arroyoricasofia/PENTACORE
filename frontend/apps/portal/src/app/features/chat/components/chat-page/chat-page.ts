@@ -7,7 +7,6 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
-  AfterViewChecked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -78,7 +77,7 @@ type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload | TypingPaylo
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
 })
-export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
+export class ChatPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
   private chatApi = inject(ChatApiService);
@@ -90,6 +89,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly PermissionAction = PermissionAction;
 
   @ViewChild('messageContainer') messageContainer!: ElementRef<HTMLDivElement>;
+  @ViewChild('messageInput') messageInput?: ElementRef<HTMLInputElement>;
+
+  private focusInput(): void {
+    setTimeout(() => {
+      this.messageInput?.nativeElement?.focus();
+    }, 100);
+  }
 
   // State
   conversations: ConversationDto[] = [];
@@ -121,11 +127,16 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   private globalSub: Subscription | null = null;
   private activeChannel: string | null = null;
   private readonly GLOBAL_CHANNEL = 'admin/conversations/events';
-  private shouldScrollToBottom = false;
-  /** ID of the oldest message currently in the view — used as the cursor for "load more". */
   private oldestMessageId: string | undefined = undefined;
   hasMore = false;
   isLoadingOlderMessages = false;
+
+  /** Returns true when the message list is scrolled within 100px of the bottom. */
+  private isNearBottom(): boolean {
+    const el = this.messageContainer?.nativeElement;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+  }
 
   readonly ConversationChannel = ConversationChannel;
   readonly MessageDirection = MessageDirection;
@@ -145,13 +156,6 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     this.titleService.setTitle(`Chat | ${this.brandThemeService.companyName()}`);
     this.loadConversations();
     this.subscribeToGlobalChannel();
-  }
-
-  ngAfterViewChecked(): void {
-    if (this.shouldScrollToBottom) {
-      this.scrollToBottom();
-      this.shouldScrollToBottom = false;
-    }
   }
 
   ngOnDestroy(): void {
@@ -220,7 +224,8 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.messages = cached.messages;
       this.hasMore = cached.hasMore;
       this.oldestMessageId = cached.oldestId;
-      this.shouldScrollToBottom = true;
+      this.cdr.detectChanges();
+      this.scrollToBottomDeferred();
       this.loadMessages(conversation.id, undefined, true); // Silent background fetch
     } else {
       // First time loading - show skeletons
@@ -232,6 +237,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
     this.subscribeToChannel(conversation.id);
     this.markAsRead(conversation.id);
+    this.focusInput();
   }
 
   getConversationName(conversation: ConversationDto): string {
@@ -280,20 +286,30 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
               if (newMessages.length > 0) {
                 this.messages = [...this.messages, ...newMessages];
-                this.shouldScrollToBottom = true;
+                this.cdr.detectChanges();
+                this.scrollToBottomDeferred();
+              } else {
+                this.cdr.detectChanges();
               }
             } else {
-              // Fresh load — replace the list and scroll to the bottom
+              // Fresh load — replace the list and scroll to bottom after render
               this.messages = res.messages;
               this.hasMore = res.hasMore;
               this.oldestMessageId = res.messages[0]?.id;
-              this.shouldScrollToBottom = true;
+              if (!silent) {
+                this.isLoadingMessages = false;
+              }
+              this.cdr.detectChanges();
+              // Scroll after detectChanges has flushed the messages into the DOM
+              this.scrollToBottomDeferred();
+              return;
             }
+          } else {
+            this.cdr.detectChanges();
           }
           if (!silent) {
             this.isLoadingMessages = false;
           }
-          this.cdr.detectChanges();
         } else {
           // User switched away — update cache
           if (!before) {
@@ -384,6 +400,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           this.isSending = false;
           this.sendStopTyping();
           this.cdr.detectChanges();
+          this.focusInput();
         },
         error: err => {
           console.error('Failed to send message', err);
@@ -488,15 +505,25 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     if (message.conversationId === this.selectedConversation?.id) {
       const exists = this.messages.some(m => m.id === message.id);
       if (!exists) {
+        // For inbound (customer) messages, only auto-scroll if already at the bottom
+        const wasNearBottom = message.direction === MessageDirection.INBOUND
+          ? this.isNearBottom()
+          : true; // always scroll for own outbound messages
+
         this.messages.push(message);
-        this.shouldScrollToBottom = true;
+        this.cdr.detectChanges();
+
+        if (wasNearBottom) {
+          this.scrollToBottomDeferred();
+        }
 
         if (message.direction === MessageDirection.INBOUND) {
           this.markAsRead(message.conversationId);
         }
       }
+    } else {
+      this.cdr.detectChanges();
     }
-    this.cdr.detectChanges();
   }
 
   private handleReadReceipt(payload: ReadReceiptPayload): void {
@@ -512,10 +539,22 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   private scrollToBottom(): void {
-    if (this.messageContainer?.nativeElement) {
-      const container = this.messageContainer.nativeElement;
-      container.scrollTop = container.scrollHeight;
+    const el = this.messageContainer?.nativeElement;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
     }
+  }
+
+  /**
+   * Defers the scroll-to-bottom until after the browser has completed layout
+   * and painted the new message bubble. Using setTimeout(0) here is intentional
+   * — ngAfterViewChecked fires before the browser paint, so scrollHeight may
+   * not yet include the newly rendered message row.
+   */
+  private scrollToBottomDeferred(): void {
+    setTimeout(() => {
+      this.scrollToBottom();
+    }, 0);
   }
 
   // ── Global SSE ─────────────────────────────────────────────

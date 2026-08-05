@@ -3,7 +3,6 @@ import { Component, OnInit, inject, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
@@ -20,8 +19,6 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import {
   DiscrepancyReportReason,
   Warehouse,
-  User,
-  WarehouseScope,
 } from '@pentacore/models';
 import { CreateDiscrepancyReportRequest } from '@pentacore/validators';
 
@@ -156,7 +153,9 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   // ── Lifecycle ─────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle(`Create Discrepancy Report | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(
+      `Create Discrepancy Report | ${this.brandThemeService.companyName()}`
+    );
     this.loadWarehouses();
   }
 
@@ -197,40 +196,38 @@ export class CreateDiscrepancyReportPage implements OnInit {
     this.supervisorOptions = [];
     this.cdr.detectChanges();
 
-    // Fetch global employees and specific employees assigned to this warehouse
-    forkJoin({
-      global: this.accountsApi.getAccounts({ scope: WarehouseScope.ALL, limit: 100, page: 1 }),
-      specific: this.accountsApi.getAccounts({ scope: WarehouseScope.SPECIFIC, warehouses: [warehouseId], limit: 100, page: 1 }),
-    }).subscribe({
-      next: ({ global, specific }) => {
-        const mergedUsers = [...(global.data ?? []), ...(specific.data ?? [])];
+    this.accountsApi
+      .getAccounts({
+        role: ['warehouse-supervisor'],
+        warehouses: [warehouseId],
+        pageSize: 100,
+        page: 1,
+        scope: undefined,
+        specificWarehouseOnly: false,
+        search: undefined,
+        status: undefined,
+      })
+      .subscribe({
+        next: res => {
+          const usersList = res.data ?? [];
+          this.supervisorOptions = usersList.map(u => ({
+            label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+            value: u.id!,
+          }));
 
-        // Deduplicate users by ID
-        const uniqueUsersMap = new Map<string, User>();
-        mergedUsers.forEach(u => {
-          if (u.id) uniqueUsersMap.set(u.id, u);
-        });
-
-        const usersList = Array.from(uniqueUsersMap.values());
-
-        this.supervisorOptions = usersList.map(u => ({
-          label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
-          value: u.id!,
-        }));
-
-        this.isLoadingSupervisors = false;
-        this.cdr.detectChanges();
-      },
-      error: () => {
-        this.isLoadingSupervisors = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to load supervisors for the selected warehouse.',
-        });
-        this.cdr.detectChanges();
-      },
-    });
+          this.isLoadingSupervisors = false;
+          this.cdr.detectChanges();
+        },
+        error: () => {
+          this.isLoadingSupervisors = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load supervisors for the selected warehouse.',
+          });
+          this.cdr.detectChanges();
+        },
+      });
   }
 
   // ── Item Selection ────────────────────────────────────────
@@ -248,7 +245,9 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   onItemsSelected(selected: SelectedItem[]): void {
     selected.forEach(item => {
-      const isDuplicate = this.reportItems.some(existing => existing.variationId === item.variationId);
+      const isDuplicate = this.reportItems.some(
+        existing => existing.variationId === item.variationId
+      );
       if (!isDuplicate) {
         this.reportItems.push({
           id: String(this.nextItemId++),
@@ -314,7 +313,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
         size: sizeStr,
         uploading: true,
         fileType,
-        url: ''
+        url: '',
       };
 
       this.attachments.push(att);
@@ -386,7 +385,8 @@ export class CreateDiscrepancyReportPage implements OnInit {
     if (!this.isFormValid) return;
 
     this.confirmationService.confirm({
-      message: 'Are you sure you want to submit this discrepancy report? All records will be stored for audit and review.',
+      message:
+        'Are you sure you want to submit this discrepancy report? All records will be stored for audit and review.',
       header: 'Confirm Submission',
       icon: 'pi pi-exclamation-triangle',
       acceptLabel: 'Submit',

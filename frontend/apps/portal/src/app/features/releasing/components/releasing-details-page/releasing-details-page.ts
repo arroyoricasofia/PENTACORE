@@ -189,11 +189,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           this.buildReceiptMenuItems();
           this.selectedWarehouseId = order.warehouseId;
 
-          if (
-            this.selectedWarehouseId &&
-            this.warehouseOptions.length &&
-            this.hasListWarehouseFilter
-          ) {
+          if (this.selectedWarehouseId) {
             this.loadWarehouseStaff(this.selectedWarehouseId);
           }
 

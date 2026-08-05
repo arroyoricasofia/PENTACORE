@@ -30,19 +30,32 @@ export class EmployeesService {
     protected notifications: NotificationsService
   ) {}
 
-  async employeesIndex(request: EmployeeIndexRequest & { search?: string; status?: string }) {
+  async employeesIndex(request: EmployeeIndexRequest) {
     logger.info('retrieving employees index', request)
-    const employees = User.query()
-      .preload('roles')
-      .preload('warehouses', (warehouseQuery) => {
-        warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
-          query
-            .whereNull('warehouse_scopes.expires_at')
-            .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
-        })
+    const employees = User.query().where('userType', UserType.EMPLOYEE)
+
+    if (request.role && request.role.length > 0) {
+      employees.whereHas('roles', (innerQuery) => {
+        innerQuery
+          .whereIn('roles.slug', request.role!)
+          .whereNull('user_roles.revoked_at')
+          .where((q) => {
+            q.whereNull('user_roles.expires_at').orWhere(
+              'user_roles.expires_at',
+              '>',
+              DateTime.utc().toSQL()!
+            )
+          })
       })
-      .where('userType', UserType.EMPLOYEE)
-      .orderBy('created_at', 'desc')
+    }
+
+    employees.preload('warehouses', (warehouseQuery) => {
+      warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
+        query
+          .whereNull('warehouse_scopes.expires_at')
+          .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
+      })
+    })
 
     if (request.search) {
       employees.andWhere((q) => {
@@ -57,24 +70,46 @@ export class EmployeesService {
       employees.andWhere('is_active', isActive)
     }
 
-    if (request.role && request.role.length > 0) {
-      employees.whereHas('roles', (innerQuery) => {
-        innerQuery.whereIn('roles.id', request.role!)
-      })
-    }
+    const whArr = request.warehouses
 
-    if (request.scope === WarehouseScope.SPECIFIC) {
-      employees.andWhere('warehouseScope', WarehouseScope.SPECIFIC)
+    if (whArr && whArr.length > 0) {
+      const activeWarehouseCondition = (innerQuery: any) => {
+        innerQuery
+          .whereIn('warehouses.id', whArr)
+          .whereNull('warehouse_scopes.revoked_at')
+          .where((q: any) => {
+            q.whereNull('warehouse_scopes.expires_at').orWhere(
+              'warehouse_scopes.expires_at',
+              '>',
+              DateTime.utc().toSQL()!
+            )
+          })
+      }
 
-      const whArr = request.warehouses
-      if (whArr && whArr.length > 0) {
-        employees.whereHas('warehouses', (innerQuery) => {
-          innerQuery.whereIn('id', whArr)
+      if (request.specificWarehouseOnly) {
+        employees
+          .andWhere('warehouseScope', WarehouseScope.SPECIFIC)
+          .whereHas('warehouses', activeWarehouseCondition)
+      } else {
+        employees.andWhere((builder) => {
+          builder.where('warehouseScope', WarehouseScope.ALL).orWhere((specificBuilder) => {
+            specificBuilder
+              .where('warehouseScope', WarehouseScope.SPECIFIC)
+              .whereHas('warehouses', activeWarehouseCondition)
+          })
         })
       }
+    } else if (request.specificWarehouseOnly || request.scope === WarehouseScope.SPECIFIC) {
+      employees.andWhere('warehouseScope', WarehouseScope.SPECIFIC)
+    } else if (request.scope === WarehouseScope.ALL) {
+      employees.andWhere('warehouseScope', WarehouseScope.ALL)
     }
 
-    const paginatedEmployees = await employees.paginate(request.page, 20)
+    const page = request.page ?? 1
+    const pageSize = request.pageSize ?? 10
+    const paginatedEmployees = await employees
+      .orderBy('created_at', 'desc')
+      .paginate(page, pageSize)
     logger.info('successfully retrieved employees index')
 
     const employeeIds = paginatedEmployees.all().map((e) => e.id)

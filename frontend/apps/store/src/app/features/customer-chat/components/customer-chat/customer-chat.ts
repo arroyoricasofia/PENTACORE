@@ -64,6 +64,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   protected brandThemeService = inject(BrandThemeService);
 
   @ViewChild('chatBody') chatBody!: ElementRef<HTMLDivElement>;
+  @ViewChild('chatInput') chatInput?: ElementRef<HTMLInputElement>;
+
+  private focusInput(): void {
+    setTimeout(() => {
+      this.chatInput?.nativeElement?.focus();
+    }, 100);
+  }
 
   isOpen = false;
   isLoading = true;
@@ -85,6 +92,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   isLoadingOlderMessages = false;
   private lastHandledOpenRequestId = 0;
 
+  /** Returns true when the chat body is scrolled within 100px of the bottom. */
+  private isNearBottom(): boolean {
+    const el = this.chatBody?.nativeElement;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+  }
+
   readonly MessageDirection = MessageDirection;
   private readonly openFromMenuEffect = effect(() => {
     const requestId = this.chatLauncher.getOpenRequestId();
@@ -102,8 +116,8 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   ngAfterViewChecked(): void {
     if (this.shouldScrollToBottom) {
-      this.scrollToBottom();
       this.shouldScrollToBottom = false;
+      this.scrollToBottomDeferred();
     }
   }
 
@@ -127,6 +141,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   private openChat(): void {
     this.isOpen = true;
+    this.focusInput();
     if (!this.conversation) {
       return;
     }
@@ -247,11 +262,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
       .subscribe({
         next: message => {
           this.upsertMessage(message);
-          this.shouldScrollToBottom = true;
           this.newMessage = '';
           this.selectedFiles = [];
           this.isSending = false;
           this.cdr.detectChanges();
+          // Own sent message — always scroll to bottom
+          this.scrollToBottomDeferred();
+          this.focusInput();
         },
         error: err => {
           console.error('Failed to send message', err);
@@ -335,7 +352,16 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
     const message = payload as MessageDto;
     if (this.upsertMessage(message)) {
-      this.shouldScrollToBottom = true;
+      // OUTBOUND = customer sent it (echoed back), INBOUND = agent replied
+      // For agent replies (INBOUND), only auto-scroll if customer is near bottom
+      const isAgentReply = message.direction === MessageDirection.INBOUND;
+      const wasNearBottom = isAgentReply ? this.isNearBottom() : true;
+
+      this.cdr.detectChanges();
+
+      if (wasNearBottom) {
+        this.scrollToBottomDeferred();
+      }
 
       if (message.direction === MessageDirection.OUTBOUND) {
         if (this.isOpen) {
@@ -344,8 +370,9 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
           this.unreadCount++;
         }
       }
+    } else {
+      this.cdr.detectChanges();
     }
-    this.cdr.detectChanges();
   }
 
   private upsertMessage(message: MessageDto): boolean {
@@ -371,9 +398,19 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   private scrollToBottom(): void {
-    if (this.chatBody?.nativeElement) {
-      const el = this.chatBody.nativeElement;
+    const el = this.chatBody?.nativeElement;
+    if (el) {
       el.scrollTop = el.scrollHeight;
     }
+  }
+
+  /**
+   * Defers the scroll-to-bottom until after the browser completes layout and paint.
+   * setTimeout(0) ensures scrollHeight reflects the newly rendered message bubble.
+   */
+  private scrollToBottomDeferred(): void {
+    setTimeout(() => {
+      this.scrollToBottom();
+    }, 0);
   }
 }

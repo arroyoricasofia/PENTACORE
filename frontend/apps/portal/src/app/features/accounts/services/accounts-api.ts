@@ -76,8 +76,6 @@ export interface GetAccountsResponse {
 }
 
 export type GetAccountsRequest = EmployeeIndexRequest & {
-  search?: string;
-  status?: string;
   limit?: number;
 };
 
@@ -109,27 +107,13 @@ export class AccountsApiService {
   }
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {
-    let params = new HttpParams();
-    if (request) {
-      if (request.page) params = params.set('page', String(request.page));
-      if (request.limit) params = params.set('limit', String(request.limit));
-      if (request.search) params = params.set('search', request.search);
-      if (request.status) params = params.set('status', request.status);
-
-      if (request.role && request.role.length) {
-        request.role.forEach(r => {
-          params = params.append('role[]', String(r));
-        });
-      }
-      if (request.scope) {
-        params = params.set('scope', request.scope);
-      }
-      if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses?.forEach(w => {
-          params = params.append('warehouses[]', w);
-        });
-      }
-    }
+    const paramsObj = request
+      ? {
+          ...request,
+          pageSize: request.pageSize ?? request.limit,
+        }
+      : undefined;
+    const params = createParams(paramsObj);
 
     return this.http.get<RawGetAccountsResponse>('employees', { params }).pipe(
       map(res => ({

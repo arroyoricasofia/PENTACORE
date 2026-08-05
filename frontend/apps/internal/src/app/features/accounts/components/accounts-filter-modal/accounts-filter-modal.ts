@@ -11,7 +11,7 @@ import { RolesApiService } from '../../../roles/services/roles-api';
 import { Role } from '@pentacore/models';
 export interface AccountFilter {
   sortBy: string | null;
-  roles: number[];
+  roles: string[];
   accountStatus: string | null;
   dateCreatedStart: Date | null;
   dateCreatedEnd: Date | null;
@@ -49,13 +49,13 @@ export class AccountsFilterModal implements OnInit {
     { label: 'Last Login (Recent)', value: 'login_desc' },
   ];
 
-  roleOptions: { label: string; value: number }[] = [];
+  roleOptions: { label: string; value: string }[] = [];
 
   ngOnInit(): void {
     this.rolesApi.getAll().subscribe({
       next: (roles: Role[]) => {
         setTimeout(() => {
-          this.roleOptions = roles.map(r => ({ label: r.roleName, value: r.id }));
+          this.roleOptions = roles.map(r => ({ label: r.roleName, value: r.slug ?? r.roleName }));
         });
       },
       error: () => {

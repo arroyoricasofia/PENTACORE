@@ -201,31 +201,45 @@ export default class WarehousesController {
 
   async assignStaff(ctx: HttpContext) {
     const { logger, params, request, response, bouncer, auth } = ctx
-    logger.trace('WarehousesController toggleStatus called', { params })
+    logger.trace('WarehousesController assignStaff called', { params })
     await bouncer.with(UnifiedPolicy).authorize('systemAdminOnly')
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
-      logger.warn('Invalid parameters for WarehousesController toggleStatus', validateId.error)
+      logger.warn('Invalid parameters for WarehousesController assignStaff', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     const validateRequest = WarehouseStaffRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
       logger.warn(
-        'Invalid parameters for WarehousesController update',
+        'Invalid parameters for WarehousesController assignStaff',
         validateRequest.error.message
       )
       return response.badRequest(validateRequest.error.message)
     }
 
-    const result = await this.warehouses.assignStaffToWarehouse(
-      params.id,
-      validateRequest.data,
-      auth.user!,
-      ctx
-    )
-    logger.trace('Warehouse staff assignment updated successfully', { result })
-    return response.ok(result)
+    try {
+      const result = await this.warehouses.assignStaffToWarehouse(
+        params.id,
+        validateRequest.data,
+        auth.user!,
+        ctx
+      )
+      logger.trace('Warehouse staff assignment updated successfully', { result })
+      return response.ok(result)
+    } catch (error: any) {
+      if (error?.code === 'E_SCOPE_CONFLICT' || error?.status === 409) {
+        logger.warn('Warehouse scope conflict detected', {
+          warehouseId: params.id,
+          message: error.message,
+        })
+        return response.conflict({
+          conflict: true,
+          message: error.message,
+        })
+      }
+      throw error
+    }
   }
 
   async myWarehouses({ logger, response, auth }: HttpContext) {

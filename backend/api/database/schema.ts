@@ -2008,12 +2008,14 @@ export class RolePermissionSchema extends BaseModel {
 }
 
 export class RoleSchema extends BaseModel {
-  static $columns = ['id', 'roleName', 'rank', 'createdAt'] as const
+  static $columns = ['id', 'roleName', 'slug', 'rank', 'createdAt'] as const
   $columns = RoleSchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare roleName: string
+  @column()
+  declare slug: string
   @column()
   declare rank: number
   @column.dateTime({ autoCreate: true })

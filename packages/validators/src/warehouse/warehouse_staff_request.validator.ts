@@ -1,4 +1,4 @@
-﻿import { z } from 'zod'
+import { z } from 'zod'
 
 export const WarehouseStaffRequestSchema = z
   .object({
@@ -8,6 +8,7 @@ export const WarehouseStaffRequestSchema = z
     durationMinutes: z.coerce.number().int().min(5).max(43_200).optional(),
     expiresAt: z.iso.datetime({ offset: true }).optional(),
     reason: z.string().trim().max(1000).optional(),
+    force: z.coerce.boolean().optional(),
   })
   .superRefine((value, ctx) => {
     if (value.action === 'remove' && (value.durationMinutes || value.expiresAt)) {

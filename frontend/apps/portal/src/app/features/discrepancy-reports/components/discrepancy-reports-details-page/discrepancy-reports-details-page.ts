@@ -4,7 +4,6 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
-import { forkJoin } from 'rxjs';
 
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -28,7 +27,6 @@ import {
   User,
   PermissionAction,
   FileDto,
-  WarehouseScope,
 } from '@pentacore/models';
 import { UpdateDiscrepancyReportRequest } from '@pentacore/validators';
 
@@ -401,17 +399,16 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
 
   private loadSupervisorsForWarehouse(warehouseId: string): void {
     this.supervisorOptions.set([]);
-    forkJoin({
-      global: this.accountsApi.getAccounts({ scope: WarehouseScope.ALL, limit: 100, page: 1 }),
-      specific: this.accountsApi.getAccounts({ scope: WarehouseScope.SPECIFIC, warehouses: [warehouseId], limit: 100, page: 1 }),
+    this.accountsApi.getAccounts({
+      warehouses: [warehouseId], pageSize: 100, page: 1,
+      role: undefined,
+      scope: undefined,
+      specificWarehouseOnly: false,
+      search: undefined,
+      status: undefined
     }).subscribe({
-      next: ({ global, specific }) => {
-        const mergedUsers = [...(global.data ?? []), ...(specific.data ?? [])];
-        const uniqueUsersMap = new Map<string, User>();
-        mergedUsers.forEach(u => {
-          if (u.id) uniqueUsersMap.set(u.id, u);
-        });
-        const usersList = Array.from(uniqueUsersMap.values());
+      next: (res) => {
+        const usersList = res.data ?? [];
         this.supervisorOptions.set(
           usersList.map(u => ({
             label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,

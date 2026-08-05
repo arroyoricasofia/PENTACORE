@@ -10,7 +10,7 @@
     "permissions": ["*"]
   },
   {
-    "name": "asst. administrator",
+    "name": "assistant administrator",
     "rank": 80,
     "permissions": [
       "inventory:read",
@@ -21,7 +21,9 @@
       "receiving:read",
       "adjustments:read",
       "discrepancies:read",
-      "discrepancies:create"
+      "discrepancies:create",
+      "employees:read",
+      "employees:manage"
     ]
   },
   {
@@ -35,7 +37,8 @@
       "receiving:read",
       "adjustments:read",
       "discrepancies:read",
-      "discrepancies:create"
+      "discrepancies:create",
+      "employees:read"
     ]
   },
   {
@@ -50,7 +53,8 @@
       "reports:*",
       "chats:*",
       "dashboard:*",
-      "quotations:*"
+      "quotations:*",
+      "employees:read"
     ]
   }
 ]

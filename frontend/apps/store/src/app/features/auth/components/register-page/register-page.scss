@@ -429,3 +429,9 @@
     flex-direction: column;
   }
 }
+
+// Prevent the loading spinner + label inside the Create Account button from
+// wrapping onto a second line when the spinner appears.
+::ng-deep p-button .p-button-label {
+  white-space: nowrap;
+}

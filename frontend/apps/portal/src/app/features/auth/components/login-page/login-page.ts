@@ -40,7 +40,7 @@ export class LoginPage implements OnInit {
   protected brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Login | ' + this.brandThemeService.companyName());
+    this.titleService.setTitle(`Login | ${this.brandThemeService.companyName()}`);
   }
 
   loading = signal(false);

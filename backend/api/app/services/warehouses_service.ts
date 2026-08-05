@@ -173,8 +173,15 @@ export default class WarehousesService {
           .whereNull('warehouse_scopes.expires_at')
           .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
       })
-      .select('id', 'firstName', 'lastName', 'email', 'userType', 'warehouseScope')
+      .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
       .preload('roles')
+      .preload('warehouseScopes', (q) => {
+        q.where('warehouse_id', id)
+          .whereNull('revoked_at')
+          .where((exp) =>
+            exp.whereNull('expires_at').orWhere('expires_at', '>', DateTime.utc().toSQL()!)
+          )
+      })
 
     let combinedStaff = specificStaff
 
@@ -186,8 +193,15 @@ export default class WarehousesService {
         .where('user_type', UserType.EMPLOYEE)
         .where('warehouse_scope', WarehouseScope.ALL)
         .whereNotIn('user_type', [UserType.ROOT, UserType.SYSTEM_ADMIN])
-        .select('id', 'firstName', 'lastName', 'email', 'userType', 'warehouseScope')
+        .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
         .preload('roles')
+        .preload('warehouseScopes', (q) => {
+          q.where('warehouse_id', id)
+            .whereNull('revoked_at')
+            .where((exp) =>
+              exp.whereNull('expires_at').orWhere('expires_at', '>', DateTime.utc().toSQL()!)
+            )
+        })
 
       if (specificIds.length > 0) {
         allScopeQuery.whereNotIn('id', specificIds)
@@ -429,7 +443,44 @@ export default class WarehousesService {
             })
           }
 
-          const exists = await trx
+          // Check for an existing ACTIVE scope (not revoked, not expired)
+          const activeScope = await trx
+            .from('warehouse_scopes')
+            .where('user_id', member.id)
+            .where('warehouse_id', warehouseId)
+            .whereNull('revoked_at')
+            .where((q) => {
+              q.whereNull('expires_at').orWhere('expires_at', '>', now.toJSDate())
+            })
+            .first()
+
+          if (activeScope && !member.force) {
+            // Rollback and throw a 409 so the frontend can prompt for confirmation
+            await trx.rollback()
+            throw new Exception(
+              'User already has an active scope for this warehouse. Confirming will replace it immediately.',
+              { status: 409, code: 'E_SCOPE_CONFLICT' }
+            )
+          }
+
+          if (activeScope && member.force) {
+            // Expire the existing active scope immediately
+            await trx
+              .from('warehouse_scopes')
+              .where('user_id', member.id)
+              .where('warehouse_id', warehouseId)
+              .whereNull('revoked_at')
+              .where((q) => {
+                q.whereNull('expires_at').orWhere('expires_at', '>', now.toJSDate())
+              })
+              .update({
+                expires_at: now.toJSDate(),
+                updated_at: now.toJSDate(),
+              })
+          }
+
+          // Check for any existing row (possibly expired/revoked) to decide insert vs update
+          const anyExisting = await trx
             .from('warehouse_scopes')
             .where('user_id', member.id)
             .where('warehouse_id', warehouseId)
@@ -446,7 +497,7 @@ export default class WarehousesService {
             expired_notification_sent_at: null,
           }
 
-          if (exists) {
+          if (anyExisting) {
             await trx
               .from('warehouse_scopes')
               .where('user_id', member.id)

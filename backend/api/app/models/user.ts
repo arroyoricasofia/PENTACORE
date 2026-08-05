@@ -33,6 +33,7 @@ import CustomerSocial from '#models/customer_social'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
 import UserRole from '#models/user_role'
+import WarehouseScopeModel from '#models/warehouse_scope'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -246,6 +247,9 @@ export default class User extends compose(BaseModel, AuthFinder) {
     },
   })
   declare warehouses: ManyToMany<typeof Warehouse>
+
+  @hasMany(() => WarehouseScopeModel, { foreignKey: 'userId' })
+  declare warehouseScopes: HasMany<typeof WarehouseScopeModel>
 
   // @manyToMany(() => Address, {
   //   pivotTable: 'user_addresses',

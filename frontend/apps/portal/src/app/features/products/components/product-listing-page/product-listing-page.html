@@ -391,67 +391,71 @@
           </td>
 
           <!-- Left Actions Cell -->
-          <td class="actionsCell">
-            @if (isLeftEditing(variant)) {
-              <p-button
-                icon="pi pi-check"
-                severity="success"
-                [text]="true"
-                pTooltip="Save SRP"
-                tooltipPosition="top"
-                (onClick)="saveLeftEdit(variant)"
-                [loading]="editLeftSaving"
-                [disabled]="!isLeftDirty(variant) || editLeftSaving"
-                class="row-action-btn"
-              />
-              <p-button
-                icon="pi pi-times"
-                [text]="true"
-                [plain]="true"
-                pTooltip="Cancel"
-                tooltipPosition="top"
-                (onClick)="cancelLeftEdit()"
-                [disabled]="editLeftSaving"
-                class="row-action-btn"
-              />
-            } @else {
-              @if (product.defaultVariationId !== variant.id) {
-                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
-                  <p-button
-                    icon="pi pi-star"
-                    severity="secondary"
-                    [rounded]="true"
-                    [text]="true"
-                    pTooltip="Set as Default"
-                    tooltipPosition="left"
-                    [loading]="settingDefaultVariation"
-                    (onClick)="setAsDefaultVariation(variant.id)"
-                  />
-                }
-              } @else {
+          <td class="actions-cell">
+            <div class="actions-wrapper">
+              @if (isLeftEditing(variant)) {
                 <p-button
-                  icon="pi pi-star-fill"
-                  severity="warn"
-                  [rounded]="true"
+                  icon="pi pi-check"
+                  severity="success"
                   [text]="true"
-                  pTooltip="Default Variation"
-                  tooltipPosition="left"
-                  disabled
+                  pTooltip="Save SRP"
+                  tooltipPosition="top"
+                  (onClick)="saveLeftEdit(variant)"
+                  [loading]="editLeftSaving"
+                  [disabled]="!isLeftDirty(variant) || editLeftSaving"
+                  class="row-action-btn"
                 />
-              }
-              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
                 <p-button
-                  icon="pi pi-pencil"
+                  icon="pi pi-times"
                   [text]="true"
                   [plain]="true"
-                  pTooltip="Edit SRP"
+                  pTooltip="Cancel"
                   tooltipPosition="top"
-                  (onClick)="startLeftEdit(variant)"
+                  (onClick)="cancelLeftEdit()"
+                  [disabled]="editLeftSaving"
                   class="row-action-btn"
-                  [disabled]="editingLeftVariationId !== null && !isLeftEditing(variant)"
                 />
+              } @else {
+                @if (product.defaultVariationId !== variant.id) {
+                  @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                    <p-button
+                      icon="pi pi-star"
+                      severity="secondary"
+                      [rounded]="true"
+                      [text]="true"
+                      pTooltip="Set as Default"
+                      tooltipPosition="left"
+                      [loading]="settingDefaultVariation"
+                      (onClick)="setAsDefaultVariation(variant.id)"
+                      class="row-action-btn"
+                    />
+                  }
+                } @else {
+                  <p-button
+                    icon="pi pi-star-fill"
+                    severity="warn"
+                    [rounded]="true"
+                    [text]="true"
+                    pTooltip="Default Variation"
+                    tooltipPosition="left"
+                    disabled
+                    class="row-action-btn"
+                  />
+                }
+                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    [plain]="true"
+                    pTooltip="Edit SRP"
+                    tooltipPosition="top"
+                    (onClick)="startLeftEdit(variant)"
+                    class="row-action-btn"
+                    [disabled]="editingLeftVariationId !== null && !isLeftEditing(variant)"
+                  />
+                }
               }
-            }
+            </div>
           </td>
 
           <!-- Divider column -->
@@ -482,43 +486,45 @@
           </td>
 
           <!-- Right side actions: Edit Warehouse Sale Price -->
-          <td class="actionsCell">
-            @if (isRightEditing(variant)) {
-              <p-button
-                icon="pi pi-check"
-                severity="success"
-                [text]="true"
-                pTooltip="Save Warehouse Price"
-                tooltipPosition="top"
-                (onClick)="saveWarehousePriceEdit(variant)"
-                [loading]="warehousePriceSaving"
-                [disabled]="!isRightDirty(variant) || warehousePriceSaving"
-                class="row-action-btn"
-              />
-              <p-button
-                icon="pi pi-times"
-                [text]="true"
-                [plain]="true"
-                pTooltip="Cancel"
-                tooltipPosition="top"
-                (onClick)="cancelWarehousePriceEdit()"
-                [disabled]="warehousePriceSaving"
-                class="row-action-btn"
-              />
-            } @else {
-              @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+          <td class="actions-cell">
+            <div class="actions-wrapper">
+              @if (isRightEditing(variant)) {
                 <p-button
-                  icon="pi pi-pencil"
+                  icon="pi pi-check"
+                  severity="success"
                   [text]="true"
-                  [plain]="true"
-                  pTooltip="Edit Warehouse Sale Price"
+                  pTooltip="Save Warehouse Price"
                   tooltipPosition="top"
-                  [disabled]="!selectedWarehouse || (editingWarehousePriceId !== null && !isRightEditing(variant))"
-                  (onClick)="startWarehousePriceEdit(variant)"
+                  (onClick)="saveWarehousePriceEdit(variant)"
+                  [loading]="warehousePriceSaving"
+                  [disabled]="!isRightDirty(variant) || warehousePriceSaving"
                   class="row-action-btn"
                 />
+                <p-button
+                  icon="pi pi-times"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Cancel"
+                  tooltipPosition="top"
+                  (onClick)="cancelWarehousePriceEdit()"
+                  [disabled]="warehousePriceSaving"
+                  class="row-action-btn"
+                />
+              } @else {
+                @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
+                  <p-button
+                    icon="pi pi-pencil"
+                    [text]="true"
+                    [plain]="true"
+                    pTooltip="Edit Warehouse Sale Price"
+                    tooltipPosition="top"
+                    [disabled]="!selectedWarehouse || (editingWarehousePriceId !== null && !isRightEditing(variant))"
+                    (onClick)="startWarehousePriceEdit(variant)"
+                    class="row-action-btn"
+                  />
+                }
               }
-            }
+            </div>
           </td>
         </tr>
       </ng-template>

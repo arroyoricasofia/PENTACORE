@@ -40,13 +40,6 @@ interface WarehouseDetail {
   staff: StaffMember[];
 }
 
-interface UserWithPivot extends User {
-  $extras?: {
-    pivot_role?: string;
-    pivot_expires_at?: string | null;
-  };
-}
-
 @Component({
   selector: 'app-warehouse-details-page',
   standalone: true,
@@ -123,13 +116,13 @@ export class WarehouseDetailsPage implements OnInit {
     }
   }
 
-  loadWarehouse(id: string): void {
-    this.loading = true;
+  loadWarehouse(id: string, showSkeleton = true): void {
+    if (showSkeleton) this.loading = true;
     this.apiError = null;
     this.warehouseApi.getById(id, true).subscribe({
-      next: (response: { warehouse: Warehouse; staff: UserWithPivot[] }) => {
+      next: (response: { warehouse: Warehouse; staff: User[] }) => {
         const w = response.warehouse;
-        const staff = (response.staff || []) as UserWithPivot[];
+        const staff = (response.staff || []) as User[];
 
         this.warehouse = {
           id: w.id || '',
@@ -142,17 +135,22 @@ export class WarehouseDetailsPage implements OnInit {
           city: w.address?.cityMunicipality || 'N/A',
           province: w.address?.province || 'N/A',
           country: w.address?.country?.name || 'N/A',
-          staff: staff.map((s: UserWithPivot) => ({
-            id: s.id,
-            name: `${s.firstName} ${s.lastName}`,
-            role:
-              s.$extras?.pivot_role ||
-              (s.roles && s.roles.length > 0
-                ? s.roles.map(r => r.roleName).join(', ')
-                : s.userType || 'Staff Member'),
-            expiresAt: s.$extras?.pivot_expires_at ?? null,
-            inherited: s.warehouseScope === 'all',
-          })),
+          staff: staff
+            .map((s: User) => {
+              const matchingScope = s.warehouseScopes?.find(scope => scope.warehouseId === w.id);
+              return {
+                id: s.id,
+                name: `${s.firstName || ''} ${s.lastName || ''}`.trim() || s.email,
+                role:
+                  matchingScope?.role ||
+                  (s.roles && s.roles.length > 0
+                    ? s.roles.map(r => r.roleName).join(', ')
+                    : s.userType || 'Staff Member'),
+                expiresAt: matchingScope?.expiresAt ?? null,
+                inherited: s.warehouseScope === 'all',
+              };
+            })
+            .sort((a, b) => (a.inherited === b.inherited ? 0 : a.inherited ? 1 : -1)),
         };
 
         this.loading = false;
@@ -193,7 +191,7 @@ export class WarehouseDetailsPage implements OnInit {
     });
   }
 
-  addAccess(): void {
+  addAccess(force = false): void {
     if (!this.warehouseId || !this.selectedEmployeeId) return;
     if (this.selectedDuration === 0 && !this.selectedExpiresAtLocal) {
       this.messageService.add({
@@ -221,6 +219,7 @@ export class WarehouseDetailsPage implements OnInit {
               ? this.selectedDuration
               : undefined,
           expiresAt,
+          force,
         },
       ])
       .subscribe({
@@ -234,10 +233,27 @@ export class WarehouseDetailsPage implements OnInit {
             summary: 'Access assigned',
             detail: 'Warehouse access is active immediately.',
           });
-          this.loadWarehouse(this.warehouseId!);
+          this.loadWarehouse(this.warehouseId!, false);
         },
         error: (err: HttpErrorResponse) => {
           this.savingAccess = false;
+          if (err.status === 409 || err.error?.conflict) {
+            this.confirmationService.confirm({
+              header: 'Active Scope Confirmation',
+              message:
+                err.error?.message ||
+                'This employee already has an active scope for this warehouse. Assigning a new scope will immediately expire the current active scope. Are you sure you want to proceed?',
+              icon: 'pi pi-exclamation-triangle',
+              acceptLabel: 'Yes, Replace Scope',
+              rejectLabel: 'Cancel',
+              acceptButtonProps: { severity: 'warn' },
+              accept: () => {
+                this.addAccess(true);
+              },
+            });
+            return;
+          }
+
           this.messageService.add({
             severity: 'error',
             summary: 'Unable to assign access',
@@ -248,29 +264,40 @@ export class WarehouseDetailsPage implements OnInit {
   }
 
   removeAccess(staff: StaffMember): void {
-    if (!this.warehouseId || !confirm(`Remove ${staff.name}'s warehouse access?`)) return;
-    this.savingAccess = true;
-    this.warehouseApi
-      .assignStaff(this.warehouseId, [{ id: staff.id, action: 'remove' }])
-      .subscribe({
-        next: () => {
-          this.savingAccess = false;
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Access removed',
-            detail: `${staff.name} no longer has access to this warehouse.`,
+    if (!this.warehouseId) return;
+    this.confirmationService.confirm({
+      header: 'Remove Warehouse Access',
+      message: `Are you sure you want to remove ${staff.name}'s warehouse access?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Remove',
+      rejectLabel: 'Cancel',
+      acceptButtonProps: { severity: 'danger' },
+      accept: () => {
+        this.savingAccess = true;
+        this.warehouseApi
+          .assignStaff(this.warehouseId!, [{ id: staff.id, action: 'remove' }])
+          .subscribe({
+            next: () => {
+              this.savingAccess = false;
+              this.warehouse.staff = this.warehouse.staff.filter(s => s.id !== staff.id);
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Access removed',
+                detail: `${staff.name} no longer has access to this warehouse.`,
+              });
+              this.loadWarehouse(this.warehouseId!, false);
+            },
+            error: (err: HttpErrorResponse) => {
+              this.savingAccess = false;
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Unable to remove access',
+                detail: err.error?.message ?? 'Warehouse access could not be removed.',
+              });
+            },
           });
-          this.loadWarehouse(this.warehouseId!);
-        },
-        error: (err: HttpErrorResponse) => {
-          this.savingAccess = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Unable to remove access',
-            detail: err.error?.message ?? 'Warehouse access could not be removed.',
-          });
-        },
-      });
+      },
+    });
   }
 
   getRoleBadgeClass(role: string): string {
