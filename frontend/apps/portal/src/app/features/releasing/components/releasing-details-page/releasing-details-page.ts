@@ -165,7 +165,18 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
-          this.warehouseStaff = res.staff || [];
+          const allStaff = res.staff || [];
+          this.warehouseStaff = allStaff.filter(staff =>
+            staff.roles?.some(role => {
+              const name = (role.roleName || '').toLowerCase();
+              const slug = (role.slug || '').toLowerCase();
+              return (
+                name === 'warehouse supervisor' ||
+                slug === 'warehouse-supervisor' ||
+                name.includes('supervisor')
+              );
+            })
+          );
           this.cdr.detectChanges();
         },
       });
@@ -790,8 +801,8 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (!this.selectedCheckerId) {
       this.messageService.add({
         severity: 'warn',
-        summary: 'Checker Required',
-        detail: 'Please select a warehouse staff who checked this release.',
+        summary: 'Supervisor Required',
+        detail: 'Please select a warehouse supervisor who checked this release.',
       });
       return;
     }

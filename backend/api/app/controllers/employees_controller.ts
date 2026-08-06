@@ -4,6 +4,7 @@ import { EmployeesService } from '#services/employees_service'
 import {
   CreateEmployeeRequestSchema,
   EmployeeIndexRequestSchema,
+  EmployeeIndexNamesRequestSchema,
   UpdateEmployeeRequestSchema,
   TemporaryRoleAssignmentRequestSchema,
   TemporaryRoleAssignmentUpdateSchema,
@@ -32,11 +33,16 @@ export default class EmployeesController {
   }
 
   async indexNames({ logger, request, response, bouncer }: HttpContext) {
-    logger.trace('retrieving employees index names')
+    logger.trace('retrieving employees index names', request.qs())
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
-    const scope = request.qs().scope as string | undefined
+    const validateRequest = EmployeeIndexNamesRequestSchema.safeParse(request.qs())
 
-    const employees = await this.employees.indexNames(scope)
+    if (!validateRequest.success) {
+      logger.warn('invalid employee index names request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const employees = await this.employees.indexNames(validateRequest.data)
     logger.info('successfully retrieved employees index names')
     return response.ok({ data: employees })
   }

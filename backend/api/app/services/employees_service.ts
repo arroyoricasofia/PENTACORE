@@ -1,6 +1,7 @@
 import type {
   CreateEmployeeRequest,
   EmployeeIndexRequest,
+  EmployeeIndexNamesRequest,
   UpdateEmployeeRequest,
   TemporaryRoleAssignmentRequest,
   TemporaryRoleAssignmentUpdate,
@@ -49,6 +50,7 @@ export class EmployeesService {
       })
     }
 
+    employees.preload('roles')
     employees.preload('warehouses', (warehouseQuery) => {
       warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((query) => {
         query
@@ -160,16 +162,18 @@ export class EmployeesService {
     }
   }
 
-  async indexNames(scope?: string) {
-    logger.info('retrieving employees index names', { scope })
+  async indexNames(request?: EmployeeIndexNamesRequest) {
+    logger.info('retrieving employees index names', { request })
     const employeesQuery = User.query()
       .preload('roles')
       .where('userType', UserType.EMPLOYEE)
       .select('id', 'first_name', 'last_name', 'user_type', 'warehouse_scope')
       .orderBy('first_name', 'asc')
 
-    if (scope) {
-      employeesQuery.andWhere('warehouseScope', scope)
+    if (request?.scope) {
+      employeesQuery.andWhere('warehouseScope', request.scope)
+    } else if (request?.specificWarehouseOnly) {
+      employeesQuery.andWhere('warehouseScope', WarehouseScope.SPECIFIC)
     }
 
     const employees = await employeesQuery.exec()
@@ -208,7 +212,6 @@ export class EmployeesService {
           password: password,
           userType: UserType.EMPLOYEE,
           normalizedUsername: normalize(request.firstName, request.lastName),
-          lastLoginAt: DateTime.now(),
           warehouseScope: WarehouseScope.SPECIFIC,
         },
         { client: trx }
@@ -268,12 +271,16 @@ export class EmployeesService {
     if (request.firstName) employee.firstName = request.firstName
     if (request.lastName) employee.lastName = request.lastName
     if (request.email) employee.email = request.email
+    if (request.warehouseScope) employee.warehouseScope = request.warehouseScope
 
     if (request.firstName || request.lastName) {
       employee.normalizedUsername = normalize(employee.firstName, employee.lastName)
     }
 
     await employee.save()
+    if (request.warehouseScope) {
+      await AuthService.clearAccessContext(userId)
+    }
     logger.info('Successfully updated employee basic info', userId)
 
     if (actor) {

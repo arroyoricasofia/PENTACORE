@@ -177,7 +177,11 @@ export class WarehouseDetailsPage implements OnInit {
   }
 
   loadEmployees(): void {
-    this.accountsApi.getNames().subscribe({
+    // Only load employees restricted to specific warehouses (specificWarehouseOnly: true)
+    this.accountsApi.getNames({
+      specificWarehouseOnly: true,
+      scope: undefined
+    }).subscribe({
       next: employees => {
         this.employeeOptions.set(
           employees.map(employee => ({

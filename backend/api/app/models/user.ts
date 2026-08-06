@@ -75,7 +75,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column()
   declare warehouseScope: WarehouseScope | null
 
-  @column()
+  @column({ columnName: 'is_active' })
   declare isActive: boolean
 
   @column.dateTime({ serializeAs: 'lastLoginAt' })
@@ -162,6 +162,10 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
+  })
+
+  static ignoreInactive = scope((query) => {
+    query.where('isActive', true)
   })
 
   static ignoreRoot = scope((query) => {

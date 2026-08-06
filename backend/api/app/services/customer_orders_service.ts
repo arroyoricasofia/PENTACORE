@@ -512,7 +512,7 @@ export class CustomerOrdersService {
       const createdOrder = await CustomerOrder.create(
         {
           userId,
-          agentId: actor?.id ?? null,
+          agentId: null,
           warehouseId: resolvedWarehouseId,
           shippingAddress: data.shippingAddress,
           billingAddress: data.billingAddress,
@@ -611,8 +611,8 @@ export class CustomerOrdersService {
         )
       }
 
-      // 6. Clear cart immediately for cart-based orders
-      if (userId && !data.isDirectCheckout) {
+      // 6. Clear cart immediately for orders placed by logged-in customers
+      if (userId) {
         logger.info(
           { orderId: createdOrder.id, userId },
           'Clearing cart immediately after order creation'

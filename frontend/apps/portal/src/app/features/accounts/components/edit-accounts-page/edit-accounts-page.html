@@ -101,6 +101,21 @@
             }
           </div>
 
+          <div class="form-field full-width">
+            <label for="employeeWarehouseScope">Warehouse access scope</label>
+            <p-select
+              inputId="employeeWarehouseScope"
+              [options]="warehouseScopeOptions"
+              formControlName="warehouseScope"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="w-full"
+            />
+            <small class="field-help">
+              Controls whether this employee has access to all warehouses automatically or only specific assigned ones.
+            </small>
+          </div>
+
           <div class="form-actions full-width">
             <p-button
               type="submit"
@@ -158,6 +173,10 @@
             <div>
               <dt>Permanent role</dt>
               <dd>{{ account.roles?.[0]?.roleName || 'Not assigned' }}</dd>
+            </div>
+            <div>
+              <dt>Warehouse access</dt>
+              <dd>{{ account.warehouseScope === 'all' ? 'All warehouses' : 'Specific warehouses' }}</dd>
             </div>
             <div>
               <dt>Date added</dt>

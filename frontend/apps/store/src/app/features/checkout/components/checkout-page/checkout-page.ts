@@ -620,13 +620,34 @@ export class CheckoutPage implements OnInit {
       }
     });
     effect(() => {
-      const suggested = this.checkoutStore.suggestedWarehouse();
       const current = this.checkoutStore.selectedWarehouse();
-      if (!current && suggested) {
-        untracked(() => {
+      if (current) return; // already set — don't override user's explicit selection
+
+      // Wait specifically for pickupAvailability — it is the authoritative source
+      // for checkout warehouse selection and guaranteed to have the same IDs
+      // as what the fulfillment dialog shows. allActiveWarehouses() can temporarily
+      // fall back to variationStocks (which may exclude the cart-chosen warehouse)
+      // causing a premature, incorrect selection that the guard then locks in.
+      const pickupData = this.checkoutStore.pickupAvailability();
+      if (pickupData.length === 0) return;
+
+      const cartWarehouseId = this.cartStore.selectedWarehouseId();
+      const suggested = this.checkoutStore.suggestedWarehouse();
+
+      untracked(() => {
+        // Prefer the warehouse the user explicitly selected in the cart
+        if (cartWarehouseId) {
+          const cartWarehouse = pickupData.find(p => p.warehouse?.id === cartWarehouseId)?.warehouse;
+          if (cartWarehouse) {
+            this.checkoutStore.setSelectedWarehouse(cartWarehouse);
+            return;
+          }
+        }
+        // Fallback: auto-suggested (default / best-stocked) warehouse
+        if (suggested) {
           this.checkoutStore.setSelectedWarehouse(suggested);
-        });
-      }
+        }
+      });
     });
 
     // After a failed-payment cancel, the backend restores the coupon and

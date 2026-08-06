@@ -13,7 +13,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { ConfirmationService } from 'primeng/api';
 import { PaginatorModule } from 'primeng/paginator';
-import { PermissionAction, Role, TemporaryRoleAssignment, User, UserType } from '@pentacore/models';
+import { PermissionAction, Role, TemporaryRoleAssignment, User, UserType, WarehouseScope } from '@pentacore/models';
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -72,7 +72,13 @@ export class EditAccountsPage implements OnInit {
     firstName: ['', [Validators.required, Validators.minLength(2)]],
     lastName: ['', [Validators.required, Validators.minLength(1)]],
     email: ['', [Validators.required, Validators.email]],
+    warehouseScope: [WarehouseScope.ALL as WarehouseScope, [Validators.required]],
   });
+
+  readonly warehouseScopeOptions = [
+    { label: 'All Warehouses (Access Everywhere)', value: WarehouseScope.ALL },
+    { label: 'Specific Warehouses Only (Restricted)', value: WarehouseScope.SPECIFIC },
+  ];
 
   permanentRoleForm = this.fb.group({
     roleId: [null as number | null, Validators.required],
@@ -99,8 +105,12 @@ export class EditAccountsPage implements OnInit {
   inactiveTemporaryRoles = computed(() => this.pastRoles());
 
   temporaryRoleOptions = computed(() => {
-    const permanentRoleId = this.employee()?.roles?.[0]?.id;
-    const activeRoleIds = new Set(this.activeTemporaryRoles().map(assignment => assignment.roleId));
+    const rawPermanentId = this.employee()?.roles?.[0]?.id;
+    const permanentRoleId =
+      rawPermanentId !== undefined && rawPermanentId !== null ? Number(rawPermanentId) : null;
+    const activeRoleIds = new Set(
+      this.activeTemporaryRoles().map(assignment => Number(assignment.roleId))
+    );
     const currentUser = this.authService.currentUser();
     const rolesList = this.roles();
 
@@ -118,18 +128,18 @@ export class EditAccountsPage implements OnInit {
     return rolesList
       .filter(
         role =>
-          role.id !== permanentRoleId &&
-          !activeRoleIds.has(role.id) &&
+          Number(role.id) !== permanentRoleId &&
+          !activeRoleIds.has(Number(role.id)) &&
           role.roleName?.toLowerCase() !== 'owner' &&
           (role.rank === undefined || role.rank < currentUserRank)
       )
-      .map(role => ({ label: role.roleName, value: role.id }));
+      .map(role => ({ label: role.roleName, value: Number(role.id) }));
   });
 
   permanentRoleOptions = computed(() =>
     this.roles()
       .filter(role => role.roleName?.toLowerCase() !== 'owner')
-      .map(role => ({ label: role.roleName, value: role.id }))
+      .map(role => ({ label: role.roleName, value: Number(role.id) }))
   );
 
   ngOnInit(): void {
@@ -162,9 +172,11 @@ export class EditAccountsPage implements OnInit {
           firstName: employee.firstName ?? '',
           lastName: employee.lastName ?? '',
           email: employee.email,
+          warehouseScope: employee.warehouseScope ?? WarehouseScope.ALL,
         });
         this.employeeDetailsForm.markAsPristine();
-        this.permanentRoleForm.patchValue({ roleId: employee.roles?.[0]?.id ?? null });
+        const permanentRoleId = employee.roles?.[0]?.id ? Number(employee.roles[0].id) : null;
+        this.permanentRoleForm.patchValue({ roleId: permanentRoleId });
         this.loading.set(false);
       },
       error: err => {
@@ -210,12 +222,20 @@ export class EditAccountsPage implements OnInit {
         firstName: details.firstName.trim(),
         lastName: details.lastName.trim(),
         email: details.email.trim(),
+        warehouseScope: details.warehouseScope,
       })
       .subscribe({
-        next: () => {
+        next: updatedUser => {
+          this.employee.set(updatedUser);
+          this.employeeDetailsForm.patchValue({
+            firstName: updatedUser.firstName ?? '',
+            lastName: updatedUser.lastName ?? '',
+            email: updatedUser.email,
+            warehouseScope: updatedUser.warehouseScope ?? WarehouseScope.ALL,
+          });
+          this.employeeDetailsForm.markAsPristine();
           this.success.set('Employee details updated.');
           this.saving.set(false);
-          this.load();
         },
         error: err => this.failSave(err, 'Failed to update employee details.'),
       });
@@ -276,10 +296,13 @@ export class EditAccountsPage implements OnInit {
     if (!roleId || this.permanentRoleForm.invalid) return;
     this.beginSave();
     this.accountsApi.updateRole(this.employeeId, roleId).subscribe({
-      next: () => {
+      next: updatedUser => {
+        // Patch the employee signal in place — no full reload needed
+        this.employee.set(updatedUser);
+        const newRoleId = updatedUser.roles?.[0]?.id ? Number(updatedUser.roles[0].id) : null;
+        this.permanentRoleForm.patchValue({ roleId: newRoleId });
         this.success.set('Permanent role updated.');
         this.saving.set(false);
-        this.load();
       },
       error: err => this.failSave(err, 'Failed to update permanent role.'),
     });
@@ -320,12 +343,16 @@ export class EditAccountsPage implements OnInit {
             expiresAtLocal: '',
             reason: '',
           });
+          // Append the new assignment to the active list — no full reload
+          const normalised = {
+            ...assignment,
+            status: 'active' as const,
+          };
+          this.assignments.update(current => [...current, normalised]);
           this.saving.set(false);
-          this.load();
         },
         error: err => {
           this.temporaryRoleForm.patchValue({ roleId: null });
-          this.load();
           this.failSave(
             err,
             'Selected temporary role could not be assigned. Review active roles and try again.'
@@ -352,8 +379,12 @@ export class EditAccountsPage implements OnInit {
           .subscribe({
             next: () => {
               this.success.set('Temporary role removed. Other active roles remain unchanged.');
+              // Remove from active list in place — no full reload
+              this.assignments.update(current =>
+                current.filter(a => a.id !== assignment.id)
+              );
               this.saving.set(false);
-              this.load();
+              // Refresh only the past-roles panel so the revoked entry appears there
               this.loadPastRoles();
             },
             error: err => this.failSave(err, 'Failed to remove temporary role.'),
@@ -377,3 +408,4 @@ export class EditAccountsPage implements OnInit {
     this.error.set(err?.error?.message ?? fallback);
   }
 }
+

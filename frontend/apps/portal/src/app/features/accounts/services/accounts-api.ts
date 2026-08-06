@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import {HttpClient, HttpParams} from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Meta, Role, TemporaryRoleAssignment, User, WarehouseScope } from '@pentacore/models';
-import { CreateEmployeeRequest, EmployeeIndexRequest } from '@pentacore/validators';
+import { CreateEmployeeRequest, EmployeeIndexNamesRequest, EmployeeIndexRequest } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -96,13 +96,9 @@ export class AccountsApiService {
     );
   }
 
-  getNames(scope?: string): Observable<User[]> {
-    let params = new HttpParams();
-    if (scope) {
-      params = params.set('scope', scope);
-    }
+  getNames(request?: EmployeeIndexNamesRequest): Observable<User[]> {
     return this.http
-      .get<RawUser[]>(`${this.base}/names`, { params })
+      .get<RawUser[]>(`${this.base}/names`, { params: createParams(request) })
       .pipe(map(response => response.map(user => this.mapUser(user))));
   }
 
@@ -247,6 +243,7 @@ export class AccountsApiService {
       name: user.name ?? `${firstName} ${lastName}`.trim(),
       roles: (user.roles ?? []).map((r: RawRole) => ({
         ...(r as unknown as Role),
+        id: Number(r.id),
         roleName: r.role_name ?? r.roleName ?? '',
       })),
       isActive: !!(user.is_active ?? user.isActive),

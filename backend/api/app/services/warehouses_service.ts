@@ -165,7 +165,10 @@ export default class WarehousesService {
     const specificStaff = await warehouse
       .related('users')
       .query()
-      .withScopes((scopes) => scopes.ignoreDeleted)
+      .withScopes((scopes) => {
+        scopes.ignoreDeleted()
+        scopes.ignoreInactive()
+      })
       .where('user_type', UserType.EMPLOYEE)
       .whereNull('warehouse_scopes.revoked_at')
       .where((query) => {
@@ -189,9 +192,13 @@ export default class WarehousesService {
       const specificIds = specificStaff.map((s) => s.id)
 
       const allScopeQuery = User.query()
-        .withScopes((scopes) => scopes.ignoreDeleted)
+        .withScopes((scopes) => {
+          scopes.ignoreDeleted()
+          scopes.ignoreInactive()
+        })
         .where('user_type', UserType.EMPLOYEE)
         .where('warehouse_scope', WarehouseScope.ALL)
+        .where('isActive', true)
         .whereNotIn('user_type', [UserType.ROOT, UserType.SYSTEM_ADMIN])
         .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
         .preload('roles')
@@ -301,7 +308,7 @@ export default class WarehousesService {
       return warehouse.serialize()
     }
 
-    db.transaction(async (trx) => {
+    await db.transaction(async (trx) => {
       await Warehouse.query({ client: trx }).where('isDefault', true).update({ isDefault: false })
 
       warehouse.useTransaction(trx)
