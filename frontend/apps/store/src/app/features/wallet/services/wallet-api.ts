@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { PaymentChannel, PaymentDestination } from '@pentacore/models';
 
 export interface WalletTransaction {
   id: string;
@@ -29,12 +30,16 @@ export interface WalletIndexResponse {
       perPage: number;
       currentPage: number;
       lastPage: number;
+      totalCount?: number;
     };
   };
 }
 
 export interface TopUpResponse {
-  id: string;
+  id?: string;
+  approvalId?: string;
+  referenceId?: string;
+  amount?: number;
   status: string;
   actions?: {
     url: string;
@@ -57,10 +62,21 @@ export class WalletApiService {
     });
   }
 
-  topUp(amount: number, proofImage: File): Observable<TopUpResponse> {
+  topUp(
+    amount: number,
+    proofImage: File,
+    paymentChannel?: PaymentChannel,
+    paymentDestination?: PaymentDestination
+  ): Observable<TopUpResponse> {
     const formData = new FormData();
     formData.append('amount', amount.toString());
     formData.append('proofImage', proofImage);
+    if (paymentChannel) {
+      formData.append('paymentChannel', paymentChannel);
+    }
+    if (paymentDestination) {
+      formData.append('paymentDestination', paymentDestination);
+    }
 
     return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, formData);
   }

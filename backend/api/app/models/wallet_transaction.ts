@@ -18,7 +18,10 @@ export default class WalletTransaction extends BaseModel {
   declare type: WalletTransactionType
 
   @column()
-  declare amount: number
+  declare requestedAmount: number
+
+  @column()
+  declare approvedAmount: number
 
   @column()
   declare balanceAfter: number

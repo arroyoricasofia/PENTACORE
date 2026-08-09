@@ -44,9 +44,19 @@ export class OrdersFilterModal {
   @Output() filterApplied = new EventEmitter<OrderFilter>();
 
   statusOptions = Object.values(CustomerOrderStatus).map(s => ({
-    label: s.charAt(0).toUpperCase() + s.slice(1),
+    label: this.formatStatusLabel(s),
     value: s,
   }));
+
+  private formatStatusLabel(status: string): string {
+    if (status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'Payment Resubmission';
+    }
+    return status
+      .split('_')
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
+  }
 
   selectedStatus: CustomerOrderStatus | null = null;
   warehouseId: string | null = null;

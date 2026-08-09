@@ -4,9 +4,16 @@ import { CustomerOrdersService } from '#services/customer_orders_service'
 import CustomerPaymentMethodsService from '#services/customer_payment_methods_service'
 import { NotificationsService } from '#services/notifications_service'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import CustomerOrder from '#models/customer_order'
 import RefundRequest from '#models/refund_request'
-import { PaymentApprovalStatus, PaymentApprovalType, RefundRequestStatus } from '@pentacore/models'
+import {
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  PaymentChannel,
+  PaymentDestination,
+  RefundRequestStatus,
+} from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import { toError } from '#helpers/to_error'
 import transmit from '@adonisjs/transmit/services/main'
@@ -132,20 +139,23 @@ export class XenditWebhooksService {
     }
 
     try {
-      await PaymentApproval.create({
+      const approval = await PaymentApproval.create({
         targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
         targetId: orderId,
         status: PaymentApprovalStatus.PENDING,
+        channel: PaymentChannel.DIRECT_BANK,
+        destination: PaymentDestination.BPI,
         requestedByUserId: order.userId ?? null,
-        metadata: {
-          source: 'xendit',
-          xenditReferenceId: data.reference_id,
-          xenditPaymentId: data.id,
-          amount: data.amount,
-          currency: data.currency,
-          paymentMethod: order.paymentMethodType ?? metadata.method ?? 'UNKNOWN',
-          channel: order.channelCode ?? data.payment_method?.type ?? null,
-        },
+        source: 'xendit',
+        xenditReferenceId: data.reference_id,
+        xenditPaymentId: data.id,
+        amount: data.amount,
+        paymentMethod: order.paymentMethodType ?? metadata.method ?? 'UNKNOWN',
+      })
+
+      await PaymentApprovalHistory.create({
+        approvalId: approval.id,
+        status: PaymentApprovalStatus.PENDING,
       })
     } catch (error: unknown) {
       const parsedError = toError(error) as Error & { code?: string }

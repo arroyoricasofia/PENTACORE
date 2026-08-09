@@ -1,45 +1,35 @@
 <p-dialog
-  [(visible)]="visible"
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
   [modal]="true"
   [closable]="false"
-  [draggable]="false"
-  [resizable]="false"
+  [style]="{ width: '560px', maxWidth: '96vw' }"
   styleClass="cash-in-dialog"
-  [style]="{ width: 'min(560px, 96vw)' }"
 >
   <ng-template pTemplate="header">
-    @if (step === 1) {
-      <div class="dialog-header justify-between">
-        <span class="dialog-title">Cash In</span>
-        <button class="close-btn" type="button" (click)="onClose()">
+    <div class="dialog-header">
+      @if (step === 2) {
+        <button class="close-btn back" (click)="onBack()">
+          <i class="pi pi-angle-left"></i>
+        </button>
+      }
+      <span class="dialog-title">
+        {{ step === 1 ? 'Cash In' : step === 2 ? 'Payment Verification' : 'Top Up Pending' }}
+      </span>
+      @if (step !== 3) {
+        <button class="close-btn ml-auto" (click)="onClose()">
           <i class="pi pi-times"></i>
         </button>
-      </div>
-    } @else if (step === 2) {
-      <div class="dialog-header justify-between">
-        <div class="flex items-center gap-2">
-          <button class="close-btn back" type="button" (click)="onBack()">
-            <i class="pi pi-angle-left"></i>
-          </button>
-          <span class="dialog-title">Upload Payment Proof</span>
-        </div>
-        <button class="close-btn" type="button" (click)="onClose()">
-          <i class="pi pi-times"></i>
-        </button>
-      </div>
-    } @else if (step === 3) {
-      <div class="dialog-header text-center w-full">
-        <span class="dialog-title mx-auto text-primary">Top-Up Submitted</span>
-      </div>
-    }
+      }
+    </div>
   </ng-template>
 
   <ng-template pTemplate="content">
     @if (step === 1) {
       <div class="step-card" [formGroup]="amountForm">
         <div class="amount-header">
-          <span class="amount-label">Cash in Amount(₱)</span>
-          <span class="amount-hint">Minimum amount: ₱ {{ MIN_AMOUNT | number }}</span>
+          <span class="amount-label">Cash In Amount (₱)</span>
+          <span class="amount-hint">Minimum: ₱ {{ MIN_AMOUNT | number }}</span>
         </div>
 
         <div class="amount-input-row">
@@ -72,26 +62,106 @@
       </div>
     } @else if (step === 2) {
       <div class="step-card">
-        <div class="amount-summary mb-3">
-          <span class="summary-label">Cash in Amount(₱)</span>
+        <!-- Amount Summary Hero -->
+        <div class="amount-summary mb-2">
+          <span class="summary-label">Top-Up Amount</span>
           <span class="summary-amount">₱ {{ amount | number: '1.2-2' }}</span>
         </div>
 
-        <div class="cash-in-bank-section mt-2">
-          <p class="block text-xs font-bold text-gray-700 uppercase mb-2 tracking-wider">Select Bank Account to Transfer To</p>
-          <div class="bank-selector-grid mb-3">
+        <!-- Step 2A: Select Payment Channel -->
+        <div class="form-phase-block">
+          <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+            Step 1: Select Payment Channel <span class="text-red-500">*</span>
+          </p>
+          <div class="channel-options-grid mb-2">
+            <button
+              type="button"
+              class="channel-option-btn"
+              [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
+              (click)="selectedChannelOption.set('DIRECT_BANK')"
+            >
+              <div class="channel-icon-circle">
+                <i class="pi pi-building"></i>
+              </div>
+              <div class="channel-text">
+                <span class="channel-title">Direct Bank Transfer</span>
+                <span class="channel-subtitle">Transfer directly between same bank</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="channel-option-btn"
+              [class.active]="selectedChannelOption() === 'OTHER_BANK'"
+              (click)="selectedChannelOption.set('OTHER_BANK')"
+            >
+              <div class="channel-icon-circle">
+                <i class="pi pi-globe"></i>
+              </div>
+              <div class="channel-text">
+                <span class="channel-title">Online Banking / E-Wallet</span>
+                <span class="channel-subtitle">{{ isOtherBankInstapay() ? 'InstaPay (Real-time)' : 'PESONet (Clearing)' }}</span>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              class="channel-option-btn"
+              [class.active]="selectedChannelOption() === 'CHEQUE'"
+              (click)="selectedChannelOption.set('CHEQUE')"
+            >
+              <div class="channel-icon-circle">
+                <i class="pi pi-file"></i>
+              </div>
+              <div class="channel-text">
+                <span class="channel-title">Cheque Deposit</span>
+                <span class="channel-subtitle">Deposit a physical corporate check</span>
+              </div>
+            </button>
+          </div>
+
+          <!-- Dynamic InstaPay / PESONet Notice Banner for Other Banks -->
+          @if (selectedChannelOption() === 'OTHER_BANK') {
+            <div
+              class="other-bank-notice-banner"
+              [class.instapay-banner]="isOtherBankInstapay()"
+              [class.pesonet-banner]="!isOtherBankInstapay()"
+            >
+              <div class="notice-icon-circle">
+                <i class="pi pi-send"></i>
+              </div>
+              <div class="notice-text">
+                <strong class="notice-title">
+                  Top-Up via {{ isOtherBankInstapay() ? 'InstaPay (Real-time)' : 'PESONet (Clearing)' }}
+                </strong>
+                <span class="notice-desc">
+                  {{ isOtherBankInstapay()
+                    ? 'Your top-up amount (₱ ' + (amount | number: '1.2-2') + ') is ₱50,000.00 or less, so your transfer will be processed instantly via InstaPay.'
+                    : 'Your top-up amount (₱ ' + (amount | number: '1.2-2') + ') exceeds ₱50,000.00, so your transfer will be processed via PESONet clearing.' }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Step 2B: Select Destination Bank (BPI or BDO) -->
+        <div class="form-phase-block mt-2">
+          <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+            Step 2: Select Destination Bank <span class="text-red-500">*</span>
+          </p>
+          <div class="bank-options-grid mb-2">
             <button
               type="button"
               class="bank-option-btn"
-              [class.active]="selectedBank() === 'BPI'"
-              (click)="selectedBank.set('BPI')"
+              [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+              (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
             >
-              <img [src]="bpiLogoUrl()" alt="BPI Logo" class="bank-btn-logo" />
-              <div class="bank-btn-info">
-                <span class="bank-btn-title">BPI</span>
-                <span class="bank-btn-sub">Bank of the Philippine Islands</span>
+              <img [src]="bpiLogoUrl()" alt="BPI Logo" class="bank-logo" />
+              <div class="bank-text">
+                <span class="bank-name">BPI</span>
+                <span class="bank-fullname">Bank of the Philippine Islands</span>
               </div>
-              @if (selectedBank() === 'BPI') {
+              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
                 <i class="pi pi-check-circle active-check"></i>
               }
             </button>
@@ -99,109 +169,90 @@
             <button
               type="button"
               class="bank-option-btn"
-              [class.active]="selectedBank() === 'BDO'"
-              (click)="selectedBank.set('BDO')"
+              [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
+              (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
             >
-              <img [src]="bdoLogoUrl()" alt="BDO Logo" class="bank-btn-logo" />
-              <div class="bank-btn-info">
-                <span class="bank-btn-title">BDO</span>
-                <span class="bank-btn-sub">Banco de Oro</span>
+              <img [src]="bdoLogoUrl()" alt="BDO Logo" class="bank-logo" />
+              <div class="bank-text">
+                <span class="bank-name">BDO</span>
+                <span class="bank-fullname">Banco de Oro</span>
               </div>
-              @if (selectedBank() === 'BDO') {
+              @if (selectedPaymentDestination() === PaymentDestination.BDO) {
                 <i class="pi pi-check-circle active-check"></i>
               }
             </button>
           </div>
 
-          <div class="bank-banner-container mb-3">
-            @if (selectedBank() === 'BPI') {
-              <p-image
-                [src]="bpiBannerUrl()"
-                alt="BPI Account Details"
-                [preview]="true"
-                appendTo="body"
-                imageClass="bank-large-banner"
-                styleClass="bank-image-wrapper"
-              />
-            } @else {
-              <p-image
-                [src]="bdoBannerUrl()"
-                alt="BDO Account Details"
-                [preview]="true"
-                appendTo="body"
-                imageClass="bank-large-banner"
-                styleClass="bank-image-wrapper"
-              />
-            }
+          <!-- Official Account Details Banner -->
+          <div class="bank-details-banner mb-3">
+            <img [src]="destinationLogoUrl()" [alt]="selectedPaymentDestination() + ' Logo'" class="dest-banner-logo" />
+            <div class="dest-banner-text">
+              <strong class="dest-title">
+                {{ selectedPaymentDestination() === PaymentDestination.BPI ? 'BPI Official Account Details' : 'BDO Official Account Details' }}
+              </strong>
+              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
+                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                <p class="account-line"><strong>Account Number:</strong> 002818019148</p>
+              } @else {
+                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                <p class="account-line"><strong>Account Number:</strong> 2561012647</p>
+              }
+              <small class="deposit-hint">Please transfer the exact top-up amount of <strong>₱ {{ amount | number: '1.2-2' }}</strong>.</small>
+            </div>
           </div>
         </div>
 
-        <div class="payment-proof-upload-section mt-2">
-          <h4 class="text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">Upload Proof of Payment</h4>
-          <p class="text-xs text-gray-500 mb-3">
-            Transfer <strong>₱ {{ amount | number: '1.2-2' }}</strong> to the account above and upload your receipt screenshot.
+        <!-- Step 2C: Upload Proof Image Dropzone -->
+        <div class="payment-proof-section mt-2">
+          <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+            Step 3: Upload Proof Image <span class="text-red-500">*</span>
           </p>
 
           @if (!selectedProofFile) {
             <div class="proof-upload-area">
-              <label for="proof-file-input-modal" class="upload-label">
-                <i class="pi pi-upload upload-icon"></i>
+              <label for="wallet-proof-file-input" class="upload-label">
+                <i class="pi pi-cloud-upload upload-icon"></i>
                 <span class="upload-title">Choose Payment Proof Image</span>
-                <small class="upload-hint">JPG, PNG, or WebP — max 5MB</small>
+                <small class="upload-hint">Supported formats: JPG, PNG, WEBP (Max 5MB)</small>
               </label>
               <input
-                id="proof-file-input-modal"
+                id="wallet-proof-file-input"
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
-                class="hidden-file-input"
+                accept=".jpg,.jpeg,.png,.webp"
                 (change)="onSelectProofFile($event)"
+                class="hidden-file-input"
               />
             </div>
           } @else {
             <div class="proof-preview-card">
               <div class="preview-header">
                 <span class="preview-filename">{{ selectedProofFile.name }}</span>
-                <button
-                  type="button"
-                  class="btn-remove-proof"
-                  (click)="clearProofFile()"
-                >
-                  <i class="pi pi-times"></i> Change Image
+                <button type="button" class="btn-remove-proof" (click)="clearProofFile()">
+                  <i class="pi pi-trash mr-1"></i> Remove
                 </button>
               </div>
-              @if (proofPreviewUrl) {
-                <img [src]="proofPreviewUrl" alt="Payment Proof Preview" class="preview-image" />
-              }
+              <img [src]="proofPreviewUrl" alt="Payment Proof Preview" class="preview-image" />
             </div>
           }
         </div>
       </div>
     } @else if (step === 3) {
-      <div class="step-card awaiting-payment-card text-center py-4">
-        <div class="amount-summary mb-4">
-          <span class="summary-label">Requested Top-up</span>
-          <span class="summary-amount text-primary font-bold"
-            >₱ {{ amount | number: '1.2-2' }}</span
-          >
+      <div class="step-card confirmation-card">
+        <div class="confirmed-body">
+          <div class="confirmed-icon-circle">
+            <i class="pi pi-clock"></i>
+          </div>
+          <span class="confirmed-title">Top Up Request Submitted</span>
+          <p class="confirmed-sub">
+            Your cash-in request of <strong>₱ {{ amount | number: '1.2-2' }}</strong> is currently under review by our finance team.
+          </p>
         </div>
 
-        <div class="success-icon-wrapper mb-3">
-          <i class="pi pi-clock text-yellow-500 text-4xl"></i>
-        </div>
-
-        <h3 class="text-lg font-bold text-gray-800 mb-2">Awaiting Payment Approval</h3>
-
-        <p class="text-sm text-gray-600 mb-4 px-3">
-          Your payment proof has been submitted successfully. Our team will review your payment and credit your E-Wallet balance shortly.
-        </p>
-
-        <div class="instructions-section text-left px-3 bg-gray-50 p-3 rounded-lg border border-gray-200">
-          <h4 class="text-xs font-semibold text-gray-700 uppercase mb-1">What happens next?</h4>
-          <ol class="list-decimal list-inside text-xs text-gray-600 space-y-1">
-            <li>Our finance team verifies the submitted payment proof.</li>
-            <li>Once approved, your E-Wallet balance will be automatically credited.</li>
-            <li>You will receive a notification in your account when approved.</li>
-          </ol>
+        <div class="help-section">
+          <p class="help-label">Review Process</p>
+          <span class="help-text">
+            Payments are usually verified within 15–30 minutes during business hours. Your wallet balance will be credited as soon as verified.
+          </span>
         </div>
       </div>
     }
@@ -220,7 +271,17 @@
           (click)="onSubmitCashIn()"
         ></p-button>
       } @else if (step === 3) {
-        <p-button label="Done" class="btn-proceed" (click)="onClose()"></p-button>
+        <div class="flex items-center gap-2 w-full justify-end">
+          <p-button
+            label="Track in Transactions"
+            icon="pi pi-external-link"
+            [outlined]="true"
+            severity="secondary"
+            class="btn-track"
+            (click)="onTrackInTransactions()"
+          ></p-button>
+          <p-button label="Done" class="btn-proceed" (click)="onClose()"></p-button>
+        </div>
       }
     </div>
   </ng-template>

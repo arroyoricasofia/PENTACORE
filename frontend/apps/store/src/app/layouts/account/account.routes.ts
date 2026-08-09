@@ -16,16 +16,16 @@ export const ACCOUNT_ROUTES: Routes = [
         path: 'user',
         loadChildren: () => import('../../features/user/user.routes').then(m => m.USER_ROUTES),
       },
-      {
-        path: 'payment',
-        loadChildren: () =>
-          import('../../features/payment/payment.routes').then(m => m.PAYMENT_ROUTES),
-      },
-      {
-        path: 'payment-methods',
-        redirectTo: 'payment',
-        pathMatch: 'full',
-      },
+      // {
+      //   path: 'payment',
+      //   loadChildren: () =>
+      //     import('../../features/payment/payment.routes').then(m => m.PAYMENT_ROUTES),
+      // },
+      // {
+      //   path: 'payment-methods',
+      //   redirectTo: 'payment',
+      //   pathMatch: 'full',
+      // },
       {
         path: 'coupons',
         loadChildren: () =>
@@ -51,6 +51,12 @@ export const ACCOUNT_ROUTES: Routes = [
         canActivate: [customerOnlyGuard],
         loadChildren: () =>
           import('../../features/wallet/wallet.routes').then(m => m.WALLET_ROUTES),
+      },
+      {
+        path: 'transactions',
+        canActivate: [customerOnlyGuard],
+        loadChildren: () =>
+          import('../../features/transactions/transaction.routes').then(m => m.TRANSACTION_ROUTES),
       },
     ],
   },

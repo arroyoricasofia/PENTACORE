@@ -7,7 +7,9 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
 import { CreateCustomer } from '../create-customer/create-customer';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -30,7 +32,9 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     InputTextModule,
     AutoCompleteModule,
     SelectButtonModule,
+    SelectModule,
     ButtonModule,
+    DatePickerModule,
     CreateCustomer,
     MessageModule,
     SkeletonModule,
@@ -53,6 +57,7 @@ export class CustomersPage implements OnInit {
   searchValue = signal('');
   selectedFilter = 'All';
   selectedActivity: 'all' | 'active' | 'inactive' | 'never' = 'all';
+  orderDateRange: Date[] | null = null;
   selectedSort = 'createdAt:desc';
   filteredSuggestions: string[] = [];
 
@@ -67,6 +72,13 @@ export class CustomersPage implements OnInit {
     { label: 'Active', value: 'active' },
     { label: 'Inactive', value: 'inactive' },
     { label: 'No orders yet', value: 'never' },
+  ];
+
+  sortOptions = [
+    { label: 'Newest customer', value: 'createdAt:desc' },
+    { label: 'Last order: newest', value: 'lastOrderAt:desc' },
+    { label: 'Last order: oldest', value: 'lastOrderAt:asc' },
+    { label: 'Most orders', value: 'ordersCount:desc' },
   ];
 
   constructor() {
@@ -100,6 +112,26 @@ export class CustomersPage implements OnInit {
 
   onActivityChange() {
     this.store.setActivityFilter(this.selectedActivity);
+    this.store.load();
+  }
+
+  onOrderTimelineChange() {
+    if (this.orderDateRange && this.orderDateRange.length === 2 && this.orderDateRange[0] && this.orderDateRange[1]) {
+      const start = this.orderDateRange[0].toISOString();
+      // Set end of day for end date
+      const endObj = new Date(this.orderDateRange[1]);
+      endObj.setHours(23, 59, 59, 999);
+      const end = endObj.toISOString();
+      this.store.setOrderTimeline(start, end);
+    } else if (!this.orderDateRange || this.orderDateRange.length === 0 || !this.orderDateRange[0]) {
+      this.store.setOrderTimeline(null, null);
+    }
+    this.store.load();
+  }
+
+  clearOrderTimeline() {
+    this.orderDateRange = null;
+    this.store.setOrderTimeline(null, null);
     this.store.load();
   }
 

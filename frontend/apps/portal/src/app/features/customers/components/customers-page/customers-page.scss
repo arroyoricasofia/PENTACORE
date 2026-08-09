@@ -167,20 +167,34 @@ $md: 768px;
   flex-wrap: wrap;
 }
 
-.sort-control {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
+.sort-select {
   margin-top: 0.5rem;
-  color: var(--p-grey-600);
-  font-size: 0.85rem;
+  min-height: 2.5rem;
 
-  select {
+  @media (max-width: $md) {
+    width: 100%;
+  }
+}
+
+.order-timeline-filter {
+  margin-top: 0.5rem;
+
+  :deep(.timeline-datepicker) {
     min-height: 2.5rem;
-    border: 1px solid var(--p-grey-100);
-    border-radius: 6px;
-    padding: 0 0.75rem;
-    background: var(--p-surface-0);
+    
+    input {
+      min-height: 2.5rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (max-width: $md) {
+    width: 100%;
+    
+    :deep(.timeline-datepicker) {
+      width: 100%;
+    }
   }
 }
 

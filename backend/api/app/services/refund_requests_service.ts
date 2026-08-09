@@ -295,10 +295,12 @@ export class RefundRequestsService {
       .where('targetType', PaymentApprovalType.REFUND)
       .whereIn('targetId', refundIds)
       .where('status', PaymentApprovalStatus.APPROVED)
-      .preload('decidedBy')
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('createdAt', 'desc'))
 
     const pendingIds = new Set(pendingApprovals.map((pa) => Number(pa.targetId)))
-    const approvedMap = new Map(approvedApprovals.map((pa) => [Number(pa.targetId), pa.decidedBy]))
+    const approvedMap = new Map(
+      approvedApprovals.map((pa) => [Number(pa.targetId), pa.histories?.[0]?.decidedBy ?? null])
+    )
 
     json.data = await Promise.all(
       paginated.all().map(async (refundModel: any) => {
@@ -324,13 +326,12 @@ export class RefundRequestsService {
       .where('targetType', PaymentApprovalType.REFUND)
       .where('targetId', String(id))
       .where('status', PaymentApprovalStatus.APPROVED)
-      .preload('decidedBy')
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('createdAt', 'desc'))
       .first()
 
     payload.hasPendingPayoutApproval = !!pendingApproval
-    payload.payoutApprovedByUser = approvedApproval?.decidedBy
-      ? approvedApproval.decidedBy.toJSON()
-      : null
+    const decidedByUser = approvedApproval?.histories?.[0]?.decidedBy
+    payload.payoutApprovedByUser = decidedByUser ? decidedByUser.toJSON() : null
     return payload
   }
 

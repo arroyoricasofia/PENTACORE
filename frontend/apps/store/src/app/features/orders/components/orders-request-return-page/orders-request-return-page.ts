@@ -20,6 +20,7 @@ import { ReturnsApiService } from '../../../returns/services/returns-api.service
 import { CustomerOrder, RefundType } from '@pentacore/models';
 import { RefundRequestCreateRequest } from '@pentacore/validators';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 export interface ItemSelection {
   orderItemId: number;
@@ -57,6 +58,7 @@ export class OrdersRequestReturnPage implements OnInit {
   private returnsApi = inject(ReturnsApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
+  protected brandThemeService = inject(BrandThemeService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   protected getImageUrl = getImageUrl;
@@ -101,7 +103,7 @@ export class OrdersRequestReturnPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Request Refund');
+    this.titleService.setTitle(`Request Refund | ${this.brandThemeService.companyName()}`);
     this.initForm();
 
     this.route.paramMap.subscribe(params => {
@@ -159,7 +161,8 @@ export class OrdersRequestReturnPage implements OnInit {
 
         // Dynamically set title based on status
         const isPreReceipt = order.status !== 'delivered' && order.status !== 'completed';
-        this.titleService.setTitle(isPreReceipt ? 'Cancel Order' : 'Request Refund');
+        const pageLabel = isPreReceipt ? 'Cancel Order' : 'Request Refund';
+        this.titleService.setTitle(`${pageLabel} | ${this.brandThemeService.companyName()}`);
 
         this.loading = false;
         this.cdr.markForCheck();

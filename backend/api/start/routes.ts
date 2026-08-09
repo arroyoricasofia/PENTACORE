@@ -73,6 +73,10 @@ router
   .where('id', /^[0-9]+$/)
   .use(throttle)
 router
+  .get('categories/:id/variations', [controllers.Categories, 'variations'])
+  .where('id', /^[0-9]+$/)
+  .use(throttle)
+router
   .get('categories/:slug', [controllers.Categories, 'showBySlug'])
   .where('slug', /^[a-z0-9-]+$/)
   .use(throttle)
@@ -474,8 +478,9 @@ router
     ])
 
     // Payment approvals
-    router.get('payment-approvals', [controllers.PaymentApprovals, 'index'])
+    router.resource('payment-approvals', controllers.PaymentApprovals).only(['index', 'show'])
     router.patch('payment-approvals/:id/decision', [controllers.PaymentApprovals, 'decide'])
+    router.post('payment-approvals/:id/resubmit', [controllers.PaymentApprovals, 'resubmit'])
 
     // Supplier
     router.resource('suppliers', controllers.Suppliers).apiOnly()

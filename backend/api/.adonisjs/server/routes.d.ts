@@ -29,6 +29,7 @@ export type ScannedRoutes = {
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'categories.index': { paramsTuple?: []; params?: {} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.variations': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'sub_categories.index': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -256,7 +257,9 @@ export type ScannedRoutes = {
     'customer_payment_methods.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_payment_methods.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.decide': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'payment_approvals.resubmit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -344,6 +347,7 @@ export type ScannedRoutes = {
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'categories.index': { paramsTuple?: []; params?: {} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.variations': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'sub_categories.index': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -414,6 +418,7 @@ export type ScannedRoutes = {
     'customer_payment_methods.index': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.show_customer_methods': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.index': { paramsTuple?: []; params?: {} }
@@ -465,6 +470,7 @@ export type ScannedRoutes = {
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'categories.index': { paramsTuple?: []; params?: {} }
     'categories.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.variations': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.show_by_slug': { paramsTuple: [ParamValue]; params: {'slug': ParamValue} }
     'sub_categories.index': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
     'products.index': { paramsTuple?: []; params?: {} }
@@ -535,6 +541,7 @@ export type ScannedRoutes = {
     'customer_payment_methods.index': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.show_customer_methods': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'payment_approvals.index': { paramsTuple?: []; params?: {} }
+    'payment_approvals.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.index': { paramsTuple?: []; params?: {} }
     'suppliers.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'system_administrators.index': { paramsTuple?: []; params?: {} }
@@ -636,6 +643,7 @@ export type ScannedRoutes = {
     'wallets.withdraw': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.store': { paramsTuple?: []; params?: {} }
     'customer_payment_methods.auth': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'payment_approvals.resubmit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'suppliers.store': { paramsTuple?: []; params?: {} }
     'system_administrators.store': { paramsTuple?: []; params?: {} }
     'coupons.store': { paramsTuple?: []; params?: {} }

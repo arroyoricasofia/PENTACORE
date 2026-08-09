@@ -33,7 +33,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
   loading = true;
 
   ngOnInit() {
-    this.titleService.setTitle('Order Transaction History');
+    this.titleService.setTitle(`Order Transaction History | ${this.brandThemeService.companyName()}`);
     this.route.params.subscribe(params => {
       const orderId = params['order_id'];
       if (orderId) {

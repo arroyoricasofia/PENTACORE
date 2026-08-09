@@ -2,6 +2,7 @@ import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import Role from '#models/role'
 import { UserFactory } from '#database/factories/user_factory'
 import { PaymentApprovalFactory } from '#database/factories/payment_approval_factory'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import Country from '#models/country'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
@@ -17,7 +18,7 @@ import SalesDataSeeder from '../seeders_logic/sales_data_seeder.ts'
 import BrandSettingSeeder from '../seeders_logic/brand_setting_seeder.ts'
 import usersData from '../data/users.json' with { type: 'json' }
 import UserRole from '#models/user_role'
-import { UserType, WarehouseScope } from '@pentacore/models'
+import { PaymentChannel, PaymentDestination, UserType, WarehouseScope } from '@pentacore/models'
 
 export default class MainSeeder extends BaseSeeder {
   async run() {
@@ -92,21 +93,40 @@ export default class MainSeeder extends BaseSeeder {
     }
 
     const customerUsers = await UserFactory.apply('customer').createMany(15)
-    // 14b. Wallet Cash-In approvals from Webhook
+    const channels = [
+      PaymentChannel.DIRECT_BANK,
+      PaymentChannel.INSTAPAY,
+      PaymentChannel.PESONET,
+      PaymentChannel.CHEQUE,
+      PaymentChannel.DIRECT_BANK,
+    ]
+    const destinations = [
+      PaymentDestination.BPI,
+      PaymentDestination.BDO,
+      PaymentDestination.BPI,
+      PaymentDestination.BDO,
+      PaymentDestination.BPI,
+    ]
+
     for (let i = 0; i < 5; i++) {
       const customer = customerUsers[i % customerUsers.length]
-      await PaymentApprovalFactory.apply('pending_wallet_cash_in')
+      const topupRef = `topup-${randomUUID()}`
+      const approval = await PaymentApprovalFactory.apply('pending_wallet_cash_in')
         .merge({
-          targetId: `topup-${randomUUID()}`,
+          targetId: topupRef,
           requestedByUserId: customer.id,
-          metadata: {
-            userId: customer.id,
-            amount: (i + 1) * 500, // 500, 1000, 1500...
-            referenceId: `topup-${randomUUID()}`,
-            type: 'WALLET_TOPUP',
-          },
+          channel: channels[i % channels.length],
+          destination: destinations[i % destinations.length],
+          amount: (i + 1) * 500, // 500, 1000, 1500...
+          paymentMethod: 'DIRECT_BANK',
+          source: 'wallet_cash_in',
         })
         .create()
+
+      await PaymentApprovalHistory.create({
+        approvalId: approval.id,
+        status: approval.status,
+      })
     }
 
     // -------------------------------------------------------

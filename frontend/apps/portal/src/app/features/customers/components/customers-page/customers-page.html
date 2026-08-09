@@ -43,15 +43,30 @@
       styleClass="filter-select activity-filter"
     />
 
-    <label class="sort-control">
-      <span>Sort</span>
-      <select [(ngModel)]="selectedSort" (ngModelChange)="onSortChange()">
-        <option value="createdAt:desc">Newest customer</option>
-        <option value="lastOrderAt:desc">Last order: newest</option>
-        <option value="lastOrderAt:asc">Last order: oldest</option>
-        <option value="ordersCount:desc">Most orders</option>
-      </select>
-    </label>
+    <div class="order-timeline-filter">
+      <p-datePicker
+        [(ngModel)]="orderDateRange"
+        selectionMode="range"
+        [readonlyInput]="true"
+        placeholder="Filter by Order Timeline"
+        dateFormat="yy-mm-dd"
+        [showIcon]="true"
+        [showClear]="true"
+        (onSelect)="onOrderTimelineChange()"
+        (onClear)="clearOrderTimeline()"
+        styleClass="timeline-datepicker"
+      />
+    </div>
+
+    <p-select
+      [options]="sortOptions"
+      [(ngModel)]="selectedSort"
+      (onChange)="onSortChange()"
+      optionLabel="label"
+      optionValue="value"
+      placeholder="Sort by"
+      styleClass="sort-select"
+    />
   </div>
 
   @if (store.error()) {

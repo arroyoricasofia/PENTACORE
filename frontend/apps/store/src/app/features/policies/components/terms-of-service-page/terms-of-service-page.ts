@@ -20,6 +20,6 @@ export class TermsOfServicePage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Terms of Service');
+    this.titleService.setTitle(`Terms of Service | ${this.brandThemeService.companyName()}`);
   }
 }

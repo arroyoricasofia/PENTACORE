@@ -7,6 +7,7 @@ import { Clipboard } from '@angular/cdk/clipboard';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { CustomerCouponWithDetails } from '@pentacore/models';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-coupons-page',
@@ -21,6 +22,7 @@ export class CouponsPage implements OnInit {
   private clipboard = inject(Clipboard);
   private messageService = inject(MessageService);
   private cdr = inject(ChangeDetectorRef);
+  protected brandThemeService = inject(BrandThemeService);
 
   activeCoupons: CustomerCouponWithDetails[] = [];
   availableCoupons: CustomerCouponWithDetails[] = [];
@@ -29,7 +31,7 @@ export class CouponsPage implements OnInit {
   error: string | null = null;
 
   ngOnInit() {
-    this.titleService.setTitle('Coupons');
+    this.titleService.setTitle(`Coupons | ${this.brandThemeService.companyName()}`);
     this.loadCoupons();
   }
 

@@ -16,7 +16,7 @@
       {
         "name": "Size",
         "measurement": "feet",
-        "values": ["4ft/3ft"]
+        "values": ["4/8ft"]
       },
       {
         "name": "Faces",
@@ -26,7 +26,7 @@
     ]
   },
   {
-    "name": "Medium Density Fiberboard (MDF)",
+    "name": "Medium Density Fiberboard",
     "measurement": "pieces",
     "subCategories": [],
     "attributes": [
@@ -38,7 +38,7 @@
       {
         "name": "Size",
         "measurement": "feet",
-        "values": ["4ft/3ft"]
+        "values": ["4/8ft"]
       },
       {
         "name": "Faces",
@@ -60,7 +60,7 @@
       {
         "name": "Size",
         "measurement": "feet",
-        "values": ["4ft/3ft"]
+        "values": ["4/8ft"]
       },
       {
         "name": "Faces",
@@ -82,7 +82,7 @@
       {
         "name": "Size",
         "measurement": "feet",
-        "values": ["4ft/3ft"]
+        "values": ["4/8ft"]
       },
       {
         "name": "Faces",
@@ -99,7 +99,7 @@
       {
         "name": "Size",
         "measurement": "feet",
-        "values": ["4ft/8ft"]
+        "values": ["4/8ft"]
       }
     ]
   },

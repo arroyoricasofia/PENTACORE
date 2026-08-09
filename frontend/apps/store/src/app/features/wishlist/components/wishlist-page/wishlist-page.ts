@@ -32,6 +32,8 @@ export interface WishlistProduct {
   selected: boolean;
 }
 
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+
 @Component({
   selector: 'app-wishlist-page',
   imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule],
@@ -40,6 +42,7 @@ export interface WishlistProduct {
 })
 export class WishlistPage implements OnInit {
   private titleService = inject(Title);
+  protected brandThemeService = inject(BrandThemeService);
   products: WishlistProduct[] = [
     {
       id: 'p1',
@@ -173,6 +176,6 @@ export class WishlistPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Wishlist');
+    this.titleService.setTitle(`Wishlist | ${this.brandThemeService.companyName()}`);
   }
 }

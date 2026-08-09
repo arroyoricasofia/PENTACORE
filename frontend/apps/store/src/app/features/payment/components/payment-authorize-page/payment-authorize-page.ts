@@ -8,6 +8,7 @@ import { ButtonModule } from 'primeng/button';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { CustomerPaymentMethodDto } from '@pentacore/models';
 import { PaymentMethodsApiService } from '../../services/payment-methods-api.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-payment-authorize',
@@ -22,6 +23,7 @@ export class PaymentAuthorizePage implements OnInit {
   private router = inject(Router);
   private messageService = inject(MessageService);
   private paymentMethodsApi = inject(PaymentMethodsApiService);
+  protected brandThemeService = inject(BrandThemeService);
 
   methodId = signal<number | null>(null);
   authCode = signal('');
@@ -32,7 +34,7 @@ export class PaymentAuthorizePage implements OnInit {
   isCodeInvalid = computed(() => this.authCode().trim().length === 0);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Authorize Payment Method');
+    this.titleService.setTitle(`Authorize Payment Method | ${this.brandThemeService.companyName()}`);
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (!Number.isFinite(id) || id <= 0) {
       this.messageService.add({

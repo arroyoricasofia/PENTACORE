@@ -1,4 +1,5 @@
 import Category from '#models/category'
+import Variation from '#models/variation'
 import { type CategoryCreateRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
@@ -76,6 +77,43 @@ export default class CategoriesService {
     logger.info('Fetching category attributes', { categoryId: id })
 
     return category
+  }
+
+  async fetchCategoryVariations(categoryId: number, subCategoryId?: number) {
+    logger.info('Fetching category variations', { categoryId, subCategoryId })
+
+    return Variation.query()
+      .withScopes((scopes) => scopes.ignoreDeleted())
+      .whereHas('product', (productQuery) => {
+        productQuery.withScopes((scopes) => scopes.ignoreDeleted())
+        productQuery.where('category_id', categoryId)
+
+        if (subCategoryId) {
+          productQuery.where('sub_category_id', subCategoryId)
+        }
+      })
+      .preload('product', (productQuery) => {
+        productQuery
+          .select('id', 'name', 'slug', 'categoryId', 'subCategoryId')
+          .preload('category', (categoryQuery) => {
+            categoryQuery.select('id', 'name', 'slug', 'measurement')
+          })
+          .preload('subCategory', (subCategoryQuery) => {
+            subCategoryQuery.select('id', 'name', 'slug')
+          })
+      })
+      .preload('attributeValues', (attributeValueQuery) => {
+        attributeValueQuery
+          .select('id', 'attributeId', 'value')
+          .preload('attribute', (attributeQuery) => {
+            attributeQuery.select('id', 'name', 'measurement', 'categoryId')
+          })
+      })
+      .preload('image', (imageQuery) => {
+        imageQuery.select('id', 'url')
+      })
+      .orderBy('product_id', 'asc')
+      .orderBy('id', 'asc')
   }
 
   async createCategory(request: CategoryCreateRequest, actor?: User, ctx?: HttpContext) {

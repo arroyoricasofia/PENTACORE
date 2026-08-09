@@ -1,26 +1,35 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
+import { DialogModule } from 'primeng/dialog';
+import { ImageModule } from 'primeng/image';
 import { Title } from '@angular/platform-browser';
-import { PaymentApprovalStatus, PermissionAction } from '@pentacore/models';
+import { PaymentApproval, PaymentApprovalStatus, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { finalize } from 'rxjs';
-import {
-  PaymentApprovalRecord,
-  PaymentApprovalsApiService,
-} from '../../services/payment-approvals.api';
+import { PaymentApprovalsApiService } from '../../services/payment-approvals.api';
 import { environment } from '../../../../../environments/environment';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-payment-approval-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, MessageModule, TagModule, ConfirmDialogModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    MessageModule,
+    TagModule,
+    DialogModule,
+    ImageModule,
+    ConfirmDialogModule,
+  ],
   providers: [],
   templateUrl: './payment-approval-details-page.html',
   styleUrl: './payment-approval-details-page.scss',
@@ -37,16 +46,83 @@ export class PaymentApprovalDetailsPage implements OnInit {
   protected readonly authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly PaymentApprovalStatus = PaymentApprovalStatus;
 
-  approval: PaymentApprovalRecord | null = null;
+  approval: PaymentApproval | null = null;
   approvalId: string | null = null;
   loading = false;
-  PaymentApprovalStatus = PaymentApprovalStatus;
+
+  // Decision Note Dialog
+  showNoteDialog = false;
+  dialogAction: PaymentApprovalStatus.REJECTED | PaymentApprovalStatus.FOR_RESUBMISSION =
+    PaymentApprovalStatus.FOR_RESUBMISSION;
+  decisionNoteInput = '';
+
+  readonly resubmissionPresets = [
+    'Receipt image is cropped; please upload full screenshot showing reference number',
+    'Please upload a clearer receipt showing transfer timestamp and recipient bank account',
+    'Transaction reference could not be verified on our official bank statement',
+    'Payment proof is blurry or unreadable',
+  ];
+
+  readonly rejectionPresets = [
+    'Amount transferred does not match the payable balance',
+    'Destination account does not match official corporate bank details',
+    'Duplicate or already redeemed payment proof',
+    'Payment not received / invalid bank reference code',
+    'Cancelled per customer request',
+  ];
+
+  get latestHistory() {
+    return this.approval?.histories?.[0] ?? this.approval?.currentStatus ?? null;
+  }
+
+  get proofUrl() {
+    const entryWithProof = this.approval?.histories?.find(h => !!h.proofUrl);
+    return entryWithProof?.proofUrl ?? this.latestHistory?.proofUrl ?? null;
+  }
+
+  get decidedBy() {
+    return this.latestHistory?.decidedBy ?? null;
+  }
+
+  get decidedAt() {
+    return this.latestHistory?.decidedAt ?? null;
+  }
+
+  get decisionNote() {
+    return this.latestHistory?.decisionNote ?? null;
+  }
+
+  get destination(): string {
+    if (this.approval?.destination) {
+      return this.approval.destination;
+    }
+    const ch = (this.approval?.channel || this.approval?.paymentMethod || '').toUpperCase();
+    if (ch.includes('BPI')) return 'BPI';
+    if (ch.includes('BDO')) return 'BDO';
+    return 'BPI';
+  }
+
+  get bankLoginUrl(): string {
+    const dest = this.destination.toUpperCase();
+    if (dest.includes('BDO')) {
+      return 'https://business.bdo.com.ph/fo/login';
+    }
+    return 'https://online.bpi.com.ph';
+  }
+
+  get canDecide() {
+    return (
+      this.approval?.status === PaymentApprovalStatus.PENDING &&
+      this.authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)
+    );
+  }
 
   ngOnInit() {
     this.title.setTitle(`Payment Approval Details | ${this.brandThemeService.companyName()}`);
     this.approvalId = this.route.snapshot.paramMap.get('id');
-    const stateApproval = history.state?.approval as PaymentApprovalRecord | undefined;
+    const stateApproval = history.state?.approval as PaymentApproval | undefined;
 
     if (stateApproval) {
       this.approval = stateApproval;
@@ -59,9 +135,7 @@ export class PaymentApprovalDetailsPage implements OnInit {
     if (!this.approvalId) return;
     this.loading = true;
     this.api
-      .getAll({ page: 1 }) // This is a bit inefficient for a single record but getAll with filter on ID isn't there yet.
-      // Actually, let's just use the getAll and find the one.
-      // In a real app we'd have a getById.
+      .getAll({ page: 1 })
       .pipe(
         finalize(() => {
           this.loading = false;
@@ -99,7 +173,7 @@ export class PaymentApprovalDetailsPage implements OnInit {
     if (!this.approval) return;
     this.confirmationService.confirm({
       message:
-        'Are you sure you want to <b>APPROVE</b> this payment? This will update the system and cannot be reversed.',
+        'Are you sure you want to <b>APPROVE</b> this payment? This will finalize the transaction and update the customer account.',
       header: 'Confirm Approval',
       icon: 'pi pi-check-circle',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
@@ -108,24 +182,47 @@ export class PaymentApprovalDetailsPage implements OnInit {
     });
   }
 
-  reject() {
-    if (!this.approval) return;
-    this.confirmationService.confirm({
-      message:
-        'Are you sure you want to <b>REJECT</b> this payment request? The customer will need to provide a new proof of payment.',
-      header: 'Confirm Rejection',
-      icon: 'pi pi-exclamation-circle',
-      rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
-      acceptButtonProps: { label: 'Confirm Reject', severity: 'danger' },
-      accept: () => this.decide(PaymentApprovalStatus.REJECTED),
-    });
+  openRejectDialog() {
+    this.dialogAction = PaymentApprovalStatus.REJECTED;
+    this.decisionNoteInput = '';
+    this.showNoteDialog = true;
   }
 
-  private decide(decision: PaymentApprovalStatus.APPROVED | PaymentApprovalStatus.REJECTED) {
+  openResubmissionDialog() {
+    this.dialogAction = PaymentApprovalStatus.FOR_RESUBMISSION;
+    this.decisionNoteInput = '';
+    this.showNoteDialog = true;
+  }
+
+  selectPreset(preset: string) {
+    this.decisionNoteInput = preset;
+  }
+
+  submitDecisionDialog() {
+    if (!this.decisionNoteInput.trim()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Reason Required',
+        detail: 'Please enter or select a note for the customer.',
+      });
+      return;
+    }
+    const note = this.decisionNoteInput.trim();
+    this.showNoteDialog = false;
+    this.decide(this.dialogAction, note);
+  }
+
+  private decide(
+    decision:
+      | PaymentApprovalStatus.APPROVED
+      | PaymentApprovalStatus.REJECTED
+      | PaymentApprovalStatus.FOR_RESUBMISSION,
+    note?: string
+  ) {
     if (!this.approvalId) return;
     this.loading = true;
     this.api
-      .decide(this.approvalId, { decision })
+      .decide(this.approvalId, { decision, note })
       .pipe(
         finalize(() => {
           this.loading = false;
@@ -135,14 +232,24 @@ export class PaymentApprovalDetailsPage implements OnInit {
       .subscribe({
         next: res => {
           this.approval = res;
+          let summary = 'Payment Approved';
+          let detail = 'The payment was approved successfully.';
+          let severity = 'success';
+
+          if (decision === PaymentApprovalStatus.REJECTED) {
+            summary = 'Payment Rejected';
+            detail = 'The payment request was rejected with your feedback note.';
+            severity = 'warn';
+          } else if (decision === PaymentApprovalStatus.FOR_RESUBMISSION) {
+            summary = 'Resubmission Requested';
+            detail = 'The customer has been notified to resubmit proof with your feedback.';
+            severity = 'info';
+          }
+
           this.messageService.add({
-            severity: decision === PaymentApprovalStatus.APPROVED ? 'success' : 'warn',
-            summary:
-              decision === PaymentApprovalStatus.APPROVED ? 'Payment Approved' : 'Payment Rejected',
-            detail:
-              decision === PaymentApprovalStatus.APPROVED
-                ? 'The payment was approved successfully.'
-                : 'The payment was rejected successfully.',
+            severity,
+            summary,
+            detail,
           });
           this.cdr.detectChanges();
         },
@@ -157,22 +264,11 @@ export class PaymentApprovalDetailsPage implements OnInit {
       });
   }
 
-  statusSeverity(status: PaymentApprovalStatus) {
-    switch (status) {
-      case PaymentApprovalStatus.APPROVED:
-        return 'success';
-      case PaymentApprovalStatus.REJECTED:
-        return 'danger';
-      default:
-        return 'warn';
-    }
-  }
-
-  formatEnum(value: string | undefined): string {
+  formatEnum(value: string | null | undefined): string {
     if (!value) return '-';
     return value
       .split('_')
-      .map(chunk => chunk[0].toUpperCase() + chunk.slice(1))
+      .map(chunk => chunk[0].toUpperCase() + chunk.slice(1).toLowerCase())
       .join(' ');
   }
 

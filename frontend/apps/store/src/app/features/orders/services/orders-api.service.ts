@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { CustomerOrder, CustomerOrderStatus, Meta } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderStatus, Meta, PaymentChannel, PaymentDestination } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { CustomerOrderIndexRequestRaw } from '@pentacore/validators';
 export type { CustomerOrderIndexRequestRaw };
@@ -35,9 +35,20 @@ export class OrdersApiService {
     return this.http.patch<CustomerOrder>(`${this.endpoint}/${id}/cancel-request`, {});
   }
 
-  submitPaymentProof(id: string, proofImage: File): Observable<{ data: CustomerOrder; message: string }> {
+  submitPaymentProof(
+    id: string,
+    proofImage: File,
+    paymentChannel?: PaymentChannel | string,
+    paymentDestination?: PaymentDestination | string
+  ): Observable<{ data: CustomerOrder; message: string }> {
     const formData = new FormData();
     formData.append('proofImage', proofImage);
+    if (paymentChannel) {
+      formData.append('paymentChannel', paymentChannel);
+    }
+    if (paymentDestination) {
+      formData.append('paymentDestination', paymentDestination);
+    }
     return this.http.post<{ data: CustomerOrder; message: string }>(
       `${this.endpoint}/${id}/submit-payment-proof`,
       formData

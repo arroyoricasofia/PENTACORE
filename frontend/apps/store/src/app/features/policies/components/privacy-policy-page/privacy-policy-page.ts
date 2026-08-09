@@ -20,6 +20,6 @@ export class PrivacyPolicyPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle(this.brandThemeService.companyName() + ' Privacy Policy');
+    this.titleService.setTitle(`Privacy Policy | ${this.brandThemeService.companyName()}`);
   }
 }

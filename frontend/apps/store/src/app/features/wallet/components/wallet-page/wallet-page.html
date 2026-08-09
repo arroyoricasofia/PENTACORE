@@ -3,6 +3,29 @@
     <h1 class="page-title">{{ brandThemeService.companyName() }} E-Wallet</h1>
   </div>
 
+  <!-- Action Required: Resubmission Banner -->
+  @if (resubmissionTopUp) {
+    <div class="wallet-alert-banner alert-resubmission animate-fade">
+      <div class="alert-content">
+        <i class="pi pi-exclamation-triangle alert-icon"></i>
+        <div class="alert-text">
+          <strong class="alert-title">Action Required: Payment Proof Resubmission</strong>
+          <p class="alert-desc">
+            Staff reviewed your top-up request of <strong>₱ {{ resubmissionTopUp.amount | number: '1.2-2' }}</strong> and requested a clearer proof of payment.
+          </p>
+        </div>
+      </div>
+      <p-button
+        label="View & Resubmit"
+        icon="pi pi-arrow-right"
+        iconPos="right"
+        [rounded]="true"
+        severity="warn"
+        (click)="openTransactionDetails(resubmissionTopUp.id)"
+      />
+    </div>
+  }
+
   <div class="wallet-grid">
     <div class="balance-card">
       <div class="balance-header">
@@ -27,7 +50,15 @@
 
       <div class="transactions-list">
         @for (tx of transactions; track tx.id) {
-          <div class="transaction-row">
+          <div
+            class="transaction-row"
+            [class.clickable]="tx.approvalId || tx.status === 'Pending' || tx.status === 'Requires Resubmission'"
+            [attr.role]="tx.approvalId ? 'button' : null"
+            [attr.tabindex]="tx.approvalId ? 0 : null"
+            (click)="tx.approvalId ? openTransactionDetails(tx.approvalId) : null"
+            (keydown.enter)="tx.approvalId ? openTransactionDetails(tx.approvalId) : null"
+            (keydown.space)="tx.approvalId ? openTransactionDetails(tx.approvalId) : null"
+          >
             <div class="tx-left">
               <div class="tx-icon-wrap">
                 <i [class]="getTransactionIcon(tx.type)"></i>
@@ -47,8 +78,11 @@
                   {{ getAmountLabel(tx.amount) }}
                 </span>
               </div>
-              <span class="tx-status" [class]="tx.status.toLowerCase()">
+              <span class="tx-status" [ngClass]="getStatusClass(tx.status)">
                 {{ tx.status }}
+                @if (tx.approvalId) {
+                  <i class="pi pi-external-link text-[10px] ml-1"></i>
+                }
               </span>
             </div>
           </div>
@@ -57,6 +91,7 @@
     </div>
   </div>
 </div>
+
 <app-wallet-cash-in-page
   [(visible)]="showCashIn"
   (cashInCompleted)="onCashInCompleted()"

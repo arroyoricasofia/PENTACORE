@@ -10,6 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CartItem, CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-cart-page',
@@ -26,9 +27,10 @@ export class CartPage implements OnInit {
   private messageService = inject(MessageService);
   protected readonly store = inject(CartStore);
   protected readonly authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Cart');
+    this.titleService.setTitle(`Shopping Cart | ${this.brandThemeService.companyName()}`);
   }
 
   navigateToPreviousPage() {

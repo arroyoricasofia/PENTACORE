@@ -61,6 +61,6 @@ export class FeedbackPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Feedback');
+    this.titleService.setTitle(`Feedback | ${this.brandThemeService.companyName()}`);
   }
 }

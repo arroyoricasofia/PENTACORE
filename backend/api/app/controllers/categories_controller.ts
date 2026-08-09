@@ -63,6 +63,32 @@ export default class CategoriesController {
     return response.ok(category)
   }
 
+  async variations({ logger, params, request, response }: HttpContext) {
+    logger.trace('Fetching category variations', { id: params.id, query: request.qs() })
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
+    const validateQuery = z
+      .object({
+        sub_category: z.coerce.number().positive().min(1).optional(),
+      })
+      .safeParse(request.qs())
+
+    if (!validateId.success) {
+      logger.warn('Failed to validate category ID for variations', validateId.error.message)
+      return response.badRequest(validateId.error.message)
+    }
+
+    if (!validateQuery.success) {
+      logger.warn('Failed to validate category variations query', validateQuery.error.message)
+      return response.badRequest(validateQuery.error.message)
+    }
+
+    const variations = await this.categories.fetchCategoryVariations(
+      validateId.data,
+      validateQuery.data.sub_category
+    )
+    return response.ok(variations)
+  }
+
   async updateName({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Fetching update name', request.body())
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)

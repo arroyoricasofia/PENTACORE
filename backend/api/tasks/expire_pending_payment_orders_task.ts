@@ -13,6 +13,7 @@ import {
 } from '@pentacore/models'
 import CartItem from '#models/cart_item'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 
 const taskLogger = logger.use('app')
 
@@ -142,10 +143,27 @@ export default class ExpirePendingPaymentOrdersTask {
         )
 
         for (const approval of staleTopUps) {
-          approval.status = PaymentApprovalStatus.REJECTED
-          approval.decisionNote = 'Auto-expired: Payment not completed within 24 hours'
-          approval.decidedAt = DateTime.now()
+          approval.status = PaymentApprovalStatus.CANCELLED
           await approval.save()
+
+          const pendingHistory = await PaymentApprovalHistory.query()
+            .where('approvalId', approval.id)
+            .where('status', PaymentApprovalStatus.PENDING)
+            .first()
+
+          if (pendingHistory) {
+            pendingHistory.status = PaymentApprovalStatus.CANCELLED
+            pendingHistory.decidedAt = DateTime.now()
+            pendingHistory.decisionNote = 'Auto-expired: Payment not completed within 24 hours'
+            await pendingHistory.save()
+          } else {
+            await PaymentApprovalHistory.create({
+              approvalId: approval.id,
+              status: PaymentApprovalStatus.CANCELLED,
+              decidedAt: DateTime.now(),
+              decisionNote: 'Auto-expired: Payment not completed within 24 hours',
+            })
+          }
 
           taskLogger.info(
             { approvalId: approval.id, userId: approval.requestedByUserId },

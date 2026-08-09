@@ -15,6 +15,8 @@ interface CustomersState {
   typeFilter: UserType[];
   page: number;
   activityFilter: 'all' | 'active' | 'inactive' | 'never';
+  orderStartDate: string | null;
+  orderEndDate: string | null;
   sort: 'createdAt' | 'lastOrderAt' | 'ordersCount';
   direction: 'asc' | 'desc';
 }
@@ -28,6 +30,8 @@ const initialState: CustomersState = {
   typeFilter: [],
   page: 1,
   activityFilter: 'all',
+  orderStartDate: null,
+  orderEndDate: null,
   sort: 'createdAt',
   direction: 'desc',
 };
@@ -49,6 +53,8 @@ export const CustomersStore = signalStore(
             : undefined,
       inactivityReason:
         store.activityFilter() === 'never' ? ('no_orders_ever' as const) : undefined,
+      orderStartDate: store.orderStartDate() || undefined,
+      orderEndDate: store.orderEndDate() || undefined,
       sort: store.sort(),
       direction: store.direction(),
     })),
@@ -62,6 +68,8 @@ export const CustomersStore = signalStore(
     setPage: (page: number) => patchState(store, { page }),
     setActivityFilter: (activityFilter: CustomersState['activityFilter']) =>
       patchState(store, { activityFilter, page: 1 }),
+    setOrderTimeline: (orderStartDate: string | null, orderEndDate: string | null) =>
+      patchState(store, { orderStartDate, orderEndDate, page: 1 }),
     setSort: (sort: CustomersState['sort'], direction: CustomersState['direction']) =>
       patchState(store, { sort, direction, page: 1 }),
 

@@ -11,6 +11,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -22,6 +23,7 @@ import { WalletApiService } from '../../services/wallet-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { PaymentChannel, PaymentDestination } from '@pentacore/models';
 
 @Component({
   selector: 'app-wallet-cash-in-page',
@@ -43,18 +45,21 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
   @Output() cashInCompleted = new EventEmitter<void>();
 
   private fb = inject(FormBuilder);
+  private router = inject(Router);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private walletApi = inject(WalletApiService);
   readonly authService = inject(AuthService);
 
-  step: 1 | 2 | 3 = 1;
-  selectedBank = signal<'BPI' | 'BDO'>('BPI');
+  readonly PaymentChannel = PaymentChannel;
+  readonly PaymentDestination = PaymentDestination;
 
-  bpiLogoUrl = computed(() => getPaymentMethodIcon('bpi'));
-  bdoLogoUrl = computed(() => getPaymentMethodIcon('bdo'));
-  bpiBannerUrl = computed(() => getImageUrl('uploads/payment_methods/bpi.jpg'));
-  bdoBannerUrl = computed(() => getImageUrl('uploads/payment_methods/bdo.jpg'));
+  step: 1 | 2 | 3 = 1;
+  submittedApprovalId: string | null = null;
+
+  selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE'>('DIRECT_BANK');
+  selectedPaymentDestination = signal<PaymentDestination>(PaymentDestination.BPI);
+
   amountForm!: FormGroup;
   formSubmitted = false;
   submitting = false;
@@ -64,11 +69,37 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
 
   readonly MIN_AMOUNT = 100;
 
+  orderTotal = computed(() => Number(this.amount || 0));
+  isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  resolvedPaymentChannel = computed<PaymentChannel>(() => {
+    const opt = this.selectedChannelOption();
+    if (opt === 'CHEQUE') return PaymentChannel.CHEQUE;
+    if (opt === 'OTHER_BANK') {
+      return this.isOtherBankInstapay() ? PaymentChannel.INSTAPAY : PaymentChannel.PESONET;
+    }
+    return PaymentChannel.DIRECT_BANK;
+  });
+
+  destinationLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    if (dest === PaymentDestination.BDO) return '/assets/BDO.svg';
+    return null;
+  });
+
+  bpiLogoUrl = computed(() => getPaymentMethodIcon('bpi'));
+  bdoLogoUrl = computed(() => getPaymentMethodIcon('bdo'));
+  bpiBannerUrl = computed(() => getImageUrl('uploads/payment_methods/bpi.jpg'));
+  bdoBannerUrl = computed(() => getImageUrl('uploads/payment_methods/bdo.jpg'));
+
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
       this.step = 1;
       this.formSubmitted = false;
       this.submitting = false;
+      this.selectedChannelOption.set('DIRECT_BANK');
+      this.selectedPaymentDestination.set(PaymentDestination.BPI);
       this.clearProofFile();
       this.amountForm = this.fb.group({
         amount: [null, [Validators.required, Validators.min(this.MIN_AMOUNT)]],
@@ -173,21 +204,39 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
     }
 
     this.submitting = true;
-    this.walletApi.topUp(this.amount, this.selectedProofFile).subscribe({
-      next: () => {
-        this.submitting = false;
-        this.step = 3;
-        this.cashInCompleted.emit();
-      },
-      error: err => {
-        this.submitting = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Submission Failed',
-          detail: err.error?.message || 'Could not submit cash-in request. Please try again.',
-        });
-      },
-    });
+    this.walletApi
+      .topUp(
+        this.amount,
+        this.selectedProofFile,
+        this.resolvedPaymentChannel(),
+        this.selectedPaymentDestination()
+      )
+      .subscribe({
+        next: res => {
+          this.submitting = false;
+          this.submittedApprovalId = res?.approvalId || null;
+          this.step = 3;
+          this.cashInCompleted.emit();
+        },
+        error: err => {
+          this.submitting = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Submission Failed',
+            detail: err.error?.message || 'Could not submit cash-in request. Please try again.',
+          });
+        },
+      });
+  }
+
+  onTrackInTransactions(): void {
+    const id = this.submittedApprovalId;
+    this.closeDialog();
+    if (id) {
+      this.router.navigate(['/account/transactions', id]);
+    } else {
+      this.router.navigate(['/account/transactions']);
+    }
   }
 
   onClose(): void {

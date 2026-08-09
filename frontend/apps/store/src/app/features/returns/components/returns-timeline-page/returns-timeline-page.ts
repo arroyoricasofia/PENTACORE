@@ -14,6 +14,7 @@ export interface TimelineStep {
 
 import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
 import { RefundRequestStatus } from '@pentacore/models';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-returns-timeline-page',
@@ -25,11 +26,12 @@ import { RefundRequestStatus } from '@pentacore/models';
 export class ReturnsTimelinePage implements OnInit {
   private titleService = inject(Title);
   private parent = inject(ReturnsContainerPage);
+  protected brandThemeService = inject(BrandThemeService);
 
   refundRequest = this.parent.refundRequest;
 
   ngOnInit() {
-    this.titleService.setTitle('Return Timeline');
+    this.titleService.setTitle(`Return Timeline | ${this.brandThemeService.companyName()}`);
   }
 
   get steps(): TimelineStep[] {

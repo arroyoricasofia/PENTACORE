@@ -1,0 +1,389 @@
+<div class="page-container">
+  <!-- Header Row with Back Button -->
+  <div class="page-header-row">
+    <div class="page-title-group">
+      <p-button [text]="true" [rounded]="true" icon="pi pi-arrow-left" (click)="backToList()" />
+      <div>
+        <h1 class="page-title">Transaction Details</h1>
+        <p class="page-subtitle">Reference #{{ transaction?.id?.slice(0, 8) || transactionId.slice(0, 8) }}</p>
+      </div>
+    </div>
+
+    @if (transaction) {
+      <div class="status-badge" [ngClass]="getStatusBadgeClass(transaction.status)">
+        {{ getStatusBadgeLabel(transaction.status) }}
+      </div>
+    }
+  </div>
+
+  @if (loading) {
+    <div class="details-skeleton-grid">
+      <p-skeleton width="100%" height="220px" borderRadius="14px" />
+      <p-skeleton width="100%" height="220px" borderRadius="14px" />
+    </div>
+  } @else if (transaction) {
+    <!-- Up-Front Payment Proof Submission Card (When For Resubmission or Pending Proof Upload) -->
+    @if (canSubmitProof) {
+      <div class="submit-proof-card animate-fade">
+        <div class="proof-card-header">
+          <div class="header-icon-badge">
+            <i class="pi pi-upload"></i>
+          </div>
+          <div class="header-text">
+            <h2 class="proof-title">
+              {{ transaction.status === PaymentApprovalStatus.FOR_RESUBMISSION ? 'Resubmit Payment Proof' : 'Upload Payment Proof' }}
+            </h2>
+            <p class="proof-desc">
+              @if (transaction.status === PaymentApprovalStatus.FOR_RESUBMISSION) {
+                Staff requested a clearer proof of payment.
+                @if (decisionNote) {
+                  <span class="decision-reason">"{{ decisionNote }}"</span>
+                }
+              } @else {
+                Please follow the steps below to deposit/transfer and upload your payment receipt to proceed with verification.
+              }
+            </p>
+          </div>
+        </div>
+
+        <div class="proof-form-body">
+          <!-- Step 1: Select Payment Channel -->
+          <div class="form-phase-block">
+            <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+              Step 1: Select Payment Channel <span class="text-red-500">*</span>
+            </p>
+            <div class="channel-options-grid">
+              <button
+                type="button"
+                class="channel-option-card"
+                [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
+                (click)="selectedChannelOption.set('DIRECT_BANK')"
+              >
+                <div class="channel-icon-circle">
+                  <i class="pi pi-building-columns"></i>
+                </div>
+                <div class="channel-text">
+                  <span class="channel-title">Direct Bank Transfer</span>
+                  <span class="channel-subtitle">Pay directly from your BPI or BDO bank account</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="channel-option-card"
+                [class.active]="selectedChannelOption() === 'OTHER_BANK'"
+                (click)="selectedChannelOption.set('OTHER_BANK')"
+              >
+                <div class="channel-icon-circle">
+                  <i class="pi pi-credit-card"></i>
+                </div>
+                <div class="channel-text">
+                  <span class="channel-title">Other Banks & E-Wallets</span>
+                  <span class="channel-subtitle">GCash, Maya, Metrobank, UnionBank, etc.</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="channel-option-card"
+                [class.active]="selectedChannelOption() === 'CHEQUE'"
+                (click)="selectedChannelOption.set('CHEQUE')"
+              >
+                <div class="channel-icon-circle">
+                  <i class="pi pi-file"></i>
+                </div>
+                <div class="channel-text">
+                  <span class="channel-title">Cheque Deposit</span>
+                  <span class="channel-subtitle">Deposit a physical corporate check</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Dynamic InstaPay / PESONet Notice Banner for Other Banks -->
+            @if (selectedChannelOption() === 'OTHER_BANK') {
+              <div
+                class="other-bank-notice-banner"
+                [class.instapay-banner]="isOtherBankInstapay()"
+                [class.pesonet-banner]="!isOtherBankInstapay()"
+              >
+                <div class="notice-icon-circle">
+                  <i class="pi pi-send"></i>
+                </div>
+                <div class="notice-text">
+                  <strong class="notice-title">
+                    Paying via {{ isOtherBankInstapay() ? 'InstaPay (Real-time)' : 'PESONet (Clearing)' }}
+                  </strong>
+                  <span class="notice-desc">
+                    {{ isOtherBankInstapay()
+                      ? 'Your transaction total (₱ ' + (transaction.amount | number: '1.2-2') + ') is ₱50,000.00 or less, so your transfer will be processed instantly via InstaPay.'
+                      : 'Your transaction total (₱ ' + (transaction.amount | number: '1.2-2') + ') exceeds ₱50,000.00, so your transfer will be processed via PESONet clearing.' }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+
+          <!-- Step 2: Select Destination Bank -->
+          @if (selectedChannelOption()) {
+            <div class="form-phase-block animate-fade">
+              <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+                Step 2: Select Destination Bank <span class="text-red-500">*</span>
+              </p>
+              <div class="bank-options-grid">
+                <button
+                  type="button"
+                  class="bank-option-btn"
+                  [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+                  (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+                >
+                  <img src="/assets/BPI.svg" alt="BPI Logo" class="bank-logo" />
+                  <div class="bank-text">
+                    <span class="bank-name">BPI</span>
+                    <span class="bank-fullname">Bank of the Philippine Islands</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="bank-option-btn"
+                  [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
+                  (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
+                >
+                  <img src="/assets/BDO.svg" alt="BDO Logo" class="bank-logo" />
+                  <div class="bank-text">
+                    <span class="bank-name">BDO</span>
+                    <span class="bank-fullname">Banco de Oro</span>
+                  </div>
+                </button>
+              </div>
+            </div>
+          }
+
+          <!-- Destination Bank Account Details Display Banner -->
+          @if (selectedPaymentDestination()) {
+            <div class="bank-details-banner animate-fade">
+              <img [src]="destinationLogoUrl()" [alt]="selectedPaymentDestination() + ' Logo'" class="dest-banner-logo" />
+              <div class="dest-banner-text">
+                <strong class="dest-title">
+                  {{ selectedPaymentDestination() === PaymentDestination.BPI ? 'BPI Official Account Details' : 'BDO Official Account Details' }}
+                </strong>
+                @if (selectedPaymentDestination() === PaymentDestination.BPI) {
+                  <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                  <p class="account-line"><strong>Account Number:</strong> 002818019148</p>
+                } @else {
+                  <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                  <p class="account-line"><strong>Account Number:</strong> 2561012647</p>
+                }
+                <small class="deposit-hint">Please deposit or transfer the exact transaction total of <strong>₱ {{ transaction.amount | number: '1.2-2' }}</strong>.</small>
+              </div>
+            </div>
+          }
+
+          <!-- Step 3: Upload Proof Image Dropzone -->
+          @if (selectedPaymentDestination()) {
+            <div class="payment-proof-section animate-fade">
+              <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
+                Step 3: Upload Proof Image <span class="text-red-500">*</span>
+              </p>
+
+              @if (!selectedProofFile) {
+                <div class="proof-upload-area">
+                  <label for="proof-file-input" class="upload-label">
+                    <i class="pi pi-cloud-upload upload-icon"></i>
+                    <span class="upload-title">Choose Payment Proof Image</span>
+                    <small class="upload-hint">Supported formats: JPG, PNG, WEBP (Max 5MB)</small>
+                  </label>
+                  <input
+                    id="proof-file-input"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    (change)="onSelectProofFile($event)"
+                    hidden
+                  />
+                </div>
+              } @else {
+                <div class="proof-preview">
+                  <img
+                    [src]="proofPreviewUrl"
+                    alt="Payment proof preview"
+                    class="proof-preview-image"
+                  />
+                  <div class="proof-actions">
+                    <p-button
+                      label="Change Image"
+                      icon="pi pi-refresh"
+                      severity="secondary"
+                      [outlined]="true"
+                      [rounded]="true"
+                      size="small"
+                      (click)="clearProofFile()"
+                    />
+                    <p-button
+                      [label]="transaction.status === PaymentApprovalStatus.FOR_RESUBMISSION ? 'Submit New Payment Proof' : 'Submit Payment Proof'"
+                      icon="pi pi-check"
+                      severity="success"
+                      [rounded]="true"
+                      size="small"
+                      [loading]="submittingProof"
+                      [disabled]="submittingProof || !selectedProofFile"
+                      (click)="submitPaymentProof()"
+                    />
+                  </div>
+                </div>
+              }
+              <p class="proof-footer-note">
+                Once submitted, our finance team will verify your receipt and update the transaction status.
+              </p>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Content Grid -->
+    <div class="details-grid animate-fade">
+      <!-- Left Column: Payment Summary & Target Information -->
+      <div class="details-card">
+        <h2 class="card-section-title">
+          <i class="pi pi-wallet section-icon"></i>
+          Payment Information
+        </h2>
+
+        <div class="info-list">
+          <div class="info-item">
+            <span class="info-label">Transaction Type</span>
+            <span class="info-value font-medium">{{ formatTargetType(transaction.targetType) }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Target Reference</span>
+            <span class="info-value">
+              <a class="target-link" (click)="goToTargetResource()" role="button" tabindex="0">
+                #{{ transaction.targetId }}
+                <i class="pi pi-external-link text-xs ml-1"></i>
+              </a>
+            </span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Payment Amount</span>
+            <span class="info-value amount-highlight">₱ {{ (transaction.amount || 0) | number: '1.2-2' }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Payment Channel</span>
+            <span class="info-value">{{ transaction.channel ? (transaction.channel | uppercase) : 'DIRECT BANK' }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Bank / Destination</span>
+            <span class="info-value">{{ transaction.destination || 'BPI' }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Payment Method</span>
+            <span class="info-value">{{ transaction.paymentMethod || 'Bank Transfer' }}</span>
+          </div>
+
+          <div class="info-item">
+            <span class="info-label">Date Created</span>
+            <span class="info-value">{{ transaction.createdAt | date: 'MMMM d, y, h:mm a' }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Column: Current Active Proof Image -->
+      <div class="details-card">
+        <h2 class="card-section-title">
+          <i class="pi pi-image section-icon"></i>
+          Current Uploaded Receipt
+        </h2>
+
+        @if (proofUrl) {
+          <div class="proof-image-container">
+            <p-image
+              [src]="proofUrl"
+              alt="Payment Receipt Proof"
+              [preview]="true"
+              imageClass="proof-thumbnail"
+              appendTo="body"
+            />
+            <span class="image-hint"><i class="pi pi-search-plus"></i> Click image to enlarge receipt</span>
+          </div>
+        } @else {
+          <div class="no-proof-state">
+            <i class="pi pi-file-excel empty-proof-icon"></i>
+            <p class="empty-proof-title">No proof uploaded yet</p>
+            <p class="empty-proof-desc">Please upload your payment transfer receipt to allow staff verification.</p>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Bottom Section: Complete Verification History & Audit Trail (Visible on Scroll Down) -->
+    <div class="details-card history-card animate-fade">
+      <h2 class="card-section-title">
+        <i class="pi pi-history section-icon"></i>
+        Verification & Status History
+      </h2>
+
+      <div class="timeline-container">
+        @if (transaction.histories && transaction.histories.length > 0) {
+          @for (h of transaction.histories; track h.id) {
+            <div class="timeline-step">
+              <div class="step-bullet" [ngClass]="getStatusBadgeClass(h.status)"></div>
+              <div class="step-card">
+                <div class="step-main-row">
+                  <div class="status-meta">
+                    <span class="step-status">{{ getStatusBadgeLabel(h.status) }}</span>
+                    <span class="status-badge-mini" [ngClass]="getStatusBadgeClass(h.status)">
+                      {{ h.status }}
+                    </span>
+                  </div>
+                  <span class="step-date">{{ (h.decidedAt || h.createdAt) | date: 'MMM d, y, h:mm a' }}</span>
+                </div>
+
+                @if (h.decisionNote) {
+                  <div class="step-note-box">
+                    <i class="pi pi-comment text-xs mr-1"></i>
+                    <span>"{{ h.decisionNote }}"</span>
+                  </div>
+                }
+
+                @if (h.proofUrl) {
+                  @let historyProof = formatHistoryProofUrl(h.proofUrl);
+                  @if (historyProof) {
+                    <div class="history-thumb-row">
+                      <span class="thumb-hint"><i class="pi pi-image mr-1"></i> Attached receipt:</span>
+                      <div class="thumb-fixed-box">
+                        <p-image
+                          [src]="historyProof"
+                          alt="Historical Receipt"
+                          [preview]="true"
+                          imageClass="history-mini-thumb"
+                          styleClass="history-p-image"
+                          appendTo="body"
+                        />
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="timeline-step">
+            <div class="step-bullet" [ngClass]="getStatusBadgeClass(transaction.status)"></div>
+            <div class="step-card">
+              <div class="step-main-row">
+                <span class="step-status">{{ getStatusBadgeLabel(transaction.status) }}</span>
+                <span class="step-date">{{ transaction.createdAt | date: 'MMM d, y, h:mm a' }}</span>
+              </div>
+              <p class="text-xs text-gray-400 m-0">Initial payment approval record created.</p>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

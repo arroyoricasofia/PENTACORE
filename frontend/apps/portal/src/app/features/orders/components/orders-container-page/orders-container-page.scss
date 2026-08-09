@@ -2,7 +2,6 @@
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  padding: 1.5rem;
 }
 
 .containerHeader {
@@ -11,8 +10,8 @@
   margin-bottom: 1.25rem;
 
   .pageTitle {
-    font-size: 1.5rem;
-    font-weight: 700;
+    font-size: 22px;
+    font-weight: 600;
     color: var(--p-grey-900, #0f172a);
     margin: 0;
   }

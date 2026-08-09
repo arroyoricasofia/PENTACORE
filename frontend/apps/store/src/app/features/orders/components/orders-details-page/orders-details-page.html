@@ -17,12 +17,14 @@
       </div>
 
       <div class="action-buttons">
-        <p-button
-          label="View Transaction History"
-          severity="secondary"
-          [rounded]="true"
-          (click)="onViewHistory()"
-        />
+        @if (hasTransactionHistory) {
+          <p-button
+            label="View Transaction History"
+            severity="secondary"
+            [rounded]="true"
+            (click)="onViewHistory()"
+          />
+        }
 
         @if (showConfirmReceipt) {
           <p-button
@@ -43,91 +45,295 @@
             (click)="onBuyAgain()"
           />
         }
+
+        @if (canCancelOrder()) {
+          <p-button
+            label="Cancel Order"
+            severity="danger"
+            [outlined]="true"
+            [rounded]="true"
+            icon="pi pi-times"
+            (click)="onCancelOrder()"
+          />
+        }
       </div>
     </div>
 
     <!-- ══════════════ STATUS BANNERS ══════════════ -->
 
-    <!-- Awaiting Payment (unpaid, upload proof) -->
-    @if (isPendingPayment) {
-      <div class="status-banner banner-yellow mb-4" role="alert">
+    <!-- Payment Rejected Banner -->
+    @if (isPaymentRejected) {
+      <div class="status-banner banner-red mb-4" role="alert">
         <div class="banner-body">
-          <i class="pi pi-clock banner-icon"></i>
+          <i class="pi pi-times-circle banner-icon"></i>
           <div>
-            <strong>Awaiting Payment</strong>
-            <span>Please send your payment to the bank account shown below and upload your payment receipt to confirm your order.</span>
+            <strong>Payment Verification Rejected</strong>
+            <span>
+              The submitted proof of payment was rejected by our finance team.
+              @if (paymentRejectionNote) {
+                <span class="block mt-1 font-semibold text-red-900">Reason: "{{ paymentRejectionNote }}"</span>
+              }
+            </span>
           </div>
-        </div>
-
-        <div class="bank-details-card mt-3 mb-3 p-3 bg-white border border-yellow-200 rounded-xl shadow-xs">
-          <div class="flex items-center justify-between mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-gray-700">Bank Account Details ({{ bankChannelName }})</span>
-            <span class="text-xs text-primary font-semibold"><i class="pi pi-search-plus mr-1"></i>Click to view full screen</span>
-          </div>
-          <div class="bank-banner-wrapper flex justify-center">
-            <p-image
-              [src]="bankPaymentImageUrl"
-              [alt]="bankChannelName + ' Payment Details'"
-              [preview]="true"
-              appendTo="body"
-              imageClass="order-bank-large-banner"
-              styleClass="order-bank-image-container"
-            />
-          </div>
-        </div>
-
-        <div class="payment-proof-section">
-          @if (!selectedProofFile) {
-            <div class="proof-upload-area">
-              <label for="proof-file-input" class="upload-label">
-                <i class="pi pi-upload"></i>
-                <span>Choose Payment Proof Image</span>
-                <small>JPG, PNG, or WebP — max 5MB</small>
-              </label>
-              <input
-                id="proof-file-input"
-                type="file"
-                accept=".jpg,.jpeg,.png,.webp"
-                (change)="onSelectProofFile($event)"
-                hidden
-              />
-            </div>
-          } @else {
-            <div class="proof-preview">
-              <img
-                [src]="proofPreviewUrl"
-                alt="Payment proof preview"
-                class="proof-preview-image"
-              />
-              <div class="proof-actions">
-                <p-button
-                  label="Change Image"
-                  icon="pi pi-refresh"
-                  severity="secondary"
-                  [outlined]="true"
-                  [rounded]="true"
-                  size="small"
-                  (click)="clearProofFile()"
-                />
-                <p-button
-                  label="Submit Payment Proof"
-                  icon="pi pi-check"
-                  severity="success"
-                  [rounded]="true"
-                  size="small"
-                  [loading]="submittingProof"
-                  [disabled]="submittingProof"
-                  (click)="submitPaymentProof()"
-                />
-              </div>
-            </div>
-          }
-          <p class="text-xs mt-2 opacity-60">
-            Once submitted, our team will verify your payment. You'll be notified when it's approved.
-          </p>
         </div>
       </div>
     }
+
+    <!-- Awaiting Payment / Payment Resubmission alert banner -->
+    @if (isPendingPayment) {
+      <div
+        class="status-banner mb-4"
+        [class.banner-orange]="isPaymentResubmission"
+        [class.banner-yellow]="!isPaymentResubmission"
+        role="alert"
+      >
+        <div class="banner-body">
+          <i
+            class="pi banner-icon"
+            [class.pi-exclamation-triangle]="isPaymentResubmission"
+            [class.pi-clock]="!isPaymentResubmission"
+          ></i>
+          <div>
+            <strong>{{
+              isPaymentResubmission
+                ? 'Action Required: Payment Proof Resubmission Requested'
+                : 'Awaiting Payment'
+            }}</strong>
+            <span>{{
+              isPaymentResubmission
+                ? 'Staff reviewed your payment receipt and requested a clearer proof. Please read the note below and re-upload your receipt.'
+                : 'Please send your payment to the bank account shown below and upload your payment receipt to confirm your order.'
+            }}</span>
+
+            @if (isPaymentResubmission && resubmissionNote) {
+              <div class="resubmission-note-block">
+                <i class="pi pi-comment note-icon"></i>
+                <div class="note-content">
+                  <span class="note-label">Reviewer Note from Finance Staff:</span>
+                  <span class="note-text">"{{ resubmissionNote }}"</span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- Payment Proof Submission Form — separate card below the banner -->
+      <div class="payment-submission-card mb-4">
+        <div class="psc-header">
+          <div class="psc-title-row">
+            <span class="psc-title">
+              <i class="pi pi-credit-card"></i>
+              {{ isPaymentResubmission ? 'Resubmit Proof of Payment' : 'Submit Proof of Payment' }}
+            </span>
+            @if (isPaymentResubmission) {
+              <span class="resubmission-chip">
+                <i class="pi pi-exclamation-circle"></i> Action Required
+              </span>
+            }
+          </div>
+
+
+        </div>
+
+        <!-- Step 1: Select Payment Channel -->
+        <div class="form-phase-block">
+          <p class="form-step-label">
+            Step 1: Select Payment Channel <span class="step-required">*</span>
+          </p>
+          <div class="channel-grid">
+            <button
+              type="button"
+              class="channel-card"
+              [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
+              (click)="selectedChannelOption.set('DIRECT_BANK')"
+            >
+              <div class="channel-card-top">
+                <span class="channel-name">Bank to Bank</span>
+                <i class="pi pi-building-columns"></i>
+              </div>
+              <span class="channel-desc">Direct deposit / online bank transfer</span>
+            </button>
+
+            <button
+              type="button"
+              class="channel-card"
+              [class.active]="selectedChannelOption() === 'OTHER_BANK'"
+              (click)="selectedChannelOption.set('OTHER_BANK')"
+            >
+              <div class="channel-card-top">
+                <span class="channel-name">Other Bank</span>
+                <span
+                  class="transfer-badge"
+                  [class.badge-instapay]="isOtherBankInstapay()"
+                  [class.badge-pesonet]="!isOtherBankInstapay()"
+                >
+                  <i class="pi pi-bolt"></i>
+                  {{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}
+                </span>
+              </div>
+              <span class="channel-desc">
+                {{ isOtherBankInstapay() ? 'Via InstaPay (Instant • Orders ≤ ₱50k)' : 'Via PESONet (Batch • Orders > ₱50k)' }}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              class="channel-card"
+              [class.active]="selectedChannelOption() === 'CHEQUE'"
+              (click)="selectedChannelOption.set('CHEQUE')"
+            >
+              <div class="channel-card-top">
+                <span class="channel-name">Cheque</span>
+                <i class="pi pi-file-edit"></i>
+              </div>
+              <span class="channel-desc">Manager's or company cheque payment</span>
+            </button>
+          </div>
+
+          @if (selectedChannelOption() === 'OTHER_BANK') {
+            <div
+              class="transfer-notice"
+              [class.notice-instapay]="isOtherBankInstapay()"
+              [class.notice-pesonet]="!isOtherBankInstapay()"
+            >
+              <div class="notice-icon">
+                <i class="pi pi-send"></i>
+              </div>
+              <div class="notice-body">
+                <strong class="notice-title">
+                  Paying via {{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}
+                </strong>
+                <span class="notice-desc">
+                  {{ isOtherBankInstapay()
+                    ? 'Your order total (₱ ' + (order.totalAmount | number: '1.2-2') + ') is ₱50,000.00 or less — processed instantly via InstaPay.'
+                    : 'Your order total (₱ ' + (order.totalAmount | number: '1.2-2') + ') exceeds ₱50,000.00 — processed via PESONet clearing.' }}
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Step 2: Select Destination Bank -->
+        @if (selectedChannelOption()) {
+          <div class="form-phase-block">
+            <p class="form-step-label">
+              Step 2: Select Destination Bank <span class="step-required">*</span>
+            </p>
+            <div class="bank-grid">
+              <button
+                type="button"
+                class="bank-card"
+                [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+                (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+              >
+                <img src="/assets/BPI.svg" alt="BPI" class="bank-logo" />
+                <div class="bank-info">
+                  <span class="bank-name">BPI</span>
+                  <span class="bank-sub">Bank of the Philippine Islands</span>
+                </div>
+              </button>
+
+              <button
+                type="button"
+                class="bank-card"
+                [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
+                (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
+              >
+                <img src="/assets/BDO.svg" alt="BDO" class="bank-logo" />
+                <div class="bank-info">
+                  <span class="bank-name">BDO</span>
+                  <span class="bank-sub">Banco de Oro</span>
+                </div>
+              </button>
+            </div>
+          </div>
+        }
+
+        <!-- Bank account details display -->
+        @if (selectedPaymentDestination()) {
+          <div class="bank-account-banner">
+            <img
+              [src]="destinationLogoUrl()"
+              [alt]="selectedPaymentDestination() + ' Logo'"
+              class="account-logo"
+            />
+            <div class="account-details">
+              <strong class="account-title">
+                {{ selectedPaymentDestination() === PaymentDestination.BPI ? 'BPI Account Details' : 'BDO Account Details' }}
+              </strong>
+              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
+                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                <p class="account-line"><strong>Account Number:</strong> 002818019148</p>
+              } @else {
+                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
+                <p class="account-line"><strong>Account Number:</strong> 2561012647</p>
+              }
+              <small class="account-hint">
+                Please deposit or transfer the exact order total
+                <strong>₱ {{ order.totalAmount | number: '1.2-2' }}</strong>.
+              </small>
+            </div>
+          </div>
+        }
+
+        <!-- Step 3: Upload proof -->
+        @if (selectedPaymentDestination()) {
+          <div class="form-phase-block">
+            <p class="form-step-label">
+              Step 3: Upload Proof Image <span class="step-required">*</span>
+            </p>
+            <div class="payment-proof-section">
+              @if (!selectedProofFile) {
+                <div class="proof-upload-area">
+                  <label for="proof-file-input" class="upload-label">
+                    <i class="pi pi-upload"></i>
+                    <span>Choose Payment Proof Image</span>
+                    <small>JPG, PNG, or WebP — max 5MB</small>
+                  </label>
+                  <input
+                    id="proof-file-input"
+                    type="file"
+                    accept=".jpg,.jpeg,.png,.webp"
+                    (change)="onSelectProofFile($event)"
+                    hidden
+                  />
+                </div>
+              } @else {
+                <div class="proof-preview">
+                  <img [src]="proofPreviewUrl" alt="Payment proof preview" class="proof-preview-image" />
+                  <div class="proof-actions">
+                    <p-button
+                      label="Change Image"
+                      icon="pi pi-refresh"
+                      severity="secondary"
+                      [outlined]="true"
+                      [rounded]="true"
+                      size="small"
+                      (click)="clearProofFile()"
+                    />
+                    <p-button
+                      [label]="isPaymentResubmission ? 'Resubmit Payment Proof' : 'Submit Payment Proof'"
+                      icon="pi pi-check"
+                      severity="success"
+                      [rounded]="true"
+                      size="small"
+                      [loading]="submittingProof"
+                      [disabled]="submittingProof || !selectedProofFile"
+                      (click)="submitPaymentProof()"
+                    />
+                  </div>
+                </div>
+              }
+              <p class="proof-footer-note">
+                Once submitted, our finance team will verify your receipt and update your order status.
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+    }
+
 
     <!-- For Payment Approval (payment submitted, staff reviewing) -->
     @if (isForPaymentApproval) {
@@ -308,7 +514,7 @@
           <div>
             <strong>Order Cancelled</strong>
             <span
-              >This order has been cancelled. Any payments made will be refunded according to our
+              >This order has been cancelled.
               policy.</span
             >
           </div>

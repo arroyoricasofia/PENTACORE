@@ -82,18 +82,30 @@ export class OrdersListPage implements OnInit {
   }
 
   getDisplayStatus(order: CustomerOrder): string {
+    if (order.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'Payment Resubmission';
+    }
     if (order.paymentApprovals && order.paymentApprovals.length > 0) {
       const latestApproval = order.paymentApprovals[0];
+      if (latestApproval.status === 'for_resubmission') {
+        return 'Payment Resubmission';
+      }
       if (latestApproval.status === 'pending') {
         return 'Payment Under Review';
       }
     }
-    return order.status || 'Unknown';
+    if (order.status === CustomerOrderStatus.PENDING_PAYMENT) {
+      return 'Pending Payment';
+    }
+    return order.status ? order.status.replace(/_/g, ' ') : 'Unknown';
   }
 
   getStatusSeverity(order: CustomerOrder): string {
     const displayStatus = this.getDisplayStatus(order);
-    if (displayStatus === 'Payment Under Review') {
+    if (displayStatus === 'Payment Resubmission' || order.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'resubmission';
+    }
+    if (displayStatus === 'Payment Under Review' || displayStatus === 'Pending Payment') {
       return 'warn';
     }
 
@@ -104,7 +116,6 @@ export class OrdersListPage implements OnInit {
       case CustomerOrderStatus.DELIVERED:
         return 'success';
       case CustomerOrderStatus.PENDING:
-      case CustomerOrderStatus.PENDING_PAYMENT:
       case CustomerOrderStatus.FOR_DELIVERY:
       case CustomerOrderStatus.FOR_PICKUP:
         return 'warn';

@@ -119,6 +119,19 @@ export const PAYMENT_GROUPS: {
     ],
   },
   {
+    label: 'Cheque Deposit',
+    type: PaymentMethodType.CHEQUE,
+    icon: 'pi pi-file',
+    channels: [
+      {
+        label: 'Cheque Deposit',
+        code: 'CHEQUE',
+        type: PaymentMethodType.CHEQUE,
+        icon: 'cheque',
+      },
+    ],
+  },
+  {
     label: 'Bank Transfer',
     type: PaymentMethodType.DIRECT_DEBIT,
     icon: 'pi pi-building-columns',

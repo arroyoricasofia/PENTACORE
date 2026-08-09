@@ -27,7 +27,31 @@
     &-warn {
       background-color: var(--p-yellow-50);
       color: var(--p-yellow-300);
-      border-color: #e5e38a; // slight border definition for the tag
+      border-color: #e5e38a;
+    }
+
+    &-resubmission {
+      background-color: #fff7ed;
+      color: #c2410c;
+      border-color: #fed7aa;
+    }
+
+    &-success {
+      background-color: var(--p-green-50);
+      color: var(--p-green-100);
+      border-color: #a7f3d0;
+    }
+
+    &-danger {
+      background-color: var(--p-red-50);
+      color: var(--p-red-100);
+      border-color: #fecaca;
+    }
+
+    &-secondary {
+      background-color: #f1f5f9;
+      color: #64748b;
+      border-color: #e2e8f0;
     }
   }
 

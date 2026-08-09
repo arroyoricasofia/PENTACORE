@@ -6,6 +6,7 @@ import {
   CustomerOrderIndexRequestSchema,
   CustomerOrderCreateRequestSchema,
   CustomerOrderUpdateRequestSchema,
+  SubmitPaymentProofRequestSchema,
 } from '@pentacore/validators'
 import { UserType, PermissionAction, FileResourceType, FileType } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -145,6 +146,12 @@ export default class CustomerOrdersController {
     const userId = auth.user!.id
     logger.trace('Customer submitting payment proof:', { orderId, userId })
 
+    const validateRequest = SubmitPaymentProofRequestSchema.safeParse(request.all())
+    if (!validateRequest.success) {
+      logger.warn('Invalid submit payment proof params:', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
     const proofFile = request.file('proofImage', {
       size: '5mb',
       extnames: ['jpg', 'png', 'jpeg', 'webp'],
@@ -167,7 +174,11 @@ export default class CustomerOrdersController {
         folder: 'payment-proofs',
       })
 
-      const order = await this.customerOrders.submitPaymentProof(orderId, userId)
+      const order = await this.customerOrders.submitPaymentProof(
+        orderId,
+        userId,
+        validateRequest.data
+      )
       return response.ok({ data: order, message: 'Payment proof submitted successfully' })
     } catch (error: any) {
       if (error.name === 'E_ROW_NOT_FOUND') {
@@ -180,12 +191,15 @@ export default class CustomerOrdersController {
 
   async cancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
-    const userId = auth.user!.id
-    logger.trace('Customer requesting order cancellation:', { orderId, userId })
+    const user = auth.user!
+    const isCustomer =
+      user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
+    const userId = isCustomer ? user.id : undefined
+    logger.trace('User requesting order cancellation:', { orderId, userId: user.id, isCustomer })
 
     try {
-      const order = await this.customerOrders.cancelRequest(orderId, userId)
-      return response.ok({ data: order, message: 'Cancel request submitted successfully' })
+      const order = await this.customerOrders.cancelRequest(orderId, userId, user)
+      return response.ok({ data: order, message: 'Cancel request processed successfully' })
     } catch (error: any) {
       if (error.name === 'E_ROW_NOT_FOUND') {
         return response.notFound({ message: 'Order not found' })

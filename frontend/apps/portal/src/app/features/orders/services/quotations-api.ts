@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { CustomerOrder } from '@pentacore/models';
+import { CustomerOrder, PaymentChannel, PaymentDestination } from '@pentacore/models';
 import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators';
 
 @Injectable({
@@ -27,9 +27,20 @@ export class QuotationsApiService {
     return this.http.get<{ data: CustomerOrder }>(`${this.base}/${id}`);
   }
 
-  confirm(id: string, file: File): Observable<{ data: CustomerOrder }> {
+  confirm(
+    id: string,
+    file: File,
+    paymentChannel?: PaymentChannel | string,
+    paymentDestination?: PaymentDestination | string
+  ): Observable<{ data: CustomerOrder }> {
     const formData = new FormData();
     formData.append('proofImage', file);
+    if (paymentChannel) {
+      formData.append('paymentChannel', paymentChannel);
+    }
+    if (paymentDestination) {
+      formData.append('paymentDestination', paymentDestination);
+    }
     return this.http.patch<{ data: CustomerOrder }>(`${this.base}/${id}/confirm`, formData);
   }
 

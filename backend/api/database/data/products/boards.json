@@ -30,71 +30,71 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White Melamine Laminated Marine Plywood 6mm 4ft/8ft Single Face",
+        "name": "White Melamine Laminated Marine Plywood 6mm 4/8ft Single Face",
         "sku": "WML-MP-6-4/8-SF",
         "price": 950,
         "srp": 1100,
         "attributes": {
           "Thickness": "6mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       },
       {
-        "name": "White Melamine Laminated Marine Plywood 6mm 4ft/8ft Double Face",
+        "name": "White Melamine Laminated Marine Plywood 6mm 4/8ft Double Face",
         "sku": "WML-MP-6-4/8-DF",
         "price": 1050,
         "srp": 1350,
         "imageKey": "6mm-double",
         "attributes": {
           "Thickness": "6mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       },
       {
-        "name": "White Melamine Laminated Marine Plywood 12mm 4ft/8ft Single Face",
+        "name": "White Melamine Laminated Marine Plywood 12mm 4/8ft Single Face",
         "sku": "WML-MP-12-4/8-SF",
         "price": 1750,
         "srp": 1950,
         "imageKey": "12mm-single",
         "attributes": {
           "Thickness": "12mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       },
       {
-        "name": "White Melamine Laminated Marine Plywood 12mm 4ft/8ft Double Face",
+        "name": "White Melamine Laminated Marine Plywood 12mm 4/8ft Double Face",
         "sku": "WML-MP-12-4/8-DF",
         "price": 1800,
         "srp": 1950,
         "attributes": {
           "Thickness": "12mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       },
       {
-        "name": "White Melamine Laminated Marine Plywood 18mm 4ft/8ft Single Face",
+        "name": "White Melamine Laminated Marine Plywood 18mm 4/8ft Single Face",
         "sku": "WML-MP-18-4/8-SF",
         "price": 1900,
         "srp": 2500,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       },
       {
-        "name": "White Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "White Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WML-MP-18-4/8-DF",
         "price": 1950,
         "srp": 3000,
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -116,14 +116,14 @@
     "thumbnailImageKey": "6mm-single",
     "variations": [
       {
-        "name": "White Smooth Melamine Laminated Marine Plywood 6mm 4ft/8ft Single Face",
+        "name": "White Smooth Melamine Laminated Marine Plywood 6mm 4/8ft Single Face",
         "sku": "W-SML-MP-6-4/8-SF",
         "price": 950,
         "srp": 1100,
         "imageKey": "6mm-single",
         "attributes": {
           "Thickness": "6mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       }
@@ -150,14 +150,14 @@
     "thumbnailImageKey": "warm-white-thumbnail",
     "variations": [
       {
-        "name": "Warm White Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Warm White Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WWML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -179,58 +179,58 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Cool White Melamine Laminated Marine Plywood 6mm 4ft/8ft Single Face",
+        "name": "Cool White Melamine Laminated Marine Plywood 6mm 4/8ft Single Face",
         "sku": "CWML-MP-6-4/8-SF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "6mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       },
       {
-        "name": "Cool White Melamine Laminated Marine Plywood 6mm 4ft/8ft Double Face",
+        "name": "Cool White Melamine Laminated Marine Plywood 6mm 4/8ft Double Face",
         "sku": "CWML-MP-6-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "6mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       },
       {
-        "name": "Cool White Melamine Laminated Marine Plywood 10mm 4ft/8ft Double Face",
+        "name": "Cool White Melamine Laminated Marine Plywood 10mm 4/8ft Double Face",
         "sku": "CWML-MP-10-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "10mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       },
       {
-        "name": "Cool White Melamine Laminated Marine Plywood 18mm 4ft/8ft Single Face",
+        "name": "Cool White Melamine Laminated Marine Plywood 18mm 4/8ft Single Face",
         "sku": "CWML-MP-18-4/8-SF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Single"
         }
       },
       {
-        "name": "Cool White Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Cool White Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "CWML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -252,14 +252,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Dark Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Dark Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "DGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -280,13 +280,13 @@
     ],
     "variations": [
       {
-        "name": "Light Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Light Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "LGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -307,14 +307,14 @@
     ],
     "variations": [
       {
-        "name": "Ash Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Ash Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "ASGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "ash-gray-thumbnail",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -336,14 +336,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Almond Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Almond Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "AGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -365,14 +365,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Pale Brown Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Pale Brown Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "PBML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -399,14 +399,14 @@
     "thumbnailImageKey": "sand-thumbnail",
     "variations": [
       {
-        "name": "Sand Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Sand Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "SML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -428,14 +428,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Sand Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Sand Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "SGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -457,14 +457,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Medium Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Medium Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -486,13 +486,13 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Metallic Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Metallic Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "METGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -514,14 +514,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Shadow Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Shadow Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "SHML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -548,14 +548,14 @@
     "thumbnailImageKey": "cream-thumbnail",
     "variations": [
       {
-        "name": "Fabric Cream Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Fabric Cream Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "FCML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -577,14 +577,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Fabric Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Fabric Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "FGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -606,14 +606,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Rhino Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Rhino Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "RGML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -635,14 +635,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "GML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -664,14 +664,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Dark Brown Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Dark Brown Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "DBML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -698,14 +698,14 @@
     "thumbnailImageKey": "black-thumbnail",
     "variations": [
       {
-        "name": "Black Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Black Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "BML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -727,14 +727,14 @@
     "thumbnailImageKey": "terracotta-thumbnail",
     "variations": [
       {
-        "name": "Terracotta Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Terracotta Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "TML-MP-18-4/8-DF",
         "price": 1050,
         "srp": 1200,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -756,14 +756,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "White PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "W-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -785,14 +785,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Beige PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Beige PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "B-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -814,14 +814,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Light Gray PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Light Gray PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "LG-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -843,14 +843,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Light Beige PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Light Beige PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "LB-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -872,14 +872,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Dark Gray PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Dark Gray PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "DG-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -901,14 +901,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Mocha PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Mocha PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MG-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -930,14 +930,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Blue PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Blue PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "B-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -959,14 +959,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Green PETG Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Green PETG Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "G-PETG-ML-MP-18-4/8-DF",
         "price": 3200,
         "srp": 4000,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -975,7 +975,7 @@
   {
     "name": "White Medium Density Fiberboard",
     "type": "slow moving",
-    "category": "Medium Density Fiberboard (MDF)",
+    "category": "Medium Density Fiberboard",
     "subCategory": "",
     "description": "A high-quality medium density fiberboard with a white surface.",
     "images": [
@@ -988,14 +988,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White Medium Density Fiberboard 18mm 4ft/8ft Double Face",
+        "name": "White Medium Density Fiberboard 18mm 4/8ft Double Face",
         "sku": "WM-MDF-18-4/8-DF",
         "price": 1400,
         "srp": 1600,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1017,14 +1017,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White PVC Board 18mm 4ft/8ft Double Face",
+        "name": "White PVC Board 18mm 4/8ft Double Face",
         "sku": "W-PB-18-4/8-DF",
         "price": 1400,
         "srp": 1600,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1046,14 +1046,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Marble White Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Marble White Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MBW-ML-MP-18-4/8-DF",
         "price": 1400,
         "srp": 1600,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1075,14 +1075,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Marble Gray Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Marble Gray Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MGM-ML-MP-18-4/8-DF",
         "price": 1400,
         "srp": 1600,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1104,14 +1104,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Light Gray UV High Gloss Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Light Gray UV High Gloss Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "LGUV-ML-MP-18-4/8-DF",
         "price": 1400,
         "srp": 1600,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1138,14 +1138,14 @@
     "thumbnailImageKey": "acasia-thumbnail",
     "variations": [
       {
-        "name": "Acacia Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Acacia Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "AWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1172,13 +1172,13 @@
     "thumbnailImageKey": "ash-thumbnail",
     "variations": [
       {
-        "name": "Ash Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Ash Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "ASWGM-ML-MP-18-4/8-DF",
         "price": 1650,
         "srp": 1850,
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1200,14 +1200,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Astana Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Astana Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "ASTWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1234,14 +1234,14 @@
     "thumbnailImageKey": "black-walnut-thumbnail",
     "variations": [
       {
-        "name": "Black Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Black Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "BLWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1268,14 +1268,14 @@
     "thumbnailImageKey": "beaumont-thumbnail",
     "variations": [
       {
-        "name": "Beaumont Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Beaumont Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "BWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1297,14 +1297,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Light Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Light Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "LOWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1331,14 +1331,14 @@
     "thumbnailImageKey": "marino-thumbnail",
     "variations": [
       {
-        "name": "Marino Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Marino Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1365,14 +1365,14 @@
     "thumbnailImageKey": "oak-thumbnail",
     "variations": [
       {
-        "name": "Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "OWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1394,14 +1394,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1423,14 +1423,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Grandis Teak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Grandis Teak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "GWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1452,14 +1452,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Elm Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Elm Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "EWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1481,14 +1481,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Vienna Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Vienna Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "VWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1510,14 +1510,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Abisko Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Abisko Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "ABWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1539,14 +1539,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Mulbery Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Mulbery Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MUWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1568,14 +1568,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Milkyway Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Milkyway Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MKWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1597,14 +1597,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Teak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Teak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "TWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1626,14 +1626,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Dark Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Dark Walnut Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "NOWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1655,14 +1655,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Basswood Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Basswood Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "BWWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1684,14 +1684,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Pear Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Pear Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "PWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1713,14 +1713,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Hazel Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Hazel Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "HWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1747,14 +1747,14 @@
     "thumbnailImageKey": "gray-oak-thumbnail",
     "variations": [
       {
-        "name": "Gray Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Gray Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "GOWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1781,14 +1781,14 @@
     "thumbnailImageKey": "cashew-thumbnail",
     "variations": [
       {
-        "name": "Cashew Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Cashew Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "CWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1810,14 +1810,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "White Oak Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WOGW-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1839,14 +1839,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White Ash Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "White Ash Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WAWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1868,14 +1868,14 @@
     "thumbnailImageKey": "colorado-thumbnail",
     "variations": [
       {
-        "name": "Colorado Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Colorado Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "CoWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "colorado-thumbnail",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1897,14 +1897,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Samara Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Samara Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "SAWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1926,14 +1926,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Wallis Plum Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Wallis Plum Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "WPWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1955,14 +1955,14 @@
     "thumbnailImageKey": "birch-thumbnail",
     "variations": [
       {
-        "name": "Birch Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Birch Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "BiWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "birch-thumbnail",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -1984,14 +1984,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Mahogany Wood Grain Melamine Laminated Marine Plywood 18mm 4ft/8ft Double Face",
+        "name": "Mahogany Wood Grain Melamine Laminated Marine Plywood 18mm 4/8ft Double Face",
         "sku": "MahWGM-ML-MP-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -2013,14 +2013,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Walnut Wood Grain PVC Board 18mm 4ft/8ft Double Face",
+        "name": "Walnut Wood Grain PVC Board 18mm 4/8ft Double Face",
         "sku": "WWG-PVC-B-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -2042,14 +2042,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "Marino Wood Grain PVC Board 18mm 4ft/8ft Double Face",
+        "name": "Marino Wood Grain PVC Board 18mm 4/8ft Double Face",
         "sku": "MWG-PVC-B-18-4/8-DF",
         "price": 2050,
         "srp": 2250,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -2071,14 +2071,14 @@
     "thumbnailImageKey": "18mm-double",
     "variations": [
       {
-        "name": "White Melamine Laminated Plyboard 18mm 4ft/8ft Double Face",
+        "name": "White Melamine Laminated Plyboard 18mm 4/8ft Double Face",
         "sku": "WM-LP-18-4/8-DF",
         "price": 1850,
         "srp": 2050,
         "imageKey": "18mm-double",
         "attributes": {
           "Thickness": "18mm",
-          "Size": "4ft/8ft",
+          "Size": "4/8ft",
           "Faces": "Double"
         }
       }
@@ -2100,13 +2100,13 @@
     "thumbnailImageKey": "white-hpl-laminate",
     "variations": [
       {
-        "name": "White HPL Laminate 4ft/8ft",
+        "name": "White HPL Laminate 4/8ft",
         "sku": "W-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "white-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2127,13 +2127,13 @@
     "thumbnailImageKey": "gray-hpl-laminate",
     "variations": [
       {
-        "name": "Gray HPL Laminate 4ft/8ft",
+        "name": "Gray HPL Laminate 4/8ft",
         "sku": "G-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "gray-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2154,13 +2154,13 @@
     "thumbnailImageKey": "light-gray-hpl-laminate",
     "variations": [
       {
-        "name": "Light Gray HPL Laminate 4ft/8ft",
+        "name": "Light Gray HPL Laminate 4/8ft",
         "sku": "LG-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "light-gray-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2181,13 +2181,13 @@
     "thumbnailImageKey": "dark-gray-hpl-laminate",
     "variations": [
       {
-        "name": "Dark Gray HPL Laminate 4ft/8ft",
+        "name": "Dark Gray HPL Laminate 4/8ft",
         "sku": "DG-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "dark-gray-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2208,13 +2208,13 @@
     "thumbnailImageKey": "beaumont-hpl-laminate",
     "variations": [
       {
-        "name": "Beaumont Wood Grain HPL Laminate 4ft/8ft",
+        "name": "Beaumont Wood Grain HPL Laminate 4/8ft",
         "sku": "BWGH-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "beaumont-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2235,13 +2235,13 @@
     "thumbnailImageKey": "astana-hpl-laminate",
     "variations": [
       {
-        "name": "Astana Wood Grain HPL Laminate 4ft/8ft",
+        "name": "Astana Wood Grain HPL Laminate 4/8ft",
         "sku": "AWGH-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "astana-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]
@@ -2262,13 +2262,13 @@
     "thumbnailImageKey": "acasia-hpl-laminate",
     "variations": [
       {
-        "name": "Acasia Wood Grain HPL Laminate 4ft/8ft",
+        "name": "Acasia Wood Grain HPL Laminate 4/8ft",
         "sku": "AcWGH-HPL-L-4/8",
         "price": 850,
         "srp": 1050,
         "imageKey": "acasia-hpl-laminate",
         "attributes": {
-          "Size": "4ft/8ft"
+          "Size": "4/8ft"
         }
       }
     ]

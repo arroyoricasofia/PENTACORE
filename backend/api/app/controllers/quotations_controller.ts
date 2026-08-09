@@ -4,6 +4,7 @@ import { QuotationsService } from '#services/quotations_service'
 import {
   QuotationCreateRequestSchema,
   QuotationUpdateRequestSchema,
+  SubmitPaymentProofRequestSchema,
   UuidSchema,
 } from '@pentacore/validators'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -77,6 +78,11 @@ export default class QuotationsController {
       return response.badRequest(validateId.error)
     }
 
+    const validateRequest = SubmitPaymentProofRequestSchema.safeParse(request.all())
+    if (!validateRequest.success) {
+      return response.badRequest(validateRequest.error.message)
+    }
+
     const proofFile = request.file('proofImage', {
       size: '5mb',
       extnames: ['jpg', 'png', 'jpeg', 'webp'],
@@ -98,7 +104,11 @@ export default class QuotationsController {
       folder: 'payment-proofs',
     })
 
-    const order = await this.quotations.submitPaymentProof(validateId.data.id, auth.user)
+    const order = await this.quotations.submitPaymentProof(
+      validateId.data.id,
+      auth.user,
+      validateRequest.data
+    )
     logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
     return response.ok({ data: order })
   }

@@ -49,7 +49,8 @@ import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
 import { CouponSelect } from '../coupon-select/coupon-select';
 import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialogue';
 import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
-import {WalletCashInPage} from '../../../wallet/components/wallet-cash-in-page/wallet-cash-in-page';
+import { WalletCashInPage } from '../../../wallet/components/wallet-cash-in-page/wallet-cash-in-page';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 export interface ProductSpec {
   label: string;
@@ -122,6 +123,7 @@ export class CheckoutPage implements OnInit {
   private route = inject(ActivatedRoute);
   private platformId = inject(PLATFORM_ID);
   private confirmationService = inject(ConfirmationService);
+  protected brandThemeService = inject(BrandThemeService);
 
   checkoutStatus = signal<
     'verifying' | 'awaiting_payment' | 'success' | 'failure' | 'cancel' | null
@@ -132,7 +134,7 @@ export class CheckoutPage implements OnInit {
   private awaitingPaymentPollTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Checkout');
+    this.titleService.setTitle(`Checkout | ${this.brandThemeService.companyName()}`);
     this.captureDirectCheckoutItem();
 
     // Synchronously restore preferences if returning from a failed payment.
@@ -392,12 +394,6 @@ export class CheckoutPage implements OnInit {
       !this.checkoutStore.selectedWarehouse()
     ) {
       return 'Please select a warehouse for pickup.';
-    }
-    if (
-      this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&
-      !this.isWalletBalanceSufficient()
-    ) {
-      return `Insufficient E-Wallet balance. Top up your wallet or select Bank Transfer / Cash to proceed.`;
     }
     return null;
   });
@@ -763,8 +759,6 @@ export class CheckoutPage implements OnInit {
       return;
     }
 
-    const isWallet = this.selectedPrimaryMethod() === 'PENTACORE_WALLET';
-
     const payload: CustomerOrderCreateRequest = {
       warehouseId: selectedWarehouse.id,
       shippingAddress: this.userAddress(),
@@ -777,8 +771,7 @@ export class CheckoutPage implements OnInit {
       customerPhone: this.userPhone() || undefined,
       customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
       isDirectCheckout: true,
-      paymentMethodType: isWallet ? PaymentMethodType.PENTACORE_WALLET : 'BANK_TRANSFER',
-      channelCode: !isWallet ? this.selectedBankChannel() : undefined,
+      paymentMethodType: 'BANK_TRANSFER',
     };
 
     const currentCompany = this.checkoutStore.customerProfile()?.companyName;
@@ -802,14 +795,12 @@ export class CheckoutPage implements OnInit {
       shouldUpdateProfile = true;
     }
 
-    const confirmMessage = isWallet
-      ? `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} will be deducted from your E-Wallet balance immediately.`
-      : `Place this order for Php ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} via ${this.selectedBankChannel()} Bank Transfer? You will upload proof of payment from your order details page.`;
+    const confirmMessage = `Place this order for ₱ ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? Payment instructions will be laid out on your order details page after confirmation.`;
 
     this.confirmationService.confirm({
       header: 'Confirm Purchase',
       message: confirmMessage,
-      icon: isWallet ? 'pi pi-wallet' : 'pi pi-shopping-bag',
+      icon: 'pi pi-shopping-bag',
       acceptLabel: 'Place Order',
       acceptButtonProps: { severity: 'primary' },
       rejectButtonProps: { label: 'Review Order', severity: 'secondary', text: true },

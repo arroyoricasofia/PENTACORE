@@ -208,6 +208,7 @@ export class FilesService {
       .where('resourceType', resourceType)
       .where('resourceId', resourceId)
       .where('fileType', fileType)
+      .orderBy('created_at', 'desc')
       .first()
 
     if (!file) {

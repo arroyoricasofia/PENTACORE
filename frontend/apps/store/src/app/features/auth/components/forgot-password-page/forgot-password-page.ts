@@ -31,7 +31,7 @@ export class ForgotPasswordPage {
   ]);
 
   constructor() {
-    this.titleService.setTitle('Forgot Password');
+    this.titleService.setTitle(`Forgot Password | ${this.brandThemeService.companyName()}`);
   }
 
   onSubmit(): void {

@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
@@ -25,11 +26,14 @@ import {
   FileResourceType,
   FileType,
   WalletTransactionType,
+  PaymentChannel,
+  PaymentDestination,
 } from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
   CustomerOrderCreateRequest,
   CustomerOrderUpdateRequest,
+  SubmitPaymentProofRequest,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 const paymentLogger = logger.use('payments')
@@ -37,6 +41,7 @@ import User from '#models/user'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { toError } from '#helpers/to_error'
+import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
 
 @inject()
 export class CustomerOrdersService {
@@ -94,6 +99,9 @@ export class CustomerOrdersService {
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
           vq.preload('image', (iq) => iq.select('id', 'url'))
+          vq.preload('attributeValues', (avq) => {
+            avq.preload('attribute')
+          })
           vq.preload('product', (pq) => {
             pq.preload('thumbnail', (tq) => tq.select('id', 'url'))
             pq.preload('category')
@@ -571,7 +579,8 @@ export class CustomerOrdersService {
           {
             userId,
             type: WalletTransactionType.PAYMENT,
-            amount: -totalAmount,
+            requestedAmount: totalAmount,
+            approvedAmount: totalAmount,
             balanceAfter: Number(profile.walletBalance),
             description: `Order Payment #${createdOrder.id}`,
             referenceId: createdOrder.id,
@@ -585,15 +594,23 @@ export class CustomerOrdersService {
             targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
             targetId: createdOrder.id,
             status: PaymentApprovalStatus.APPROVED,
+            channel: PaymentChannel.DIRECT_BANK,
+            destination: PaymentDestination.BPI,
             requestedByUserId: userId,
+            source: 'ewallet',
+            amount: totalAmount,
+            paymentMethod: 'PENTACORE_WALLET',
+          },
+          { client: trx }
+        )
+
+        await PaymentApprovalHistory.create(
+          {
+            approvalId: approval.id,
+            status: PaymentApprovalStatus.APPROVED,
             decidedByUserId: userId,
             decidedAt: DateTime.now(),
             decisionNote: 'Auto-approved via E-Wallet balance',
-            metadata: {
-              source: 'ewallet',
-              amount: totalAmount,
-              paymentMethod: 'PENTACORE_WALLET',
-            },
           },
           { client: trx }
         )
@@ -647,7 +664,12 @@ export class CustomerOrdersService {
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')
-        .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+        .preload('paymentApprovals', (q) =>
+          q
+            .orderBy('created_at', 'desc')
+            .limit(1)
+            .preload('histories', (hq) => hq.orderBy('created_at', 'desc'))
+        )
         .preload('customer', (q) => q.preload('customerProfile'))
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
@@ -673,7 +695,12 @@ export class CustomerOrdersService {
       if (order.status === CustomerOrderStatus.PENDING_PAYMENT && order.xenditId) {
         await this.syncWithXendit(order)
         // Reload relations if sync might have added an approval
-        await order.load('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+        await order.load('paymentApprovals', (q) =>
+          q
+            .orderBy('created_at', 'desc')
+            .limit(1)
+            .preload('histories', (hq) => hq.orderBy('created_at', 'desc'))
+        )
         await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       }
 
@@ -755,18 +782,47 @@ export class CustomerOrdersService {
             }
 
             // Reject any pending payment approvals
-            await PaymentApproval.query({ client: trx })
+            const pendingApprovals = await PaymentApproval.query({ client: trx })
               .where('targetId', trxOrder.id)
               .whereIn('targetType', [
                 PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
                 PaymentApprovalType.QUOTATION_PAYMENT,
               ])
               .where('status', PaymentApprovalStatus.PENDING)
-              .update({
-                status: PaymentApprovalStatus.REJECTED,
-                decisionNote: 'Cancelled automatically because the order was cancelled',
-                decidedAt: DateTime.now(),
-              })
+
+            for (const pa of pendingApprovals) {
+              pa.status = PaymentApprovalStatus.CANCELLED
+              await pa.useTransaction(trx).save()
+
+              const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+                .where('approvalId', pa.id)
+                .whereIn('status', [
+                  PaymentApprovalStatus.PENDING,
+                  PaymentApprovalStatus.FOR_RESUBMISSION,
+                ])
+                .orderBy('createdAt', 'desc')
+                .first()
+
+              if (activeHistory) {
+                activeHistory.status = PaymentApprovalStatus.CANCELLED
+                activeHistory.decisionNote =
+                  'Cancelled automatically because the order was cancelled'
+                activeHistory.decidedAt = DateTime.now()
+                activeHistory.decidedByUserId = actor?.id ?? null
+                await activeHistory.useTransaction(trx).save()
+              } else {
+                await PaymentApprovalHistory.create(
+                  {
+                    approvalId: pa.id,
+                    status: PaymentApprovalStatus.CANCELLED,
+                    decisionNote: 'Cancelled automatically because the order was cancelled',
+                    decidedAt: DateTime.now(),
+                    decidedByUserId: actor?.id ?? null,
+                  },
+                  { client: trx }
+                )
+              }
+            }
 
             // Restore coupon
             if (trxOrder.customerCouponId) {
@@ -890,8 +946,8 @@ export class CustomerOrdersService {
     return order
   }
 
-  async cancelRequest(orderId: string, userId: string, actor?: User, ctx?: HttpContext) {
-    logger.info('Customer requesting cancellation for order %s', orderId)
+  async cancelRequest(orderId: string, userId?: string, actor?: User, ctx?: HttpContext) {
+    logger.info('Requesting cancellation for order %s (userId: %s)', orderId, userId)
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
@@ -902,36 +958,73 @@ export class CustomerOrdersService {
 
       oldValues = trxOrder.toJSON()
 
-      if (trxOrder.userId !== userId) {
+      if (userId && trxOrder.userId !== userId) {
         throw new Error('You are not authorized to cancel this order.')
       }
 
       if (
         trxOrder.status !== CustomerOrderStatus.PENDING &&
-        trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT
+        trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+        trxOrder.status !== CustomerOrderStatus.PAYMENT_RESUBMISSION
       ) {
-        throw new Error('Only orders with PENDING or PENDING_PAYMENT status can be cancelled.')
+        throw new Error('Only orders in pending or payment verification state can be cancelled.')
       }
 
-      // Reject any pending payment approvals
-      await PaymentApproval.query({ client: trx })
+      // Reject any pending or for-resubmission payment approvals
+      const pendingApprovals = await PaymentApproval.query({ client: trx })
         .where('targetId', trxOrder.id)
         .whereIn('targetType', [
           PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
           PaymentApprovalType.QUOTATION_PAYMENT,
         ])
-        .where('status', PaymentApprovalStatus.PENDING)
-        .update({
-          status: PaymentApprovalStatus.REJECTED,
-          decisionNote: 'Cancelled automatically because the order cancellation was requested',
-          decidedAt: DateTime.now(),
-        })
+        .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
+
+      for (const pa of pendingApprovals) {
+        pa.status = PaymentApprovalStatus.CANCELLED
+        await pa.useTransaction(trx).save()
+
+        const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+          .where('approvalId', pa.id)
+          .whereIn('status', [
+            PaymentApprovalStatus.PENDING,
+            PaymentApprovalStatus.FOR_RESUBMISSION,
+          ])
+          .orderBy('createdAt', 'desc')
+          .first()
+
+        if (activeHistory) {
+          activeHistory.status = PaymentApprovalStatus.CANCELLED
+          activeHistory.decisionNote =
+            'Cancelled automatically because the customer cancelled the order'
+          activeHistory.decidedAt = DateTime.now()
+          activeHistory.decidedByUserId = actor?.id ?? null
+          await activeHistory.useTransaction(trx).save()
+        } else {
+          await PaymentApprovalHistory.create(
+            {
+              approvalId: pa.id,
+              status: PaymentApprovalStatus.CANCELLED,
+              decisionNote: 'Cancelled automatically because the customer cancelled the order',
+              decidedAt: DateTime.now(),
+              decidedByUserId: actor?.id ?? null,
+            },
+            { client: trx }
+          )
+        }
+      }
 
       // For unpaid orders, perform an immediate cancellation so failed/cancelled
       // payment attempts do not continue in fulfillment queues.
-      if (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT && !trxOrder.isPaymentApproved) {
+      if (
+        (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT ||
+          trxOrder.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) &&
+        !trxOrder.isPaymentApproved
+      ) {
         await OrderStatusHistory.create(
-          { orderId: trxOrder.id, status: CustomerOrderStatus.CANCELLED },
+          {
+            orderId: trxOrder.id,
+            status: CustomerOrderStatus.CANCELLED,
+          },
           { client: trx }
         )
 
@@ -945,7 +1038,10 @@ export class CustomerOrdersService {
       }
 
       await OrderStatusHistory.create(
-        { orderId: trxOrder.id, status: CustomerOrderStatus.CANCEL_REQUESTED },
+        {
+          orderId: trxOrder.id,
+          status: CustomerOrderStatus.CANCEL_REQUESTED,
+        },
         { client: trx }
       )
 
@@ -969,8 +1065,12 @@ export class CustomerOrdersService {
     return order
   }
 
-  async submitPaymentProof(orderId: string, userId: string): Promise<CustomerOrder> {
-    logger.info('CustomerOrdersService submitPaymentProof called', { orderId, userId })
+  async submitPaymentProof(
+    orderId: string,
+    userId: string,
+    payload?: SubmitPaymentProofRequest
+  ): Promise<CustomerOrder> {
+    logger.info('CustomerOrdersService submitPaymentProof called', { orderId, userId, payload })
     const trx = await db.transaction()
 
     try {
@@ -982,7 +1082,8 @@ export class CustomerOrdersService {
 
       if (
         order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
-        order.status !== CustomerOrderStatus.PENDING
+        order.status !== CustomerOrderStatus.PENDING &&
+        order.status !== CustomerOrderStatus.PAYMENT_RESUBMISSION
       ) {
         throw new Error(
           `Cannot submit payment proof for order ${orderId}: status is ${order.status}`
@@ -991,12 +1092,7 @@ export class CustomerOrdersService {
 
       const existingApproval = await PaymentApproval.query({ client: trx })
         .where('targetId', orderId)
-        .where('status', PaymentApprovalStatus.PENDING)
         .first()
-
-      if (existingApproval) {
-        throw new Error(`A payment approval request is already pending for order ${orderId}`)
-      }
 
       const proofFile = await this.filesService.findForResource(
         FileResourceType.CUSTOMER_ORDER,
@@ -1005,25 +1101,75 @@ export class CustomerOrdersService {
       )
       const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
 
-      await PaymentApproval.create(
-        {
-          targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
-          targetId: order.id,
-          status: PaymentApprovalStatus.PENDING,
-          requestedByUserId: userId,
-          metadata: {
+      let approval: PaymentApproval
+      if (existingApproval) {
+        if (existingApproval.status === PaymentApprovalStatus.PENDING) {
+          throw new Error(`A payment approval request is already pending for order ${orderId}`)
+        }
+        if (existingApproval.status === PaymentApprovalStatus.APPROVED) {
+          throw new Error(`Payment has already been approved for order ${orderId}`)
+        }
+
+        const channel = payload?.channel ?? payload?.paymentChannel ?? existingApproval.channel
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? existingApproval.destination
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        existingApproval.status = PaymentApprovalStatus.PENDING
+        existingApproval.channel = channel
+        existingApproval.destination = destination
+        existingApproval.amount = Number(order.totalAmount)
+        existingApproval.paymentMethod = derivedMethod
+        await existingApproval.useTransaction(trx).save()
+        approval = existingApproval
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
+      } else {
+        const channel = payload?.channel ?? payload?.paymentChannel ?? PaymentChannel.DIRECT_BANK
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? PaymentDestination.BPI
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        approval = await PaymentApproval.create(
+          {
+            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            targetId: order.id,
+            status: PaymentApprovalStatus.PENDING,
+            channel,
+            destination,
+            requestedByUserId: userId,
             source: 'customer_upload',
             amount: Number(order.totalAmount),
-            proofUrl,
-            paymentMethod: order.paymentMethodType || 'BANK_TRANSFER',
-            channel: order.channelCode || undefined,
+            paymentMethod: derivedMethod,
           },
+          { client: trx }
+        )
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
+      }
+
+      await PaymentApprovalHistory.create(
+        {
+          approvalId: approval.id,
+          status: PaymentApprovalStatus.PENDING,
+          proofUrl,
+        },
+        { client: trx }
+      )
+
+      await OrderStatusHistory.create(
+        {
+          orderId: order.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
         },
         { client: trx }
       )
 
       await trx.commit()
       logger.info('Payment proof submitted successfully', { orderId: order.id })
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       return order
     } catch (error) {
       await trx.rollback()
@@ -1055,18 +1201,47 @@ export class CustomerOrdersService {
       )
 
       // Reject any pending payment approvals
-      await PaymentApproval.query({ client: trx })
+      const pendingApprovals = await PaymentApproval.query({ client: trx })
         .where('targetId', trxOrder.id)
         .whereIn('targetType', [
           PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
           PaymentApprovalType.QUOTATION_PAYMENT,
         ])
         .where('status', PaymentApprovalStatus.PENDING)
-        .update({
-          status: PaymentApprovalStatus.REJECTED,
-          decisionNote: 'Cancelled automatically because the order cancellation was approved',
-          decidedAt: DateTime.now(),
-        })
+
+      for (const pa of pendingApprovals) {
+        pa.status = PaymentApprovalStatus.CANCELLED
+        await pa.useTransaction(trx).save()
+
+        const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+          .where('approvalId', pa.id)
+          .whereIn('status', [
+            PaymentApprovalStatus.PENDING,
+            PaymentApprovalStatus.FOR_RESUBMISSION,
+          ])
+          .orderBy('createdAt', 'desc')
+          .first()
+
+        if (activeHistory) {
+          activeHistory.status = PaymentApprovalStatus.CANCELLED
+          activeHistory.decisionNote =
+            'Cancelled automatically because the order cancellation was approved'
+          activeHistory.decidedAt = DateTime.now()
+          activeHistory.decidedByUserId = actor?.id ?? null
+          await activeHistory.useTransaction(trx).save()
+        } else {
+          await PaymentApprovalHistory.create(
+            {
+              approvalId: pa.id,
+              status: PaymentApprovalStatus.CANCELLED,
+              decisionNote: 'Cancelled automatically because the order cancellation was approved',
+              decidedAt: DateTime.now(),
+              decidedByUserId: actor?.id ?? null,
+            },
+            { client: trx }
+          )
+        }
+      }
 
       for (const item of trxOrder.items) {
         if (trxOrder.warehouseId) {
@@ -1248,20 +1423,23 @@ export class CustomerOrdersService {
           'Sync found successful payment, creating approval'
         )
         try {
-          await PaymentApproval.create({
+          const approval = await PaymentApproval.create({
             targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
             targetId: order.id,
             status: PaymentApprovalStatus.PENDING,
+            channel: PaymentChannel.DIRECT_BANK,
+            destination: PaymentDestination.BPI,
             requestedByUserId: order.userId ?? null,
-            metadata: {
-              source: 'xendit_sync',
-              xenditReferenceId: xenditPayment.referenceId,
-              xenditPaymentId: xenditPayment.id,
-              amount: xenditPayment.amount,
-              currency: xenditPayment.currency,
-              paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
-              channel: order.channelCode ?? null,
-            },
+            source: 'xendit_sync',
+            xenditReferenceId: xenditPayment.referenceId,
+            xenditPaymentId: xenditPayment.id,
+            amount: xenditPayment.amount,
+            paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
+          })
+
+          await PaymentApprovalHistory.create({
+            approvalId: approval.id,
+            status: PaymentApprovalStatus.PENDING,
           })
         } catch (error: unknown) {
           const parsedError = toError(error) as Error & { code?: string }

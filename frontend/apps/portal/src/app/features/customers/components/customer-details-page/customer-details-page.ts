@@ -37,6 +37,7 @@ export interface MappedCustomerDetail {
   isInactive: boolean;
   inactivityReason: string | null;
   lastOrderAt: string;
+  registeredAt: string;
   facebook: string;
   linkedin: string;
   website: string;
@@ -140,6 +141,9 @@ export class CustomerDetailsPage implements OnInit {
             : 'Never',
           isInactive: user.isInactive ?? false,
           inactivityReason: user.inactivityReason ?? null,
+          registeredAt: user.createdAt
+            ? this.datePipe.transform(user.createdAt, 'MMMM d, y h:mm a') || 'N/A'
+            : 'N/A',
           lastOrderAt: user.lastOrderAt
             ? this.datePipe.transform(user.lastOrderAt, 'MMMM d, y h:mm a') || 'Never'
             : 'Never',

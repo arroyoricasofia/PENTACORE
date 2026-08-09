@@ -1344,6 +1344,36 @@ export class OrderStatusHistorySchema extends BaseModel {
   declare createdAt: DateTime | null
 }
 
+export class PaymentApprovalHistorySchema extends BaseModel {
+  static $columns = [
+    'id',
+    'approvalId',
+    'status',
+    'decidedByUserId',
+    'decidedAt',
+    'decisionNote',
+    'proofUrl',
+    'createdAt',
+  ] as const
+  $columns = PaymentApprovalHistorySchema.$columns
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare approvalId: string
+  @column()
+  declare status: string
+  @column()
+  declare decidedByUserId: string | null
+  @column.dateTime()
+  declare decidedAt: DateTime | null
+  @column()
+  declare decisionNote: string | null
+  @column()
+  declare proofUrl: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+}
+
 export class PaymentApprovalSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1351,10 +1381,13 @@ export class PaymentApprovalSchema extends BaseModel {
     'targetId',
     'status',
     'requestedByUserId',
-    'decidedByUserId',
-    'decidedAt',
-    'decisionNote',
-    'metadata',
+    'channel',
+    'destination',
+    'amount',
+    'paymentMethod',
+    'source',
+    'xenditPaymentId',
+    'xenditReferenceId',
     'createdAt',
     'updatedAt',
   ] as const
@@ -1370,13 +1403,19 @@ export class PaymentApprovalSchema extends BaseModel {
   @column()
   declare requestedByUserId: string | null
   @column()
-  declare decidedByUserId: string | null
-  @column.dateTime()
-  declare decidedAt: DateTime | null
+  declare channel: string
   @column()
-  declare decisionNote: string | null
+  declare destination: string
   @column()
-  declare metadata: any | null
+  declare amount: string | null
+  @column()
+  declare paymentMethod: string | null
+  @column()
+  declare source: string | null
+  @column()
+  declare xenditPaymentId: string | null
+  @column()
+  declare xenditReferenceId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -2445,7 +2484,8 @@ export class WalletTransactionSchema extends BaseModel {
     'id',
     'userId',
     'type',
-    'amount',
+    'requestedAmount',
+    'approvedAmount',
     'balanceAfter',
     'referenceId',
     'description',
@@ -2460,7 +2500,9 @@ export class WalletTransactionSchema extends BaseModel {
   @column()
   declare type: string
   @column()
-  declare amount: string
+  declare requestedAmount: string
+  @column()
+  declare approvedAmount: string
   @column()
   declare balanceAfter: string
   @column()

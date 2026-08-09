@@ -65,6 +65,53 @@
         />
       </div>
 
+      <!-- Category Filter -->
+      <div class="filter-item">
+        <label for="categorySelect" class="filter-label">Category:</label>
+        <p-select
+          id="categorySelect"
+          [options]="categoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedCategoryId()"
+          (ngModelChange)="onCategoryChange($event)"
+          styleClass="w-full sm:w-56"
+          placeholder="Select Category"
+        />
+      </div>
+
+      <!-- Subcategory Filter -->
+      <div class="filter-item">
+        <label for="subCategorySelect" class="filter-label">Subcategory:</label>
+        <p-select
+          id="subCategorySelect"
+          [options]="subCategoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedSubCategoryId()"
+          (ngModelChange)="onSubCategoryChange($event)"
+          [disabled]="!selectedCategoryId()"
+          styleClass="w-full sm:w-56"
+          placeholder="Select Subcategory"
+        />
+      </div>
+
+      <!-- Variation Filter -->
+      <div class="filter-item">
+        <label for="variationSelect" class="filter-label">Variation:</label>
+        <p-select
+          id="variationSelect"
+          [options]="variationOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedVariationLabel()"
+          (ngModelChange)="onVariationChange($event)"
+          [disabled]="!selectedCategoryId()"
+          styleClass="w-full sm:w-56"
+          placeholder="Select Variation"
+        />
+      </div>
+
       <!-- Search Input -->
       <div class="searchContainer">
         <p-iconField iconPosition="left" class="w-full">

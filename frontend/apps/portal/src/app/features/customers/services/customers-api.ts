@@ -21,6 +21,8 @@ export class CustomersApiService {
     type?: UserType[];
     inactivity?: 'active' | 'inactive';
     inactivityReason?: 'no_orders_ever' | 'no_order_in_last_14_days';
+    orderStartDate?: string;
+    orderEndDate?: string;
     sort?: 'createdAt' | 'lastOrderAt' | 'ordersCount';
     direction?: 'asc' | 'desc';
   }): Observable<{ customers: CustomerListItem[]; meta: Meta }> {

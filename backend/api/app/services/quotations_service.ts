@@ -8,6 +8,7 @@ import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import StocksService from '#services/stocks_service'
 import User from '#models/user'
 import Address from '#models/address'
@@ -20,12 +21,19 @@ import {
   UserType,
   FileResourceType,
   FileType,
+  PaymentChannel,
+  PaymentDestination,
 } from '@pentacore/models'
 import { FilesService } from '#services/files_service'
-import { QuotationCreateRequest, QuotationUpdateRequest } from '@pentacore/validators'
+import {
+  QuotationCreateRequest,
+  QuotationUpdateRequest,
+  SubmitPaymentProofRequest,
+} from '@pentacore/validators'
 import { DateTime } from 'luxon'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
 import puppeteer from 'puppeteer'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
@@ -542,8 +550,8 @@ export class QuotationsService {
     }
   }
 
-  async submitPaymentProof(id: string, actor?: User) {
-    logger.info('QuotationsService submitPaymentProof called', { id })
+  async submitPaymentProof(id: string, actor?: User, payload?: SubmitPaymentProofRequest) {
+    logger.info('QuotationsService submitPaymentProof called', { id, payload })
     const trx = await db.transaction()
 
     const order = await CustomerOrder.query({ client: trx })
@@ -554,18 +562,63 @@ export class QuotationsService {
     const currentStatus = order.status
     if (
       currentStatus !== CustomerOrderStatus.PENDING_PAYMENT &&
-      currentStatus !== CustomerOrderStatus.PENDING
+      currentStatus !== CustomerOrderStatus.PENDING &&
+      currentStatus !== CustomerOrderStatus.PAYMENT_RESUBMISSION
     ) {
       throw new Error(`Cannot submit payment proof for quotation ${id}: status is ${currentStatus}`)
     }
 
     const existingApproval = await PaymentApproval.query({ client: trx })
       .where('targetId', id)
-      .where('status', PaymentApprovalStatus.PENDING)
       .first()
 
+    let approval: PaymentApproval
     if (existingApproval) {
-      throw new Error(`A payment approval request is already pending for quotation ${id}`)
+      if (existingApproval.status === PaymentApprovalStatus.PENDING) {
+        throw new Error(`A payment approval request is already pending for quotation ${id}`)
+      }
+      if (existingApproval.status === PaymentApprovalStatus.APPROVED) {
+        throw new Error(`Payment has already been approved for quotation ${id}`)
+      }
+
+      const channel = payload?.channel ?? payload?.paymentChannel ?? existingApproval.channel
+      const destination =
+        payload?.destination ?? payload?.paymentDestination ?? existingApproval.destination
+      const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+      existingApproval.status = PaymentApprovalStatus.PENDING
+      existingApproval.channel = channel
+      existingApproval.destination = destination
+      existingApproval.amount = Number(order.totalAmount)
+      existingApproval.paymentMethod = derivedMethod
+      await existingApproval.useTransaction(trx).save()
+      approval = existingApproval
+
+      order.paymentMethodType = derivedMethod
+      await order.useTransaction(trx).save()
+    } else {
+      const channel = payload?.channel ?? payload?.paymentChannel ?? PaymentChannel.DIRECT_BANK
+      const destination =
+        payload?.destination ?? payload?.paymentDestination ?? PaymentDestination.BPI
+      const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+      approval = await PaymentApproval.create(
+        {
+          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
+          targetId: order.id,
+          status: PaymentApprovalStatus.PENDING,
+          channel,
+          destination,
+          requestedByUserId: order.userId ?? actor?.id ?? null,
+          source: 'quotation',
+          amount: Number(order.totalAmount),
+          paymentMethod: derivedMethod,
+        },
+        { client: trx }
+      )
+
+      order.paymentMethodType = derivedMethod
+      await order.useTransaction(trx).save()
     }
 
     try {
@@ -576,23 +629,26 @@ export class QuotationsService {
       )
       const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
 
-      await PaymentApproval.create(
+      await PaymentApprovalHistory.create(
         {
-          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
-          targetId: order.id,
+          approvalId: approval.id,
           status: PaymentApprovalStatus.PENDING,
-          requestedByUserId: order.userId ?? actor?.id ?? null,
-          metadata: {
-            source: 'quotation',
-            amount: Number(order.totalAmount),
-            proofUrl,
-          },
+          proofUrl,
+        },
+        { client: trx }
+      )
+
+      await OrderStatusHistory.create(
+        {
+          orderId: order.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
         },
         { client: trx }
       )
 
       await trx.commit()
       logger.info('Payment proof submitted successfully', { orderId: order.id })
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
 
       return order
     } catch (error) {

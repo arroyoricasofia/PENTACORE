@@ -143,7 +143,7 @@ export class BrandThemeService {
 
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
-  companyName = signal<string>('PENTACORE');
+  companyName = signal<string>('Pentacore');
   companyEmail = signal<string>('support@pentacore.ph');
   companyLocation = signal<string>('Mandaluyong City, Metro Manila, Philippines');
   companyPhone = signal<string>('092347523');
@@ -210,11 +210,11 @@ export class BrandThemeService {
   }
 
   private applyConfig(config: BrandConfig): void {
-    if (config.company_name) {
-      this.companyName.set(config.company_name);
-      this.titleService.setTitle(`${config.company_name} | Shop Products`);
-      this.meta.updateTag({ property: 'og:title', content:`${config.company_name} | Shop Products` });
-    }
+    const rawName = config.company_name?.trim();
+    const effectiveName = rawName && rawName !== 'No company name' ? rawName : 'Pentacore';
+    this.companyName.set(effectiveName);
+    this.titleService.setTitle(`${effectiveName} | Shop Products`);
+    this.meta.updateTag({ property: 'og:title', content: `${effectiveName} | Shop Products` });
 
     if (config.company_email) {
       this.companyEmail.set(config.company_email);

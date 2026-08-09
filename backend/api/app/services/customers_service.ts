@@ -26,19 +26,39 @@ export class CustomersService {
   async customersIndex(request: CustomerIndexRequest) {
     logger.info(`Fetching customers`, request)
 
+    const hasTimeline = Boolean(request.orderStartDate || request.orderEndDate)
+
     const customersQuery = User.query()
       .leftJoin(
         'customer_activity_summaries as customer_activity',
         'users.id',
         'customer_activity.customer_id'
       )
-      .select(
+      .preload('customerProfile')
+      .preload('addresses')
+
+    if (hasTimeline) {
+      customersQuery
+        .select('users.*')
+        .select(
+          db.raw(
+            `(SELECT MAX(created_at) FROM customer_orders WHERE customer_orders.user_id = users.id${
+              request.orderStartDate ? ` AND created_at >= '${request.orderStartDate}'` : ''
+            }${request.orderEndDate ? ` AND created_at <= '${request.orderEndDate}'` : ''}) as "lastOrderAt"`
+          ),
+          db.raw(
+            `(SELECT COUNT(*) FROM customer_orders WHERE customer_orders.user_id = users.id${
+              request.orderStartDate ? ` AND created_at >= '${request.orderStartDate}'` : ''
+            }${request.orderEndDate ? ` AND created_at <= '${request.orderEndDate}'` : ''}) as "ordersCount"`
+          )
+        )
+    } else {
+      customersQuery.select(
         'users.*',
         'customer_activity.last_order_at as lastOrderAt',
         'customer_activity.order_count as ordersCount'
       )
-      .preload('customerProfile')
-      .preload('addresses')
+    }
 
     if (request.type && request.type.length > 0) {
       customersQuery.whereIn('user_type', request.type)
@@ -75,12 +95,35 @@ export class CustomersService {
         .whereRaw("customer_activity.last_order_at < CURRENT_TIMESTAMP - INTERVAL '14 days'")
     }
 
+    if (hasTimeline) {
+      customersQuery.whereExists((subQuery) => {
+        subQuery.from('customer_orders').whereRaw('customer_orders.user_id = users.id')
+
+        if (request.orderStartDate) {
+          subQuery.where('customer_orders.created_at', '>=', request.orderStartDate)
+        }
+        if (request.orderEndDate) {
+          subQuery.where('customer_orders.created_at', '<=', request.orderEndDate)
+        }
+      })
+    }
+
     if (request.sort === 'lastOrderAt') {
-      customersQuery.orderByRaw(
-        `customer_activity.last_order_at ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
-      )
+      if (hasTimeline) {
+        customersQuery.orderByRaw(
+          `"lastOrderAt" ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
+        )
+      } else {
+        customersQuery.orderByRaw(
+          `customer_activity.last_order_at ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
+        )
+      }
     } else if (request.sort === 'ordersCount') {
-      customersQuery.orderBy('ordersCount', request.direction)
+      if (hasTimeline) {
+        customersQuery.orderByRaw(`"ordersCount" ${request.direction}`)
+      } else {
+        customersQuery.orderBy('ordersCount', request.direction)
+      }
     } else {
       customersQuery.orderBy('users.created_at', request.direction)
     }

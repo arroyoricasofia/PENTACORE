@@ -13,6 +13,7 @@ import { ReturnsApiService } from '../../services/returns-api.service';
 import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
 import { MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-returns-page',
@@ -30,6 +31,7 @@ export class ReturnsPage implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
   protected getImageUrl = getImageUrl;
 
   refundRequests: RefundRequest[] = [];
@@ -51,7 +53,7 @@ export class ReturnsPage implements OnInit {
   ];
 
   ngOnInit() {
-    this.titleService.setTitle('Returns & Exchanges');
+    this.titleService.setTitle(`Returns & Exchanges | ${this.brandThemeService.companyName()}`);
     if (isPlatformBrowser(this.platformId)) {
       this.fetchReturns();
     }

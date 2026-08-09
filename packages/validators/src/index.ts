@@ -136,6 +136,7 @@ export * from './customer_order_release/create_customer_order_release_request.va
 export * from './customer_orders/customer_orders_index_request.validator.js';
 export * from './customer_orders/customer_orders_create_request.validator.js';
 export * from './customer_orders/customer_orders_update_request.validator.js';
+export * from './customer_orders/submit_payment_proof_request.validator.js';
 
 // customer cart items
 export * from './customer_cart_items/add_cart_item_request.validator.js';

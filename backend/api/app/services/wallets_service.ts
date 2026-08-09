@@ -10,6 +10,8 @@ import {
   WalletTransactionType,
   PaymentApprovalStatus,
   PaymentApprovalType,
+  PaymentChannel,
+  PaymentDestination,
 } from '@pentacore/models'
 import { PaymentsService } from '#services/payments_service'
 import { randomUUID } from 'node:crypto'
@@ -18,6 +20,8 @@ import AuditService from '#services/audit_service'
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import PaymentApprovalsService from '#services/payment_approvals_service'
+
+import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
 
 @inject()
 export default class WalletsService {
@@ -35,12 +39,12 @@ export default class WalletsService {
     const rawPendingTopUps = await PaymentApproval.query()
       .where('requestedByUserId', userId)
       .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-      .where('status', PaymentApprovalStatus.PENDING)
+      .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
       .orderBy('createdAt', 'desc')
 
     const pendingTopUps = rawPendingTopUps.map((p) => ({
       id: p.id,
-      amount: p.metadata?.amount ? Number(p.metadata.amount) : 0,
+      amount: Number(p.amount || 0),
       status: p.status,
       createdAt: p.createdAt ? p.createdAt.toISO() : new Date().toISOString(),
     }))
@@ -61,9 +65,14 @@ export default class WalletsService {
     userId: string,
     _customerName: string,
     amount: number,
-    proofUrl: string | null = null
+    proofUrl: string | null = null,
+    channel?: PaymentChannel,
+    destination?: PaymentDestination
   ) {
-    paymentLogger.info({ userId, amount, proofUrl }, 'Initiating manual wallet top-up')
+    paymentLogger.info(
+      { userId, amount, proofUrl, channel, destination },
+      'Initiating manual wallet top-up'
+    )
     const referenceId = `topup-${randomUUID()}`
 
     const approval = await this.paymentApprovals.createForWalletCashIn({
@@ -71,6 +80,9 @@ export default class WalletsService {
       amount,
       referenceId,
       proofUrl,
+      channel,
+      destination,
+      paymentMethod: resolvePaymentMethodFromChannel(channel),
     })
 
     return { referenceId, amount, approvalId: approval.id, status: 'PENDING_APPROVAL' }
@@ -101,7 +113,8 @@ export default class WalletsService {
         {
           userId,
           type: WalletTransactionType.WITHDRAWAL,
-          amount,
+          requestedAmount: amount,
+          approvedAmount: amount,
           balanceAfter: profile.walletBalance,
           description: 'Account Withdrawal',
         },
@@ -162,7 +175,8 @@ export default class WalletsService {
       {
         userId,
         type: WalletTransactionType.REFUND,
-        amount,
+        requestedAmount: amount,
+        approvedAmount: amount,
         balanceAfter: profile.walletBalance,
         description,
         referenceId,
