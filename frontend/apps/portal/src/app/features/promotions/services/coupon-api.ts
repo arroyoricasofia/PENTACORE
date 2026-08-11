@@ -7,7 +7,7 @@ import {
   UpdatePercentageCouponRequest,
   UpdateValueCouponRequest,
 } from '@pentacore/validators';
-import { Meta, Coupon } from '@pentacore/models';
+import { Meta, Coupon, CouponType } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -30,7 +30,13 @@ export class CouponApiService {
   private base = 'coupons';
 
   // --- Base Coupons ---
-  getAll(params?: PageRequest): Observable<{ coupons: Coupon[]; meta: Meta }> {
+  getAll(
+    params?: PageRequest & {
+      type?: CouponType;
+      status?: ('ACTIVE' | 'INACTIVE')[];
+      isPrivate?: boolean;
+    }
+  ): Observable<{ coupons: Coupon[]; meta: Meta }> {
     const httpParams = createParams(params);
 
     return this.http

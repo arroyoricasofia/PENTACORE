@@ -266,7 +266,14 @@ export class RefundRequestsService {
     }
 
     if (request.status) {
-      query.where('status', request.status)
+      const statuses = Array.isArray(request.status) ? request.status : [request.status]
+      if (statuses.length > 0) {
+        query.whereIn('status', statuses)
+      }
+    }
+
+    if (request.type) {
+      query.where('refund_type', request.type)
     }
 
     if (request.from) {

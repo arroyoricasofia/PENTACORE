@@ -30,6 +30,7 @@ export class RefundsApiService {
     page?: number;
     query?: string;
     status?: string[];
+    type?: string;
     from?: string;
     to?: string;
   }): Observable<{ refunds: RefundRequest[]; meta: Meta }> {

@@ -176,12 +176,25 @@ $md: 768px;
   }
 }
 
+.sort-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .filter-label {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--p-grey-700);
+    white-space: nowrap;
+  }
+}
+
 .order-timeline-filter {
   margin-top: 0.5rem;
 
   :deep(.timeline-datepicker) {
     min-height: 2.5rem;
-    
+
     input {
       min-height: 2.5rem;
       border-radius: 6px;
@@ -191,7 +204,7 @@ $md: 768px;
 
   @media (max-width: $md) {
     width: 100%;
-    
+
     :deep(.timeline-datepicker) {
       width: 100%;
     }

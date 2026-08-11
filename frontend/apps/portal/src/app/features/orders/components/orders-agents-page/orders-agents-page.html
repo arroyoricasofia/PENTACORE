@@ -5,7 +5,6 @@
     </div>
   }
 
-  <!-- Category Summary Header Cards -->
   <div class="summary-section">
     <div class="section-header">
       <h2 class="summary-title">
@@ -14,9 +13,13 @@
       </h2>
       @if (itemSummary().length > 0) {
         <div class="overall-badge">
-          <span class="badge-item">Total Sold: <strong>{{ overallQuantitySold() | number }}</strong> items</span>
+          <span class="badge-item"
+            >Total Sold: <strong>{{ overallQuantitySold() | number }}</strong> items</span
+          >
           <span class="divider">&bull;</span>
-          <span class="badge-item">Total Sales: <strong>₱{{ overallRevenue() | number: '1.2-2' }}</strong></span>
+          <span class="badge-item"
+            >Total Sales: <strong>₱{{ overallRevenue() | number: '1.2-2' }}</strong></span
+          >
         </div>
       }
     </div>
@@ -47,10 +50,8 @@
     </div>
   </div>
 
-  <!-- Toolbar & Filters -->
   <div class="ordersToolbar">
     <div class="filtersGroup">
-      <!-- Agent Filter -->
       <div class="filter-item">
         <label for="agentSelect" class="filter-label">Filter Agent:</label>
         <p-select
@@ -65,7 +66,6 @@
         />
       </div>
 
-      <!-- Category Filter -->
       <div class="filter-item">
         <label for="categorySelect" class="filter-label">Category:</label>
         <p-select
@@ -80,7 +80,6 @@
         />
       </div>
 
-      <!-- Subcategory Filter -->
       <div class="filter-item">
         <label for="subCategorySelect" class="filter-label">Subcategory:</label>
         <p-select
@@ -96,23 +95,29 @@
         />
       </div>
 
-      <!-- Variation Filter -->
       <div class="filter-item">
         <label for="variationSelect" class="filter-label">Variation:</label>
-        <p-select
+        <p-multiSelect
           id="variationSelect"
-          [options]="variationOptions()"
+          [options]="variationOptionGroups()"
+          [(ngModel)]="selectedVariationValues"
+          (ngModelChange)="onVariationValuesChange($event)"
           optionLabel="label"
           optionValue="value"
-          [ngModel]="selectedVariationLabel()"
-          (ngModelChange)="onVariationChange($event)"
+          optionGroupLabel="label"
+          optionGroupChildren="items"
+          [group]="true"
           [disabled]="!selectedCategoryId()"
-          styleClass="w-full sm:w-56"
           placeholder="Select Variation"
+          display="chip"
+          [showClear]="true"
+          [filter]="true"
+          filterPlaceholder="Search variations..."
+          styleClass="w-full sm:w-56"
+          appendTo="body"
         />
       </div>
 
-      <!-- Search Input -->
       <div class="searchContainer">
         <p-iconField iconPosition="left" class="w-full">
           <p-inputIcon class="pi pi-search" />
@@ -139,7 +144,6 @@
     </div>
   </div>
 
-  <!-- Orders Table -->
   <p-table
     [value]="orders()"
     [loading]="loading()"
@@ -185,7 +189,7 @@
         <td>₱{{ order.totalAmount || '0' | number: '1.2-2' }}</td>
         <td>
           <span class="status-tag" [ngClass]="getStatusSeverity(order)">
-            {{ (order.status || 'PENDING') | uppercase }}
+            {{ order.status || 'PENDING' | uppercase }}
           </span>
         </td>
         <td>

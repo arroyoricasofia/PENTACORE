@@ -1,4 +1,9 @@
-import type { CreateCouponRequest, GiveCouponRequest, PageRequest } from '@pentacore/validators'
+import type {
+  CouponIndexRequest,
+  CreateCouponRequest,
+  GiveCouponRequest,
+  PageRequest,
+} from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Coupon from '#models/coupon'
 import CustomerCoupon from '#models/customer_coupon'
@@ -13,7 +18,7 @@ import { inject } from '@adonisjs/core'
 @inject()
 export class CouponsService {
   constructor(protected audit: AuditService) {}
-  async getCoupons(request: PageRequest) {
+  async getCoupons(request: CouponIndexRequest) {
     logger.info('fetching coupons', { request })
 
     const query = Coupon.query()
@@ -25,6 +30,21 @@ export class CouponsService {
 
     if (request.query) {
       query.whereILike('code', request.query).orWhereILike('name', request.query)
+    }
+
+    if (request.type) {
+      query.where('coupon_type', request.type)
+    }
+
+    if (request.status) {
+      const statuses = Array.isArray(request.status) ? request.status : [request.status]
+      if (statuses.length > 0) {
+        query.whereIn('status', statuses)
+      }
+    }
+
+    if (request.isPrivate !== undefined) {
+      query.where('is_private', request.isPrivate)
     }
 
     const coupons = await query.paginate(request.page, request.pageSize)

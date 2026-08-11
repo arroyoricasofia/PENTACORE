@@ -11,6 +11,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { MessageModule } from 'primeng/message';
 import { TooltipModule } from 'primeng/tooltip';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { CustomerOrdersApiService, CategoryItemSummary } from '../../services/customer-orders-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
@@ -42,6 +43,7 @@ import { Subscription } from 'rxjs';
     TagModule,
     MessageModule,
     TooltipModule,
+    MultiSelectModule,
   ],
   templateUrl: './orders-agents-page.html',
   styleUrl: './orders-agents-page.scss',
@@ -72,7 +74,7 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
 
   selectedCategoryId = signal<number | null>(null);
   selectedSubCategoryId = signal<number | null>(null);
-  selectedVariationLabel = signal<string | null>(null);
+  selectedVariationValues: string[] = [];
 
   categories = signal<Category[]>([]);
   subCategories = signal<SubCategory[]>([]);
@@ -89,56 +91,54 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
     ...this.subCategories().map((sc: SubCategory) => ({ label: sc.name, value: sc.id })),
   ]);
 
-  variationOptions = computed(() => {
-    const opts: { label: string; value: string | null }[] = [
-      { label: 'All Variations', value: null as string | null },
-    ];
+  private readonly UNGROUPED_KEY = -1;
 
+  variationOptionGroups = computed(() => {
     const catId = this.selectedCategoryId();
     if (catId === null) {
-      return opts;
+      return [] as { label: string; items: { label: string; value: string }[] }[];
     }
 
     const categoryAttrs = this.categoryAttributes();
-    const seenLabels = new Set<string>();
+    const groupMap = new Map<
+      number,
+      { label: string; items: { label: string; value: string }[]; seen: Set<string> }
+    >();
+
+    for (const attr of categoryAttrs) {
+      groupMap.set(attr.id, { label: attr.name, items: [], seen: new Set() });
+    }
 
     for (const v of this.variations()) {
-      let label = '';
       if (v.attributeValues && v.attributeValues.length > 0) {
-        if (categoryAttrs && categoryAttrs.length > 0) {
-          const attrMap = new Map<number, string>();
-          for (const av of v.attributeValues) {
-            if (av.attributeId) {
-              attrMap.set(av.attributeId, av.value);
-            }
+        for (const av of v.attributeValues) {
+          const attrId = av.attributeId ?? this.UNGROUPED_KEY;
+          if (!groupMap.has(attrId)) {
+            const attrName = categoryAttrs.find(a => a.id === attrId)?.name ?? 'Other';
+            groupMap.set(attrId, { label: attrName, items: [], seen: new Set() });
           }
-          const parts: string[] = [];
-          for (const catAttr of categoryAttrs) {
-            if (attrMap.has(catAttr.id)) {
-              parts.push(attrMap.get(catAttr.id)!);
-            }
+          const group = groupMap.get(attrId)!;
+          if (!group.seen.has(av.value)) {
+            group.seen.add(av.value);
+            group.items.push({ label: av.value, value: `${attrId}::${av.value}` });
           }
-          if (parts.length > 0) {
-            label = parts.join(' ');
-          }
-        }
-        if (!label) {
-          const sorted = [...v.attributeValues].sort(
-            (a, b) => (a.attributeId ?? a.id) - (b.attributeId ?? b.id)
-          );
-          label = sorted.map((av: { value: string }) => av.value).join(' ');
         }
       } else {
-        label = v.name || (v.sku ? `${v.sku}` : `Variation #${v.id}`);
-      }
-
-      if (label && !seenLabels.has(label)) {
-        seenLabels.add(label);
-        opts.push({ label, value: label });
+        const label = v.name || (v.sku ? `${v.sku}` : `Variation #${v.id}`);
+        if (!groupMap.has(this.UNGROUPED_KEY)) {
+          groupMap.set(this.UNGROUPED_KEY, { label: 'Other', items: [], seen: new Set() });
+        }
+        const group = groupMap.get(this.UNGROUPED_KEY)!;
+        if (!group.seen.has(label)) {
+          group.seen.add(label);
+          group.items.push({ label, value: `${this.UNGROUPED_KEY}::${label}` });
+        }
       }
     }
 
-    return opts;
+    return Array.from(groupMap.values())
+      .filter(g => g.items.length > 0)
+      .map(g => ({ label: g.label, items: g.items }));
   });
 
   private rawOrders = signal<CustomerOrder[]>([]);
@@ -201,31 +201,29 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
     this.variationLoadSub?.unsubscribe();
     this.variationLoadKey = cacheKey;
 
-    this.variationLoadSub = this.categoriesApi
-      .getVariations(catId, subCatId)
-      .subscribe({
-        next: variations => {
-          if (this.selectedCategoryId() !== catId || this.selectedSubCategoryId() !== subCatId) {
-            if (this.variationLoadKey === cacheKey) {
-              this.variationLoadKey = null;
-            }
-            return;
-          }
-          const productVariations = variations || [];
-          this.variationCache.set(cacheKey, productVariations);
-          this.variations.set(this.mergeWithOrderVariations(productVariations, catId, subCatId));
+    this.variationLoadSub = this.categoriesApi.getVariations(catId, subCatId).subscribe({
+      next: variations => {
+        if (this.selectedCategoryId() !== catId || this.selectedSubCategoryId() !== subCatId) {
           if (this.variationLoadKey === cacheKey) {
             this.variationLoadKey = null;
           }
-        },
-        error: err => {
-          console.error('Failed to load products for category variations', err);
-          this.variations.set(this.getOrderVariationsForSelection(catId, subCatId));
-          if (this.variationLoadKey === cacheKey) {
-            this.variationLoadKey = null;
-          }
-        },
-      });
+          return;
+        }
+        const productVariations = variations || [];
+        this.variationCache.set(cacheKey, productVariations);
+        this.variations.set(this.mergeWithOrderVariations(productVariations, catId, subCatId));
+        if (this.variationLoadKey === cacheKey) {
+          this.variationLoadKey = null;
+        }
+      },
+      error: err => {
+        console.error('Failed to load products for category variations', err);
+        this.variations.set(this.getOrderVariationsForSelection(catId, subCatId));
+        if (this.variationLoadKey === cacheKey) {
+          this.variationLoadKey = null;
+        }
+      },
+    });
   }
 
   private mergeWithOrderVariations(
@@ -268,7 +266,7 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
   onCategoryChange(categoryId: number | null): void {
     this.selectedCategoryId.set(categoryId);
     this.selectedSubCategoryId.set(null);
-    this.selectedVariationLabel.set(null);
+    this.selectedVariationValues = [];
     this.subCategories.set([]);
     this.variations.set([]);
     this.categoryAttributes.set([]);
@@ -301,27 +299,36 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
 
   onSubCategoryChange(subCategoryId: number | null): void {
     this.selectedSubCategoryId.set(subCategoryId);
-    this.selectedVariationLabel.set(null);
+    this.selectedVariationValues = [];
 
     this.updateVariationsForSelection();
     this.applyClientFilters();
   }
 
-  onVariationChange(variationLabel: string | null): void {
-    this.selectedVariationLabel.set(variationLabel);
+  onVariationValuesChange(values: string[]): void {
+    this.selectedVariationValues = values;
     this.applyClientFilters();
   }
 
   private applyClientFilters(): void {
     const catId = this.selectedCategoryId();
     const subCatId = this.selectedSubCategoryId();
-    const varLabel = this.selectedVariationLabel();
+    const selectedValues = this.selectedVariationValues;
 
-    if (catId === null && subCatId === null && !varLabel) {
+    if (catId === null && subCatId === null && selectedValues.length === 0) {
       this.orders.set(this.rawOrders());
       this.itemSummary.set(this.rawItemSummary());
       this.totalRecords.set(this.rawOrders().length);
       return;
+    }
+
+    const selectedByAttr = new Map<string, Set<string>>();
+    for (const entry of selectedValues) {
+      const [attrId, value] = entry.split('::');
+      if (!selectedByAttr.has(attrId)) {
+        selectedByAttr.set(attrId, new Set());
+      }
+      selectedByAttr.get(attrId)!.add(value);
     }
 
     const filtered = this.rawOrders().filter(order => {
@@ -334,39 +341,26 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
         if (subCatId !== null && itemSubCatId !== subCatId) return false;
         if (catId !== null && itemCatId !== catId) return false;
 
-        if (varLabel) {
+        if (selectedByAttr.size > 0) {
           if (!itemVar) return false;
-          let itemLabel = '';
-          const categoryAttrs = this.categoryAttributes();
+
+          const itemAttrValues = new Map<string, string>();
           if (itemVar.attributeValues && itemVar.attributeValues.length > 0) {
-            if (categoryAttrs && categoryAttrs.length > 0) {
-              const attrMap = new Map<number, string>();
-              for (const av of itemVar.attributeValues) {
-                if (av.attributeId) {
-                  attrMap.set(av.attributeId, av.value);
-                }
-              }
-              const parts: string[] = [];
-              for (const catAttr of categoryAttrs) {
-                if (attrMap.has(catAttr.id)) {
-                  parts.push(attrMap.get(catAttr.id)!);
-                }
-              }
-              if (parts.length > 0) {
-                itemLabel = parts.join(' ');
-              }
-            }
-            if (!itemLabel) {
-              const sorted = [...itemVar.attributeValues].sort(
-                (a, b) => (a.attributeId ?? a.id) - (b.attributeId ?? b.id)
-              );
-              itemLabel = sorted.map(av => av.value).join(' ');
+            for (const av of itemVar.attributeValues) {
+              itemAttrValues.set(String(av.attributeId ?? -1), av.value);
             }
           } else {
-            itemLabel =
+            const label =
               itemVar.name || (itemVar.sku ? `${itemVar.sku}` : `Variation #${itemVar.id}`);
+            itemAttrValues.set('-1', label);
           }
-          if (itemLabel.trim().toLowerCase() !== varLabel.trim().toLowerCase()) return false;
+
+          for (const [attrId, allowedValues] of selectedByAttr.entries()) {
+            const itemValue = itemAttrValues.get(attrId);
+            if (!itemValue || !allowedValues.has(itemValue)) {
+              return false;
+            }
+          }
         }
 
         return true;

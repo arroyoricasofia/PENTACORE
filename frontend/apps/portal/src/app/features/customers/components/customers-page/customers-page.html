@@ -58,15 +58,19 @@
       />
     </div>
 
-    <p-select
-      [options]="sortOptions"
-      [(ngModel)]="selectedSort"
-      (onChange)="onSortChange()"
-      optionLabel="label"
-      optionValue="value"
-      placeholder="Sort by"
-      styleClass="sort-select"
-    />
+    <div class="filter-item sort-filter">
+      <label for="sortSelect" class="filter-label">Sort By:</label>
+      <p-select
+        id="sortSelect"
+        [options]="sortOptions"
+        [(ngModel)]="selectedSort"
+        (onChange)="onSortChange()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Sort by"
+        styleClass="sort-select"
+      />
+    </div>
   </div>
 
   @if (store.error()) {
@@ -127,9 +131,7 @@
                 >
                   <i class="pi pi-clock"></i>
                   {{
-                    customer.inactivityReason === 'no_orders_ever'
-                      ? 'No orders yet'
-                      : 'Inactive'
+                    customer.inactivityReason === 'no_orders_ever' ? 'No orders yet' : 'Inactive'
                   }}
                 </span>
               }
@@ -147,9 +149,7 @@
               <span class="meta-item orders">
                 <i class="pi pi-shopping-cart"></i> {{ customer.orders }} orders
               </span>
-              <span class="meta-item">
-                Last order: {{ customer.lastOrderAt || 'Never' }}
-              </span>
+              <span class="meta-item"> Last order: {{ customer.lastOrderAt || 'Never' }} </span>
             </div>
           </div>
           <div class="card-action">

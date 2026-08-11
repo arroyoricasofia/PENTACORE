@@ -5,6 +5,7 @@ import {
   CreateCouponRequestSchema,
   GiveCouponRequestSchema,
   PageRequestSchema,
+  CouponIndexSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -17,7 +18,7 @@ export default class CouponsController {
   async index({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     logger.trace('Coupon index', { request, response })
-    const validateRequest = PageRequestSchema.safeParse(request.qs())
+    const validateRequest = CouponIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
       logger.warn('Invalid coupon index request', validateRequest.error.message)

@@ -1,26 +1,26 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { AutoCompleteModule } from 'primeng/autocomplete';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MenuModule, Menu } from 'primeng/menu';
 import { MenuItem, MessageService, ConfirmationService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
-import {
-  CouponFilterValues,
-  CouponsFilterModal,
-} from '../coupons-filter-modal/coupons-filter-modal';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { CouponApiService } from '../../../services/coupon-api';
-import { Coupon, PermissionAction } from '@pentacore/models';
+import { Coupon, CouponType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
-import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../../core/services/brand-theme.service';
 
 interface ExtendedCoupon extends Coupon {
   discountDisplay?: string;
@@ -33,23 +33,24 @@ interface ExtendedCoupon extends Coupon {
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     TableModule,
     ButtonModule,
     InputTextModule,
-    AutoCompleteModule,
     InputGroupModule,
     InputGroupAddonModule,
+    SelectModule,
+    MultiSelectModule,
     ToastModule,
     ConfirmDialogModule,
     MenuModule,
     MessageModule,
-    CouponsFilterModal,
   ],
   providers: [MessageService],
   templateUrl: './coupons-page.html',
   styleUrl: './coupons-page.scss',
 })
-export class CouponsPage implements OnInit {
+export class CouponsPage implements OnInit, OnDestroy {
   @ViewChild('menu') menu!: Menu;
 
   private titleService = inject(Title);
@@ -63,24 +64,63 @@ export class CouponsPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
 
-  coupons: Coupon[] = [];
+  coupons: ExtendedCoupon[] = [];
   loading = false;
   apiError: string | null = null;
   totalRecords = 0;
-  showFilterDialog = false;
-  filteredCoupons: Coupon[] = [];
-  suggestions: string[] = [];
   actionItems: MenuItem[] = [];
+
+  searchValue = '';
+  couponType: CouponType | null = null;
+  status: ('ACTIVE' | 'INACTIVE')[] | null = null;
+  visibility: 'private' | 'public' | null = null;
+
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
+
+  readonly couponTypeOptions = [
+    { label: 'Percentage Discount', value: CouponType.PERCENTAGE },
+    { label: 'Fixed Amount Discount', value: CouponType.VALUE },
+  ];
+
+  readonly statusOptions = [
+    { label: 'Active', value: 'ACTIVE' as const },
+    { label: 'Inactive', value: 'INACTIVE' as const },
+  ];
+
+  readonly visibilityOptions = [
+    { label: 'Private (hidden from public)', value: 'private' as const },
+    { label: 'Public', value: 'public' as const },
+  ];
 
   ngOnInit(): void {
     this.titleService.setTitle(`Coupons | ${this.brandThemeService.companyName()}`);
     this.loadCoupons();
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.loadCoupons();
+    });
   }
 
-  loadCoupons(query?: string): void {
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+  }
+
+  loadCoupons(): void {
     this.loading = true;
     this.apiError = null;
-    this.couponApi.getAll({ query, page: 1, pageSize: 50 }).subscribe({
+
+    const params = {
+      query: this.searchValue || undefined,
+      page: 1,
+      pageSize: 50,
+      type: this.couponType || undefined,
+      status: this.status?.length ? this.status : undefined,
+      isPrivate:
+        this.visibility === 'private' ? true : this.visibility === 'public' ? false : undefined,
+    };
+
+    this.couponApi.getAll(params).subscribe({
       next: res => {
         const rawRes = res as unknown as { coupons?: ExtendedCoupon[]; data?: ExtendedCoupon[] };
         const rawCoupons = rawRes.coupons || rawRes.data || [];
@@ -103,7 +143,6 @@ export class CouponsPage implements OnInit {
         });
 
         this.totalRecords = res.meta?.total || this.coupons.length;
-        this.filteredCoupons = [...this.coupons];
         this.loading = false;
         this.cdr.detectChanges();
       },
@@ -116,17 +155,29 @@ export class CouponsPage implements OnInit {
     });
   }
 
-  onFilterApplied(filter: CouponFilterValues): void {
-    let result = [...this.coupons];
-
-    if (filter.couponType) {
-      result = result.filter(c => c.couponType === filter.couponType);
-    }
-    this.filteredCoupons = result;
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
-  onSearch(event: { query: string }): void {
-    this.loadCoupons(event.query);
+  onSearchClear(): void {
+    this.searchValue = '';
+    this.loadCoupons();
+  }
+
+  onFilterChange(): void {
+    this.loadCoupons();
+  }
+
+  hasActiveFilters(): boolean {
+    return !!(this.searchValue || this.couponType || this.status?.length || this.visibility);
+  }
+
+  clearFilters(): void {
+    this.searchValue = '';
+    this.couponType = null;
+    this.status = null;
+    this.visibility = null;
+    this.loadCoupons();
   }
 
   onCreateCoupon(): void {
