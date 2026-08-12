@@ -294,6 +294,10 @@ export class QuotationsService {
         })
       })
       .preload('statusHistory')
+      // NOTE: adjust the relation name below if your CustomerOrder model
+      // exposes the agentId belongsTo relation under a different name
+      // (e.g. 'salesAgent') than 'agent'.
+      .preload('agent')
       .firstOrFail()
 
     const quotationName = order.trackingId || `quotation-${orderId}`
@@ -345,8 +349,49 @@ export class QuotationsService {
     return { pdfBuffer, quotationName }
   }
 
+  /**
+   * Resolves the display name of the sales manager who created the quotation.
+   * Prefers the order's directly-linked agent (agentId); falls back to the
+   * 'quotation.created' audit log entry (same approach used for delivery
+   * receipts) in case an older order has no agentId set.
+   */
+  private async resolveSalesManagerName(order: CustomerOrder): Promise<string | undefined> {
+    const preloadedAgent = (order as any).agent as User | undefined
+    if (preloadedAgent) {
+      return `${preloadedAgent.firstName} ${preloadedAgent.lastName}`.trim()
+    }
+
+    if (order.agentId) {
+      const agent = await User.find(order.agentId)
+      if (agent) {
+        return `${agent.firstName} ${agent.lastName}`.trim()
+      }
+    }
+
+    try {
+      const auditLog = await db
+        .from('audit_logs')
+        .where('event', 'quotation.created')
+        .where('auditable_type', 'CustomerOrder')
+        .where('auditable_id', order.id)
+        .first()
+
+      if (auditLog?.actor_id) {
+        const salesManagerUser = await User.find(auditLog.actor_id)
+        if (salesManagerUser) {
+          return `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
+        }
+      }
+    } catch {
+      // Ignore if audit log lookup fails; name is simply omitted from the PDF
+    }
+
+    return undefined
+  }
+
   private async generateQuotationBuffer(order: CustomerOrder): Promise<Buffer> {
-    const htmlContent = generateQuotationHtml(order)
+    const salesManagerName = await this.resolveSalesManagerName(order)
+    const htmlContent = generateQuotationHtml(order, salesManagerName)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,

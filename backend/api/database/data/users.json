@@ -1,7 +1,21 @@
 [
   {
+    "email": "owner@gmail.com",
+    "firstName": "Company",
+    "lastName": "Owner",
+    "role": "owner",
+    "warehouseScope": "all"
+  },
+  {
     "email": "ricasofiaarroyo@gmail.com",
     "firstName": "Portal",
+    "lastName": "Admin",
+    "role": "administrator",
+    "warehouseScope": "all"
+  },
+  {
+    "email": "warehousesupervisor@gmail.com",
+    "firstName": "Warehouse",
     "lastName": "Admin",
     "role": "administrator",
     "warehouseScope": "all"
@@ -17,7 +31,7 @@
     "email": "asstadmin@gmail.com",
     "firstName": "Assistant",
     "lastName": "Admin",
-    "role": "asst. administrator",
+    "role": "assistant administrator",
     "warehouseScope": "Bulacan Warehouse"
   }
 ]

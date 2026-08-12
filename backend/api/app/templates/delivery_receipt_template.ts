@@ -1,5 +1,28 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type ReleaseForm from '#models/release_form'
+
+let cachedLogoDataUri: string | null = null
+
+function getLogoDataUri(): string {
+  if (cachedLogoDataUri !== null) return cachedLogoDataUri
+
+  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
+  const candidates = [
+    join(process.cwd(), logoPath),
+    join(process.cwd(), '..', logoPath),
+    join(process.cwd(), '..', '..', logoPath),
+    join(process.cwd(), '..', '..', '..', logoPath),
+  ]
+
+  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
+  cachedLogoDataUri = resolvedPath
+    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
+    : ''
+
+  return cachedLogoDataUri
+}
 
 export function generateDeliveryReceiptHtml(
   release: ReleaseForm,
@@ -10,6 +33,7 @@ export function generateDeliveryReceiptHtml(
   const preparedBy = preparedByName?.trim().toUpperCase() || ''
   const checkBy = checkByName?.trim().toUpperCase() || ''
   const salesManager = salesManagerName?.trim().toUpperCase() || 'ONLINE ORDER'
+  const logoDataUri = getLogoDataUri()
 
   const order = release.customerOrder
   const customer = order.customer
@@ -29,9 +53,6 @@ export function generateDeliveryReceiptHtml(
 
   const releaseItems = release.items || []
 
-  // Totals computed from what was ACTUALLY released in this batch, not the full order.
-  // Discount is prorated per-unit off the order item's original discount, since
-  // CustomerOrderItem.discountTotal reflects the item's FULL ordered quantity.
   const fmt = (val: number) =>
     val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
@@ -41,7 +62,7 @@ export function generateDeliveryReceiptHtml(
   const MIN_ROWS = 15
 
   const itemRowsHtml = releaseItems
-    .map((releaseItem) => {
+    .map((releaseItem, idx) => {
       const orderItem = (releaseItem as any).orderItem
       const name = orderItem?.variation?.name || 'N/A'
       const measurement = orderItem?.variation?.product?.category?.measurement || 'pcs'
@@ -49,7 +70,6 @@ export function generateDeliveryReceiptHtml(
       const qty = releaseItem.quantity || 0
       const unitPrice = Number.parseFloat(orderItem?.unitPrice || '0')
 
-      // Prorate the order item's discount per unit, then apply to this release's qty
       const orderedQty = orderItem?.quantity || 1
       const orderDiscountTotal = Number.parseFloat(orderItem?.discountTotal || '0')
       const discountPerUnit = orderedQty > 0 ? orderDiscountTotal / orderedQty : 0
@@ -61,8 +81,10 @@ export function generateDeliveryReceiptHtml(
       subtotal += rawLineSubtotal
       discountTotal += lineDiscount
 
+      const rowClass = idx % 2 === 1 ? ' class="row-alt"' : ''
+
       return `
-      <tr>
+      <tr${rowClass}>
         <td class="cell-center">${qty}</td>
         <td class="cell-center">${measurement}</td>
         <td>${name}</td>
@@ -79,9 +101,10 @@ export function generateDeliveryReceiptHtml(
   const listLength = releaseItems.length
   const emptyCount = Math.max(0, MIN_ROWS - listLength)
   const emptyRowsHtml = Array.from({ length: emptyCount })
-    .map(
-      () => `
-      <tr>
+    .map((_, idx) => {
+      const rowClass = (listLength + idx) % 2 === 1 ? ' class="row-alt"' : ''
+      return `
+      <tr${rowClass}>
         <td class="cell-center"></td>
         <td class="cell-center"></td>
         <td></td>
@@ -90,7 +113,7 @@ export function generateDeliveryReceiptHtml(
         <td class="cell-right"></td>
         <td class="cell-right"></td>
       </tr>`
-    )
+    })
     .join('')
 
   return `<!DOCTYPE html>
@@ -98,6 +121,16 @@ export function generateDeliveryReceiptHtml(
 <head>
   <meta charset="utf-8">
   <style>
+    :root {
+      --brand: #0b4f9e;
+      --brand-dark: #06315f;
+      --ink: #1a1a1a;
+      --line: #000;
+      --muted: #555;
+      --stripe: #f4f7fb;
+      --stamp: #c62828;
+    }
+
     @page {
       size: A4 portrait;
       margin: 12mm 15mm;
@@ -106,42 +139,90 @@ export function generateDeliveryReceiptHtml(
     body {
       font-family: Arial, sans-serif;
       font-size: 10px;
-      color: #333;
+      color: var(--ink);
       line-height: 1.35;
     }
     .header {
-      text-align: center;
-      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2.5px solid var(--brand);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
     }
-    .header h1 {
-      font-size: 18px;
+    .logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .header-text { flex: 1; }
+    .header-text h1 {
+      font-size: 19px;
       font-weight: bold;
-      color: #004d80;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
+      color: var(--brand-dark);
+      line-height: 1.1;
     }
-    .header h2 {
+    .header-text .tagline {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+    .header-badge {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .header-badge .doc-type {
+      display: inline-block;
+      background: var(--brand);
+      color: #fff;
       font-size: 11px;
       font-weight: bold;
-      color: #555;
-      letter-spacing: 3px;
-      margin-top: 2px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      border-radius: 3px;
     }
+    .header-badge .tracking {
+      font-size: 10px;
+      font-weight: bold;
+      color: var(--ink);
+      margin-top: 4px;
+    }
+
     .info-section {
       display: flex;
       justify-content: space-between;
       margin-bottom: 8px;
       line-height: 1.6;
+      padding: 6px 0;
+      border-bottom: 1px solid #d7d7d7;
     }
     .info-left { width: 65%; }
-    .info-right { width: 35%; text-align: right; font-weight: bold; }
-    .text-red { color: red; }
+    .info-right { width: 35%; text-align: right; }
     .font-bold { font-weight: bold; }
-    .new-badge {
-      color: red;
-      font-weight: bold;
+    .info-date {
       display: inline-block;
-      margin-right: 6px;
+      font-size: 9px;
+      color: var(--muted);
+      margin-bottom: 2px;
     }
+    .client-name {
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .prepared-by {
+      font-size: 9px;
+      color: var(--muted);
+    }
+    .sales-manager-line {
+      font-size: 9px;
+      font-weight: bold;
+      color: var(--brand-dark);
+      margin-top: 2px;
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -149,16 +230,18 @@ export function generateDeliveryReceiptHtml(
       font-size: 9.5px;
     }
     th, td {
-      border: 1px solid #aaa;
+      border: 1px solid var(--line);
       padding: 4px 6px;
     }
     th {
       font-weight: bold;
       text-align: center;
-      background: #f5f5f5;
+      background: var(--brand);
+      color: #fff;
       font-size: 9px;
-      color: #444;
+      letter-spacing: 0.3px;
     }
+    tr.row-alt td { background: var(--stripe); }
     .cell-center { text-align: center; }
     .cell-right  { text-align: right; }
     .col-qty   { width: 38px; }
@@ -182,8 +265,8 @@ export function generateDeliveryReceiptHtml(
       justify-content: center;
     }
     .paid-stamp {
-      border: 3px double #d32f2f;
-      color: #d32f2f;
+      border: 3px double var(--stamp);
+      color: var(--stamp);
       font-family: 'Courier New', Courier, monospace;
       font-size: 20px;
       font-weight: bold;
@@ -201,12 +284,20 @@ export function generateDeliveryReceiptHtml(
     }
     .totals-side { width: 260px; font-size: 9px; }
 
-    .totals-table { width: 100%; border-collapse: collapse; }
-    .totals-table td { padding: 3px 5px; border: none; }
-    .totals-table .label-cell { text-align: right; font-weight: bold; padding-right: 8px; color: #555; }
-    .totals-table .val-cell   { text-align: right; width: 85px; border-bottom: 1px solid #aaa; }
-    .totals-table .grand { color: #d32f2f; font-weight: bold; font-size: 11px; }
-    .totals-table .red-label { color: #d32f2f; font-weight: bold; }
+    .totals-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #d7d7d7;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .totals-table td { padding: 3px 6px; border: none; border-bottom: 1px solid #e6e6e6; }
+    .totals-table tr:last-child td { border-bottom: none; }
+    .totals-table .label-cell { text-align: right; font-weight: bold; padding-right: 8px; color: var(--muted); }
+    .totals-table .val-cell   { text-align: right; width: 85px; }
+    .totals-table .grand { background: var(--brand); color: #fff; font-weight: bold; font-size: 10px; }
+    .totals-table .grand.label-cell { color: #fff; }
+    .totals-table .red-label { color: var(--brand-dark); font-weight: bold; }
 
     .footer {
       display: flex;
@@ -215,31 +306,36 @@ export function generateDeliveryReceiptHtml(
       text-align: center;
     }
     .sig-block { width: 30%; }
-    .sig-name  { font-weight: bold; color: #333; min-height: 25px; margin-bottom: 2px; font-size: 10px; display: flex; align-items: flex-end; justify-content: center; }
-    .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid #666; padding-top: 4px; color: #555; }
-    .sig-blue  { color: #004d80; }
+    .sig-name  { font-weight: bold; color: var(--brand-dark); min-height: 25px; margin-bottom: 2px; font-size: 10px; display: flex; align-items: flex-end; justify-content: center; }
+    .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid var(--line); padding-top: 4px; color: var(--muted); }
+    .sig-blue  { color: var(--brand); }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h1>PentaCore</h1>
-    <h2>DELIVERY RECEIPT</h2>
+    ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
+    <div class="header-text">
+      <h1>PentaCore</h1>
+      <div class="tagline">Supplies Construction Corporation</div>
+    </div>
+    <div class="header-badge">
+      <span class="doc-type">DELIVERY RECEIPT</span>
+      <div class="tracking">${trackingId}</div>
+    </div>
   </div>
 
   <div class="info-section">
     <div class="info-left">
-      <div class="font-bold">${dateStr}</div>
-      <div><strong style="font-size:11px">PENTACORE</strong></div>
+      <div class="info-date">${dateStr}</div>
       ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
-      <div class="font-bold">${clientName}</div>
-      ${phone ? `<div class="font-bold">${phone}</div>` : ''}
-      ${address ? `<div class="font-bold">${address}</div>` : ''}
+      <div class="client-name">${clientName}</div>
+      ${phone ? `<div>${phone}</div>` : ''}
+      ${address ? `<div>${address}</div>` : ''}
     </div>
     <div class="info-right">
-      <div>${preparedBy}</div>
-      <div>SALES MANAGER: ${salesManager}</div>
-      <div>${trackingId}</div>
+      ${preparedBy ? `<div class="prepared-by">${preparedBy}</div>` : ''}
+      <div class="sales-manager-line">SALES MANAGER: ${salesManager}</div>
     </div>
   </div>
 
