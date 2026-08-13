@@ -13,14 +13,14 @@
       ) {
         <div class="flex gap-2">
           <p-button
-            [label]="order.isDirectCheckout ? 'Download Order' : 'Download Quotation'"
+            [label]="isCustomerOrder ? 'Download Order' : 'Download Quotation'"
             icon="pi pi-file-pdf"
             [outlined]="true"
             severity="secondary"
             [loading]="downloadingPdf"
             (click)="downloadPdf()"
             id="btn-download-quotation-pdf"
-            [attr.aria-label]="order.isDirectCheckout ? 'Download order as PDF' : 'Download quotation as PDF'"
+            [attr.aria-label]="isCustomerOrder ? 'Download order as PDF' : 'Download quotation as PDF'"
           />
 
         </div>
@@ -44,7 +44,7 @@
               (click)="cancelOrder()"
             />
           }
-          @if (canInitiateRefund && !order.isDirectCheckout) {
+          @if (canInitiateRefund && isQuotation) {
             <p-button
               label="Request Return/Refund"
               icon="pi pi-backward"
@@ -60,7 +60,7 @@
               status === CustomerOrderStatus.PENDING) &&
             !isPaymentUnderReview &&
             !isPaymentForResubmission &&
-            !order.isDirectCheckout &&
+            isQuotation &&
             authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
           ) {
             <p-button
@@ -80,7 +80,7 @@
           } @else if (isPaymentUnderReview) {
             <p-message
               severity="info"
-              [text]="order.isDirectCheckout ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
+              [text]="isCustomerOrder ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
               styleClass="p-2 m-0"
             />
           }
@@ -98,7 +98,7 @@
         </div>
         <div class="meta-item">
           <span class="label">Order Type:</span>
-          <span class="value">{{ order.isDirectCheckout ? 'Store Order' : 'Quotation' }}</span>
+          <span class="value">{{ isCustomerOrder ? 'Store Order' : 'Quotation' }}</span>
         </div>
         <div class="meta-item">
           <span class="label">Warehouse:</span>
@@ -271,7 +271,7 @@
       <div class="grid grid-cols-3 gap-2">
         <button
           type="button"
-          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
           [class.border-blue-600]="selectedChannelOption() === 'DIRECT_BANK'"
           [class.bg-blue-50]="selectedChannelOption() === 'DIRECT_BANK'"
           (click)="selectedChannelOption.set('DIRECT_BANK')"
@@ -282,7 +282,7 @@
 
         <button
           type="button"
-          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
           [class.border-blue-600]="selectedChannelOption() === 'OTHER_BANK'"
           [class.bg-blue-50]="selectedChannelOption() === 'OTHER_BANK'"
           (click)="selectedChannelOption.set('OTHER_BANK')"
@@ -309,7 +309,7 @@
 
         <button
           type="button"
-          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
           [class.border-blue-600]="selectedChannelOption() === 'CHEQUE'"
           [class.bg-blue-50]="selectedChannelOption() === 'CHEQUE'"
           (click)="selectedChannelOption.set('CHEQUE')"
@@ -349,7 +349,7 @@
         <div class="grid grid-cols-2 gap-2">
           <button
             type="button"
-            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all"
+            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all cursor-pointer"
             [class.border-blue-600]="selectedPaymentDestination() === PaymentDestination.BPI"
             [class.bg-blue-50]="selectedPaymentDestination() === PaymentDestination.BPI"
             (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
@@ -360,7 +360,7 @@
 
           <button
             type="button"
-            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all"
+            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all cursor-pointer"
             [class.border-blue-600]="selectedPaymentDestination() === PaymentDestination.BDO"
             [class.bg-blue-50]="selectedPaymentDestination() === PaymentDestination.BDO"
             (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"

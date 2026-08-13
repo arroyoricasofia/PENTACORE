@@ -676,6 +676,7 @@ export class CustomerOrdersService {
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')
+        .preload('agent')
         .preload('paymentApprovals', (q) =>
           q
             .orderBy('created_at', 'desc')

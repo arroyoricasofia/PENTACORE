@@ -206,6 +206,7 @@ export class CreateQuotationPage implements OnInit {
   showItemsDialog = signal(false);
   showSearchModal = signal(false);
   showFulfillmentModal = signal(false);
+  isSubmitting = signal(false);
 
   form: FormGroup = this.fb.group({
     customerProfile: [''],
@@ -585,6 +586,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   private submitQuotation(): void {
+    this.isSubmitting.set(true);
     const rawVal = this.form.getRawValue();
     const selectedCity = rawVal.cityMunicipality as PsgcCityMunicipality | null;
     const selectedProvince = rawVal.province as Psgc | null;
@@ -646,6 +648,7 @@ export class CreateQuotationPage implements OnInit {
           }, 1500);
         },
         error: (err: HttpErrorResponse) => {
+          this.isSubmitting.set(false);
           this.messageService.add({
             severity: 'error',
             summary: 'Creation Failed',
@@ -679,6 +682,7 @@ export class CreateQuotationPage implements OnInit {
           doStoreQuotation(createdUser.id);
         },
         error: (err: HttpErrorResponse) => {
+          this.isSubmitting.set(false);
           this.messageService.add({
             severity: 'error',
             summary: 'Guest Customer Creation Failed',

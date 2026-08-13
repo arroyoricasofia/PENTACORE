@@ -460,8 +460,9 @@
       <p-button
         label="Create Quotation"
         severity="primary"
+        [loading]="isSubmitting()"
         (click)="onCreateQuotation()"
-        [disabled]="!isFormReady"
+        [disabled]="!isFormReady || isSubmitting()"
       />
     </div>
   </form>

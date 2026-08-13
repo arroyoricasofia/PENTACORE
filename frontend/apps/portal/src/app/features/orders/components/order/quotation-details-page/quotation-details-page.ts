@@ -200,10 +200,23 @@ export class QuotationDetailsPage implements OnInit {
     );
   }
 
+  get isCustomerOrder(): boolean {
+    if (!this.order) return false;
+    return !!(
+      this.order.isDirectCheckout ||
+      this.order.paymentMethodType != null
+    );
+  }
+
+  get isQuotation(): boolean {
+    if (!this.order) return false;
+    return !this.isCustomerOrder;
+  }
+
   get canCancelOrder(): boolean {
     if (!this.order) return false;
-    // Only quotations (created by employees where isDirectCheckout === false) can be cancelled
-    if (this.order.isDirectCheckout) return false;
+    // Only agent-generated quotations can be cancelled
+    if (!this.isQuotation) return false;
 
     if (
       this.status === CustomerOrderStatus.CANCELLED ||

@@ -56,4 +56,9 @@ describe('CreateQuotationPage', () => {
     fixture.detectChanges();
     expect(component).toBeTruthy();
   });
+
+  it('should initialize isSubmitting to false', () => {
+    fixture.detectChanges();
+    expect(component.isSubmitting()).toBe(false);
+  });
 });
