@@ -1,7 +1,11 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { SalesService } from '#services/sales_service'
 import { inject } from '@adonisjs/core'
-import { SalesIndexRequestSchema, SalesPredictionsRequestSchema } from '@pentacore/validators'
+import {
+  SalesPredictionsRequestSchema,
+  SalesChartDataRequestSchema,
+  UpdateStockLevelsRequestSchema,
+} from '@pentacore/validators'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction, WarehouseScope } from '@pentacore/models'
 
@@ -9,93 +13,57 @@ import { PermissionAction, WarehouseScope } from '@pentacore/models'
 export default class SalesController {
   constructor(protected sales: SalesService) {}
 
-  async index({ logger, request, response, auth, bouncer }: HttpContext) {
-    logger.trace('Fetching sales dashboard data', request.qs())
+  async performance({ logger, request, response, auth, bouncer }: HttpContext) {
+    logger.trace('Fetching product performance table data', request.qs())
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-
-    const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-
-    if (!validateRequest.success) {
-      logger.warn('Invalid sales index params', validateRequest.error.message)
-      return response.badRequest(validateRequest.error.message)
-    }
 
     try {
       const user = auth.user!
       await user.load('warehouses')
 
-      const sales = await this.sales.getSales(validateRequest.data, user)
-      return response.ok(sales)
+      const allowedWarehouses = user.warehouseAccess ?? null
+      const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+
+      let activeWarehouseIds: string[] | null = null
+      const warehouseId = request.qs().warehouseId as string | undefined
+
+      if (warehouseId) {
+        if (isRestricted && allowedWarehouses) {
+          activeWarehouseIds = allowedWarehouses.includes(warehouseId)
+            ? [warehouseId]
+            : allowedWarehouses
+        } else {
+          activeWarehouseIds = [warehouseId]
+        }
+      } else {
+        activeWarehouseIds = isRestricted ? allowedWarehouses : null
+      }
+
+      const data = await this.sales.getProductPerformance(activeWarehouseIds)
+      return response.ok(data)
     } catch (error) {
-      logger.error('Unable to fetch sales', error)
-      return response.internalServerError({ message: 'Unable to fetch sales' })
+      logger.error('Unable to fetch product performance', error)
+      return response.internalServerError({ message: 'Unable to fetch product performance' })
     }
   }
 
-  async summary({ request, response, auth, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-    const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
-
-    const user = auth.user!
-    await user.load('warehouses')
-
-    const sales = await this.sales.getSales(validateRequest.data, user)
-    return response.ok(sales.summary)
-  }
-
-  async timeSeries({ request, response, auth, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-    const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
-
-    const user = auth.user!
-    await user.load('warehouses')
-
-    const sales = await this.sales.getSales(validateRequest.data, user)
-    return response.ok(sales.timeSeries)
-  }
-
-  async performance({ request, response, auth, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-    const validateRequest = SalesIndexRequestSchema.safeParse(request.qs())
-    if (!validateRequest.success) return response.badRequest(validateRequest.error.message)
-
-    const user = auth.user!
-    await user.load('warehouses')
-
-    const sales = await this.sales.getSales(validateRequest.data, user)
-    return response.ok(sales.productPerformance)
-  }
-
-  async stockoutRisk({ response, auth, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-    const user = auth.user!
-    await user.load('warehouses')
-
-    const sales = await this.sales.getSales(
-      {
-        fromDate: undefined,
-        toDate: undefined,
-        groupBy: 'day',
-        limit: 20,
-      },
-      user
-    )
-    return response.ok(sales.stockoutRisk)
-  }
-
-  async forecast({ request, response, bouncer }: HttpContext) {
+  async chartData({ logger, request, response, bouncer }: HttpContext) {
+    logger.trace('Fetching ECharts chart data', request.qs())
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
 
-    const body = request.body()
-    const features = body.features || []
+    const validateRequest = SalesChartDataRequestSchema.safeParse(request.qs())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid chart-data query params', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
 
     try {
-      const predictions = await this.sales.getForecast(features)
-      return response.ok({ predictions })
+      const data = await this.sales.getChartData(validateRequest.data)
+      return response.ok(data)
     } catch (error) {
-      return response.internalServerError({ message: 'Failed to generate forecast' })
+      logger.error('Unable to fetch chart data', error)
+      return response.internalServerError({ message: 'Unable to fetch chart data' })
     }
   }
 
@@ -170,37 +138,22 @@ export default class SalesController {
       return response.internalServerError({ message: 'Unable to compute SKU-level metrics' })
     }
   }
+  async updateStockLevels({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
 
-  async getForecastVariance({ logger, request, response, auth }: HttpContext) {
+    const validateRequest = UpdateStockLevelsRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid stock-levels body', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
     try {
-      const user = auth.user!
-      await user.load('warehouses')
-
-      const warehouseId = request.qs().warehouseId as string | undefined
-
-      const allowedWarehouses = user.warehouseAccess ?? null
-      const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
-
-      let activeWarehouseIds: string[] | null = null
-      if (warehouseId) {
-        if (isRestricted && allowedWarehouses) {
-          if (allowedWarehouses.includes(warehouseId)) {
-            activeWarehouseIds = [warehouseId]
-          } else {
-            activeWarehouseIds = allowedWarehouses
-          }
-        } else {
-          activeWarehouseIds = [warehouseId]
-        }
-      } else {
-        activeWarehouseIds = isRestricted ? allowedWarehouses : null
-      }
-
-      const data = await this.sales.getForecastVariance(activeWarehouseIds)
-      return response.ok(data)
+      await this.sales.updateStockLevels(validateRequest.data)
+      return response.ok({ message: 'Stock levels updated successfully' })
     } catch (error) {
-      logger.error('Unable to compute forecast variance', error)
-      return response.internalServerError({ message: 'Unable to compute forecast variance' })
+      logger.error('Unable to update stock levels', error)
+      return response.internalServerError({ message: 'Unable to update stock levels' })
     }
   }
 }

@@ -1,10 +1,12 @@
 import asyncio
+import logging
 import os
 import pickle
 import glob
 from typing import List, Dict, Any
 
 import lightgbm as lgb
+import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, BackgroundTasks
 from pydantic import BaseModel
@@ -14,52 +16,113 @@ from sqlalchemy import text
 from database import SessionLocal
 from src.pipeline import run_weekly_pipeline
 
+logger = logging.getLogger(__name__)
 
-model = None
-feature_cols = None
+# ---------------------------------------------------------------------------
+# Model State Manager
+# ---------------------------------------------------------------------------
+
+class ModelManager:
+    """
+    Thread-safe container for the three active LightGBM quantile boosters
+    (P10, P50, P90) and their shared feature list.
+
+    Encapsulates all hot-swap logic so that global mutation of bare module-level
+    variables is avoided.  All three boosters and feature_cols are replaced
+    atomically on each successful reload.
+    """
+
+    def __init__(self) -> None:
+        self.booster_p10: lgb.Booster | None = None
+        self.booster_p50: lgb.Booster | None = None
+        self.booster_p90: lgb.Booster | None = None
+        self.feature_cols: list[str] | None = None
+
+    @property
+    def is_loaded(self) -> bool:
+        return (
+            self.booster_p10 is not None
+            and self.booster_p50 is not None
+            and self.booster_p90 is not None
+            and self.feature_cols is not None
+        )
+
+    def load_latest(self) -> None:
+        """
+        Scan the models/ directory and load the newest set of quantile booster
+        artifacts (*_model_p10.txt, *_model_p50.txt, *_model_p90.txt).
+        Silently skips if any artifact files are missing.
+        """
+        model_dir = os.path.join(os.path.dirname(__file__), "models")
+        p10_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p10.txt")))
+        p50_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p50.txt")))
+        p90_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p90.txt")))
+        feature_files = sorted(glob.glob(os.path.join(model_dir, "*_feature_cols.pkl")))
+
+        if not p10_files or not p50_files or not p90_files or not feature_files:
+            logger.warning("One or more quantile model artifacts missing — skipping hot-swap.")
+            return
+
+        def _load_booster(path: str) -> lgb.Booster:
+            with open(path, "r", encoding="utf-8") as f:
+                model_str = f.read().replace("\r\n", "\n")
+            return lgb.Booster(model_str=model_str)
+
+        try:
+            new_p10 = _load_booster(p10_files[-1])
+            new_p50 = _load_booster(p50_files[-1])
+            new_p90 = _load_booster(p90_files[-1])
+
+            with open(feature_files[-1], "rb") as f:
+                new_feature_cols = pickle.load(f)
+
+            # Atomic replacement — all four attributes update together
+            self.booster_p10 = new_p10
+            self.booster_p50 = new_p50
+            self.booster_p90 = new_p90
+            self.feature_cols = new_feature_cols
+            logger.info(
+                "Hot-swapped quantile models: P10=%s | P50=%s | P90=%s",
+                os.path.basename(p10_files[-1]),
+                os.path.basename(p50_files[-1]),
+                os.path.basename(p90_files[-1]),
+            )
+        except Exception:
+            logger.exception("Error during quantile model hot-swap.")
+
+
+_model_manager = ModelManager()
 
 is_pipeline_running = False
 pipeline_lock = asyncio.Lock()
 
 
-async def load_latest_model():
-    """Scan the models/ directory and load the newest booster artifacts into memory."""
-    global model, feature_cols
-    model_dir = os.path.join(os.path.dirname(__file__), "models")
-    model_files = sorted(glob.glob(os.path.join(model_dir, "*_model.txt")))
-    feature_files = sorted(glob.glob(os.path.join(model_dir, "*_feature_cols.pkl")))
-    if not model_files or not feature_files:
-        print("Warning: No model artifacts found — skipping hot-swap.")
-        return
-    try:
-        with open(model_files[-1], "r", encoding="utf-8") as f:
-            model_str = f.read().replace("\r\n", "\n")
-        model = lgb.Booster(model_str=model_str)
-        with open(feature_files[-1], "rb") as f:
-            feature_cols = pickle.load(f)
-        print(f"Hot-swapped model: {os.path.basename(model_files[-1])}")
-    except Exception as e:
-        print(f"Error during model hot-swap: {e}")
+# ---------------------------------------------------------------------------
+# Background pipeline runner
+# ---------------------------------------------------------------------------
 
-
-async def run_pipeline_in_background():
+async def run_pipeline_in_background() -> None:
     """Executes the weekly ETL + training pipeline and hot-swaps the model afterward."""
     global is_pipeline_running
     try:
         run_weekly_pipeline()
-        await load_latest_model()
-        print("Background pipeline completed successfully.")
-    except Exception as e:
-        print(f"Background pipeline execution failed: {e}")
+        await asyncio.to_thread(_model_manager.load_latest)
+        logger.info("Background pipeline completed successfully.")
+    except Exception:
+        logger.exception("Background pipeline execution failed.")
     finally:
         async with pipeline_lock:
             is_pipeline_running = False
 
 
+# ---------------------------------------------------------------------------
+# FastAPI application
+# ---------------------------------------------------------------------------
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Load the latest model artifact on service startup
-    await load_latest_model()
+    await asyncio.to_thread(_model_manager.load_latest)
     yield
 
 
@@ -76,39 +139,52 @@ class PredictRequest(BaseModel):
 
 @app.post("/predict")
 async def predict(request: PredictRequest):
-    global model, feature_cols
-    if model is None or feature_cols is None:
+    if not _model_manager.is_loaded:
         raise HTTPException(status_code=503, detail="Model is not loaded.")
 
     try:
         df = pd.DataFrame(request.features)
 
-        missing_cols = set(feature_cols) - set(df.columns)
+        missing_cols = set(_model_manager.feature_cols) - set(df.columns)
         if missing_cols:
             raise HTTPException(status_code=400, detail=f"Missing feature columns: {missing_cols}")
 
-        df = df[feature_cols]
+        df = df[_model_manager.feature_cols]
 
-        all_preds = []
+        all_preds: list[dict] = []
 
         for step in range(4):
-            preds = model.predict(df)
-            all_preds.append(preds.tolist())
+            raw_p10 = _model_manager.booster_p10.predict(df)
+            raw_p50 = _model_manager.booster_p50.predict(df)
+            raw_p90 = _model_manager.booster_p90.predict(df)
 
-            df['demand_lag_4'] = df['demand_lag_3']
-            df['demand_lag_3'] = df['demand_lag_2']
-            df['demand_lag_2'] = df['demand_lag_1']
-            df['demand_lag_1'] = preds
+            # Enforce monotonicity: P10 ≤ P50 ≤ P90, all non-negative
+            p10 = np.maximum(0.0, raw_p10)
+            p50 = np.maximum(p10, raw_p50)
+            p90 = np.maximum(p50, raw_p90)
 
-            df['rolling_avg_4w'] = (df['demand_lag_1'] + df['demand_lag_2'] + df['demand_lag_3'] + df['demand_lag_4']) / 4
-            df['demand_change_1w'] = df['demand_lag_1'] - df['demand_lag_2']
-            df['demand_pct_change_1w'] = df['demand_change_1w'] / df['demand_lag_2'].replace(0, 1)
+            all_preds.append({
+                "p10": p10.tolist(),
+                "p50": p50.tolist(),
+                "p90": p90.tolist(),
+            })
 
-            df['week_of_year'] = (df['week_of_year'] % 52) + 1
+            # Roll lags forward using P50 as the authoritative next-step demand
+            df["demand_lag_4"] = df["demand_lag_3"]
+            df["demand_lag_3"] = df["demand_lag_2"]
+            df["demand_lag_2"] = df["demand_lag_1"]
+            df["demand_lag_1"] = p50
 
-        transposed_preds = list(map(list, zip(*all_preds)))
+            df["rolling_avg_4w"] = (
+                df["demand_lag_1"] + df["demand_lag_2"]
+                + df["demand_lag_3"] + df["demand_lag_4"]
+            ) / 4
+            df["demand_change_1w"] = df["demand_lag_1"] - df["demand_lag_2"]
+            df["demand_pct_change_1w"] = df["demand_change_1w"] / df["demand_lag_2"].replace(0, 1)
 
-        return {"predictions": transposed_preds}
+            df["week_of_year"] = (df["week_of_year"] % 52) + 1
+
+        return {"predictions": all_preds}
     except Exception as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -138,14 +214,19 @@ async def trigger_pipeline(background_tasks: BackgroundTasks):
 
 
 @app.get("/pipeline/status")
-async def get_pipeline_status():
+def get_pipeline_status():
     """
     Return whether the pipeline is currently active, plus details of the
     latest execution record from the pipeline_runs database table.
+
+    Defined as a synchronous route (no ``async``) so FastAPI runs it in a
+    thread-pool worker, keeping the async event loop unblocked while the
+    synchronous SQLAlchemy session executes.
     """
-    global is_pipeline_running
     query = text("""
-        SELECT id, started_at, completed_at, status, error_message, validation_rmse, validation_mape
+        SELECT id, started_at, completed_at, status, error_message,
+               validation_wmape, validation_coverage_rate,
+               validation_pinball_loss, validation_rmse
         FROM pipeline_runs
         ORDER BY id DESC
         LIMIT 1

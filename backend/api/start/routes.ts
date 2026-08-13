@@ -550,18 +550,14 @@ router
     // Facebook Pages Management
     router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
 
-    // Sales
-    router.get('/sales', [controllers.Sales, 'index'])
-    router.get('/sales/summary', [controllers.Sales, 'summary'])
-    router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
-    router.get('/sales/performance', [controllers.Sales, 'performance'])
-    router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
-    router.post('/sales/forecast', [controllers.Sales, 'forecast'])
-    router.get('/sales/predictions', [controllers.Sales, 'getPredictions'])
-    router.get('/sales/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
-    router.get('/sales/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
-    router.get('/sales/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
-    router.get('/sales/forecast-variance', [controllers.Sales, 'getForecastVariance']).use([])
+    // Forecast (Demand Forecasting)
+    router.get('/forecast/performance', [controllers.Sales, 'performance'])
+    router.get('/forecast/chart-data', [controllers.Sales, 'chartData'])
+    router.get('/forecast/predictions', [controllers.Sales, 'getPredictions'])
+    router.get('/forecast/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
+    router.get('/forecast/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
+    router.get('/forecast/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
+    router.put('/forecast/stock-levels', [controllers.Sales, 'updateStockLevels'])
 
     // Health Checks
     router.get('/health/live', [controllers.HealthChecks, 'live'])

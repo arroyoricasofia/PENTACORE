@@ -12,16 +12,13 @@ main.py every week and can also be run directly for development/testing:
 
 from __future__ import annotations
 
-import os
 import pickle
 import logging
 from datetime import datetime, timedelta
-from pathlib import Path
 
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import TimeSeriesSplit
 from sklearn.preprocessing import LabelEncoder
 from sqlalchemy import text
 
@@ -34,38 +31,19 @@ from src.adjust_demand import (
     correct_demand_reference,
     correct_demand_average,
 )
+from src.config import (
+    RAW_DIR,
+    MODELS_DIR,
+    FEATURE_COLS,
+    TARGET_COL,
+    QUANTILES,
+    LGBM_PARAMS,
+    LGBM_NUM_BOOST_ROUND,
+    LGBM_EARLY_STOPPING_ROUNDS,
+    FORECAST_HORIZON,
+)
 
 logger = logging.getLogger(__name__)
-
-# ---------------------------------------------------------------------------
-# Paths
-# ---------------------------------------------------------------------------
-BASE_DIR = Path(__file__).resolve().parent.parent          # backend/model/
-RAW_DIR = BASE_DIR / "data" / "raw"
-PROCESSED_DIR = BASE_DIR / "data" / "processed"
-MODELS_DIR = BASE_DIR / "models"
-
-PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-MODELS_DIR.mkdir(parents=True, exist_ok=True)
-
-# ---------------------------------------------------------------------------
-# Feature columns (must match notebook 03 & main.py /predict endpoint)
-# ---------------------------------------------------------------------------
-FEATURE_COLS = [
-    "month", "quarter", "week_of_year", "is_holiday_week",
-    "category_code", "store_code",
-    "demand_lag_1", "demand_lag_2", "demand_lag_3", "demand_lag_4",
-    "demand_lag_8", "demand_lag_12",
-    "lag_1_stockout_rate", "lag_1_is_promo",
-    "rolling_avg_4w", "rolling_std_4w", "rolling_avg_8w",
-    "rolling_stockout_rate_4w", "promo_freq_4w",
-    "demand_change_1w", "demand_change_4w", "demand_pct_change_1w",
-    "is_uptrend_4w",
-    "avg_unit_price", "avg_effective_price", "min_effective_price",
-    "is_promo_week", "avg_discount_pct", "max_discount_pct",
-]
-
-TARGET_COL = "adjusted_demand"
 
 
 # ===========================================================================
@@ -205,7 +183,7 @@ def extract_prices() -> pd.DataFrame:
     query = text("""
         SELECT
             v.sku           AS sku_id,
-            v.price         AS unit_price,
+            v.srp           AS unit_price,
             p.created_at::date  AS effective_date,
             NULL::date          AS end_date
         FROM variations v
@@ -372,6 +350,46 @@ def transform_daily(
 # TRANSFORM — weekly aggregation + demand correction + feature engineering
 # ===========================================================================
 
+def _aggregate_daily_to_weekly(daily_df: pd.DataFrame) -> pd.DataFrame:
+    """
+    Aggregate a daily-grain DataFrame into a weekly-grain summary.
+
+    Groups by (week_start, sku_id, store_id) and computes the 14 metrics
+    required by the feature engineering step.
+
+    Args:
+        daily_df: Daily merged DataFrame that already has a ``week_start``
+                  column aligned to Monday boundaries.
+
+    Returns:
+        Weekly aggregated DataFrame with ``stockout_rate`` derived and
+        boolean columns cast to int.
+    """
+    weekly = (
+        daily_df.groupby(["week_start", "sku_id", "store_id"])
+        .agg(
+            total_sales=("quantity_sold", "sum"),
+            stockout_days=("is_stockout", "sum"),
+            total_store_days=("quantity_sold", "count"),
+            is_holiday_week=("is_holiday", "max"),
+            is_promo_week=("is_promo", "max"),
+            avg_unit_price=("unit_price", "mean"),
+            avg_effective_price=("effective_price", "mean"),
+            min_effective_price=("effective_price", "min"),
+            avg_discount_pct=("effective_pct", "mean"),
+            max_discount_pct=("effective_pct", "max"),
+            category=("category", "first"),
+            abc_class=("abc_class", "first"),
+            xyz_class=("xyz_class", "first"),
+        )
+        .reset_index()
+    )
+    weekly["stockout_rate"] = weekly["stockout_days"] / weekly["total_store_days"]
+    weekly["is_holiday_week"] = weekly["is_holiday_week"].fillna(False).astype(int)
+    weekly["is_promo_week"] = weekly["is_promo_week"].fillna(False).astype(int)
+    return weekly
+
+
 def _demand_correction(weekly: pd.DataFrame) -> pd.DataFrame:
     """Mirror notebook 03 demand_correction()."""
     weekly = weekly.copy()
@@ -415,40 +433,24 @@ def _demand_correction(weekly: pd.DataFrame) -> pd.DataFrame:
 
 def feature_engineer(daily_merged: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, LabelEncoder, LabelEncoder]:
     """
-    Mirror notebooks 03:
-    - Aggregate daily → weekly
-    - Demand correction
-    - Filter to A/Z items
-    - Add lag, rolling, and trend features
-    Returns (X, y, category_le, store_le).
+    Aggregate daily data to weekly, apply demand corrections, engineer features.
+
+    Steps:
+    - Aggregate daily → weekly using _aggregate_daily_to_weekly()
+    - Zero-pad missing week/sku/store combinations
+    - Apply demand correction tiers
+    - Filter to A/Z classified items (fallback to all items if none found)
+    - Add lag, rolling, trend, and categorical encoding features
+
+    Returns:
+        Tuple of (model_data, X, y, category_le, store_le).
     """
     # --- weekly aggregation ---
     daily_merged["week_start"] = daily_merged["date"] - pd.to_timedelta(
         daily_merged["date"].dt.dayofweek, unit="D"
     )
 
-    weekly = (
-        daily_merged.groupby(["week_start", "sku_id", "store_id"])
-        .agg(
-            total_sales=("quantity_sold", "sum"),
-            stockout_days=("is_stockout", "sum"),
-            total_store_days=("quantity_sold", "count"),
-            is_holiday_week=("is_holiday", "max"),
-            is_promo_week=("is_promo", "max"),
-            avg_unit_price=("unit_price", "mean"),
-            avg_effective_price=("effective_price", "mean"),
-            min_effective_price=("effective_price", "min"),
-            avg_discount_pct=("effective_pct", "mean"),
-            max_discount_pct=("effective_pct", "max"),
-            category=("category", "first"),
-            abc_class=("abc_class", "first"),
-            xyz_class=("xyz_class", "first"),
-        )
-        .reset_index()
-    )
-    weekly["stockout_rate"] = weekly["stockout_days"] / weekly["total_store_days"]
-    weekly["is_holiday_week"] = weekly["is_holiday_week"].fillna(False).astype(int)
-    weekly["is_promo_week"] = weekly["is_promo_week"].fillna(False).astype(int)
+    weekly = _aggregate_daily_to_weekly(daily_merged)
 
     # --- zero-pad missing week/sku/store combinations ---
     # Build a complete Cartesian grid so that weeks with no sales are represented
@@ -513,23 +515,7 @@ def feature_engineer(daily_merged: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
             "No A/Z classified items found — falling back to all variations."
         )
         weekly = grid.merge(
-            daily_merged.groupby(["week_start", "sku_id", "store_id"])
-            .agg(
-                total_sales=("quantity_sold", "sum"),
-                stockout_days=("is_stockout", "sum"),
-                total_store_days=("quantity_sold", "count"),
-                is_holiday_week=("is_holiday", "max"),
-                is_promo_week=("is_promo", "max"),
-                avg_unit_price=("unit_price", "mean"),
-                avg_effective_price=("effective_price", "mean"),
-                min_effective_price=("effective_price", "min"),
-                avg_discount_pct=("effective_pct", "mean"),
-                max_discount_pct=("effective_pct", "max"),
-                category=("category", "first"),
-                abc_class=("abc_class", "first"),
-                xyz_class=("xyz_class", "first"),
-            )
-            .reset_index(),
+            _aggregate_daily_to_weekly(daily_merged),
             on=["week_start", "sku_id", "store_id"],
             how="left",
         )
@@ -611,13 +597,21 @@ def feature_engineer(daily_merged: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
 # LOAD & TRAIN
 # ===========================================================================
 
-def train_model(X: pd.DataFrame, y: pd.Series) -> tuple[lgb.Booster, list[str], float, float]:
+def train_model(
+    X: pd.DataFrame,
+    y: pd.Series,
+) -> tuple[lgb.Booster, lgb.Booster, lgb.Booster, list[str], float, float, float]:
     """
-    Chronological train/validation split → LightGBM training with early stopping.
-    Returns the trained booster, ordered feature column list, validation RMSE, and validation MAPE.
-    """
-    from sklearn.metrics import mean_squared_error
+    Chronological train/validation split → three LightGBM quantile boosters.
 
+    Trains separate boosters for P10, P50, and P90 using the same split.
+    Returns:
+        booster_p10, booster_p50, booster_p90 — the three trained models
+        feature_cols                            — ordered feature column list
+        wmape                                   — Weighted MAPE on P50 predictions (%)
+        coverage_rate                           — PICP: fraction of actuals inside [P10, P90]
+        pinball_loss                            — mean pinball loss averaged across all quantiles
+    """
     all_indices = list(range(len(X)))
     test_weeks = min(8, len(all_indices) // 5)
     train_idx = all_indices[:-test_weeks] if test_weeks else all_indices
@@ -627,58 +621,88 @@ def train_model(X: pd.DataFrame, y: pd.Series) -> tuple[lgb.Booster, list[str], 
     y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
 
     lgb_train = lgb.Dataset(X_train, label=y_train)
-    lgb_val = lgb.Dataset(X_val, label=y_val, reference=lgb_train)
+    lgb_val_ref = lgb.Dataset(X_val, label=y_val, reference=lgb_train)
 
-    params = {
-        "objective": "regression",
-        "metric": "rmse",
-        "verbosity": -1,
-        "learning_rate": 0.05,
-        "num_leaves": 31,
-        "min_child_samples": 20,
-        "bagging_fraction": 0.8,
-        "bagging_freq": 1,
-        "feature_fraction": 0.8,
-        "max_depth": 6,
-        "lambda_l1": 0.1,
-        "lambda_l2": 0.1,
-    }
+    boosters: dict[str, lgb.Booster] = {}
+    for alpha in QUANTILES:
+        params = {**LGBM_PARAMS, "alpha": alpha}
+        boosters[str(alpha)] = lgb.train(
+            params,
+            lgb_train,
+            num_boost_round=LGBM_NUM_BOOST_ROUND,
+            valid_sets=[lgb_val_ref],
+            callbacks=[
+                lgb.early_stopping(stopping_rounds=LGBM_EARLY_STOPPING_ROUNDS, verbose=False)
+            ],
+        )
+        logger.info(
+            "Quantile %.2f booster trained — best iteration: %d",
+            alpha, boosters[str(alpha)].best_iteration,
+        )
 
-    booster = lgb.train(
-        params,
-        lgb_train,
-        num_boost_round=1000,
-        valid_sets=[lgb_val],
-        callbacks=[lgb.early_stopping(stopping_rounds=50, verbose=False)],
-    )
+    booster_p10 = boosters["0.1"]
+    booster_p50 = boosters["0.5"]
+    booster_p90 = boosters["0.9"]
 
-    # Compute validation metrics
-    y_pred = booster.predict(X_val)
-    rmse = float(np.sqrt(mean_squared_error(y_val, y_pred)))
+    # --- Validation metrics ---
+    y_arr = y_val.values
+    p10_pred = booster_p10.predict(X_val)
+    p50_pred = booster_p50.predict(X_val)
+    p90_pred = booster_p90.predict(X_val)
 
-    # MAPE: replace zero actuals with 1 to avoid division-by-zero
-    actuals = y_val.values.copy()
-    actuals_safe = np.where(actuals == 0, 1, actuals)
-    mape = float(np.mean(np.abs((actuals - y_pred) / actuals_safe)) * 100)
+    # wMAPE on P50: volumes-weighted, immune to zero-division
+    total_actual = float(np.sum(y_arr))
+    if total_actual > 0:
+        wmape = float(np.sum(np.abs(y_arr - p50_pred)) / total_actual * 100)
+    else:
+        wmape = 0.0
+
+    # PICP: percentage of actuals that fall inside [P10, P90]
+    in_band = (y_arr >= p10_pred) & (y_arr <= p90_pred)
+    coverage_rate = float(np.mean(in_band) * 100)
+
+    # Pinball loss: averaged across all three quantiles
+    def _pinball(alpha: float, y_true: np.ndarray, y_hat: np.ndarray) -> float:
+        diff = y_true - y_hat
+        return float(np.mean(np.where(diff >= 0, alpha * diff, (alpha - 1) * diff)))
+
+    pinball_loss = float(np.mean([
+        _pinball(0.10, y_arr, p10_pred),
+        _pinball(0.50, y_arr, p50_pred),
+        _pinball(0.90, y_arr, p90_pred),
+    ]))
 
     logger.info(
-        "Model trained — best iteration: %d, RMSE: %.4f, MAPE: %.2f%%",
-        booster.best_iteration, rmse, mape,
+        "Validation — wMAPE: %.2f%%, Band Coverage: %.1f%%, Pinball Loss: %.4f",
+        wmape, coverage_rate, pinball_loss,
     )
-    return booster, FEATURE_COLS, rmse, mape
+    return booster_p10, booster_p50, booster_p90, FEATURE_COLS, wmape, coverage_rate, pinball_loss
 
 
-def save_artifacts(booster: lgb.Booster, feature_cols: list[str]) -> tuple[str, str]:
-    """Persist model booster and feature column list with a timestamp prefix."""
+def save_artifacts(
+    booster_p10: lgb.Booster,
+    booster_p50: lgb.Booster,
+    booster_p90: lgb.Booster,
+    feature_cols: list[str],
+) -> tuple[str, str, str, str]:
+    """Persist the three quantile booster files and feature column list with a timestamp prefix."""
     ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    model_path = str(MODELS_DIR / f"{ts}_model.txt")
+    p10_path = str(MODELS_DIR / f"{ts}_model_p10.txt")
+    p50_path = str(MODELS_DIR / f"{ts}_model_p50.txt")
+    p90_path = str(MODELS_DIR / f"{ts}_model_p90.txt")
     features_path = str(MODELS_DIR / f"{ts}_feature_cols.pkl")
-    booster.save_model(model_path)
+
+    booster_p10.save_model(p10_path)
+    booster_p50.save_model(p50_path)
+    booster_p90.save_model(p90_path)
     with open(features_path, "wb") as f:
         pickle.dump(feature_cols, f)
-    logger.info("Saved model → %s", model_path)
+
+    logger.info("Saved P10 model → %s", p10_path)
+    logger.info("Saved P50 model → %s", p50_path)
+    logger.info("Saved P90 model → %s", p90_path)
     logger.info("Saved features → %s", features_path)
-    return model_path, features_path
+    return p10_path, p50_path, p90_path, features_path
 
 
 # ===========================================================================
@@ -687,16 +711,24 @@ def save_artifacts(booster: lgb.Booster, feature_cols: list[str]) -> tuple[str, 
 
 def generate_predictions(
     model_data: pd.DataFrame,
-    booster: lgb.Booster,
+    booster_p10: lgb.Booster,
+    booster_p50: lgb.Booster,
+    booster_p90: lgb.Booster,
     feature_cols: list[str],
 ) -> pd.DataFrame:
     """
     For every unique (sku_id, store_id), use the most recent row as the
-    starting point and recursively predict 4 weeks ahead — mirroring the
-    /predict endpoint logic in main.py.
+    starting point and recursively predict 4 weeks ahead using three quantile
+    boosters (P10, P50, P90).
+
+    Monotonicity is enforced after each step:  P10 ≥ 0,  P50 ≥ P10,  P90 ≥ P50.
+    The P50 prediction is fed back into lag features for the next step so that
+    all three quantiles evolve consistently over the forecast horizon.
 
     Returns a flat DataFrame with columns:
-        sku_id, store_id, week_start, predicted_demand
+        sku_id, store_id, week_start,
+        predicted_demand_p10, predicted_demand_p50, predicted_demand_p90,
+        uncertainty_range
     """
     records = []
     latest_rows = (
@@ -712,22 +744,32 @@ def generate_predictions(
         store = latest_rows.iloc[idx]["store_id"]
         base_week = latest_rows.iloc[idx]["week_start"]
 
-        for step in range(4):
-            pred = float(booster.predict(df_row)[0])
-            pred = max(0.0, pred)
+        for step in range(FORECAST_HORIZON):
+            raw_p10 = float(booster_p10.predict(df_row)[0])
+            raw_p50 = float(booster_p50.predict(df_row)[0])
+            raw_p90 = float(booster_p90.predict(df_row)[0])
+
+            # Enforce monotonicity: P10 ≤ P50 ≤ P90, all non-negative
+            p10 = max(0.0, raw_p10)
+            p50 = max(p10, raw_p50)
+            p90 = max(p50, raw_p90)
+
             week_start = base_week + pd.Timedelta(weeks=step + 1)
             records.append({
                 "sku_id": sku,
                 "store_id": store,
                 "week_start": week_start.date(),
-                "predicted_demand": round(pred, 4),
+                "predicted_demand_p10": round(p10, 4),
+                "predicted_demand_p50": round(p50, 4),
+                "predicted_demand_p90": round(p90, 4),
+                "uncertainty_range": round(p90 - p10, 4),
             })
 
-            # Roll lags forward for the next prediction step
+            # Roll lags forward using P50 as the authoritative next-step demand
             df_row["demand_lag_4"] = df_row["demand_lag_3"]
             df_row["demand_lag_3"] = df_row["demand_lag_2"]
             df_row["demand_lag_2"] = df_row["demand_lag_1"]
-            df_row["demand_lag_1"] = pred
+            df_row["demand_lag_1"] = p50
 
             df_row["rolling_avg_4w"] = (
                 df_row["demand_lag_1"]
@@ -745,34 +787,51 @@ def generate_predictions(
             df_row["week_of_year"] = (int(df_row["week_of_year"].iloc[0]) % 52) + 1
 
     predictions_df = pd.DataFrame(records)
-    logger.info("Generated %d prediction rows (4 weeks × %d SKU-store pairs).",
-                len(predictions_df), len(latest_rows))
+    logger.info(
+        "Generated %d prediction rows (%d weeks × %d SKU-store pairs).",
+        len(predictions_df), FORECAST_HORIZON, len(latest_rows),
+    )
     return predictions_df
 
 
-def upsert_predictions(predictions_df: pd.DataFrame) -> None:
+def upsert_predictions(predictions_df: pd.DataFrame, run_id: int) -> None:
     """
-    Write forecast rows to model_predictions using INSERT ... ON CONFLICT DO UPDATE
-    so that re-running the pipeline overwrites existing forecasts for the same week.
+    Write multi-quantile forecast rows to model_predictions using
+    INSERT ... ON CONFLICT (pipeline_run_id, sku_id, store_id, week_start) DO NOTHING
+    so that every pipeline run's predictions are preserved permanently for
+    long-term model accuracy tracking over time.
     """
     if predictions_df.empty:
         logger.warning("No predictions to write — skipping upsert.")
         return
 
+    predictions_df = predictions_df.copy()
+    predictions_df["pipeline_run_id"] = run_id
+
     upsert_sql = text("""
-        INSERT INTO model_predictions (sku_id, store_id, week_start, predicted_demand, created_at, updated_at)
-        VALUES (:sku_id, :store_id, :week_start, :predicted_demand, NOW(), NOW())
-        ON CONFLICT (sku_id, store_id, week_start)
-        DO UPDATE SET
-            predicted_demand = EXCLUDED.predicted_demand,
-            updated_at       = NOW()
+        INSERT INTO model_predictions (
+            pipeline_run_id,
+            sku_id, store_id, week_start,
+            predicted_demand_p10, predicted_demand_p50, predicted_demand_p90,
+            uncertainty_range,
+            created_at, updated_at
+        )
+        VALUES (
+            :pipeline_run_id,
+            :sku_id, :store_id, :week_start,
+            :predicted_demand_p10, :predicted_demand_p50, :predicted_demand_p90,
+            :uncertainty_range,
+            NOW(), NOW()
+        )
+        ON CONFLICT (pipeline_run_id, sku_id, store_id, week_start)
+        DO NOTHING
     """)
 
     with SessionLocal() as session:
         session.execute(upsert_sql, predictions_df.to_dict(orient="records"))
         session.commit()
 
-    logger.info("Upserted %d prediction rows into model_predictions.", len(predictions_df))
+    logger.info("Inserted %d prediction rows for run_id=%d into model_predictions.", len(predictions_df), run_id)
 
 
 # ===========================================================================
@@ -795,18 +854,34 @@ def log_run_start() -> int:
     return run_id
 
 
-def log_run_success(run_id: int, rmse: float = 0.0, mape: float = 0.0) -> None:
-    """Marks a pipeline run as successful and saves validation metrics."""
+def log_run_success(
+    run_id: int,
+    wmape: float = 0.0,
+    coverage_rate: float = 0.0,
+    pinball_loss: float = 0.0,
+) -> None:
+    """Marks a pipeline run as successful and saves all validation metrics."""
     sql = text("""
         UPDATE pipeline_runs
         SET status = 'success', completed_at = NOW(),
-            validation_rmse = :rmse, validation_mape = :mape, updated_at = NOW()
+            validation_wmape          = :wmape,
+            validation_coverage_rate  = :coverage_rate,
+            validation_pinball_loss   = :pinball_loss,
+            updated_at                = NOW()
         WHERE id = :run_id
     """)
     with SessionLocal() as session:
-        session.execute(sql, {"run_id": run_id, "rmse": rmse, "mape": mape})
+        session.execute(sql, {
+            "run_id": run_id,
+            "wmape": wmape,
+            "coverage_rate": coverage_rate,
+            "pinball_loss": pinball_loss,
+        })
         session.commit()
-    logger.info("Pipeline run id=%d marked as success (RMSE: %.4f, MAPE: %.2f%%).", run_id, rmse, mape)
+    logger.info(
+        "Pipeline run id=%d marked as success — wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f",
+        run_id, wmape, coverage_rate, pinball_loss,
+    )
 
 
 def log_run_failure(run_id: int, error_message: str) -> None:
@@ -869,18 +944,18 @@ def run_weekly_pipeline() -> None:
 
         # --- TRAIN ---
         logger.info("--- TRAIN ---")
-        booster, feature_cols, rmse, mape = train_model(X, y)
-        save_artifacts(booster, feature_cols)
+        booster_p10, booster_p50, booster_p90, feature_cols, wmape, coverage_rate, pinball_loss = train_model(X, y)
+        save_artifacts(booster_p10, booster_p50, booster_p90, feature_cols)
 
         # --- PREDICT ---
         logger.info("--- PREDICT ---")
-        predictions_df = generate_predictions(model_data, booster, feature_cols)
+        predictions_df = generate_predictions(model_data, booster_p10, booster_p50, booster_p90, feature_cols)
 
         # --- WRITE-BACK (LOAD) ---
         logger.info("--- LOAD ---")
-        upsert_predictions(predictions_df)
+        upsert_predictions(predictions_df, run_id)
 
-        log_run_success(run_id, rmse, mape)
+        log_run_success(run_id, wmape, coverage_rate, pinball_loss)
         logger.info("========== Weekly pipeline finished successfully (run_id=%d) ==========", run_id)
 
     except Exception as exc:

@@ -1,93 +1,190 @@
 @if (authService.hasPermission(PermissionAction.SALES_READ)) {
   <div class="sales-dashboard">
+    <!-- Top Header Bar -->
     <div class="dashboard-header">
-      <h1 class="page-title">Sales</h1>
+      <div class="header-title-group">
+        <h1 class="page-title">Forecast</h1>
+      </div>
+
+      <div class="header-actions">
+        @if (lastUpdatedLabel()) {
+          <div class="last-updated-badge">
+            <i class="pi pi-clock"></i>
+            <span>Last Updated: {{ lastUpdatedLabel() }}</span>
+          </div>
+        }
+        @if (warehouses().length > 0) {
+          <p-select
+            [options]="warehouses()"
+            [(ngModel)]="selectedWarehouseId"
+            optionLabel="label"
+            optionValue="value"
+            (ngModelChange)="onWarehouseChange()"
+            [style]="{ 'min-width': '200px' }"
+          >
+            <ng-template #selectedItem let-item>
+              <div style="display: flex; align-items: center; gap: 0.5rem;">
+                <i class="pi pi-building"></i>
+                <span>{{ item?.label }}</span>
+              </div>
+            </ng-template>
+          </p-select>
+        }
+      </div>
     </div>
 
-    <div class="kpi-grid">
-      @for (card of kpiCards(); track card.title) {
+    <!-- Model Reliability Metrics Section -->
+    <div class="metrics-section">
+      <div class="section-header">
+        <h2 class="section-title">Model Reliability Metrics</h2>
+      </div>
+      <div class="kpi-grid">
+        <!-- Card 1: wMAPE -->
         <div class="kpi-card">
           <p-card>
             <div class="kpi-card-header">
-              <span class="kpi-title">{{ card.title }}</span>
-              @if (card.icon) {
-                <div
-                  class="kpi-icon-wrapper"
-                  [style.background]="card.iconBg"
-                  [style.color]="card.iconColor"
-                >
-                  <i [class]="card.icon"></i>
-                </div>
-              }
+              <span class="kpi-title">
+                wMAPE
+                <i
+                  class="pi pi-info-circle metric-info-icon"
+                  pTooltip="Weighted Mean Absolute Percentage Error: Indicates overall forecast error across sales volume. wMAPE < 20% is considered good."
+                  tooltipPosition="top"
+                ></i>
+              </span>
+              <div class="kpi-icon-wrapper" style="background: #eff6ff; color: #3b82f6;">
+                <i class="pi pi-percentage"></i>
+              </div>
             </div>
             <div class="kpi-card-body">
-              <div class="kpi-value">{{ card.value }}</div>
-              <div
-                class="kpi-change"
-                [class.negative]="card.change < 0"
-                [class.positive]="card.change > 0"
-              >
-                @if (card.change !== 0) {
-                  <i
-                    class="pi"
-                    [class.pi-arrow-down]="card.change < 0"
-                    [class.pi-arrow-up]="card.change > 0"
-                  ></i>
-                  <span>{{ card.change | number: '1.1-1' | slice: 1 }}%</span>
-                }
-                <span class="change-label">{{ card.changeLabel }}</span>
+              <div class="kpi-value">
+                {{ modelWmape() !== null ? (modelWmape()! | number: '1.2-2') + '%' : '—' }}
+              </div>
+              <div class="kpi-change positive">
+                <span class="change-label">Target &lt; 20%</span>
               </div>
             </div>
           </p-card>
         </div>
-      }
+
+        <!-- Card 2: Coverage Rate (PICP) -->
+        <div class="kpi-card">
+          <p-card>
+            <div class="kpi-card-header">
+              <span class="kpi-title">
+                Coverage Rate (PICP)
+                <i
+                  class="pi pi-info-circle metric-info-icon"
+                  pTooltip="Prediction Interval Coverage Probability: Percentage of actual sales falling inside the P10–P90 forecast range. A rate of 80–90% is considered good."
+                  tooltipPosition="top"
+                ></i>
+              </span>
+              <div class="kpi-icon-wrapper" style="background: #ecfdf5; color: #10b981;">
+                <i class="pi pi-shield"></i>
+              </div>
+            </div>
+            <div class="kpi-card-body">
+              <div class="kpi-value">
+                {{ modelCoverage() !== null ? (modelCoverage()! | number: '1.2-2') + '%' : '—' }}
+              </div>
+              <div class="kpi-change positive">
+                <span class="change-label">Target: 80% – 90%</span>
+              </div>
+            </div>
+          </p-card>
+        </div>
+
+        <!-- Card 3: Pinball Loss -->
+        <div class="kpi-card">
+          <p-card>
+            <div class="kpi-card-header">
+              <span class="kpi-title">
+                Pinball Loss
+                <i
+                  class="pi pi-info-circle metric-info-icon"
+                  pTooltip="Quantile Calibration Score: Measures accuracy of the P10–P90 confidence bounds. A lower score indicates tighter, better-calibrated prediction intervals."
+                  tooltipPosition="top"
+                ></i>
+              </span>
+              <div class="kpi-icon-wrapper" style="background: #f5f3ff; color: #8b5cf6;">
+                <i class="pi pi-sliders-h"></i>
+              </div>
+            </div>
+            <div class="kpi-card-body">
+              <div class="kpi-value">
+                {{ modelPinballLoss() !== null ? (modelPinballLoss()! | number: '1.2-2') : '—' }}
+              </div>
+              <div class="kpi-change positive">
+                <span class="change-label">Quantile Calibration</span>
+              </div>
+            </div>
+          </p-card>
+        </div>
+      </div>
     </div>
 
-    <div class="bottom-grid">
+    <!-- Chart & Performance Table Section -->
+    <div class="bottom-grid" [class.panel-open]="isAdjustmentPanelOpen()">
+      <!-- Apache ECharts Chart Card (always full width) -->
       <div class="forecast-section-card">
         <p-card>
-          <div class="forecast-header">
-            <i class="pi pi-cog forecast-header-icon" style="font-size: 1rem; color: #8b5cf6;"></i>
-            <span class="forecast-header-label">Global Reliability:</span>
-            <span class="forecast-header-value">
-              {{ modelAccuracyLabel() ?? '—' }} Accuracy
-            </span>
-            <span class="forecast-header-separator">|</span>
-            <span class="forecast-header-value">
-              ± {{ modelRmse() !== null ? (modelRmse()! | number: '1.0-1') : '—' }} units Avg. Deviation
-            </span>
+          <div class="section-header">
+            <h2 class="section-title">Demand Forecast Chart</h2>
+            <p-select
+              id="timeframe-select"
+              [options]="timeframeOptions"
+              [(ngModel)]="selectedTimeframeWeeks"
+              optionLabel="label"
+              optionValue="value"
+              (onChange)="onTimeframeChange()"
+              [style]="{ 'min-width': '170px' }"
+            >
+              <ng-template #selectedItem let-item>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <i class="pi pi-history"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-item>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                  <i class="pi pi-history"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+            </p-select>
           </div>
 
           @if (selectedProduct(); as product) {
             <div class="forecast-body">
-              <div class="forecast-product-info">
-                <h3 class="forecast-product-name">{{ product.productName }}</h3>
-                <span class="forecast-product-sku">SKU: {{ product.sku }}</span>
-              </div>
-
-              @if (selectedSkuAccuracy() !== null) {
-                <div class="forecast-sku-metrics">
-                  <i class="pi pi-chart-bar sku-metrics-icon" style="font-size: 1rem; color: #3b82f6;"></i>
-                  <span class="sku-metrics-label">SKU-Level Metrics (Last 4 Weeks):</span>
-                  <span class="sku-metrics-value">
-                    Accuracy: {{ (selectedSkuAccuracy()! | number: '1.0-1') }}%
-                    (MAPE: {{ (selectedSkuMape()! | number: '1.0-1') }}%)
-                  </span>
-                  <span class="forecast-header-separator">|</span>
-                  <span class="sku-metrics-value">
-                    Avg. Deviation: ± {{ (selectedSkuRmse()! | number: '1.0-1') }} units (RMSE)
-                  </span>
+              <!-- 3-line stacked item hierarchy -->
+              <div class="forecast-item-info">
+                <div class="forecast-variant-row">
+                  <span class="forecast-variant-name">{{ product.variantName || '—' }}</span>
+                  @if (product.movementType) {
+                    <span
+                      class="movement-badge"
+                      [class.fast-moving]="product.movementType.toLowerCase() === 'fast moving'"
+                      [class.slow-moving]="product.movementType.toLowerCase() === 'slow moving'"
+                    >
+                      {{ getMovementTooltip(product.movementType) }}
+                    </span>
+                  }
                 </div>
-              }
-
+                <span class="forecast-product-name">{{ product.productName || '—' }}</span>
+                <span class="forecast-sku-code">{{ product.sku }}</span>
+              </div>
 
               @if (isLoadingForecast()) {
                 <div class="forecast-chart-loading">
                   <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: var(--p-grey-400);"></i>
                 </div>
-              } @else if (forecastChartData) {
-                <div class="forecast-chart-container">
-                  <p-chart type="line" [data]="forecastChartData" [options]="forecastChartOptions"></p-chart>
+              } @else if (echartsOption()) {
+                <div class="forecast-chart-container" style="height: 350px; width: 100%;">
+                  <div
+                    echarts
+                    [options]="echartsOption()!"
+                    [autoResize]="true"
+                    style="height: 100%; width: 100%;"
+                  ></div>
                 </div>
               }
             </div>
@@ -96,54 +193,140 @@
               <i class="pi pi-chart-line forecast-placeholder-icon"></i>
               <h3 class="forecast-placeholder-title">Select a Product</h3>
               <p class="forecast-placeholder-text">
-                Choose an item from the performance table below to visualize its historical sales and future forecasts.
+                Choose an item from the performance table below to visualize its historical sales and multi-quantile future forecasts.
               </p>
             </div>
           }
         </p-card>
       </div>
 
-      <div class="product-performance-card">
-        <p-card>
-          <div class="section-header">
-            <h2 class="section-title">Products</h2>
-          </div>
-
-          <div class="tab-header-container">
-            <div class="tab-bar">
-              @for (tab of tabs; track tab.value) {
-                <button
-                  class="tab-btn"
-                  [class.active]="activeTab === tab.value"
-                  (click)="setActiveTab(tab)"
-                >
-                  {{ tab.label }}
-                </button>
-              }
+      <!-- Adjust Stock Levels Panel (responsive: right of table on desktop, between chart & table on mobile) -->
+      @if (selectedProduct(); as product) {
+        <div class="adjust-stock-levels-card" [class.desktop-hide]="!isAdjustmentPanelOpen()">
+          <p-card>
+            <div class="section-header adjust-panel-header">
+              <h2 class="section-title">Adjust Stock Levels</h2>
+              <p-button
+                icon="pi pi-times"
+                severity="secondary"
+                [text]="true"
+                [rounded]="true"
+                size="small"
+                pTooltip="Close panel"
+                tooltipPosition="left"
+                class="adjust-close-btn"
+                (click)="isAdjustmentPanelOpen.set(false)"
+              ></p-button>
             </div>
 
-            <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
-              @if (warehouses().length > 0) {
-                <p-select
-                  [options]="warehouses()"
-                  [(ngModel)]="selectedWarehouseId"
-                  optionLabel="label"
-                  optionValue="value"
-                  (ngModelChange)="onWarehouseChange()"
-                  class="warehouseSelect"
-                >
-                  <ng-template #selectedItem let-item>
-                    <div
-                      class="warehouseBtnContent"
-                      style="display: flex; align-items: center; gap: 0.5rem"
-                    >
-                      <i class="pi pi-building"></i>
-                      <span>{{ item?.label }}</span>
-                    </div>
-                  </ng-template>
-                </p-select>
-              }
+            <div class="adjust-panel-product-name">
+              {{ product.variantName || product.productName || product.skuId }}
+            </div>
+            <div class="adjust-panel-inv-position">
+              Current Inventory Position: <strong>{{ product.inventoryPosition | number: '1.0-0' }} units</strong>
+            </div>
 
+            <div class="stock-level-fields">
+
+              <!-- Critical Stock -->
+              <div class="stock-field-group">
+                <label class="stock-field-label" for="criticalStockInput">
+                  <span class="stock-level-dot critical-dot"></span>
+                  Critical Stock
+                </label>
+                <div class="stock-field-row">
+                  <p-inputnumber
+                    inputId="criticalStockInput"
+                    [(ngModel)]="inputCritical"
+                    [min]="0"
+                    [showButtons]="false"
+                    [useGrouping]="false"
+                    inputStyleClass="stock-input"
+                  ></p-inputnumber>
+                  @if (inputCritical() !== Math.round(product.recommendedCriticalStock)) {
+                    <span class="ai-suggestion-text">
+                      (AI: {{ Math.round(product.recommendedCriticalStock) }} units)
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <!-- Low Stock -->
+              <div class="stock-field-group">
+                <label class="stock-field-label" for="lowStockInput">
+                  <span class="stock-level-dot low-dot"></span>
+                  Low Stock
+                </label>
+                <div class="stock-field-row">
+                  <p-inputnumber
+                    inputId="lowStockInput"
+                    [(ngModel)]="inputLow"
+                    [min]="0"
+                    [showButtons]="false"
+                    [useGrouping]="false"
+                    inputStyleClass="stock-input"
+                  ></p-inputnumber>
+                  @if (inputLow() !== Math.round(product.recommendedLowStock)) {
+                    <span class="ai-suggestion-text">
+                      (AI: {{ Math.round(product.recommendedLowStock) }} units)
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <!-- Buffer Stock -->
+              <div class="stock-field-group">
+                <label class="stock-field-label" for="bufferStockInput">
+                  <span class="stock-level-dot buffer-dot"></span>
+                  Buffer Stock
+                </label>
+                <div class="stock-field-row">
+                  <p-inputnumber
+                    inputId="bufferStockInput"
+                    [(ngModel)]="inputBuffer"
+                    [min]="0"
+                    [showButtons]="false"
+                    [useGrouping]="false"
+                    inputStyleClass="stock-input"
+                  ></p-inputnumber>
+                  @if (inputBuffer() !== Math.round(product.recommendedBufferStock)) {
+                    <span class="ai-suggestion-text">
+                      (AI: {{ Math.round(product.recommendedBufferStock) }} units)
+                    </span>
+                  }
+                </div>
+              </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="adjust-panel-actions">
+              <p-button
+                label="Undo"
+                severity="secondary"
+                [outlined]="true"
+                size="small"
+                [disabled]="!hasUnsavedChanges()"
+                (click)="undoManualOverrides()"
+              ></p-button>
+              <p-button
+                label="Save"
+                severity="primary"
+                size="small"
+                [loading]="isSavingStockLevels()"
+                [disabled]="!hasUnsavedChanges()"
+                (click)="saveManualOverrides()"
+              ></p-button>
+            </div>
+          </p-card>
+        </div>
+      }
+
+      <!-- Product Inventory & Risk Table Card -->
+      <div class="product-performance-card">
+        <p-card>
+          <div class="section-header table-header-row">
+            <h2 class="section-title">Product Inventory &amp; Risk Table</h2>
+            <div class="table-filters">
               <div class="search-bar-wrapper">
                 <span class="p-input-icon-left">
                   <i class="pi pi-search"></i>
@@ -152,13 +335,89 @@
                     type="text"
                     [(ngModel)]="searchQuery"
                     (ngModelChange)="onSearchChange()"
-                    placeholder="Search SKU or name..."
+                    placeholder="Search SKU or Name..."
                     class="search-input"
                   />
                 </span>
               </div>
+              <p-button
+                id="table-filter-btn"
+                icon="pi pi-filter"
+                [label]="activeFilterCount() > 0 ? 'Filter (' + activeFilterCount() + ')' : 'Filter'"
+                [severity]="activeFilterCount() > 0 ? 'primary' : 'secondary'"
+                [outlined]="activeFilterCount() === 0"
+                (click)="filterOp.toggle($event)"
+              ></p-button>
             </div>
           </div>
+
+          <!-- Unified Table Filter Popover -->
+          <p-popover #filterOp>
+            <div class="filter-popover-content">
+              <div class="filter-popover-header">
+                <span>Filter Table Items</span>
+              </div>
+              <div class="filter-field-group">
+                <label class="filter-field-label" for="movementFilterSelect">Movement Type</label>
+                <p-select
+                  id="movementFilterSelect"
+                  [options]="movementTypeOptions"
+                  [ngModel]="selectedMovementFilter()"
+                  (ngModelChange)="selectedMovementFilter.set($event); currentPage.set(0)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [style]="{ width: '100%' }"
+                >
+                  <ng-template #selectedItem let-item>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <i [class]="item?.icon || 'pi pi-tag'"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template #item let-item>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <i [class]="item?.icon || 'pi pi-tag'"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+              <div class="filter-field-group">
+                <label class="filter-field-label" for="riskFilterSelect">Risk Status</label>
+                <p-select
+                  id="riskFilterSelect"
+                  [options]="riskStatusOptions"
+                  [ngModel]="selectedRiskFilter()"
+                  (ngModelChange)="selectedRiskFilter.set($event); currentPage.set(0)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [style]="{ width: '100%' }"
+                >
+                  <ng-template #selectedItem let-item>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <i class="pi pi-filter"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                  <ng-template #item let-item>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <i class="pi pi-filter"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+              <div class="filter-popover-actions">
+                <p-button
+                  label="Reset Filters"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="resetFilters()"
+                ></p-button>
+              </div>
+            </div>
+          </p-popover>
 
           <p-table
             [value]="paginatedProducts()"
@@ -167,147 +426,106 @@
             [rows]="rowsPerPage"
             [paginator]="false"
             selectionMode="single"
-            dataKey="sku"
+            dataKey="skuId"
             (onRowSelect)="onProductSelect($event)"
           >
             <ng-template pTemplate="header">
               <tr>
-                <th>Product Name</th>
-                @if (activeTab === 'all') {
-                  <th>Last 4 Wks Avg Demand</th>
-                  <th>Forecasted 4 Wks Avg Demand</th>
-                  <th>Actual (Last Wk)</th>
-                  <th>Predicted (Last Wk)</th>
-                  <th>Variance</th>
-                  <th>Risk</th>
-                } @else {
-                  <th>Last 4 Wks Avg Demand</th>
-                  <th>Forecasted 4 Wks Avg Demand</th>
-                  <th>Actual (Last Wk)</th>
-                  <th>Predicted (Last Wk)</th>
-                  <th>Variance</th>
-                }
+                <th>Item</th>
+                <th>
+                  Inventory Position
+                  <i
+                    class="pi pi-info-circle metric-info-icon"
+                    pTooltip="Total Effective Inventory: Net available stock plus confirmed incoming Purchase Orders. Higher is safer against stockouts."
+                    tooltipPosition="top"
+                  ></i>
+                </th>
+                <th>
+                  MAE
+                  <i
+                    class="pi pi-info-circle metric-info-icon"
+                    pTooltip="Mean Absolute Error: Average unit difference between forecast and actual sales over the past 4 weeks. Lower MAE indicates more accurate predictions."
+                    tooltipPosition="top"
+                  ></i>
+                </th>
+                <th>
+                  RMSE
+                  <i
+                    class="pi pi-info-circle metric-info-icon"
+                    pTooltip="Root Mean Squared Error: Penalizes large prediction errors more than MAE. Lower RMSE indicates fewer severe weekly misses."
+                    tooltipPosition="top"
+                  ></i>
+                </th>
+                <th>
+                  Risk Status
+                  <i
+                    class="pi pi-info-circle metric-info-icon"
+                    pTooltip="Stockout Risk Tier: Evaluates inventory position against 4-week quantile forecasts. Stable or better means stock covers expected demand."
+                    tooltipPosition="top"
+                  ></i>
+                </th>
               </tr>
             </ng-template>
             <ng-template pTemplate="body" let-product>
               <tr
                 [pSelectableRow]="product"
-                [class.anomalous-row]="activeTab === 'all' && isAnomalous(product.sku)"
+                [class.selected-row]="selectedProduct()?.skuId === product.skuId"
               >
-                <td class="name-cell">
-                  <div style="display: flex; flex-direction: column">
-                    <span style="font-weight: 500">{{ product.productName }}</span>
-                    <span
-                      style="font-size: 0.7rem; font-family: monospace; color: var(--p-grey-400)"
-                      >{{ product.sku }}</span
-                    >
+                <!-- Item Cell: Stacked Visual Hierarchy matching Inventory tab -->
+                <td class="item-cell">
+                  <div class="item-hierarchy">
+                    <div class="item-variant-header">
+                      <span class="item-variant-name">{{ product.variantName || '—' }}</span>
+                      <i
+                        [class]="getMovementIcon(product.movementType) + ' movement-type-icon'"
+                        [pTooltip]="getMovementTooltip(product.movementType)"
+                        tooltipPosition="top"
+                      ></i>
+                    </div>
+                    <span class="item-product-name">{{ product.productName || '—' }}</span>
+                    <span class="item-sku sku-badge">{{ product.skuId }}</span>
                   </div>
                 </td>
-                @if (activeTab === 'all') {
-                  <td class="demand-cell">
-                    {{
-                      product.last4WeeksAvgDemand !== undefined
-                        ? (product.last4WeeksAvgDemand | number: '1.0-4')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    @if (product.forecastedDemand !== undefined) {
-                      <span>{{ product.forecastedDemand | number: '1.0-4' }}/wk</span>
-                      <span style="color: var(--p-grey-400); font-size: 0.9em;"> · {{ (product.forecastedDemand * 4) | number: '1.0-4' }} total</span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td class="demand-cell">
-                    {{
-                      product.lastWeekActual !== undefined
-                        ? (product.lastWeekActual | number: '1.0-0')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    {{
-                      product.lastWeekPredicted !== undefined
-                        ? (product.lastWeekPredicted | number: '1.0-0')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    @if (product.variance !== undefined) {
-                      <span
-                        [class]="
-                          product.variance < 0 ? 'trend-badge negative' : 'trend-badge positive'
-                        "
-                      >
-                        {{ product.variance > 0 ? '+' : ''
-                        }}{{ product.variance | number: '1.0-0' }}
-                      </span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td>
-                    @let risk = getStockoutRiskLabel(product.sku);
-                    <span
-                      class="risk-badge"
-                      [class.stockout]="risk === 'Stockout'"
-                      [class.overstock]="risk === 'Overstock'"
-                      [class.stable]="risk === 'Stable'"
-                    >
-                      {{ risk }}
-                    </span>
-                  </td>
-                } @else {
-                  <td class="demand-cell">
-                    {{
-                      product.last4WeeksAvgDemand !== undefined
-                        ? (product.last4WeeksAvgDemand | number: '1.0-4')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    @if (product.forecastedDemand !== undefined) {
-                      <span>{{ product.forecastedDemand | number: '1.0-4' }}/wk</span>
-                      <span style="color: var(--p-grey-400); font-size: 0.9em;"> · {{ (product.forecastedDemand * 4) | number: '1.0-4' }} total</span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                  <td class="demand-cell">
-                    {{
-                      product.lastWeekActual !== undefined
-                        ? (product.lastWeekActual | number: '1.0-0')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    {{
-                      product.lastWeekPredicted !== undefined
-                        ? (product.lastWeekPredicted | number: '1.0-0')
-                        : '—'
-                    }}
-                  </td>
-                  <td class="demand-cell">
-                    @if (product.variance !== undefined) {
-                      <span
-                        [class]="
-                          product.variance < 0 ? 'trend-badge negative' : 'trend-badge positive'
-                        "
-                      >
-                        {{ product.variance > 0 ? '+' : ''
-                        }}{{ product.variance | number: '1.0-0' }}
-                      </span>
-                    } @else {
-                      —
-                    }
-                  </td>
-                }
+
+                <!-- Inventory Position Cell: Stacked Hierarchy -->
+                <td class="inv-cell">
+                  <div class="inv-hierarchy">
+                    <span class="inv-total">{{ product.inventoryPosition | number: '1.0-0' }} units</span>
+                    <span class="inv-sub">On-Hand: {{ product.onHandStock | number: '1.0-0' }} units</span>
+                    <span class="inv-sub">On-Order: {{ product.onOrderStock | number: '1.0-0' }} units</span>
+                  </div>
+                </td>
+
+                <!-- MAE Cell -->
+                <td class="metric-cell">
+                  {{ product.skuMae !== null ? '± ' + (product.skuMae | number: '1.4-4') : '—' }}
+                </td>
+
+                <!-- RMSE Cell -->
+                <td class="metric-cell">
+                  {{ product.skuRmse !== null ? '± ' + (product.skuRmse | number: '1.4-4') : '—' }}
+                </td>
+
+                <!-- Risk Status Badge Cell (No Emojis) -->
+                <td class="status-cell">
+                  <span
+                    class="risk-badge"
+                    [class.risk-critical]="product.riskStatus === 'Critical'"
+                    [class.risk-high]="product.riskStatus === 'High Risk'"
+                    [class.risk-moderate]="product.riskStatus === 'Moderate Risk'"
+                    [class.risk-stable]="product.riskStatus === 'Stable'"
+                    [class.risk-overstock]="product.riskStatus === 'Overstock'"
+                  >
+                    {{ product.riskStatus }}
+                  </span>
+                </td>
               </tr>
             </ng-template>
             <ng-template pTemplate="emptymessage">
               <tr>
-                <td [attr.colspan]="activeTab === 'all' ? 7 : 6" class="text-center py-4">No data available</td>
+                <td colspan="5" class="text-center py-4" style="text-align: center; padding: 2rem;">
+                  No products available
+                </td>
               </tr>
             </ng-template>
           </p-table>

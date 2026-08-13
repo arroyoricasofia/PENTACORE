@@ -3,48 +3,30 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 import {
-  SalesIndex,
-  SalesSummary,
-  SalesTimeSeries,
-  ProductPerformance,
-  StockoutRisk,
+  ProductPerformanceItem,
   ModelPrediction,
-  PipelineRunStatus,
+  GlobalReliabilityMetrics,
   HistoricalDemandPoint,
-  ForecastVarianceResponse,
   SkuLevelMetrics,
+  ProductChartData,
 } from '@pentacore/models';
-import { SalesIndexRequest } from '@pentacore/validators';
+import type { UpdateStockLevelsRequest } from '@pentacore/validators';
 
 @Injectable({
   providedIn: 'root',
 })
 export class SalesApiService {
   private http = inject(HttpClient);
-  private base = 'sales';
+  private base = 'forecast';
 
-  getSales(params?: SalesIndexRequest): Observable<SalesIndex> {
+  getPerformance(params?: { warehouseId?: string }): Observable<ProductPerformanceItem[]> {
     const httpParams = createParams(params);
-    return this.http.get<SalesIndex>(this.base, { params: httpParams });
+    return this.http.get<ProductPerformanceItem[]>(`${this.base}/performance`, { params: httpParams });
   }
 
-  getSummary(params?: SalesIndexRequest): Observable<SalesSummary> {
+  getChartData(params: { skuId: string; storeId?: string; historicalWeeks?: number }): Observable<ProductChartData> {
     const httpParams = createParams(params);
-    return this.http.get<SalesSummary>(`${this.base}/summary`, { params: httpParams });
-  }
-
-  getTimeSeries(params?: SalesIndexRequest): Observable<SalesTimeSeries[]> {
-    const httpParams = createParams(params);
-    return this.http.get<SalesTimeSeries[]>(`${this.base}/time-series`, { params: httpParams });
-  }
-
-  getPerformance(params?: SalesIndexRequest): Observable<ProductPerformance[]> {
-    const httpParams = createParams(params);
-    return this.http.get<ProductPerformance[]>(`${this.base}/performance`, { params: httpParams });
-  }
-
-  getStockoutRisk(): Observable<StockoutRisk[]> {
-    return this.http.get<StockoutRisk[]>(`${this.base}/stockout-risk`);
+    return this.http.get<ProductChartData>(`${this.base}/chart-data`, { params: httpParams });
   }
 
   getPredictions(params?: {
@@ -57,8 +39,8 @@ export class SalesApiService {
     return this.http.get<ModelPrediction[]>(`${this.base}/predictions`, { params: httpParams });
   }
 
-  getPredictionsStatus(): Observable<PipelineRunStatus> {
-    return this.http.get<PipelineRunStatus>(`${this.base}/predictions/status`);
+  getPredictionsStatus(): Observable<GlobalReliabilityMetrics> {
+    return this.http.get<GlobalReliabilityMetrics>(`${this.base}/predictions/status`);
   }
 
   getHistoricalDemand(skuId: string, storeId?: string): Observable<HistoricalDemandPoint[]> {
@@ -75,10 +57,8 @@ export class SalesApiService {
     });
   }
 
-  getForecastVariance(params?: { warehouseId?: string }): Observable<ForecastVarianceResponse> {
-    const httpParams = createParams(params);
-    return this.http.get<ForecastVarianceResponse>(`${this.base}/forecast-variance`, {
-      params: httpParams,
-    });
+  updateStockLevels(params: UpdateStockLevelsRequest): Observable<{ message: string }> {
+    return this.http.put<{ message: string }>(`${this.base}/stock-levels`, params);
   }
 }
+

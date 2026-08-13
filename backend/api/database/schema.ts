@@ -1230,6 +1230,10 @@ export class ModelPredictionSchema extends BaseModel {
     'storeId',
     'weekStart',
     'predictedDemand',
+    'predictedDemandP10',
+    'predictedDemandP50',
+    'predictedDemandP90',
+    'uncertaintyRange',
     'createdAt',
     'updatedAt',
   ] as const
@@ -1243,7 +1247,15 @@ export class ModelPredictionSchema extends BaseModel {
   @column.date()
   declare weekStart: DateTime
   @column()
-  declare predictedDemand: number
+  declare predictedDemand: number | null
+  @column()
+  declare predictedDemandP10: number | null
+  @column()
+  declare predictedDemandP50: number | null
+  @column()
+  declare predictedDemandP90: number | null
+  @column()
+  declare uncertaintyRange: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
@@ -1615,7 +1627,9 @@ export class PipelineRunSchema extends BaseModel {
     'errorMessage',
     'createdAt',
     'updatedAt',
-    'validationRmse',
+    'validationWmape',
+    'validationCoverageRate',
+    'validationPinballLoss',
     'validationMape',
   ] as const
   $columns = PipelineRunSchema.$columns
@@ -1634,7 +1648,11 @@ export class PipelineRunSchema extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
   @column()
-  declare validationRmse: number | null
+  declare validationWmape: number | null
+  @column()
+  declare validationCoverageRate: number | null
+  @column()
+  declare validationPinballLoss: number | null
   @column()
   declare validationMape: number | null
 }

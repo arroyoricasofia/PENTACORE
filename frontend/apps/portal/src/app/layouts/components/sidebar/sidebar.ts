@@ -150,9 +150,9 @@ export class Sidebar {
           permission: PermissionAction.COUPON_READ,
         },
         {
-          label: 'Sales',
+          label: 'Forecast',
           icon: 'pi pi-fw pi-chart-line',
-          routerLink: '/sales',
+          routerLink: '/forecast',
           permission: PermissionAction.SALES_READ,
         },
       ],

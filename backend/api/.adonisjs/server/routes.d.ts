@@ -321,17 +321,13 @@ export type ScannedRoutes = {
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
-    'sales.forecast': { paramsTuple?: []; params?: {} }
+    'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
-    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
+    'sales.update_stock_levels': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -445,16 +441,12 @@ export type ScannedRoutes = {
     'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
-    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -568,16 +560,12 @@ export type ScannedRoutes = {
     'messages.get_sender_name': { paramsTuple: [ParamValue,ParamValue]; params: {'conversation_id': ParamValue,'message_id': ParamValue} }
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'sales.index': { paramsTuple?: []; params?: {} }
-    'sales.summary': { paramsTuple?: []; params?: {} }
-    'sales.time_series': { paramsTuple?: []; params?: {} }
     'sales.performance': { paramsTuple?: []; params?: {} }
-    'sales.stockout_risk': { paramsTuple?: []; params?: {} }
+    'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
-    'sales.get_forecast_variance': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -657,7 +645,6 @@ export type ScannedRoutes = {
     'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
     'facebook_pages.store': { paramsTuple?: []; params?: {} }
-    'sales.forecast': { paramsTuple?: []; params?: {} }
   }
   PATCH: {
     'auth.reset_password': { paramsTuple?: []; params?: {} }
@@ -828,6 +815,7 @@ export type ScannedRoutes = {
     'brand_settings.update': { paramsTuple?: []; params?: {} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'sales.update_stock_levels': { paramsTuple?: []; params?: {} }
   }
 }
 declare module '@adonisjs/core/types/http' {

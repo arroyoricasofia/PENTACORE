@@ -1,53 +1,97 @@
 import numpy as np
 import pandas as pd
 
-def correct_demand_extrapolation(data: pd.DataFrame) -> pd.DataFrame:
-    """Demand correction logic for items with stockout_days < total_store_days"""
-    
-    data_copy = data.copy()
-    data_copy['in_stock_days'] = data_copy['total_store_days'] - data_copy['stockout_days']
 
-    data_copy['adjusted_demand'] = np.where(
-        data_copy['in_stock_days'] > 0,
-        (data_copy['total_sales'] / data_copy['in_stock_days']) * data_copy['total_store_days'],
-        np.nan
+def correct_demand_extrapolation(data: pd.DataFrame) -> pd.DataFrame:
+    """
+    Demand correction for weeks with moderate stockouts (stockout_rate 50%–99%).
+
+    When a product is out of stock for part of the week, the actual sales
+    figure under-represents true demand. This function extrapolates what
+    sales would have been had the product been available for the full week:
+
+        adjusted_demand = (total_sales / in_stock_days) * total_store_days
+
+    Rows where ``in_stock_days == 0`` (complete stockout) remain NaN so
+    that downstream correction tiers can handle them.
+
+    Args:
+        data: Weekly aggregated DataFrame. Modified in-place; also returned.
+
+    Returns:
+        The same ``data`` DataFrame with ``adjusted_demand`` populated where
+        applicable.
+    """
+    in_stock_days = data["total_store_days"] - data["stockout_days"]
+    data["adjusted_demand"] = np.where(
+        in_stock_days > 0,
+        (data["total_sales"] / in_stock_days) * data["total_store_days"],
+        np.nan,
     )
-    
-    return data_copy.drop(columns=['in_stock_days'])
+    return data
+
 
 def correct_demand_reference(data: pd.DataFrame) -> pd.DataFrame:
-    """Demand correction logic for items with stockout_days == total_store_days"""
+    """
+    Demand correction for complete stockout weeks (stockout_rate ≥ 99%).
 
-    data_copy = data.copy()
+    When a product was out of stock for the entire week, extrapolation is
+    not possible. Instead, we substitute the historical median ``adjusted_demand``
+    for that SKU (computed only from weeks that already have a valid demand
+    estimate) as a best-guess for what customers would have bought.
 
-    removed_na = data_copy.dropna(subset='adjusted_demand')
-    sku_medians = removed_na.groupby('sku_id')['adjusted_demand'].median()
-    data_copy['sku_median'] = data_copy['sku_id'].map(sku_medians)
+    Rows with no SKU history at all (e.g. a brand-new product) remain NaN.
 
-    mask = data_copy['adjusted_demand'].isna() & data_copy['sku_median'].notna()
-    data_copy.loc[mask, 'adjusted_demand'] = data_copy.loc[mask, 'sku_median']
+    Args:
+        data: Weekly aggregated DataFrame. Modified in-place; also returned.
 
-    return data_copy.drop(columns=['sku_median'])
+    Returns:
+        The same ``data`` DataFrame with ``adjusted_demand`` populated where
+        a per-SKU median is available.
+    """
+    sku_medians = (
+        data.dropna(subset=["adjusted_demand"])
+        .groupby("sku_id")["adjusted_demand"]
+        .median()
+    )
+    sku_median_col = data["sku_id"].map(sku_medians)
+
+    missing_mask = data["adjusted_demand"].isna() & sku_median_col.notna()
+    data.loc[missing_mask, "adjusted_demand"] = sku_median_col[missing_mask]
+    return data
+
 
 def correct_demand_average(data: pd.DataFrame) -> pd.DataFrame:
-    """Demand correction logic for items with no history"""
+    """
+    Demand correction for products with no individual SKU history.
 
-    data_copy = data.copy()
+    When no per-SKU median is available (e.g. a product so new it has never
+    had any in-stock sales), we fall back to the average demand of similar
+    products in the same category and store for the same week.  If that is
+    also unavailable, we use the broader category-wide average.
 
-    get_na = data_copy['adjusted_demand'].isna()
-    if not get_na.any():
-        return data_copy
-    
-    temp = data_copy[data_copy['adjusted_demand'].notna()]
-    
-    category_store_avg = temp.groupby(['category', 'store_id', 'week_start'])['adjusted_demand'].mean() # average demand for specific item
-    category_avg = temp.groupby('category')['adjusted_demand'].mean() # average demand for specific category
+    Args:
+        data: Weekly aggregated DataFrame. Modified in-place; also returned.
 
-    data_copy['category_store_avg'] = data_copy.set_index(['category', 'store_id', 'week_start']).index.map(category_store_avg)
-    data_copy['category_avg'] = data_copy['category'].map(category_avg)
+    Returns:
+        The same ``data`` DataFrame with remaining NaN ``adjusted_demand``
+        values filled from category/store averages where possible.
+    """
+    missing_mask = data["adjusted_demand"].isna()
+    if not missing_mask.any():
+        return data
 
-    data_copy['demand_fill'] = data_copy['category_store_avg'].fillna(data_copy['category_avg'])
-    mask = get_na & data_copy['demand_fill'].notna()
-    data_copy.loc[mask, 'adjusted_demand'] = data_copy.loc[mask, 'demand_fill']
+    known = data[data["adjusted_demand"].notna()]
 
-    return data_copy.drop(columns=['category_store_avg', 'category_avg', 'demand_fill'])
+    category_store_avg = known.groupby(["category", "store_id", "week_start"])["adjusted_demand"].mean()
+    category_avg = known.groupby("category")["adjusted_demand"].mean()
+
+    # Map granular (category × store × week) average first, fall back to category-wide
+    data["_cs_avg"] = data.set_index(["category", "store_id", "week_start"]).index.map(category_store_avg)
+    data["_c_avg"] = data["category"].map(category_avg)
+    demand_fill = data["_cs_avg"].fillna(data["_c_avg"])
+
+    fill_mask = missing_mask & demand_fill.notna()
+    data.loc[fill_mask, "adjusted_demand"] = demand_fill[fill_mask]
+
+    return data.drop(columns=["_cs_avg", "_c_avg"])
