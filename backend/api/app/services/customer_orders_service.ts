@@ -584,7 +584,7 @@ export class CustomerOrdersService {
 
         // Deduct wallet balance
         profile.walletBalance = Number(profile.walletBalance) - totalAmount
-        await profile.save()
+        await profile.useTransaction(trx).save()
 
         // Create transaction record
         await WalletTransaction.create(
@@ -808,12 +808,12 @@ export class CustomerOrdersService {
               await pa.useTransaction(trx).save()
 
               const activeHistory = await PaymentApprovalHistory.query({ client: trx })
-                .where('approvalId', pa.id)
+                .where('approval_id', pa.id)
                 .whereIn('status', [
                   PaymentApprovalStatus.PENDING,
                   PaymentApprovalStatus.FOR_RESUBMISSION,
                 ])
-                .orderBy('createdAt', 'desc')
+                .orderBy('created_at', 'desc')
                 .first()
 
               if (activeHistory) {
@@ -997,12 +997,12 @@ export class CustomerOrdersService {
         await pa.useTransaction(trx).save()
 
         const activeHistory = await PaymentApprovalHistory.query({ client: trx })
-          .where('approvalId', pa.id)
+          .where('approval_id', pa.id)
           .whereIn('status', [
             PaymentApprovalStatus.PENDING,
             PaymentApprovalStatus.FOR_RESUBMISSION,
           ])
-          .orderBy('createdAt', 'desc')
+          .orderBy('created_at', 'desc')
           .first()
 
         if (activeHistory) {
@@ -1227,12 +1227,12 @@ export class CustomerOrdersService {
         await pa.useTransaction(trx).save()
 
         const activeHistory = await PaymentApprovalHistory.query({ client: trx })
-          .where('approvalId', pa.id)
+          .where('approval_id', pa.id)
           .whereIn('status', [
             PaymentApprovalStatus.PENDING,
             PaymentApprovalStatus.FOR_RESUBMISSION,
           ])
-          .orderBy('createdAt', 'desc')
+          .orderBy('created_at', 'desc')
           .first()
 
         if (activeHistory) {

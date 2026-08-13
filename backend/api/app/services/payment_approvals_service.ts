@@ -199,8 +199,8 @@ export default class PaymentApprovalsService {
       'Creating payment approval for wallet cash-in'
     )
     const existing = await PaymentApproval.query()
-      .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-      .where('targetId', metadata.referenceId)
+      .where('target_type', PaymentApprovalType.WALLET_CASH_IN)
+      .where('target_id', metadata.referenceId)
       .first()
 
     if (existing) {
@@ -253,8 +253,8 @@ export default class PaymentApprovalsService {
           'Wallet cash-in approval created concurrently, returning existing'
         )
         return await PaymentApproval.query()
-          .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-          .where('targetId', metadata.referenceId)
+          .where('target_type', PaymentApprovalType.WALLET_CASH_IN)
+          .where('target_id', metadata.referenceId)
           .firstOrFail()
       }
       throw error
@@ -273,12 +273,15 @@ export default class PaymentApprovalsService {
       'Payment approval decision started'
     )
     const trx = await db.transaction()
+    paymentLogger.info({ approvalId }, 'Database transaction opened for decision')
 
     const approval = await PaymentApproval.query({ client: trx })
       .where('id', approvalId)
-      .preload('requestedBy')
       .forUpdate()
       .firstOrFail()
+
+    await approval.load('requestedBy')
+    paymentLogger.info({ approvalId }, 'Payment approval row locked for update')
 
     const oldValues = approval.toJSON()
 
@@ -387,9 +390,9 @@ export default class PaymentApprovalsService {
       }
 
       const activeHistory = await PaymentApprovalHistory.query({ client: trx })
-        .where('approvalId', approval.id)
+        .where('approval_id', approval.id)
         .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
-        .orderBy('createdAt', 'desc')
+        .orderBy('created_at', 'desc')
         .first()
 
       if (activeHistory) {
@@ -418,7 +421,19 @@ export default class PaymentApprovalsService {
 
       // Reload to get decimals/relations correctly reflected
       await approval.load('requestedBy')
-      await approval.load('histories', (q) => q.preload('decidedBy').orderBy('createdAt', 'desc'))
+      await approval.load('histories', (q) => q.preload('decidedBy').orderBy('created_at', 'desc'))
+
+      if (
+        approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+        approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+      ) {
+        const order = await CustomerOrder.query()
+          .where('id', approval.targetId)
+          .select('id', 'trackingIdNumber')
+          .first()
+
+        approval.customerOrder = order ?? null
+      }
 
       paymentLogger.info(
         { approvalId, finalStatus: approval.status },
@@ -450,7 +465,7 @@ export default class PaymentApprovalsService {
   async applyApproval(
     trx: TransactionClientContract,
     approval: PaymentApproval,
-    overrideAmount?: number
+    overrideAmount?: number | null
   ) {
     if (
       approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
@@ -466,7 +481,7 @@ export default class PaymentApprovalsService {
         .firstOrFail()
 
       order.isPaymentApproved = true
-      await order.save()
+      await order.useTransaction(trx).save()
       paymentLogger.info({ orderId: order.id }, 'Order payment marked as approved')
 
       await emitter.emit('order:payment_approved', order)
@@ -562,7 +577,7 @@ export default class PaymentApprovalsService {
       }
 
       const existingTx = await WalletTransaction.query({ client: trx })
-        .where('referenceId', referenceId)
+        .where('reference_id', referenceId)
         .first()
 
       if (existingTx) {
@@ -571,12 +586,12 @@ export default class PaymentApprovalsService {
       }
 
       const profile = await CustomerProfile.query({ client: trx })
-        .where('userId', userId)
+        .where('user_id', userId)
         .forUpdate()
         .firstOrFail()
 
       profile.walletBalance = Number(profile.walletBalance) + approvedAmount
-      await profile.save()
+      await profile.useTransaction(trx).save()
       paymentLogger.info(
         { userId, balance: Number(profile.walletBalance), approvedAmount },
         'Wallet balance updated'
@@ -639,7 +654,7 @@ export default class PaymentApprovalsService {
           'Non-production environment: immediately completing refund'
         )
         refundRequest.status = RefundRequestStatus.COMPLETED
-        await refundRequest.save()
+        await refundRequest.useTransaction(trx).save()
 
         if (refundRequest.customerId) {
           this.notifications
@@ -728,7 +743,7 @@ export default class PaymentApprovalsService {
       .firstOrFail()
 
     order.isPaymentApproved = false
-    await order.save()
+    await order.useTransaction(trx).save()
     paymentLogger.info({ orderId: order.id }, 'Order payment marked as not approved')
 
     const latestStatus = await OrderStatusHistory.query({ client: trx })

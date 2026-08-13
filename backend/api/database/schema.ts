@@ -1236,6 +1236,7 @@ export class ModelPredictionSchema extends BaseModel {
     'uncertaintyRange',
     'createdAt',
     'updatedAt',
+    'pipelineRunId',
   ] as const
   $columns = ModelPredictionSchema.$columns
   @column({ isPrimary: true })
@@ -1260,6 +1261,8 @@ export class ModelPredictionSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare pipelineRunId: bigint | number | null
 }
 
 export class NotificationSchema extends BaseModel {
@@ -1630,6 +1633,7 @@ export class PipelineRunSchema extends BaseModel {
     'validationWmape',
     'validationCoverageRate',
     'validationPinballLoss',
+    'validationRmse',
     'validationMape',
   ] as const
   $columns = PipelineRunSchema.$columns
@@ -1653,6 +1657,8 @@ export class PipelineRunSchema extends BaseModel {
   declare validationCoverageRate: number | null
   @column()
   declare validationPinballLoss: number | null
+  @column()
+  declare validationRmse: number | null
   @column()
   declare validationMape: number | null
 }

@@ -135,6 +135,7 @@ router
     router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
     router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
     router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+    router.delete('customers/:id/addresses/:address_id', [controllers.Customers, 'destroyAddress'])
     router.patch('customers/:id/set-shipping-address/:address_id', [
       controllers.Customers,
       'setShippingAddress',

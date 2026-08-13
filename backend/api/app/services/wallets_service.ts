@@ -39,7 +39,11 @@ export default class WalletsService {
     const rawPendingTopUps = await PaymentApproval.query()
       .where('requestedByUserId', userId)
       .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-      .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
+      .whereIn('status', [
+        PaymentApprovalStatus.PENDING,
+        PaymentApprovalStatus.FOR_RESUBMISSION,
+        PaymentApprovalStatus.REJECTED,
+      ])
       .orderBy('createdAt', 'desc')
 
     const pendingTopUps = rawPendingTopUps.map((p) => ({

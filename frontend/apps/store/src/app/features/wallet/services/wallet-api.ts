@@ -6,7 +6,9 @@ import { PaymentChannel, PaymentDestination } from '@pentacore/models';
 export interface WalletTransaction {
   id: string;
   type: string;
-  amount: number;
+  amount?: number;
+  approvedAmount?: number;
+  requestedAmount?: number;
   balanceAfter: number;
   description: string | null;
   referenceId: string | null;

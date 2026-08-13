@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -7,6 +8,7 @@ import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { DialogModule } from 'primeng/dialog';
 import { ImageModule } from 'primeng/image';
+import { InputNumberModule } from 'primeng/inputnumber';
 import { Title } from '@angular/platform-browser';
 import {
   PaymentApproval,
@@ -34,6 +36,7 @@ import { BrandThemeService } from '../../../../core/services/brand-theme.service
     TagModule,
     DialogModule,
     ImageModule,
+    InputNumberModule,
     ConfirmDialogModule,
   ],
   providers: [],
@@ -75,6 +78,10 @@ export class PaymentApprovalDetailsPage implements OnInit {
   approval: PaymentApproval | null = null;
   approvalId: string | null = null;
   loading = false;
+
+  // E-Wallet Cash-In Approval Dialog
+  showApproveDialog = false;
+  approvedAmountInput: number | null = null;
 
   // Decision Note Dialog
   showNoteDialog = false;
@@ -159,7 +166,7 @@ export class PaymentApprovalDetailsPage implements OnInit {
     if (!this.approvalId) return;
     this.loading = true;
     this.api
-      .getAll({ page: 1 })
+      .get(this.approvalId)
       .pipe(
         finalize(() => {
           this.loading = false;
@@ -167,15 +174,9 @@ export class PaymentApprovalDetailsPage implements OnInit {
         })
       )
       .subscribe({
-        next: res => {
-          this.approval = res.data.find(a => a.id === this.approvalId) ?? null;
-          if (!this.approval) {
-            this.messageService.add({
-              severity: 'warn',
-              summary: 'Approval Not Found',
-              detail: 'The requested payment approval record could not be found.',
-            });
-          }
+        next: (res: PaymentApproval | { data: PaymentApproval }) => {
+          const approvalRecord = 'data' in res && res.data ? res.data : (res as PaymentApproval);
+          this.approval = approvalRecord;
           this.cdr.detectChanges();
         },
         error: () => {
@@ -195,15 +196,40 @@ export class PaymentApprovalDetailsPage implements OnInit {
 
   approve() {
     if (!this.approval) return;
+    if (this.approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
+      this.approvedAmountInput = Number(this.approval.amount ?? 0);
+      this.showApproveDialog = true;
+      return;
+    }
+
+    const orderAmount = this.approval.amount;
+    const amountStr = orderAmount
+      ? `₱ ${Number(orderAmount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`
+      : '';
+    const amountNote = amountStr ? ` for <b>${amountStr}</b>` : '';
+
     this.confirmationService.confirm({
-      message:
-        'Are you sure you want to <b>APPROVE</b> this payment? This will finalize the transaction and update the customer account.',
-      header: 'Confirm Approval',
+      message: `Are you sure you want to <b>APPROVE</b> this payment${amountNote}? This will finalize the transaction and update the customer order status.`,
+      header: 'Confirm Payment Approval',
       icon: 'pi pi-check-circle',
       rejectButtonProps: { label: 'Cancel', severity: 'secondary', outlined: true },
       acceptButtonProps: { label: 'Confirm Approve', severity: 'success' },
       accept: () => this.decide(PaymentApprovalStatus.APPROVED),
     });
+  }
+
+  confirmApproveCashIn() {
+    if (!this.approvedAmountInput || this.approvedAmountInput <= 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Amount',
+        detail: 'Please specify a valid top-up amount greater than 0.',
+      });
+      return;
+    }
+    const amount = this.approvedAmountInput;
+    this.showApproveDialog = false;
+    this.decide(PaymentApprovalStatus.APPROVED, undefined, amount);
   }
 
   openRejectDialog() {
@@ -241,12 +267,13 @@ export class PaymentApprovalDetailsPage implements OnInit {
       | PaymentApprovalStatus.APPROVED
       | PaymentApprovalStatus.REJECTED
       | PaymentApprovalStatus.FOR_RESUBMISSION,
-    note?: string
+    note?: string,
+    amount?: number
   ) {
     if (!this.approvalId) return;
     this.loading = true;
     this.api
-      .decide(this.approvalId, { decision, note })
+      .decide(this.approvalId, { decision, note, amount })
       .pipe(
         finalize(() => {
           this.loading = false;
@@ -254,13 +281,20 @@ export class PaymentApprovalDetailsPage implements OnInit {
         })
       )
       .subscribe({
-        next: res => {
-          this.approval = res;
+        next: (res: PaymentApproval | { message: string; data: PaymentApproval }) => {
+          const approvalRecord = 'data' in res && res.data ? res.data : (res as PaymentApproval);
+          this.approval = approvalRecord;
           let summary = 'Payment Approved';
           let detail = 'The payment was approved successfully.';
           let severity = 'success';
 
-          if (decision === PaymentApprovalStatus.REJECTED) {
+          if (
+            decision === PaymentApprovalStatus.APPROVED &&
+            this.approval?.targetType === PaymentApprovalType.WALLET_CASH_IN
+          ) {
+            const creditedAmt = amount ?? Number(this.approval.amount ?? 0);
+            detail = `E-Wallet top-up of ₱ ${creditedAmt.toLocaleString('en-PH', { minimumFractionDigits: 2 })} has been credited to the customer's account.`;
+          } else if (decision === PaymentApprovalStatus.REJECTED) {
             summary = 'Payment Rejected';
             detail = 'The payment request was rejected with your feedback note.';
             severity = 'warn';
@@ -277,11 +311,17 @@ export class PaymentApprovalDetailsPage implements OnInit {
           });
           this.cdr.detectChanges();
         },
-        error: () => {
+        error: (err: HttpErrorResponse | Error) => {
+          let detail = 'Failed to update the payment approval decision. Please try again.';
+          if ('error' in err && err.error) {
+            detail = err.error.message || (typeof err.error === 'string' ? err.error : detail);
+          } else if (err.message) {
+            detail = err.message;
+          }
           this.messageService.add({
             severity: 'error',
             summary: 'Action Failed',
-            detail: 'Failed to update the payment approval decision. Please try again.',
+            detail,
           });
           this.cdr.detectChanges();
         },

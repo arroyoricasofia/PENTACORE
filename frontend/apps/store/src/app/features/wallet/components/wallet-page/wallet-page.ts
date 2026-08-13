@@ -83,6 +83,8 @@ export class WalletPage implements OnInit {
             amount: Number(p.amount || 0),
             status: (p.status === PaymentApprovalStatus.FOR_RESUBMISSION
               ? 'Requires Resubmission'
+              : p.status === PaymentApprovalStatus.REJECTED
+              ? 'Failed'
               : 'Pending') as TransactionStatus,
           }));
 
@@ -188,6 +190,8 @@ export class WalletPage implements OnInit {
     const isDebit =
       tx.type === WalletTransactionType.WITHDRAWAL || tx.type === WalletTransactionType.PAYMENT;
 
+    const rawAmount = Number(tx.amount ?? tx.approvedAmount ?? tx.requestedAmount ?? 0);
+
     return {
       id: tx.id,
       type: typeMap[tx.type] || 'Payment',
@@ -197,7 +201,7 @@ export class WalletPage implements OnInit {
         hour: '2-digit',
         minute: '2-digit',
       }),
-      amount: isDebit ? -Number(tx.amount) : Number(tx.amount),
+      amount: isDebit ? -rawAmount : rawAmount,
       status: 'Successful',
     };
   }

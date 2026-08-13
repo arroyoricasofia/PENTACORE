@@ -23,7 +23,17 @@ export class PaymentApprovalsApiService {
     });
   }
 
-  decide(id: string, dto: PaymentApprovalsDecisionRequest): Observable<PaymentApproval> {
-    return this.http.patch<PaymentApproval>(`${this.base}/${id}/decision`, dto);
+  get(id: string): Observable<PaymentApproval> {
+    return this.http.get<PaymentApproval>(`${this.base}/${id}`);
+  }
+
+  decide(
+    id: string,
+    dto: PaymentApprovalsDecisionRequest
+  ): Observable<{ message: string; data: PaymentApproval }> {
+    return this.http.patch<{ message: string; data: PaymentApproval }>(
+      `${this.base}/${id}/decision`,
+      dto
+    );
   }
 }

@@ -14,6 +14,8 @@ import { MessageService } from 'primeng/api';
 import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 
+import { RouterLink } from '@angular/router';
+
 export interface UserProfile {
   fullName: string;
   companyName: string;
@@ -29,6 +31,7 @@ export interface UserProfile {
   selector: 'app-user-page',
   imports: [
     CommonModule,
+    RouterLink,
     ButtonModule,
     InputTextModule,
     MessageModule,

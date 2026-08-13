@@ -1,0 +1,165 @@
+<div class="addresses-page">
+  <div class="page-header">
+    <div class="header-left">
+      <button class="back-btn" (click)="onBackToProfile()" aria-label="Back to Profile">
+        <i class="pi pi-arrow-left"></i>
+      </button>
+      <div>
+        <h1 class="page-title">Address Book</h1>
+        <p class="page-subtitle">Manage your shipping and billing delivery addresses</p>
+      </div>
+    </div>
+    <p-button
+      label="Add New Address"
+      icon="pi pi-plus"
+      [rounded]="true"
+      severity="primary"
+      (click)="onAddNew()"
+    />
+  </div>
+
+  @if (loading()) {
+    <div class="address-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="address-card skeleton-card">
+          <div class="card-header">
+            <p-skeleton width="8rem" height="1.5rem" />
+            <p-skeleton width="4rem" height="1.25rem" />
+          </div>
+          <div class="card-body">
+            <p-skeleton width="90%" height="1.25rem" />
+            <p-skeleton width="60%" height="1rem" />
+          </div>
+          <div class="card-footer">
+            <p-skeleton width="10rem" height="1.25rem" />
+          </div>
+        </div>
+      }
+    </div>
+  } @else if (addresses().length === 0) {
+    <div class="empty-state">
+      <div class="empty-icon">
+        <i class="pi pi-map-marker"></i>
+      </div>
+      <h2 class="empty-title">No addresses saved yet</h2>
+      <p class="empty-desc">
+        Add your primary delivery address for faster checkouts and easy quotation requests.
+      </p>
+      <p-button
+        label="Add Your First Address"
+        icon="pi pi-plus"
+        severity="primary"
+        [rounded]="true"
+        (click)="onAddNew()"
+      />
+    </div>
+  } @else {
+    <div class="address-grid">
+      @for (addr of addresses(); track addr.id) {
+        <div
+          class="address-card"
+          [class.is-default-shipping]="addr.id === defaultShippingAddressId()"
+          [class.is-default-billing]="addr.id === defaultBillingAddressId()"
+        >
+          <div class="card-header">
+            <div class="badges-row">
+              @if (addr.id === defaultShippingAddressId() && addr.id === defaultBillingAddressId()) {
+                <span class="badge badge-both">
+                  <i class="pi pi-check-circle mr-1"></i> Default Shipping & Billing
+                </span>
+              } @else {
+                @if (addr.id === defaultShippingAddressId()) {
+                  <span class="badge badge-shipping">
+                    <i class="pi pi-truck mr-1"></i> Default Shipping
+                  </span>
+                }
+                @if (addr.id === defaultBillingAddressId()) {
+                  <span class="badge badge-billing">
+                    <i class="pi pi-receipt mr-1"></i> Default Billing
+                  </span>
+                }
+                @if (addr.id !== defaultShippingAddressId() && addr.id !== defaultBillingAddressId()) {
+                  <span class="badge badge-neutral">
+                    <i class="pi pi-map-marker mr-1"></i> Saved Address
+                  </span>
+                }
+              }
+            </div>
+
+            <div class="card-actions-quick">
+              <button
+                class="icon-action-btn edit-btn"
+                (click)="onEdit(addr.id)"
+                pTooltip="Edit Address"
+                tooltipPosition="top"
+                aria-label="Edit Address"
+              >
+                <i class="pi pi-pencil"></i>
+              </button>
+              <button
+                class="icon-action-btn delete-btn"
+                (click)="onDelete(addr)"
+                pTooltip="Delete Address"
+                tooltipPosition="top"
+                aria-label="Delete Address"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="card-body">
+            <div class="address-line">
+              <div class="addr-icon-wrap">
+                <i class="pi pi-map-marker addr-icon"></i>
+              </div>
+              <span class="addr-street">{{ addr.addressLine }}</span>
+            </div>
+            @if (formatAddressDetails(addr)) {
+              <div class="address-details">
+                <p class="detail-text">{{ formatAddressDetails(addr) }}</p>
+              </div>
+            }
+          </div>
+
+          <div class="card-footer">
+            <div class="footer-action-links">
+              @if (addr.id !== defaultShippingAddressId()) {
+                <button
+                  type="button"
+                  class="action-link-btn"
+                  [disabled]="actionLoading()"
+                  (click)="onSetDefaultShipping(addr.id)"
+                >
+                  <i class="pi pi-truck"></i>
+                  <span>Set as Default Shipping</span>
+                </button>
+              }
+              @if (addr.id !== defaultShippingAddressId() && addr.id !== defaultBillingAddressId()) {
+                <span class="link-divider">|</span>
+              }
+              @if (addr.id !== defaultBillingAddressId()) {
+                <button
+                  type="button"
+                  class="action-link-btn"
+                  [disabled]="actionLoading()"
+                  (click)="onSetDefaultBilling(addr.id)"
+                >
+                  <i class="pi pi-receipt"></i>
+                  <span>Set as Default Billing</span>
+                </button>
+              }
+              @if (addr.id === defaultShippingAddressId() && addr.id === defaultBillingAddressId()) {
+                <span class="default-active-label">
+                  <i class="pi pi-shield"></i> Primary Address for Orders & Billing
+                </span>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  }
+</div>
+
+<p-confirmDialog></p-confirmDialog>

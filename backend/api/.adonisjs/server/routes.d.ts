@@ -59,6 +59,7 @@ export type ScannedRoutes = {
     'customers.show_addresses': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.store_address': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.update_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
+    'customers.destroy_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_shipping_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customers.set_billing_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customer_discounts.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -746,6 +747,7 @@ export type ScannedRoutes = {
   DELETE: {
     'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customers.destroy_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customer_discounts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_notes.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'guest_customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

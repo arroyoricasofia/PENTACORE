@@ -30,7 +30,14 @@
         <span class="field-value">{{ p.address }}</span>
       </div>
 
-      <div class="card-footer">
+      <div class="card-footer" style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+        <p-button
+          label="Manage Addresses"
+          icon="pi pi-map-marker"
+          [routerLink]="['/account/user/addresses']"
+          severity="primary"
+          variant="outlined"
+        />
         <p-button label="Change Password" (click)="onChangePassword()" severity="secondary" />
       </div>
     </div>

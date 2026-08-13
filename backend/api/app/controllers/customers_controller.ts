@@ -188,4 +188,24 @@ export default class CustomersController {
     logger.info('CustomersController setBillingAddress succeeded')
     return response.ok({ data: profile })
   }
+
+  async destroyAddress({ logger, params, response, auth, bouncer }: HttpContext) {
+    logger.trace('CustomersController destroyAddress called', { params })
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('resource', auth.user!.id, PermissionAction.CUSTOMER_MANAGE)
+    const validateParams = CustomerAddressRequestParamsSchema.safeParse(params)
+
+    if (!validateParams.success) {
+      return response.badRequest(validateParams.error)
+    }
+
+    await this.customers.deleteCustomerAddress(
+      validateParams.data.id,
+      validateParams.data.address_id,
+      auth.user!
+    )
+    logger.info('CustomersController destroyAddress succeeded')
+    return response.ok({ message: 'Address deleted successfully' })
+  }
 }

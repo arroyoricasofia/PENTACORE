@@ -429,4 +429,46 @@ export class CustomersService {
     logger.info('default billing address set', { userId, addressId })
     return customer.customerProfile
   }
+
+  async deleteCustomerAddress(userId: string, addressId: string, actor?: User, ctx?: HttpContext) {
+    logger.info('Deleting customer address', { userId, addressId })
+    const customer = await User.query()
+      .where('id', userId)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+      .preload('customerProfile')
+      .firstOrFail()
+
+    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+
+    if (customer.customerProfile) {
+      let profileUpdated = false
+      const oldValues = customer.customerProfile.toJSON()
+
+      if (customer.customerProfile.defaultShippingAddressId === addressId) {
+        customer.customerProfile.defaultShippingAddressId = null
+        profileUpdated = true
+      }
+      if (customer.customerProfile.defaultBillingAddressId === addressId) {
+        customer.customerProfile.defaultBillingAddressId = null
+        profileUpdated = true
+      }
+
+      if (profileUpdated) {
+        await customer.customerProfile.save()
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'customer.default_address_cleared',
+            auditableType: 'User',
+            auditableId: userId,
+            oldValues: { customerProfile: oldValues },
+            newValues: { customerProfile: customer.customerProfile.toJSON() },
+            ctx,
+          })
+        }
+      }
+    }
+
+    await this.addressService.deleteAddress(addressId, actor, ctx)
+    logger.info('Customer address deleted successfully', { userId, addressId })
+  }
 }

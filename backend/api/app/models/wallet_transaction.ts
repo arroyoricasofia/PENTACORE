@@ -1,5 +1,5 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, belongsTo, column } from '@adonisjs/lucid/orm'
+import { BaseModel, beforeCreate, belongsTo, column, computed } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { WalletTransactionType } from '@pentacore/models'
 import { randomUUID } from 'node:crypto'
@@ -22,6 +22,11 @@ export default class WalletTransaction extends BaseModel {
 
   @column()
   declare approvedAmount: number
+
+  @computed()
+  get amount(): number {
+    return Number(this.approvedAmount ?? this.requestedAmount ?? 0)
+  }
 
   @column()
   declare balanceAfter: number

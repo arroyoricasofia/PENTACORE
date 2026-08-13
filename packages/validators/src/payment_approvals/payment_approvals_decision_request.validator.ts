@@ -8,8 +8,8 @@ export const PaymentApprovalsDecisionRequestSchema = z.object({
     z.literal(PaymentApprovalStatus.CANCELLED),
     z.literal(PaymentApprovalStatus.FOR_RESUBMISSION),
   ]),
-  note: z.string().trim().min(1).max(1000).optional(),
-  amount: z.coerce.number().positive('Amount must be a positive number').optional(),
+  note: z.string().trim().max(1000).nullish(),
+  amount: z.coerce.number().positive('Amount must be greater than 0').nullish(),
 })
 
 export type PaymentApprovalsDecisionRequest = z.infer<typeof PaymentApprovalsDecisionRequestSchema>

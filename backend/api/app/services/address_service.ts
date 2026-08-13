@@ -119,6 +119,23 @@ export class AddressService {
     }
   }
 
+  async deleteAddress(id: string, actor?: User, ctx?: HttpContext) {
+    const address = await Address.findOrFail(id)
+    const oldValues = address.toJSON()
+    await address.delete()
+    logger.info('address deleted', { addressId: id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'address.deleted',
+        auditableType: 'Address',
+        auditableId: id,
+        oldValues,
+        ctx,
+      })
+    }
+  }
+
   async getProvinces() {
     logger.info('Fetching provinces from local PSGC cache')
     return PsgcProvince.query().orderBy('name', 'asc')
