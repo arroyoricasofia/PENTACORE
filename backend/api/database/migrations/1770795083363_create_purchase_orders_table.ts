@@ -1,4 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { PurchaseOrderType } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'purchase_orders'
@@ -23,6 +24,8 @@ export default class extends BaseSchema {
         .notNullable()
         .references('purchase_requisitions.id')
         .onDelete('RESTRICT')
+      table.uuid('supplier_id').nullable().references('suppliers.id').onDelete('SET NULL')
+      table.enum('type', Object.values(PurchaseOrderType)).notNullable()
       table.integer('pallets').unsigned().defaultTo(0)
       table.timestamp('created_at')
       table.timestamp('updated_at')

@@ -5,7 +5,7 @@ import {
   SuppliersIndexRequestRaw,
   UpdateSupplierRequest,
 } from '@pentacore/validators';
-import { Supplier, Meta } from '@pentacore/models';
+import { Supplier, Meta, PurchaseOrderType } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -28,8 +28,9 @@ export class SupplierApiService {
       .pipe(map(res => ({ suppliers: res.data, meta: res.meta })));
   }
 
-  getNames(): Observable<{ data: { id: string; name: string }[] }> {
-    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`);
+  getNames(type?: PurchaseOrderType): Observable<{ data: { id: string; name: string }[] }> {
+    const httpParams = createParams({ type });
+    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`, { params: httpParams });
   }
 
   get(id: string): Observable<Supplier> {

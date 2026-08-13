@@ -18,6 +18,7 @@ export default class extends BaseSchema {
         .references('variations.id')
         .onDelete('RESTRICT')
       table.integer('amount').notNullable()
+      table.decimal('price', 12, 2).notNullable().defaultTo(0)
 
       table.index('purchase_requisition_id')
     })

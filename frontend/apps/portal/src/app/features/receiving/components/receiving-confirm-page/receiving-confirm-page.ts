@@ -39,13 +39,16 @@ import {
   InventoryItem,
 } from '../select-from-inventory-modal/select-from-inventory-modal';
 import {
+  SelectFromOrderModal,
+  OrderModalItem,
+} from '../select-from-order-modal/select-from-order-modal';
+import {
   ConfirmInventoryOrderItem,
   ConfirmPurchaseOrderRequest,
   ConfirmTransferOrderRequest,
   EmployeeIndexRequest,
 } from '@pentacore/validators';
 import { finalize, timeout } from 'rxjs';
-import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
@@ -152,7 +155,7 @@ interface Confirmation {
     SkeletonModule,
     ConfirmDialogModule,
     SelectFromInventoryModal,
-    SelectItemModal,
+    SelectFromOrderModal,
     TextareaModule,
     DialogModule,
   ],
@@ -619,13 +622,6 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   recalcTotals(): void {
-    for (const d of this.draftDiscrepancies) {
-      for (const di of d.items) {
-        if (di.sourceSupply === 'semi_damaged') {
-          di.semiDamaged = 0;
-        }
-      }
-    }
     this.totals.expected = this.items.reduce((sum, item) => sum + item.amount, 0);
     this.totals.totalReceived = this.items.reduce((sum, item) => sum + item.good, 0);
     this.buildDiscrepancies();
@@ -639,9 +635,7 @@ export class ReceivingConfirmPage implements OnInit {
     for (const d of this.draftDiscrepancies) {
       for (const di of d.items) {
         totalDamaged += di.damaged || 0;
-        if (di.sourceSupply === 'good') {
-          totalSemiDamaged += di.semiDamaged || 0;
-        }
+        totalSemiDamaged += di.semiDamaged || 0;
       }
     }
 
@@ -752,17 +746,38 @@ export class ReceivingConfirmPage implements OnInit {
 
   removeUnexpectedItem(item: EditableOrderItem): void {
     this.items = this.items.filter(i => i.id !== item.id);
+
+    // Cascade removal: if this variationId no longer exists in this.items, remove it from all draftDiscrepancies
+    const remainingVariationIds = new Set(this.items.map(i => i.variationId));
+    for (const draft of this.draftDiscrepancies) {
+      draft.items = draft.items.filter(di => remainingVariationIds.has(di.variationId));
+    }
+
     this.rebuildGroupedExpectedItems();
     this.recalcTotals();
   }
 
   onConfirm(): void {
     this.submitted = true;
-    if (!this.isConfirmationValid || !this.order) {
+
+    if (!this.order) {
+      return;
+    }
+
+    if (!this.confirmation.warehouseSupervisor) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Validation Error',
         detail: 'Please select a warehouse supervisor before confirming receipt.',
+      });
+      return;
+    }
+
+    if (this.isReturnOrder && !this.confirmation.warehouseId) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please select a destination warehouse before confirming receipt.',
       });
       return;
     }
@@ -779,23 +794,43 @@ export class ReceivingConfirmPage implements OnInit {
         d.isCollapsed = false;
         return;
       }
-      if (!d.warehouseSupervisorId) {
-        this.messageService.add({
-          severity: 'warn',
-          summary: 'Discrepancy Validation',
-          detail: `Discrepancy Report #${i + 1} is missing a supervisor. Please select one.`,
-        });
-        d.isCollapsed = false;
-        return;
-      }
       if (d.items.length === 0) {
         this.messageService.add({
           severity: 'warn',
           summary: 'Discrepancy Validation',
-          detail: `Discrepancy Report #${i + 1} has no items. Add at least one affected item.`,
+          detail: `Discrepancy Report #${i + 1} has no items. Add at least one affected item or remove the report.`,
         });
         d.isCollapsed = false;
         return;
+      }
+      const invalidItem = d.items.find(
+        di => (di.semiDamaged || 0) + (di.damaged || 0) <= 0
+      );
+      if (invalidItem) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid Discrepancy Quantities',
+          detail: `Item "${invalidItem.productName}" in Discrepancy Report #${i + 1} has 0 reported quantities. Every listed item must have at least 1 semi-damaged or damaged quantity, or be removed.`,
+        });
+        d.isCollapsed = false;
+        return;
+      }
+    }
+
+    // Check discrepancy quantities do not exceed GOOD received quantity per variation
+    for (const d of this.draftDiscrepancies) {
+      for (const di of d.items) {
+        const goodReceived = this.getTotalGoodReceivedForVariation(di.variationId);
+        const totalDiscrepancy = this.getTotalDiscrepancyQtyForVariation(di.variationId);
+        if (totalDiscrepancy > goodReceived) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Quantity Exceeds Received',
+            detail: `Total reported quantity for "${di.productName}" across all discrepancy reports is ${totalDiscrepancy} ${di.unit}, but only ${goodReceived} ${di.unit} were received as Good stock. Please reduce the quantities.`,
+          });
+          d.isCollapsed = false;
+          return;
+        }
       }
     }
 
@@ -803,38 +838,57 @@ export class ReceivingConfirmPage implements OnInit {
       ? 'Confirm Order Receipt'
       : this.isTransferOrder
         ? 'Confirm Transfer Receipt'
-        : 'Confirm Customer Return';
-
-    const message = this.isPurchaseOrder
-      ? 'Confirm receipt of this purchase order? This will finalize the receiving record.'
-      : this.isTransferOrder
-        ? 'Confirm receipt of this transfer order? This will finalize the receiving record.'
-        : 'Confirm receipt of this customer return? This will finalize the receiving record.';
-
-    const acceptLabel = this.isPurchaseOrder
-      ? 'Confirm Order'
-      : this.isTransferOrder
-        ? 'Confirm Transfer'
-        : 'Confirm Return';
+        : 'Confirm Return Receipt';
 
     this.confirmationService.confirm({
       header,
-      message,
-      icon: 'pi pi-check-circle',
-      acceptLabel,
-      rejectLabel: 'Review Again',
-      acceptButtonStyleClass: 'p-button-primary',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.submitConfirmation(),
+      message: 'Are you sure you want to confirm this receipt? Inventory will be updated.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Confirm',
+      rejectLabel: 'Cancel',
+      accept: () => {
+        this.submitConfirmation();
+      },
     });
   }
 
-  private submitConfirmation(): void {
-    if (!this.order) {
-      return;
+  getTotalGoodReceivedForVariation(variationId: number): number {
+    return this.items
+      .filter(i => i.variationId === variationId && i.supplyType === SupplyType.GOOD)
+      .reduce((sum, i) => sum + (i.good || 0), 0);
+  }
+
+  getTotalDiscrepancyQtyForVariation(variationId: number): number {
+    let total = 0;
+    for (const draft of this.draftDiscrepancies) {
+      for (const di of draft.items) {
+        if (di.variationId === variationId) {
+          total += (di.semiDamaged || 0) + (di.damaged || 0);
+        }
+      }
     }
+    return total;
+  }
+
+  isDiscrepancyItemExceeded(di: DraftDiscrepancyItem): boolean {
+    return (
+      this.getTotalDiscrepancyQtyForVariation(di.variationId) >
+      this.getTotalGoodReceivedForVariation(di.variationId)
+    );
+  }
+
+  isDiscrepancyItemInvalid(di: DraftDiscrepancyItem): boolean {
+    return this.submitted && (di.semiDamaged || 0) + (di.damaged || 0) <= 0;
+  }
+
+  private submitConfirmation(): void {
+    if (!this.order) return;
 
     this.isLoading = true;
+    const normalizedNote = this.confirmation.notes?.trim() || undefined;
+    const supervisorId = this.confirmation.warehouseSupervisor?.trim() || undefined;
+    const staffIds = supervisorId ? [supervisorId] : [];
+
     const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(item => {
       const base = {
         receivedGood: item.good || null,
@@ -857,35 +911,33 @@ export class ReceivingConfirmPage implements OnInit {
       }
     });
 
-    const staffIds = [this.confirmation.warehouseSupervisor].filter(
-      (staffId): staffId is string => staffId.trim().length > 0
-    );
-
-    const normalizedNote = this.confirmation.notes?.trim()
-      ? this.confirmation.notes.trim()
-      : undefined;
-
     const basePayload = {
       note: normalizedNote,
       items: payloadItems,
       staff: staffIds,
-      receivedPallets: this.confirmation.receivedPallets !== null ? Number(this.confirmation.receivedPallets) : null,
-      warehouseId: this.isReturnOrder ? this.confirmation.warehouseId : undefined,
+      receivedPallets: this.confirmation.receivedPallets !== null && this.confirmation.receivedPallets !== undefined
+        ? Number(this.confirmation.receivedPallets)
+        : undefined,
+      warehouseId: this.isReturnOrder ? this.confirmation.warehouseId || undefined : undefined,
       attachmentIds: this.orderAttachmentIds.filter(id => !!id),
-      discrepancies: this.draftDiscrepancies.map(d => ({
-        pallet: d.pallet !== null ? Number(d.pallet) : null,
-        reason: d.reason,
-        description: d.description?.trim() || null,
-        warehouseSupervisorId: d.warehouseSupervisorId,
-        attachmentIds: d.attachmentIds.filter(id => !!id),
-        items: d.items.map(di => ({
-          variationId: di.variationId,
-          semiDamaged: di.semiDamaged || 0,
-          damaged: di.damaged || 0,
-          sourceSupply: di.sourceSupply,
-          status: 1,
+      discrepancies: this.draftDiscrepancies
+        .filter(d => d.items.some(di => (di.semiDamaged || 0) + (di.damaged || 0) > 0))
+        .map(d => ({
+          pallet: d.pallet !== null && d.pallet !== undefined ? Number(d.pallet) : undefined,
+          reason: d.reason,
+          description: d.description?.trim() || undefined,
+          warehouseSupervisorId: supervisorId || d.warehouseSupervisorId || undefined,
+          attachmentIds: d.attachmentIds.filter(id => !!id),
+          items: d.items
+            .filter(di => (di.semiDamaged || 0) + (di.damaged || 0) > 0)
+            .map(di => ({
+              variationId: di.variationId,
+              semiDamaged: di.semiDamaged || 0,
+              damaged: di.damaged || 0,
+              sourceSupply: di.sourceSupply || 'good',
+              status: 1,
+            })),
         })),
-      })),
     };
 
     const request$ = this.isPurchaseOrder
@@ -1092,12 +1144,19 @@ export class ReceivingConfirmPage implements OnInit {
 
 
 
+  get activeDiscrepancyExistingVariationIds(): number[] {
+    if (this.activeDiscrepancyIndex < 0 || this.activeDiscrepancyIndex >= this.draftDiscrepancies.length) {
+      return [];
+    }
+    return this.draftDiscrepancies[this.activeDiscrepancyIndex].items.map(i => i.variationId);
+  }
+
   onChooseDiscrepancyItem(index: number): void {
     this.activeDiscrepancyIndex = index;
     this.showDiscrepancyItemsModal = true;
   }
 
-  onDiscrepancyItemsSelected(selected: SelectedItem[]): void {
+  onDiscrepancyItemsSelected(selected: OrderModalItem[]): void {
     if (this.activeDiscrepancyIndex < 0 || this.activeDiscrepancyIndex >= this.draftDiscrepancies.length) {
       return;
     }

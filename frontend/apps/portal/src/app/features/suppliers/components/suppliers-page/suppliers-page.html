@@ -23,6 +23,19 @@
         />
       </p-inputgroup>
     </div>
+    <div class="filterGroup" style="width: 220px;">
+      <p-select
+        [(ngModel)]="selectedType"
+        [options]="purchaseTypeOptions"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Filter by Purchase Type"
+        [showClear]="true"
+        (onChange)="onTypeFilterChange()"
+        styleClass="p-inputtext-sm"
+        [fluid]="true"
+      />
+    </div>
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
       <div class="supplierFilters">
         <p-button
@@ -50,6 +63,7 @@
         <ng-template #header>
           <tr>
             <th>Supplier</th>
+            <th>Purchase Type</th>
             <th>Phone Number</th>
             <th>Email</th>
             <th>Actions</th>
@@ -67,7 +81,13 @@
               </div>
             </td>
             <td>
-              <span class="supplierContact">{{ supplier.phoneNumber || '-' }}</span>
+              <p-tag
+                [value]="getPurchaseType(supplier) || 'N/A'"
+                [severity]="getPurchaseTypeSeverity(getPurchaseType(supplier))"
+              />
+            </td>
+            <td>
+              <span class="supplierContact">{{ getPhoneNumber(supplier) || '-' }}</span>
             </td>
             <td>
               <span class="supplierContact">{{ supplier.email || '-' }}</span>
@@ -96,7 +116,7 @@
 
         <ng-template #emptymessage>
           <tr>
-            <td colspan="4" class="emptyMessage">No suppliers found.</td>
+            <td colspan="5" class="emptyMessage">No suppliers found.</td>
           </tr>
         </ng-template>
       </p-table>

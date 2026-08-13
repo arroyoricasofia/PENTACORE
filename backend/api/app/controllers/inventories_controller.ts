@@ -43,13 +43,14 @@ export default class InventoriesController {
     return response.ok({ data: inventoryData })
   }
 
-  async show({ logger, params, response, bouncer }: HttpContext) {
+  async show({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Retrieving inventory details with parameters', params)
     await bouncer
       .with(UnifiedPolicy)
       .authorize('warehouseAction', params.warehouse_id, PermissionAction.INVENTORY_READ)
     const validateWarehouseId = z.uuid().safeParse(params.warehouse_id)
     const validateId = z.coerce.number().positive().safeParse(params.id)
+    const supplierId = request.input('supplierId') ?? request.input('supplier_id') ?? null
 
     if (!validateWarehouseId.success) {
       logger.warn('Invalid warehouse ID provided', validateId.error)
@@ -63,22 +64,24 @@ export default class InventoriesController {
 
     const inventoryDetails = await this.inventories.getInventory(
       validateWarehouseId.data,
-      validateId.data
+      validateId.data,
+      supplierId
     )
     return response.ok({ data: inventoryDetails })
   }
 
-  async showGlobal({ logger, params, response, bouncer }: HttpContext) {
+  async showGlobal({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('Retrieving global inventory details for variation', params)
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     const validateId = z.coerce.number().positive().safeParse(params.id)
+    const supplierId = request.input('supplierId') ?? request.input('supplier_id') ?? null
 
     if (!validateId.success) {
       logger.warn('Invalid variation ID provided', validateId.error)
       return response.badRequest(validateId.error.message)
     }
 
-    const inventoryDetails = await this.inventories.getInventory(null, validateId.data)
+    const inventoryDetails = await this.inventories.getInventory(null, validateId.data, supplierId)
     return response.ok({ data: inventoryDetails })
   }
 

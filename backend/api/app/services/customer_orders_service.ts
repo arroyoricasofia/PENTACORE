@@ -363,6 +363,18 @@ export class CustomerOrdersService {
         }
 
         const price = this.resolveVariationUnitPrice(variation, resolvedWarehouseId)
+
+        // Guard: reject checkout if the resolved selling price is zero.
+        // This prevents ₱0 orders from accidental unpriced variations reaching checkout.
+        if (price <= 0) {
+          throw Object.assign(
+            new Error(
+              `Item "${variation.name || variation.sku}" has no valid selling price configured. Please contact support.`
+            ),
+            { status: 422 }
+          )
+        }
+
         const itemSubtotal = price * item.quantity
 
         subtotal += itemSubtotal

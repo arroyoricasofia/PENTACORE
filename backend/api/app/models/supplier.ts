@@ -5,6 +5,8 @@ import Address from '#models/address'
 import PurchaseOrder from '#models/purchase_order'
 import { randomUUID } from 'node:crypto'
 import encryption from '@adonisjs/core/services/encryption'
+import { PurchaseOrderType } from '@pentacore/models'
+import PurchaseRequisition from '#models/purchase_requisition'
 
 export default class Supplier extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -30,6 +32,8 @@ export default class Supplier extends BaseModel {
   declare email: string | null
 
   @column({
+    columnName: 'phone_number',
+    serializeAs: 'phoneNumber',
     prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
@@ -48,6 +52,9 @@ export default class Supplier extends BaseModel {
 
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
+
+  @column({ columnName: 'purchase_type' })
+  declare purchaseType: PurchaseOrderType
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
@@ -69,6 +76,9 @@ export default class Supplier extends BaseModel {
 
   @hasMany(() => PurchaseOrder)
   declare purchaseOrders: HasMany<typeof PurchaseOrder>
+
+  @hasMany(() => PurchaseRequisition)
+  declare purchaseRequisitions: HasMany<typeof PurchaseRequisition>
 
   @beforeCreate()
   static assignUuid(supplier: Supplier) {

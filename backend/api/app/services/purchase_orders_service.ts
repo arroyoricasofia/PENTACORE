@@ -104,6 +104,7 @@ export default class PurchaseOrdersService {
         {
           inventoryOrderId: order.id,
           purchaseRequisitionId: request.purchaseRequisitionId,
+          type: requisition.type,
         },
         { client: trx }
       )
@@ -174,24 +175,6 @@ export default class PurchaseOrdersService {
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending purchase orders can be updated.', { status: 400 })
-    }
-
-    // Check uniqueness of the proforma invoice number (excluding this order)
-    const existing = await InventoryOrder.query()
-      .where('name', request.name)
-      .whereNot('id', inventoryOrderId)
-      .first()
-
-    if (existing) {
-      logger.error('Purchase order update rejected: duplicate proforma number', {
-        inventoryOrderId,
-        name: request.name,
-        existingOrderId: existing.id,
-      })
-      throw new Exception(
-        `An order with the Proforma Invoice Number '${request.name}' already exists. Please use a unique number.`,
-        { status: 409 }
-      )
     }
 
     inventoryOrder.name = request.name

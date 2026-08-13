@@ -18,6 +18,7 @@ import PhysicalCountReport from '#models/physical_count_report'
 import StockMovement from '#models/stock_movement'
 import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
+import SupplierItemCommitment from '#models/supplier_item_commitment'
 import InventoryOrderItem from '#models/inventory_order_item'
 import PhysicalCountVariance from '#models/physical_count_variance'
 import CustomerOrder from '#models/customer_order'
@@ -235,4 +236,7 @@ export default class Variation extends BaseModel {
 
   @hasMany(() => WarehousePrice)
   declare prices: HasMany<typeof WarehousePrice>
+
+  @hasMany(() => SupplierItemCommitment)
+  declare supplierCommitments: HasMany<typeof SupplierItemCommitment>
 }

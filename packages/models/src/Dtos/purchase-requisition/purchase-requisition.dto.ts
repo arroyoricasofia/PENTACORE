@@ -1,11 +1,12 @@
 import { PurchaseOrder } from '../purchase-order/purchase-order.dto.js'
+import {PurchaseOrderType} from "../../enums/purchase_order_type.js";
 
 export interface PurchaseRequisition {
   id: string
   name: string
   warehouseId: string
   supplierId?: string | null
-  type?: string | null
+  type?: PurchaseOrderType | null
   expectedDeliveryDate?: string | null
   createdBy: string
   note: string | null
@@ -14,6 +15,8 @@ export interface PurchaseRequisition {
   updatedAt: string | null
   expectedPallets?: number | null
   pallets?: number | null
+  totalAmount?: number | null
+  total_amount?: number | null
   items?: PurchaseRequisitionItem[]
   creator?: { id: string; firstName: string; lastName: string } | null
   warehouse?: { id: string; name: string } | null
@@ -26,6 +29,7 @@ export interface PurchaseRequisitionItem {
   purchaseRequisitionId: string
   variationId: number
   amount: number
+  price: number
   createdAt: string | null
   updatedAt: string | null
   variation?: {

@@ -1,4 +1,5 @@
 import type { Address } from '../address/address.dto.js'
+import {PurchaseOrderType} from '../../enums/purchase_order_type.js';
 
 export interface Supplier {
     id: string
@@ -9,4 +10,5 @@ export interface Supplier {
     createdAt: string | null
     updatedAt: string | null
     address: Address | null
+    purchaseType: PurchaseOrderType | null
 }

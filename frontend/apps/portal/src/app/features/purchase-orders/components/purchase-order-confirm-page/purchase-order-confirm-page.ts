@@ -18,8 +18,7 @@ import { PurchaseOrderApiService } from '../../../receiving/services/purchase-or
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
-import type { PurchaseRequisition } from '@pentacore/models';
-import { PurchaseRequisitionStatus, SupplyType, PermissionAction } from '@pentacore/models';
+import { PurchaseRequisitionStatus, SupplyType, PermissionAction, PurchaseOrderType, PurchaseRequisition } from '@pentacore/models';
 import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
@@ -47,6 +46,7 @@ interface ConfirmItem {
   readonly sku: string;
   readonly requestedAmount: number;
   amount: number;
+  price: number;
   readonly unit: string;
   destinationStock: StockBreakdown;
 }
@@ -88,6 +88,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly PurchaseOrderType = PurchaseOrderType;
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;
@@ -107,6 +108,17 @@ export class PurchaseOrderConfirmPage implements OnInit {
   submitted = false;
   loadError: string | null = null;
   private nextRowId = 1;
+
+  get totalUnits(): number {
+    return this.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }
+
+  get grandTotal(): number {
+    return this.items.reduce(
+      (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
+      0
+    );
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle(`Confirm Purchase Order | ${this.brandThemeService.companyName()}`);
@@ -193,6 +205,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
       sku: item.variation?.sku || 'N/A',
       requestedAmount: item.amount,
       amount: item.amount,
+      price: Number(item.price) || 0,
       unit: item.variation?.product?.measurement || 'pcs',
       destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
     }));
@@ -222,6 +235,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         sku: item.sku,
         requestedAmount: 0,
         amount: item.orderAmount ?? item.amount ?? 0,
+        price: 0,
         unit: item.unit,
         destinationStock: {
           good: item.stockGood ?? item.currentStock ?? 0,
@@ -229,6 +243,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
           damaged: item.stockDamaged ?? 0,
           reserved: 0,
         },
+        supplierStocks: item.supplierStock ?? null,
       };
     });
   }
@@ -291,8 +306,10 @@ export class PurchaseOrderConfirmPage implements OnInit {
     }
 
     const warehouseId = this.selectedWarehouseId;
+    const supplierId = this.requisition?.type === PurchaseOrderType.BACKORDER ? this.requisition.supplierId : null;
+
     const requests = this.items.map(item =>
-      this.inventoryApi.get(warehouseId, item.variationId).pipe(
+      this.inventoryApi.get(warehouseId, item.variationId, supplierId).pipe(
         map(inv => ({
           variationId: item.variationId,
           stock: {
@@ -301,15 +318,16 @@ export class PurchaseOrderConfirmPage implements OnInit {
             damaged: inv.damaged,
             reserved: inv.reserved,
           } as StockBreakdown,
+          supplierStocks: inv.supplierStocks ?? null,
         })),
-        catchError(() => of({ variationId: item.variationId, stock: this.emptyStock() }))
+        catchError(() => of({ variationId: item.variationId, stock: this.emptyStock(), supplierStocks: null }))
       )
     );
 
     forkJoin(requests).subscribe(results => {
       this.items = this.items.map(item => {
         const res = results.find(r => r.variationId === item.variationId);
-        return res ? { ...item, destinationStock: res.stock } : item;
+        return res ? { ...item, destinationStock: res.stock, supplierStocks: res.supplierStocks } : item;
       });
       this.cdr.detectChanges();
     });

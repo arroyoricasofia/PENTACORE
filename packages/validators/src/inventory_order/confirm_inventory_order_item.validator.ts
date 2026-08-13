@@ -35,7 +35,7 @@ export const ConfirmDiscrepancyReportSchema = z.object({
     pallet: z.coerce.number().int().nonnegative().nullable().optional(),
     reason: z.nativeEnum(DiscrepancyReportReason),
     description: z.string().max(2000).nullable().optional(),
-    warehouseSupervisorId: z.uuid(),
+    warehouseSupervisorId: z.uuid().optional(),
     items: z.array(DiscrepancyReportItemRequestSchema).min(1),
     attachmentIds: z.array(z.uuid()).optional(),
 });

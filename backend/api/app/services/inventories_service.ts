@@ -8,8 +8,16 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
+import Supplier from '#models/supplier'
 import SupplierItemCommitment from '#models/supplier_item_commitment'
-import { InventoryStatus, ProductType, WarehouseScope } from '@pentacore/models'
+import Warehouse from '#models/warehouse'
+import {
+  Inventory,
+  InventoryStatus,
+  ProductType,
+  PurchaseOrderType,
+  WarehouseScope,
+} from '@pentacore/models'
 import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
@@ -49,7 +57,51 @@ export default class InventoriesService {
       requestedWarehouseId,
       isGlobalView,
       page: request.page,
+      supplierId: request.supplierId,
     })
+
+    let isBackorderSupplier = false
+    if (request.supplierId) {
+      const supplier = await Supplier.find(request.supplierId)
+      if (supplier && supplier.purchaseType === PurchaseOrderType.BACKORDER) {
+        isBackorderSupplier = true
+      }
+    }
+
+    if (isBackorderSupplier && request.supplierId) {
+      const commitments = await SupplierItemCommitment.query()
+        .where('supplier_id', request.supplierId)
+        .select('variation_id')
+
+      let targetWhId = !isGlobalView && requestedWarehouseId ? requestedWarehouseId : null
+      if (!targetWhId) {
+        const fallbackWarehouse = await Warehouse.query().first()
+        targetWhId = fallbackWarehouse?.id ?? null
+      }
+
+      if (targetWhId) {
+        for (const commitment of commitments) {
+          const exists = await WarehouseStock.query()
+            .where('warehouse_id', targetWhId)
+            .where('variation_id', commitment.variationId)
+            .first()
+          if (!exists) {
+            await WarehouseStock.create({
+              warehouseId: targetWhId,
+              variationId: commitment.variationId,
+              good: 0,
+              semiDamaged: 0,
+              damaged: 0,
+              reserved: 0,
+              lowStockLevel: 0,
+              criticalLevel: 0,
+              bufferStock: 0,
+              isActive: true,
+            })
+          }
+        }
+      }
+    }
 
     if (!isGlobalView && request.date !== undefined && !isToday(request.date)) {
       logger.info(`Date provided: ${request.date}, fetching inventory snapshot for that date`)
@@ -58,7 +110,11 @@ export default class InventoriesService {
 
     if (isGlobalView) {
       logger.info('No warehouse specified, aggregating inventory across all warehouses')
-      return this.getGlobalInventoryIndex(request, isRestricted ? allowedWarehouses : null)
+      return this.getGlobalInventoryIndex(
+        request,
+        isRestricted ? allowedWarehouses : null,
+        isBackorderSupplier
+      )
     }
 
     logger.info('No date provided, fetching current inventory stocks')
@@ -75,6 +131,14 @@ export default class InventoriesService {
           })
       })
 
+    if (isBackorderSupplier && request.supplierId) {
+      query.whereHas('variation', (vq: any) => {
+        vq.whereHas('supplierCommitments', (sc: any) => {
+          sc.where('supplier_id', request.supplierId!)
+        })
+      })
+    }
+
     let summary: {
       inStock: number
       inactive: number
@@ -89,6 +153,15 @@ export default class InventoriesService {
       .where('warehouse_stocks.warehouse_id', requestedWarehouseId)
       .join('variations', 'variations.id', 'warehouse_stocks.variation_id')
       .join('products', 'products.id', 'variations.product_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      summaryQueryBuilder.whereExists((sub) => {
+        sub
+          .from('supplier_item_commitments')
+          .whereRaw('supplier_item_commitments.variation_id = variations.id')
+          .where('supplier_item_commitments.supplier_id', request.supplierId!)
+      })
+    }
 
     if (request.category) {
       summaryQueryBuilder.where('products.category_id', request.category)
@@ -216,10 +289,16 @@ export default class InventoriesService {
     logger.info('successfully grabbed inventory data, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize || 20)
 
-    const commitments = await SupplierItemCommitment.query()
+    const commitmentQuery = SupplierItemCommitment.query()
       .select('variation_id')
       .sum('quantity_promised as total_promised')
       .groupBy('variation_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      commitmentQuery.where('supplier_id', request.supplierId)
+    }
+
+    const commitments = await commitmentQuery
 
     const commitmentMap = new Map<number, number>()
     for (const c of commitments) {
@@ -240,7 +319,8 @@ export default class InventoriesService {
 
   private async getGlobalInventoryIndex(
     request: InventoryIndexRequest,
-    allowedWarehouseIds: string[] | null
+    allowedWarehouseIds: string[] | null,
+    isBackorderSupplier: boolean = false
   ) {
     const query = WarehouseStock.query().preload('variation', (variationQuery) => {
       variationQuery
@@ -255,6 +335,14 @@ export default class InventoriesService {
 
     if (allowedWarehouseIds) {
       query.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    if (isBackorderSupplier && request.supplierId) {
+      query.whereHas('variation', (vq: any) => {
+        vq.whereHas('supplierCommitments', (sc: any) => {
+          sc.where('supplier_id', request.supplierId!)
+        })
+      })
     }
 
     const stocks = await query
@@ -392,10 +480,16 @@ export default class InventoriesService {
     const offset = (currentPage - 1) * perPage
     const data = aggregated.slice(offset, offset + perPage)
 
-    const commitments = await SupplierItemCommitment.query()
+    const commitmentQuery = SupplierItemCommitment.query()
       .select('variation_id')
       .sum('quantity_promised as total_promised')
       .groupBy('variation_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      commitmentQuery.where('supplier_id', request.supplierId)
+    }
+
+    const commitments = await commitmentQuery
 
     const commitmentMap = new Map<number, number>()
     for (const c of commitments) {
@@ -424,10 +518,29 @@ export default class InventoriesService {
     }
   }
 
-  async getInventory(warehouseId: string | null, variationId: number) {
+  async getInventory(
+    warehouseId: string | null,
+    variationId: number,
+    supplierId?: string | null
+  ): Promise<Inventory | null> {
     logger.info(
       `Fetching inventories for warehouse ID: ${warehouseId ?? 'all'} and variation ID: ${variationId}`
     )
+
+    let supplierStock: number | null = null
+
+    if (supplierId) {
+      const supplier = await Supplier.find(supplierId)
+      if (supplier && supplier.purchaseType === PurchaseOrderType.BACKORDER) {
+        const commitment = await SupplierItemCommitment.query()
+          .where('supplier_id', supplierId)
+          .where('variation_id', variationId)
+          .first()
+
+        supplierStock = commitment?.quantityPromised ?? 0
+      }
+    }
+
     if (warehouseId) {
       const stock = await WarehouseStock.query()
         .where('warehouse_id', warehouseId)
@@ -440,13 +553,17 @@ export default class InventoriesService {
         })
         .first()
 
-      return stock
+      if (!stock) return null
+
+      const json = stock.toJSON() as Inventory
+      json.supplierStocks = supplierStock
+      return json
     }
 
     const stocks = await WarehouseStock.query()
       .where('variation_id', variationId)
       .preload('variation', (q) => {
-        q.select('id', 'name', 'sku', 'productId', 'price').preload('product', (pq) => {
+        q.select('id', 'name', 'sku', 'productId').preload('product', (pq) => {
           pq.select('id', 'name', 'type', 'categoryId')
         })
       })
@@ -454,17 +571,25 @@ export default class InventoriesService {
     if (stocks.length === 0) return null
 
     const variation = stocks[0].variation
-    const productObj = variation?.product as unknown as Record<string, unknown> | undefined
-    const aggregated = {
+    const aggregated: Inventory = {
+      id: 0,
+      warehouseId: 'all',
       variationId,
-      productName: variation?.product?.name || 'Inventory Item',
-      variant: variation?.name || '',
-      sku: variation?.sku || '',
-      unit: (productObj?.['unit'] as string) || 'pcs',
+      isActive: stocks.some((s) => s.isActive),
+      criticalLevel: 0,
+      lowStockLevel: 0,
+      bufferStock: 0,
       good: 0,
       semiDamaged: 0,
       damaged: 0,
       reserved: 0,
+      status: null,
+      createdAt: null,
+      updatedAt: null,
+      warehouse: null,
+      variation: variation ? (variation.toJSON() as any) : null,
+      batches: [],
+      supplierStocks: supplierStock,
     }
 
     for (const s of stocks) {

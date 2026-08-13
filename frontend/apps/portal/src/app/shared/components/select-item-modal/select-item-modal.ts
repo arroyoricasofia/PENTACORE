@@ -32,6 +32,7 @@ export interface SelectedItem {
   stockGood: number;
   stockSemiDamaged: number;
   stockDamaged: number;
+  supplierStock?: number | null;
 }
 
 /** Internal display row — extends SelectedItem with UI state. */
@@ -77,6 +78,12 @@ export class SelectItemModal implements OnChanges {
 
   /** Two-way binding helper so parents can use [(visible)]. */
   @Output() visibleChange = new EventEmitter<boolean>();
+
+  @Input() supplierId?: string | null;
+
+  get showSupplierStockColumn(): boolean {
+    return !!(this.supplierId && this.supplierId.trim());
+  }
 
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
@@ -142,6 +149,7 @@ export class SelectItemModal implements OnChanges {
         page_size: this.pageSize,
         time: InventoryReportTime.CLOSING,
         include_all: true,
+        supplier_id: this.supplierId && this.supplierId.trim() ? this.supplierId : undefined,
       })
       .subscribe({
         next: response => {
@@ -164,6 +172,7 @@ export class SelectItemModal implements OnChanges {
               stockDamaged: inv.damaged,
               status: (inv.status as InventoryStatus) ?? InventoryStatus.IN_STOCK,
               selected: this.selectedItemsMap.has(key),
+              supplierStock: inv.supplierStocks ?? null,
             };
           });
 

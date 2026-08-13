@@ -121,7 +121,19 @@
           <td class="scroll-col numericCell">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
           <td class="scroll-col numericCell">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
           <td class="scroll-col numericCell">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
-          <td class="scroll-col numericCell">{{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}</td>
+          <td class="scroll-col numericCell">
+            @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+              <button
+                type="button"
+                class="supplier-stocks-link"
+                (click)="selectActiveItem(item); onContactSupplier()"
+              >
+                {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
+              </button>
+            } @else {
+              {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
+            }
+          </td>
           <td class="scroll-col status-col">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
@@ -183,9 +195,9 @@
 
 <p-popover #actionMenu>
   <div class="action-popover-menu">
-    @if (activeItem) {
+    @if (activeItem && authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
       <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
-        Suppliers On Hand
+        Supplier Stocks
       </button>
     }
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {

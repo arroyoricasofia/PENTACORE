@@ -2,7 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ButtonModule } from 'primeng/button';
 import { TableLazyLoadEvent, TableModule } from 'primeng/table';
@@ -12,8 +12,10 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
 import { SupplierApiService } from '../../services/supplier-api';
-import { PermissionAction, Supplier } from '@pentacore/models';
+import { PermissionAction, PurchaseOrderType, Supplier } from '@pentacore/models';
 import { SuppliersIndexRequestRaw } from '@pentacore/validators';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
@@ -32,6 +34,8 @@ import { BrandThemeService } from '../../../../core/services/brand-theme.service
     InputGroupModule,
     InputGroupAddonModule,
     AutoCompleteModule,
+    SelectModule,
+    TagModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './suppliers-page.html',
@@ -42,6 +46,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private supplierApi = inject(SupplierApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
@@ -57,13 +62,48 @@ export class SuppliersPage implements OnInit, OnDestroy {
   searchQuery = '';
   searchSuggestions: string[] = [];
 
+  selectedType: PurchaseOrderType | null = null;
+  purchaseTypeOptions = [
+    { label: 'All Purchase Types', value: null },
+    { label: 'General Purchase', value: PurchaseOrderType.GENERAL_PURCHASE },
+    { label: 'Backorder', value: PurchaseOrderType.BACKORDER },
+  ];
+
   pageSize = 10;
   currentPage = 0;
   totalRecords = 0;
 
   ngOnInit(): void {
     this.titleService.setTitle(`Suppliers | ${this.brandThemeService.companyName()}`);
+    this.checkToastMessage();
     this.loadSuppliers();
+  }
+
+  private checkToastMessage(): void {
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const toast = params['toast'];
+      if (toast === 'created') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Supplier created successfully.',
+        });
+      } else if (toast === 'updated') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Supplier updated successfully.',
+        });
+      }
+      if (toast) {
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { toast: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      }
+    });
   }
 
   ngOnDestroy(): void {
@@ -76,6 +116,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
     const params: SuppliersIndexRequestRaw = {
       page: this.currentPage + 1,
       include_deleted: false,
+      type: this.selectedType || undefined,
     };
 
     this.supplierApi
@@ -106,12 +147,25 @@ export class SuppliersPage implements OnInit, OnDestroy {
       });
   }
 
+  onTypeFilterChange(): void {
+    this.currentPage = 0;
+    this.loadSuppliers();
+  }
+
   onPageChange(event: TableLazyLoadEvent): void {
     const newPageSize = event.rows ?? 10;
     const newFirst = event.first ?? 0;
     this.currentPage = Math.floor(newFirst / newPageSize);
     this.pageSize = newPageSize;
     this.loadSuppliers();
+  }
+
+  getPhoneNumber(supplier: Supplier): string {
+    return supplier.phoneNumber || (supplier as unknown as { phone_number?: string }).phone_number || '';
+  }
+
+  getPurchaseType(supplier: Supplier): string {
+    return supplier.purchaseType || supplier.purchaseType || (supplier as unknown as { purchase_type?: string }).purchase_type || '';
   }
 
   onSearch(event: AutoCompleteCompleteEvent): void {
@@ -123,9 +177,10 @@ export class SuppliersPage implements OnInit, OnDestroy {
             s =>
               s.name?.toLowerCase().includes(query) ||
               s.email?.toLowerCase().includes(query) ||
-              s.phoneNumber?.toLowerCase().includes(query)
+              this.getPhoneNumber(s).toLowerCase().includes(query) ||
+              this.getPurchaseType(s).toLowerCase().includes(query)
           )
-          .flatMap(s => [s.name, s.email ?? '', s.phoneNumber ?? ''])
+          .flatMap(s => [s.name, s.email ?? '', this.getPhoneNumber(s), this.getPurchaseType(s)])
           .filter(Boolean)
       ),
     ];
@@ -138,8 +193,19 @@ export class SuppliersPage implements OnInit, OnDestroy {
       s =>
         s.name?.toLowerCase().includes(q) ||
         s.email?.toLowerCase().includes(q) ||
-        s.phoneNumber?.toLowerCase().includes(q)
+        this.getPhoneNumber(s).toLowerCase().includes(q) ||
+        this.getPurchaseType(s).toLowerCase().includes(q)
     );
+  }
+
+  getPurchaseTypeSeverity(type: PurchaseOrderType | string | null | undefined): 'info' | 'warn' | 'secondary' {
+    if (type === PurchaseOrderType.BACKORDER || type === 'Backorder') {
+      return 'warn';
+    }
+    if (type === PurchaseOrderType.GENERAL_PURCHASE || type === 'General Purchase') {
+      return 'info';
+    }
+    return 'secondary';
   }
 
   onSearchClear(): void {

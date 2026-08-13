@@ -141,13 +141,25 @@ export class CreateDiscrepancyReportPage implements OnInit {
     return this.submitted && this.reportItems.length === 0;
   }
 
+  isItemInvalid(item: ReportItem): boolean {
+    if (!this.submitted) return false;
+    if (item.sourceSupply === 'semi_damaged') {
+      return (item.damaged || 0) <= 0;
+    }
+    return (item.semiDamaged || 0) + (item.damaged || 0) <= 0;
+  }
+
   get isFormValid(): boolean {
     return (
       !!this.selectedWarehouse &&
       !!this.reason &&
       !!this.selectedSupervisor &&
       this.reportItems.length > 0 &&
-      this.reportItems.every(item => item.semiDamaged > 0 || item.damaged > 0)
+      this.reportItems.every(item =>
+        item.sourceSupply === 'semi_damaged'
+          ? (item.damaged || 0) > 0
+          : (item.semiDamaged || 0) + (item.damaged || 0) > 0
+      )
     );
   }
 
@@ -366,18 +378,54 @@ export class CreateDiscrepancyReportPage implements OnInit {
   onSubmit(): void {
     this.submitted = true;
 
-    const hasInvalidQty = this.reportItems.some(item => {
+    if (!this.selectedWarehouse) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Please select a warehouse.',
+      });
+      return;
+    }
+
+    if (!this.selectedSupervisor) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Please select a warehouse supervisor.',
+      });
+      return;
+    }
+
+    if (!this.reason) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Please select a discrepancy reason.',
+      });
+      return;
+    }
+
+    if (this.reportItems.length === 0) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Validation Error',
+        detail: 'Please add at least one affected item.',
+      });
+      return;
+    }
+
+    const invalidItem = this.reportItems.find(item => {
       if (item.sourceSupply === 'semi_damaged') {
-        return item.damaged === 0;
+        return (item.damaged || 0) <= 0;
       }
-      return item.semiDamaged === 0 && item.damaged === 0;
+      return (item.semiDamaged || 0) + (item.damaged || 0) <= 0;
     });
 
-    if (this.reportItems.length > 0 && hasInvalidQty) {
+    if (invalidItem) {
       this.messageService.add({
         severity: 'error',
         summary: 'Invalid Quantities',
-        detail: 'All items must have at least one valid reported quantity greater than 0.',
+        detail: `Item "${invalidItem.productName}" has 0 reported quantities. Every listed item must have at least 1 reported quantity greater than 0, or be removed.`,
       });
       return;
     }

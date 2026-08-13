@@ -80,6 +80,8 @@
               <th class="colRequested">Requested Qty</th>
               <th class="colAmount">Confirmed Qty</th>
               <th class="colUnit">Unit</th>
+              <th class="colUnitPrice">Unit Price</th>
+              <th class="colTotalPrice">Total Price</th>
               <th class="colActions"></th>
             </tr>
           </thead>
@@ -101,6 +103,7 @@
                     <p-inputnumber
                       [(ngModel)]="item.amount"
                       [showButtons]="true"
+                      buttonLayout="stacked"
                       [min]="0"
                       size="small"
                       inputStyleClass="amountInput"
@@ -114,6 +117,12 @@
                   </div>
                 </td>
                 <td class="colUnit">{{ item.unit }}</td>
+                <td class="colUnitPrice">
+                  <span class="viewValue">₱{{ item.price | number: '1.2-2' }}</span>
+                </td>
+                <td class="colTotalPrice">
+                  <span class="viewValue itemTotalPrice">₱{{ ((item.amount || 0) * (item.price || 0)) | number: '1.2-2' }}</span>
+                </td>
                 <td class="colActions">
                   @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
                     <p-button
@@ -130,27 +139,43 @@
 
             @if (items.length === 0) {
               <tr>
-                <td colspan="5" class="emptyItemsRow">
+                <td colspan="7" class="emptyItemsRow">
                   <span>No items in this requisition.</span>
                 </td>
+              </tr>
+            }
+
+            @if (items.length > 0) {
+              <tr class="summaryRow">
+                <td class="summaryLabel">Total</td>
+                <td class="colRequested"></td>
+                <td class="summaryValue colAmount">{{ totalUnits }} units</td>
+                <td class="colUnit"></td>
+                <td class="colUnitPrice"></td>
+                <td class="summaryGrandTotal colTotalPrice">₱{{ grandTotal | number: '1.2-2' }}</td>
+                <td class="colActions"></td>
               </tr>
             }
           </tbody>
         </table>
       </div>
 
-      <!-- Proforma Invoice Section -->
+      <!-- Order / Invoice Reference Section -->
       <div class="proformaCard">
-        <div class="cardTitle">Proforma Invoice</div>
+        <div class="cardTitle">
+          {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice' : 'Order Reference Name' }}
+        </div>
 
         <div class="detailsGrid">
           <div class="detailRow">
-            <span class="detailLabel">Proforma Invoice #:</span>
+            <span class="detailLabel">
+              {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference Name:' }}
+            </span>
             <div class="field-wrap">
               <input
                 pInputText
                 [(ngModel)]="proformaInvoiceNumber"
-                placeholder="Enter invoice number"
+                [placeholder]="requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Enter invoice number' : 'Enter reference number'"
                 class="proformaInput"
                 [class.p-invalid]="isProformaInvalid"
               />
@@ -259,6 +284,7 @@
     <app-select-from-inventory-modal
       [visible]="showSelectFromInventoryModal"
       [warehouseId]="selectedWarehouseId || ''"
+      [supplierId]="requisition.type === PurchaseOrderType.BACKORDER ? requisition.supplierId : null"
       [isTransferOrder]="false"
       [isPurchaseOrder]="true"
       (visibleChange)="showSelectFromInventoryModal = $event"

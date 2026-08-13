@@ -17,8 +17,10 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
+import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../services/supplier-api';
 import { UpdateSupplierRequest } from '@pentacore/validators';
+import { PurchaseOrderType } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { finalize } from 'rxjs';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
@@ -32,6 +34,7 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     ButtonModule,
     InputTextModule,
     TextareaModule,
+    SelectModule,
     ConfirmDialogModule,
     ToastModule,
   ],
@@ -57,6 +60,11 @@ export class EditSuppliersPage implements OnInit {
   isLoading = true;
   isSubmitting = false;
 
+  purchaseTypeOptions = [
+    { label: 'General Purchase', value: PurchaseOrderType.GENERAL_PURCHASE },
+    { label: 'Backorder', value: PurchaseOrderType.BACKORDER },
+  ];
+
   private contactValidator = (control: AbstractControl): ValidationErrors | null => {
     const email = control.get('email')?.value;
     const phone = control.get('phone')?.value;
@@ -77,6 +85,7 @@ export class EditSuppliersPage implements OnInit {
     this.supplierForm = this.fb.group(
       {
         name: ['', Validators.required],
+        type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
         phone: [''],
         email: ['', [Validators.email]],
         address: this.fb.group({
@@ -113,7 +122,8 @@ export class EditSuppliersPage implements OnInit {
         next: supplier => {
           this.supplierForm.patchValue({
             name: supplier.name,
-            phone: supplier.phoneNumber ?? '',
+            type: supplier.purchaseType ?? (supplier as unknown as { purchase_type?: PurchaseOrderType }).purchase_type ?? PurchaseOrderType.GENERAL_PURCHASE,
+            phone: supplier.phoneNumber ?? (supplier as unknown as { phone_number?: string }).phone_number ?? '',
             email: supplier.email ?? '',
           });
 
@@ -173,10 +183,12 @@ export class EditSuppliersPage implements OnInit {
     const formValue = this.supplierForm.value;
 
     const addr = formValue.address;
-    const payload: UpdateSupplierRequest = {
+    const payload = {
       name: formValue.name,
+      type: formValue.type,
       email: formValue.email || undefined,
       phoneNumber: formValue.phone || undefined,
+      phone_number: formValue.phone || undefined,
       address: {
         userId: this.authService.currentUser()?.id ?? '',
         countryId: 1,
@@ -184,16 +196,11 @@ export class EditSuppliersPage implements OnInit {
         province: addr.province,
         addressLine: addr.addressLine,
       },
-    };
+    } as unknown as UpdateSupplierRequest;
 
     this.supplierApi.update(this.supplierId, payload).subscribe({
       next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Supplier updated successfully',
-        });
-        this.router.navigate(['/suppliers']);
+        this.router.navigate(['/suppliers'], { queryParams: { toast: 'updated' } });
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting = false;

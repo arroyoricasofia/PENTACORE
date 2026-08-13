@@ -430,9 +430,59 @@ export default class InventoryOrdersService {
         await order.useTransaction(trx).related('items').createMany(unexpectedItemsData)
       }
 
+      // Build GOOD received totals per variationId
+      const goodReceivedByVariation = new Map<number, number>()
+      for (const item of items) {
+        const varId =
+          item.receivingType === ReceivingType.EXPECTED
+            ? (expectedItemsById.get(item.itemId)?.variationId ?? 0)
+            : item.variationId
+
+        const supplyType =
+          item.receivingType === ReceivingType.EXPECTED
+            ? (expectedItemsById.get(item.itemId)?.supply ?? SupplyType.GOOD)
+            : SupplyType.GOOD
+
+        if (supplyType === SupplyType.GOOD) {
+          const curr = goodReceivedByVariation.get(varId) ?? 0
+          goodReceivedByVariation.set(varId, curr + (item.receivedGood ?? 0))
+        }
+      }
+
+      // Validate combined discrepancy totals per variationId against GOOD received only
+      if (discrepancies && discrepancies.length > 0) {
+        const discrepancyTotalByVariation = new Map<number, number>()
+        for (const d of discrepancies) {
+          for (const di of d.items) {
+            const curr = discrepancyTotalByVariation.get(di.variationId) ?? 0
+            discrepancyTotalByVariation.set(
+              di.variationId,
+              curr + (di.semiDamaged ?? 0) + (di.damaged ?? 0)
+            )
+          }
+        }
+
+        for (const [varId, discTotal] of discrepancyTotalByVariation) {
+          const goodReceived = goodReceivedByVariation.get(varId) ?? 0
+          if (discTotal > goodReceived) {
+            throw new Exception(
+              `Discrepancy quantities (${discTotal}) exceed good received quantity (${goodReceived}) for variation ID ${varId}.`,
+              { status: 400 }
+            )
+          }
+        }
+      }
+
       // Create discrepancy reports (if any) with PENDING_RECEIPT status
       if (discrepancies && discrepancies.length > 0) {
         for (const d of discrepancies) {
+          const validItems = d.items.filter(
+            (dItem) => (dItem.semiDamaged ?? 0) + (dItem.damaged ?? 0) > 0
+          )
+          if (validItems.length === 0) {
+            continue
+          }
+
           const report = await DiscrepancyReport.create(
             {
               inventoryOrderId: order.id,
@@ -443,12 +493,12 @@ export default class InventoryOrdersService {
                 d.description || `Drafted discrepancy report for ${order.name || order.id}.`,
               status: DiscrepancyReportStatus.PENDING_RECEIPT,
               createdBy: userId,
-              warehouseSupervisor: d.warehouseSupervisorId,
+              warehouseSupervisor: d.warehouseSupervisorId || (staff && staff[0]) || userId,
             },
             { client: trx }
           )
 
-          for (const dItem of d.items) {
+          for (const dItem of validItems) {
             await DiscrepancyReportItem.create(
               {
                 discrepancyReportId: report.id,
@@ -892,16 +942,23 @@ export default class InventoryOrdersService {
         receivedSemiDamaged: number
       }> = []
 
+      // Prep: Calculate received stock increases from the order
       for (const item of order.items) {
-        const variationId = item.variationId
+        const totalReceived = item.received || 0
+        if (totalReceived > 0) {
+          stockUpdates.push({
+            variationId: item.variationId,
+            quantity: totalReceived,
+            supply: item.supply || SupplyType.GOOD,
+          })
+        }
 
-        // Sum up discrepancy items for this variation
+        // Sum up discrepancy items for return refund calculation if needed
         let damagedQty = 0
         let semiDamagedQty = 0
-
         for (const dr of linkedDiscrepancies) {
           for (const di of dr.items) {
-            if (di.variationId === variationId) {
+            if (di.variationId === item.variationId) {
               damagedQty += di.damaged || 0
               if (di.sourceSupply === 'good') {
                 semiDamagedQty += di.semiDamaged || 0
@@ -909,25 +966,8 @@ export default class InventoryOrdersService {
             }
           }
         }
-
-        const totalReceived = item.received || 0
         const goodQty = Math.max(0, totalReceived - (damagedQty + semiDamagedQty))
 
-        if (goodQty > 0) {
-          stockUpdates.push({ variationId, quantity: goodQty, supply: SupplyType.GOOD })
-        }
-        if (semiDamagedQty > 0) {
-          stockUpdates.push({
-            variationId,
-            quantity: semiDamagedQty,
-            supply: SupplyType.SEMI_DAMAGED,
-          })
-        }
-        if (damagedQty > 0) {
-          stockUpdates.push({ variationId, quantity: damagedQty, supply: SupplyType.DAMAGED })
-        }
-
-        // Keep track of counts for return order confirmation
         mappedExpectedItemsForReturn.push({
           itemId: item.id,
           receivedGood: goodQty,
@@ -936,7 +976,7 @@ export default class InventoryOrdersService {
         })
       }
 
-      // 1. Target warehouse stock increases
+      // 1. Target warehouse stock increases (receive items into inventory first)
       const trxType =
         order.type === InventoryOrderType.PURCHASE
           ? StockMovementTransaction.PURCHASE
@@ -1019,19 +1059,7 @@ export default class InventoryOrdersService {
         )
       }
 
-      // 4. Trigger FIFO allocations for received good stock
-      if (order.warehouseId) {
-        const goodVariationIds = new Set(
-          stockUpdates
-            .filter((u) => u.supply === SupplyType.GOOD && u.quantity > 0)
-            .map((u) => u.variationId)
-        )
-        for (const variationId of goodVariationIds) {
-          await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
-        }
-      }
-
-      // 5. Approve all linked PENDING_RECEIPT discrepancy reports
+      // 4. Approve all linked PENDING_RECEIPT discrepancy reports (moves damaged/semi-damaged stock out of received good stock)
       for (const report of linkedDiscrepancies) {
         // Temp change status so approveDiscrepancyReport allows it
         report.useTransaction(trx).status = DiscrepancyReportStatus.PENDING
@@ -1045,6 +1073,18 @@ export default class InventoryOrdersService {
           ctx,
           trx
         )
+      }
+
+      // 5. Trigger FIFO allocations for received good stock
+      if (order.warehouseId) {
+        const goodVariationIds = new Set(
+          stockUpdates
+            .filter((u) => u.supply === SupplyType.GOOD && u.quantity > 0)
+            .map((u) => u.variationId)
+        )
+        for (const variationId of goodVariationIds) {
+          await this.fulfillment.processAllocations(order.warehouseId, variationId, trx)
+        }
       }
 
       // Update parent order details

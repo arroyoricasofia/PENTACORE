@@ -4,7 +4,7 @@ import db from '@adonisjs/lucid/services/db'
 import Supplier from '#models/supplier'
 import SupplierItemCommitment from '#models/supplier_item_commitment'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
+import { PermissionAction, PurchaseOrderType } from '@pentacore/models'
 
 @inject()
 export default class SupplierCommitmentsController {
@@ -15,7 +15,10 @@ export default class SupplierCommitmentsController {
 
     logger.trace('SupplierCommitmentsController index called', { variationId })
 
-    const suppliers = await Supplier.query().preload('address').orderBy('name', 'asc')
+    const suppliers = await Supplier.query()
+      .where('purchaseType', PurchaseOrderType.BACKORDER)
+      .preload('address')
+      .orderBy('name', 'asc')
 
     let commitmentsMap: Map<string, SupplierItemCommitment> = new Map()
     let lastUpdated: string | null = null
@@ -57,7 +60,7 @@ export default class SupplierCommitmentsController {
   }
 
   async update({ params, request, response, auth, bouncer, logger }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_UPDATE)
 
     const variationId = Number(params.variationId)
     const { commitments } = request.body()

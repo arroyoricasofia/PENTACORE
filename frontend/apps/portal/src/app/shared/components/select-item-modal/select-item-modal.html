@@ -48,6 +48,9 @@
         } @else {
           <col class="colNum" />
         }
+        @if (showSupplierStockColumn) {
+          <col class="colNum" />
+        }
         <col class="colStatus" />
         <col class="colUnit" />
       </colgroup>
@@ -69,6 +72,9 @@
             <th class="thNum thDamaged">Damaged</th>
           } @else {
             <th class="thNum">Total Stock</th>
+          }
+          @if (showSupplierStockColumn) {
+            <th class="thNum">Supplier Stock</th>
           }
           <th>Status</th>
           <th class="thUnit">Unit</th>
@@ -93,6 +99,9 @@
               } @else {
                 <td class="tdNum"><p-skeleton width="2.5rem" height="0.85rem" /></td>
               }
+              @if (showSupplierStockColumn) {
+                <td class="tdNum"><p-skeleton width="2rem" height="0.85rem" /></td>
+              }
               <td><p-skeleton width="4.5rem" height="0.85rem" /></td>
               <td><p-skeleton width="2rem" height="0.85rem" /></td>
             </tr>
@@ -101,7 +110,7 @@
         <!-- Empty state -->
         } @else if (filteredItems.length === 0) {
           <tr>
-            <td [colSpan]="showWarehouseStockColumns ? 7 : 5" class="emptyState">
+            <td [colSpan]="(showWarehouseStockColumns ? 7 : 5) + (showSupplierStockColumn ? 1 : 0)" class="emptyState">
               <i class="pi pi-inbox emptyIcon"></i>
               <p>No items found.</p>
             </td>
@@ -133,6 +142,9 @@
                 <td class="tdNum stockDamaged">{{ item.stockDamaged }}</td>
               } @else {
                 <td class="tdNum">{{ getTotalStock(item) }}</td>
+              }
+              @if (showSupplierStockColumn) {
+                <td class="tdNum">{{ item.supplierStock !== null ? item.supplierStock : '-' }}</td>
               }
               <td>
                 <span class="statusBadge" [ngClass]="getStatusClass(item.status)">

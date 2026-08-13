@@ -184,6 +184,26 @@
   letter-spacing: 0.04em;
 }
 
+.zeroQtyBadge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  width: fit-content;
+  margin-top: 0.2rem;
+}
+
+::ng-deep tr.invalidRow {
+  background-color: #fff1f2 !important;
+
+  td {
+    border-color: #fecdd3 !important;
+  }
+}
+
 // Qty Input Number overrides — fill the colQty cell
 ::ng-deep .qtyInputNumber {
   width: 100%;

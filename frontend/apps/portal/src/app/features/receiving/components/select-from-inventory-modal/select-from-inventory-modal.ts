@@ -49,6 +49,7 @@ export interface InventoryItem {
   amount?: number;
   supply?: SupplyType;
   bufferStock: number;
+  supplierStock?: number | null;
 }
 
 interface StatusTab {
@@ -87,8 +88,13 @@ export class SelectFromInventoryModal implements OnChanges {
   @Input() isPurchaseOrder = false;
   @Input() sourceWarehouseId?: string;
   @Input() existingVariationIds: number[] = [];
+  @Input() supplierId?: string | null;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
+
+  get showSupplierStockColumn(): boolean {
+    return !!(this.supplierId && this.supplierId.trim());
+  }
 
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
@@ -267,6 +273,11 @@ export class SelectFromInventoryModal implements OnChanges {
     this.fetchInventory();
   }
 
+  toggleItem(item: InventoryItem): void {
+    item.selected = !item.selected;
+    this.onItemSelect();
+  }
+
   onItemSelect(): void {
     this.updateCount();
     this.updateSelectAll();
@@ -426,6 +437,7 @@ export class SelectFromInventoryModal implements OnChanges {
           this.activeStatus !== 'all'
             ? [this.activeStatus as InventoryStatus]
             : undefined,
+        supplier_id: this.supplierId && this.supplierId.trim() ? this.supplierId : undefined,
       })
       .subscribe({
         next: response => {
@@ -440,6 +452,8 @@ export class SelectFromInventoryModal implements OnChanges {
 
           this.allItems = replaceItems ? incoming : this.mergeItems(this.allItems, incoming);
 
+          this.loading = false;
+          this.isLoadingMore = false;
           this.applyFilters();
           this.updateCount();
           this.cdr.detectChanges();
@@ -495,6 +509,7 @@ export class SelectFromInventoryModal implements OnChanges {
       productType,
       unit: (inv.variation?.product as { measurement?: string })?.measurement || 'pcs',
       selected: this.existingVariationIds.includes(varId),
+      supplierStock: inv.supplierStocks ?? null,
     };
   }
 

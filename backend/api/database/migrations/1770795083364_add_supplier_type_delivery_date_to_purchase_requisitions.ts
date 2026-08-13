@@ -5,8 +5,6 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.alterTable(this.tableName, (table) => {
-      table.uuid('supplier_id').nullable().references('suppliers.id').onDelete('SET NULL')
-      table.string('type').nullable()
       table.date('expected_delivery_date').nullable()
     })
   }

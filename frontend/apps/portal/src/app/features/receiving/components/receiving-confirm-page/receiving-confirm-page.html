@@ -246,19 +246,6 @@
                         />
                       </div>
                       <div class="formField">
-                        <label class="fieldLabel" [attr.for]="'supervisor-' + idx">Warehouse Supervisor <span class="required">*</span></label>
-                        <p-select
-                          [inputId]="'supervisor-' + idx"
-                          [(ngModel)]="d.warehouseSupervisorId"
-                          [options]="supervisorOptions"
-                          optionLabel="label"
-                          optionValue="value"
-                          placeholder="Select supervisor"
-                          [style]="{ width: '100%' }"
-                          [appendTo]="'body'"
-                        />
-                      </div>
-                      <div class="formField">
                         <p class="fieldLabel">Pallet Number (Optional)</p>
                         <p-inputnumber
                           [(ngModel)]="d.pallet"
@@ -297,48 +284,55 @@
                         <table class="discrepancyItemsTable">
                           <thead>
                             <tr>
-                              <th>Product</th>
-                              <th>Stock</th>
-                              <th>Semi-Damaged Qty</th>
-                              <th>Damaged Qty</th>
-                              <th>Total</th>
-                              <th></th>
+                              <th class="colProduct">Product</th>
+                              <th class="colStock">Stock</th>
+                              <th class="colSemiDamaged">Semi-Damaged Qty</th>
+                              <th class="colDamaged">Damaged Qty</th>
+                              <th class="colTotal">Total</th>
+                              <th class="colActions"></th>
                             </tr>
                           </thead>
                           <tbody>
                             @for (di of d.items; track di.id) {
-                              <tr>
-                                <td>
+                              <tr
+                                [class.invalidDiscrepancyRow]="isDiscrepancyItemInvalid(di)"
+                                [class.exceededDiscrepancyRow]="isDiscrepancyItemExceeded(di)"
+                              >
+                                <td class="colProduct">
                                   <div class="productCell">
                                     <p class="itemName">{{ di.productName }}</p>
                                     <p class="itemVariant">{{ di.variant }}</p>
                                     <p class="itemSku">{{ di.sku }}</p>
+                                    <span class="receivedLimitText">
+                                      Good received: {{ getTotalGoodReceivedForVariation(di.variationId) }} {{ di.unit }}
+                                      @if (getTotalDiscrepancyQtyForVariation(di.variationId) > 0) {
+                                        · Reported: {{ getTotalDiscrepancyQtyForVariation(di.variationId) }} {{ di.unit }}
+                                      }
+                                    </span>
+                                    @if (isDiscrepancyItemInvalid(di)) {
+                                      <span class="zeroQtyBadge">Qty required (> 0)</span>
+                                    }
+                                    @if (isDiscrepancyItemExceeded(di)) {
+                                      <span class="exceededQtyBadge">
+                                        Exceeds received ({{ getTotalDiscrepancyQtyForVariation(di.variationId) }}/{{ getTotalGoodReceivedForVariation(di.variationId) }} {{ di.unit }})
+                                      </span>
+                                    }
                                   </div>
                                 </td>
-                                <td>
-                                  <p-select
-                                    [(ngModel)]="di.sourceSupply"
-                                    [options]="[{ label: 'Good Stock', value: 'good' }, { label: 'Semi-Damaged Stock', value: 'semi_damaged' }]"
-                                    optionLabel="label"
-                                    optionValue="value"
-                                    [style]="{ width: '150px' }"
-                                    [appendTo]="'body'"
-                                    (ngModelChange)="recalcTotals()"
-                                  />
+                                <td class="colStock">
+                                  <span class="stockBadge">Good Stock</span>
                                 </td>
-                                <td>
+                                <td class="colSemiDamaged">
                                   <p-inputnumber
                                     [(ngModel)]="di.semiDamaged"
                                     [showButtons]="true"
                                     [min]="0"
-                                    [disabled]="di.sourceSupply === 'semi_damaged'"
                                     size="small"
                                     inputStyleClass="qtyInput"
-                                    [style]="di.sourceSupply === 'semi_damaged' ? { opacity: 0.5, 'pointer-events': 'none', 'background-color': '#f1f5f9' } : null"
                                     (ngModelChange)="recalcTotals()"
                                   />
                                 </td>
-                                <td>
+                                <td class="colDamaged">
                                   <p-inputnumber
                                     [(ngModel)]="di.damaged"
                                     [showButtons]="true"
@@ -348,12 +342,12 @@
                                     (ngModelChange)="recalcTotals()"
                                   />
                                 </td>
-                                <td>
-                                  <span class="totalValue">
-                                    {{ (di.sourceSupply === 'good' ? di.semiDamaged : 0) + di.damaged }} {{ di.unit }}
+                                <td class="colTotal">
+                                  <span class="totalValue" [class.textDanger]="isDiscrepancyItemInvalid(di)">
+                                    {{ (di.semiDamaged || 0) + (di.damaged || 0) }} {{ di.unit }}
                                   </span>
                                 </td>
-                                <td>
+                                <td class="colActions">
                                   <p-button
                                     icon="pi pi-trash"
                                     severity="danger"
@@ -649,8 +643,11 @@
         (itemsSelected)="onVariationsSelected($event)"
       />
 
-      <app-select-item-modal
+      <app-select-from-order-modal
         [(visible)]="showDiscrepancyItemsModal"
+        [orderItems]="items"
+        [alreadySelectedVariationIds]="activeDiscrepancyExistingVariationIds"
+        [isTransferOrder]="isTransferOrder"
         (itemsSelected)="onDiscrepancyItemsSelected($event)"
       />
     } @else {

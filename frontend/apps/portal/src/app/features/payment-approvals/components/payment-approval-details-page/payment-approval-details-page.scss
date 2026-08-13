@@ -319,6 +319,45 @@
   border: 1px solid #e2e8f0;
 }
 
+.target-order-link {
+  text-decoration: none;
+  display: inline-block;
+
+  &:hover {
+    .order-link-badge {
+      background: #e0e7ff;
+      border-color: #a5b4fc;
+      color: #3730a3;
+
+      .link-icon {
+        color: #4f46e5;
+        transform: translate(1px, -1px);
+      }
+    }
+  }
+}
+
+.order-link-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: #eef2ff;
+  border: 1px solid #c7d2fe;
+  color: #4338ca;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  .link-icon {
+    font-size: 0.75rem;
+    color: #6366f1;
+    transition: transform 0.15s ease;
+  }
+}
+
 .channel-badge {
   font-size: 0.8125rem;
   font-weight: 600;

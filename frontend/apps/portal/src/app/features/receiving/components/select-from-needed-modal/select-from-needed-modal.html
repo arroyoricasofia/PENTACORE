@@ -89,8 +89,13 @@
           </tr>
         } @else {
           @for (item of filteredItems; track item.id) {
-            <tr class="tableRow" [ngClass]="getRowClass(item.status)">
-              <td class="checkCol">
+            <tr
+              class="tableRow"
+              [class.rowSelected]="item.selected"
+              [ngClass]="getRowClass(item.status)"
+              (click)="toggleItem(item)"
+            >
+              <td class="checkCol" (click)="$event.stopPropagation()">
                 <p-checkbox
                   [(ngModel)]="item.selected"
                   [binary]="true"

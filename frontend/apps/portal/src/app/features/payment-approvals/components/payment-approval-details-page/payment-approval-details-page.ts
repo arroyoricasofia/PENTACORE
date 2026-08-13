@@ -1,14 +1,19 @@
 import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageModule } from 'primeng/message';
 import { TagModule } from 'primeng/tag';
 import { DialogModule } from 'primeng/dialog';
 import { ImageModule } from 'primeng/image';
 import { Title } from '@angular/platform-browser';
-import { PaymentApproval, PaymentApprovalStatus, PermissionAction } from '@pentacore/models';
+import {
+  PaymentApproval,
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  PermissionAction,
+} from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -23,6 +28,7 @@ import { BrandThemeService } from '../../../../core/services/brand-theme.service
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     ButtonModule,
     MessageModule,
     TagModule,
@@ -47,6 +53,24 @@ export class PaymentApprovalDetailsPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
   readonly PaymentApprovalStatus = PaymentApprovalStatus;
+  readonly PaymentApprovalType = PaymentApprovalType;
+
+  get isCustomerOrder(): boolean {
+    return (
+      this.approval?.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+      this.approval?.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+    );
+  }
+
+  get orderDisplayTrackingId(): string {
+    if (this.approval?.customerOrder?.trackingId) {
+      return this.approval.customerOrder.trackingId;
+    }
+    if (this.approval?.customerOrder?.trackingIdNumber) {
+      return `ORD-${String(this.approval.customerOrder.trackingIdNumber).padStart(6, '0')}`;
+    }
+    return this.approval?.targetId || 'View Order';
+  }
 
   approval: PaymentApproval | null = null;
   approvalId: string | null = null;

@@ -11,7 +11,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
-import { Supplier, InventoryStatus } from '@pentacore/models';
+import { Supplier, InventoryStatus, PurchaseOrderType } from '@pentacore/models';
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 
 export type SupplierContactStatus = 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
@@ -146,7 +146,7 @@ export class ContactSupplierModal {
 
     if (!varId) {
       this.supplierApi
-        .getAll({ page: 1, include_deleted: false })
+        .getAll({ page: 1, include_deleted: false, type: PurchaseOrderType.BACKORDER })
         .pipe(finalize(() => this.loading.set(false)))
         .subscribe({
           next: ({ suppliers }) => {

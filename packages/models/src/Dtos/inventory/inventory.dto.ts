@@ -21,4 +21,5 @@ export interface Inventory {
     warehouse: Warehouse | null
     variation: Variation | null
     batches: InventoryBatch[] | null
+    supplierStocks?: number | null
 }

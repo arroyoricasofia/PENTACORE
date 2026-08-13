@@ -256,6 +256,21 @@ export default class ProductsService {
             vQuery.withScopes((s) => s.ignoreDeleted())
             vQuery.where('forReview', true)
           }),
+        [ProductStatus.NEEDS_ATTENTION]: (q) =>
+          // Products that have at least one non-deleted variation with no valid selling price.
+          // A variation is "unpriced" when SRP <= 0 or null AND has no warehouse_prices row with price > 0.
+          q.whereHas('variations', (vQuery) => {
+            vQuery.withScopes((s) => s.ignoreDeleted())
+            vQuery.where((unpricedCheck) => {
+              unpricedCheck
+                .where((srpCheck) => {
+                  srpCheck.where('srp', '<=', 0).orWhereNull('srp')
+                })
+                .whereDoesntHave('prices', (priceQuery) => {
+                  priceQuery.where('price', '>', 0)
+                })
+            })
+          }),
       }
 
       query.where((group) => {
@@ -268,7 +283,8 @@ export default class ProductsService {
     const isExplicitlyQueryingUnavailable =
       request.status &&
       (request.status.includes(ProductStatus.UNAVAILABLE) ||
-        request.status.includes(ProductStatus.FOR_REVIEW))
+        request.status.includes(ProductStatus.FOR_REVIEW) ||
+        request.status.includes(ProductStatus.NEEDS_ATTENTION))
 
     if (!isExplicitlyQueryingUnavailable) {
       query.where((q) => {
@@ -284,6 +300,30 @@ export default class ProductsService {
                 .whereColumn('v.product_id', 'products.id')
                 .whereNull('v.deleted_at')
                 .where('ws.good', '>', 0)
+            })
+        })
+      })
+    }
+
+    // --- Store catalog zero-price safety filter ---
+    // When no explicit status filter is active (normal store browsing), hide products
+    // that have ANY non-deleted variation with no valid selling price.
+    // A variation is "unpriced" if SRP <= 0 or null AND no warehouse_prices row with price > 0.
+    // This prevents ₱0 items from showing to customers without affecting portal filtered views.
+    const isExplicitlyQueryingNeedsAttention =
+      request.status && request.status.includes(ProductStatus.NEEDS_ATTENTION)
+
+    if (!request.status?.length && !isExplicitlyQueryingNeedsAttention) {
+      query.whereDoesntHave('variations', (vQuery) => {
+        vQuery.withScopes((s) => s.ignoreDeleted())
+        // Find any variation that is unpriced
+        vQuery.where((unpricedCheck) => {
+          unpricedCheck
+            .where((srpCheck) => {
+              srpCheck.where('srp', '<=', 0).orWhereNull('srp')
+            })
+            .whereDoesntHave('prices', (priceQuery) => {
+              priceQuery.where('price', '>', 0)
             })
         })
       })

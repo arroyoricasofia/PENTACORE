@@ -1774,6 +1774,8 @@ export class PurchaseOrderSchema extends BaseModel {
     'inventoryOrderId',
     'budgetingId',
     'purchaseRequisitionId',
+    'supplierId',
+    'type',
     'pallets',
     'createdAt',
     'updatedAt',
@@ -1788,6 +1790,10 @@ export class PurchaseOrderSchema extends BaseModel {
   @column()
   declare purchaseRequisitionId: string
   @column()
+  declare supplierId: string | null
+  @column()
+  declare type: string
+  @column()
   declare pallets: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
@@ -1796,7 +1802,7 @@ export class PurchaseOrderSchema extends BaseModel {
 }
 
 export class PurchaseRequisitionItemSchema extends BaseModel {
-  static $columns = ['id', 'purchaseRequisitionId', 'variationId', 'amount'] as const
+  static $columns = ['id', 'purchaseRequisitionId', 'variationId', 'amount', 'price'] as const
   $columns = PurchaseRequisitionItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
@@ -1806,6 +1812,8 @@ export class PurchaseRequisitionItemSchema extends BaseModel {
   declare variationId: number
   @column()
   declare amount: number
+  @column()
+  declare price: string
 }
 
 export class PurchaseRequisitionSchema extends BaseModel {
@@ -1816,11 +1824,12 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'createdBy',
     'note',
     'status',
-    'pallets',
-    'createdAt',
-    'updatedAt',
     'supplierId',
     'type',
+    'pallets',
+    'totalAmount',
+    'createdAt',
+    'updatedAt',
     'expectedDeliveryDate',
   ] as const
   $columns = PurchaseRequisitionSchema.$columns
@@ -1837,15 +1846,17 @@ export class PurchaseRequisitionSchema extends BaseModel {
   @column()
   declare status: string
   @column()
+  declare supplierId: string | null
+  @column()
+  declare type: string
+  @column()
   declare pallets: number | null
+  @column()
+  declare totalAmount: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare supplierId: string | null
-  @column()
-  declare type: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
 }
@@ -2192,6 +2203,7 @@ export class SupplierSchema extends BaseModel {
     'name',
     'email',
     'phoneNumber',
+    'purchaseType',
     'addressId',
     'createdAt',
     'updatedAt',
@@ -2206,6 +2218,8 @@ export class SupplierSchema extends BaseModel {
   declare email: string | null
   @column()
   declare phoneNumber: string | null
+  @column()
+  declare purchaseType: string
   @column()
   declare addressId: string | null
   @column.dateTime({ autoCreate: true })

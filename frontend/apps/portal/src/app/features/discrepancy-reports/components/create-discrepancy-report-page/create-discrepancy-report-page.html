@@ -127,7 +127,7 @@
       </ng-template>
 
       <ng-template #body let-item>
-        <tr>
+        <tr [class.invalidRow]="isItemInvalid(item)">
           <td>
             <div class="productCell">
               <span class="productName">{{ item.productName }}</span>
@@ -135,6 +135,9 @@
               <span class="productSku">{{ item.sku }}</span>
               @if (item.unit) {
                 <span class="unitBadge">{{ item.unit }}</span>
+              }
+              @if (isItemInvalid(item)) {
+                <span class="zeroQtyBadge">Qty required (> 0)</span>
               }
             </div>
           </td>

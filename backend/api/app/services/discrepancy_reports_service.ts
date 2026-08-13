@@ -138,7 +138,17 @@ export class DiscrepancyReportsService {
         { client: trx }
       )
 
-      for (const item of request.items) {
+      const validItems = request.items.filter(
+        (item) => (item.semiDamaged || 0) + (item.damaged || 0) > 0
+      )
+
+      if (validItems.length === 0) {
+        throw new Error(
+          'At least one item with quantity greater than 0 is required for a discrepancy report'
+        )
+      }
+
+      for (const item of validItems) {
         await DiscrepancyReportItem.create(
           {
             discrepancyReportId: report.id,

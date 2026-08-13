@@ -107,6 +107,11 @@
             <i class="pi pi-calendar calendarIcon"></i>
             Created: {{ order.createdAt | date: 'MMM dd, yyyy' }}
           </p>
+          @if (order.totalAmount !== undefined && order.totalAmount !== null) {
+            <p class="orderTotal">
+              Total: ₱{{ order.totalAmount | number: '1.2-2' }}
+            </p>
+          }
         </div>
 
         <!-- Status Badge -->

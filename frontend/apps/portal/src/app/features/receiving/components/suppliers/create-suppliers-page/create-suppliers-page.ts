@@ -15,9 +15,10 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../../../suppliers/services/supplier-api';
 import { CreateSupplierRequestRaw, UpdateSupplierRequest } from '@pentacore/validators';
-import { Supplier } from '@pentacore/models';
+import { PurchaseOrderType, Supplier } from '@pentacore/models';
 import { ToastModule } from 'primeng/toast';
 import { finalize } from 'rxjs';
 import { AuthService } from '../../../../../core/services/auth-service';
@@ -33,6 +34,7 @@ import {BrandThemeService} from '../../../../../core/services/brand-theme.servic
     InputTextModule,
     ConfirmDialogModule,
     InputNumberModule,
+    SelectModule,
     ToastModule,
   ],
   providers: [MessageService],
@@ -57,6 +59,11 @@ export class CreateSuppliersPage implements OnInit {
 
   supplierForm!: FormGroup;
 
+  purchaseTypeOptions = [
+    { label: 'General Purchase', value: PurchaseOrderType.GENERAL_PURCHASE },
+    { label: 'Backorder', value: PurchaseOrderType.BACKORDER },
+  ];
+
   private contactValidator = (control: AbstractControl): ValidationErrors | null => {
     const email = control.get('email')?.value;
     const phone = control.get('phone_number')?.value;
@@ -75,6 +82,7 @@ export class CreateSuppliersPage implements OnInit {
     this.supplierForm = this.fb.group(
       {
         name: ['', Validators.required],
+        type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
         phone_number: [null],
         email: ['', Validators.email],
         address: this.fb.group({
@@ -101,6 +109,7 @@ export class CreateSuppliersPage implements OnInit {
         next: (supplier: Supplier) => {
           this.supplierForm.patchValue({
             name: supplier.name,
+            type: supplier.purchaseType ?? PurchaseOrderType.GENERAL_PURCHASE,
             phone_number: supplier.phoneNumber,
             email: supplier.email,
           });
@@ -141,6 +150,7 @@ export class CreateSuppliersPage implements OnInit {
 
     const commonPayload: CreateSupplierRequestRaw = {
       name: formValue.name,
+      type: formValue.type ?? PurchaseOrderType.GENERAL_PURCHASE,
       email: formValue.email || undefined,
       phone_number: formValue.phone_number?.toString(),
       address: {

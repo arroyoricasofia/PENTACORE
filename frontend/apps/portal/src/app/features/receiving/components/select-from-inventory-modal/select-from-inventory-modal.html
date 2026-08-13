@@ -27,6 +27,22 @@
         />
       </p-inputgroup>
     </div>
+  </div>
+
+  <div class="filtersRow">
+    @if (!isTransferOrder) {
+      <div class="statusTabs">
+        @for (tab of statusTabs; track tab.value) {
+          <button
+            class="statusTab"
+            [class.activeTab]="activeStatus === tab.value"
+            (click)="setStatus(tab.value)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </div>
+    }
 
     <div class="movementFilter">
       <p-select
@@ -58,22 +74,6 @@
         </ng-template>
       </p-select>
     </div>
-  </div>
-
-  <div class="filtersRow">
-    @if (!isTransferOrder) {
-      <div class="statusTabs">
-        @for (tab of statusTabs; track tab.value) {
-          <button
-            class="statusTab"
-            [class.activeTab]="activeStatus === tab.value"
-            (click)="setStatus(tab.value)"
-          >
-            {{ tab.label }}
-          </button>
-        }
-      </div>
-    }
 
     @if (isTransferOrder) {
       <div class="supplyTypeGroup">
@@ -93,12 +93,15 @@
   </div>
 
   <div class="tableWrapper" (scroll)="onTableScroll($event)">
-    <table class="inventoryTable">
+    <table class="inventoryTable" [class.hasSupplierStock]="showSupplierStockColumn">
       <thead>
         <tr class="tableHeader">
           <th class="checkCol"></th>
           <th class="colProduct">Item</th>
           <th class="colStock">Current Stock</th>
+          @if (showSupplierStockColumn) {
+            <th class="colStock">Supplier Stock</th>
+          }
           <th class="colStatus">Status</th>
           <th class="colUnit">Unit</th>
         </tr>
@@ -106,14 +109,14 @@
       <tbody>
         @if (loading) {
           <tr>
-            <td colspan="5" class="emptyState">
+            <td [attr.colspan]="showSupplierStockColumn ? 6 : 5" class="emptyState">
               <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
               <p>Loading inventory...</p>
             </td>
           </tr>
         } @else if (noSourceSelected) {
           <tr>
-            <td colspan="5" class="emptyState">
+            <td [attr.colspan]="showSupplierStockColumn ? 6 : 5" class="emptyState">
               <i
                 class="pi pi-info-circle"
                 style="font-size: 1.5rem; color: var(--p-text-muted-color)"
@@ -123,12 +126,17 @@
           </tr>
         } @else if (filteredItems.length === 0) {
           <tr>
-            <td colspan="5" class="emptyState">No items found.</td>
+            <td [attr.colspan]="showSupplierStockColumn ? 6 : 5" class="emptyState">No items found.</td>
           </tr>
         } @else {
           @for (item of filteredItems; track item.id) {
-            <tr class="tableRow" [ngClass]="getRowClass(item.status)">
-              <td class="checkCol">
+            <tr
+              class="tableRow"
+              [class.rowSelected]="item.selected"
+              [ngClass]="getRowClass(item.status)"
+              (click)="toggleItem(item)"
+            >
+              <td class="checkCol" (click)="$event.stopPropagation()">
                 <p-checkbox
                   [(ngModel)]="item.selected"
                   [binary]="true"
@@ -143,6 +151,9 @@
                 <p class="itemSku">SKU: {{ item.sku }}</p>
               </td>
               <td class="colStock">{{ getDisplayStock(item) }}</td>
+              @if (showSupplierStockColumn) {
+                <td class="colStock">{{ item.supplierStock !== null ? item.supplierStock : '-' }}</td>
+              }
               <td class="colStatus">
                 <span class="statusText" [ngClass]="getStatusClass(item.status)">
                   {{ getStatusLabel(item.status) }}

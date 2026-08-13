@@ -253,6 +253,13 @@ $md: 768px;
   gap: 0.3rem;
 }
 
+.orderTotal {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #111827;
+  margin: 0.25rem 0 0 0;
+}
+
 .calendarIcon {
   font-size: 0.75rem;
 }
@@ -282,6 +289,12 @@ $md: 768px;
     border-color: #d1d5db;
     color: #6b7280;
   }
+
+  &.statusCancelled {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+  }
 }
 
 .statusDot {
@@ -295,6 +308,9 @@ $md: 768px;
   }
   &.dotGrey {
     background-color: #9ca3af;
+  }
+  &.dotRed {
+    background-color: #ef4444;
   }
 }
 

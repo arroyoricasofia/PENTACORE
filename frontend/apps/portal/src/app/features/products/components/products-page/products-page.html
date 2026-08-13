@@ -129,6 +129,16 @@
                   [ngStyle]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
                   class="status-tag"
                 />
+                @if (needsAttention(product)) {
+                  <p-tag
+                    value="Needs Attention"
+                    icon="pi pi-exclamation-triangle"
+                    [ngStyle]="{ 'background-color': '#fef3c7', 'color': '#92400e', 'font-size': '0.725rem', 'font-weight': '600', 'padding': '0.25rem 0.75rem', 'border-radius': '1rem', 'border': 'none' }"
+                    class="status-tag"
+                    pTooltip="This product has no selling price set. It is hidden from customers in the store."
+                    tooltipPosition="top"
+                  />
+                }
               </div>
             </div>
 
@@ -207,6 +217,15 @@
                           [style]="getStatusStyle(variation.isAvailable ? 'Active' : 'Inactive')"
                           class="status-tag"
                         />
+                        @if (isVariationUnpriced(variation)) {
+                          <p-tag
+                            value="Needs Price"
+                            icon="pi pi-exclamation-triangle"
+                            [ngStyle]="{ 'background-color': '#fef3c7', 'color': '#92400e', 'font-size': '0.725rem', 'font-weight': '600', 'padding': '0.25rem 0.5rem', 'border-radius': '1rem', 'border': 'none' }"
+                            pTooltip="No selling price set"
+                            tooltipPosition="top"
+                          />
+                        }
                       </div>
                     </div>
                   </div>

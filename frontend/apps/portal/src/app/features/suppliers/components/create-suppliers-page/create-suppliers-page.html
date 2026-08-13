@@ -31,6 +31,22 @@
         }
       </div>
 
+      <div class="fieldGroup typeField">
+        <label class="fieldLabel" for="supplierType"
+          >Purchase Type <span class="required">*</span></label
+        >
+        <p-select
+          id="supplierType"
+          formControlName="type"
+          [options]="purchaseTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Purchase Type"
+          [fluid]="true"
+          styleClass="p-inputtext-sm"
+        />
+      </div>
+
       <div class="fieldGroup emailField">
         <label class="fieldLabel" for="supplierEmail">Email Address</label>
         <input

@@ -400,3 +400,21 @@ $md: 768px;
     color: var(--p-primary-color, #6366f1);
   }
 }
+
+.supplier-stocks-link {
+  background: transparent;
+  border: none;
+  color: #2563eb;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+}

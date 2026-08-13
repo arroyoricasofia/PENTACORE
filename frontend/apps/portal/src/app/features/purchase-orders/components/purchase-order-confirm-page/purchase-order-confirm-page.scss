@@ -224,6 +224,11 @@
     &.colActions {
       text-align: center;
     }
+
+    &.colUnitPrice,
+    &.colTotalPrice {
+      text-align: right;
+    }
   }
 }
 
@@ -242,22 +247,30 @@
 }
 
 .colProduct {
-  width: 40%;
+  width: 28%;
 }
 .colRequested {
-  width: 18%;
+  width: 12%;
   text-align: center;
 }
 .colAmount {
-  width: 24%;
+  width: 15%;
   text-align: center;
 }
 .colUnit {
-  width: 10%;
+  width: 8%;
   text-align: center;
 }
+.colUnitPrice {
+  width: 15%;
+  text-align: right;
+}
+.colTotalPrice {
+  width: 15%;
+  text-align: right;
+}
 .colActions {
-  width: 8%;
+  width: 7%;
   text-align: center;
 }
 
@@ -281,6 +294,11 @@
   margin: 0;
 }
 
+.itemTotalPrice {
+  font-weight: 600;
+  color: #111827;
+}
+
 .requestedBadge {
   display: inline-block;
   background: #f3f4f6;
@@ -292,7 +310,7 @@
 }
 
 ::ng-deep .amountInput {
-  width: 150px !important;
+  width: 130px !important;
 }
 
 .amount-field {
@@ -300,6 +318,38 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
+}
+
+// ── Summary Row ─────────────────────────────────────────────
+.summaryRow {
+  background: #f8fafc;
+  border-top: 2px solid #e2e8f0;
+
+  td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+
+  .summaryLabel {
+    font-weight: 700;
+    font-size: 0.925rem;
+    color: #1e293b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .summaryValue {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #475569;
+  }
+
+  .summaryGrandTotal {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+  }
 }
 
 .emptyItemsRow {

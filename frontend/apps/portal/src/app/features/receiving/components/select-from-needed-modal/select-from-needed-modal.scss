@@ -129,6 +129,17 @@
 
 .tableRow {
   border-bottom: 1px solid #f3f4f6;
+  cursor: pointer;
+  user-select: none;
+  transition: background 0.1s;
+
+  &:hover {
+    background-color: #f3f4f6;
+  }
+
+  &.rowSelected {
+    background-color: #eff6ff !important;
+  }
 
   &:last-child {
     border-bottom: none;

@@ -11,6 +11,7 @@ import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
+import { PurchaseOrderType } from '@pentacore/models'
 
 @inject()
 export default class SupplerService {
@@ -29,16 +30,26 @@ export default class SupplerService {
       suppliers.withScopes((s) => s.ignoreDeleted())
     }
 
+    if (request.type) {
+      suppliers.where('purchase_type', request.type)
+    }
+
     const paginatedSuppliers = await suppliers.paginate(request.page, 10)
 
     logger.info('retrieved suppliers', suppliers)
     return paginatedSuppliers
   }
 
-  public async getSuppliersNames() {
+  public async getSuppliersNames({ type }: { type?: PurchaseOrderType }) {
     logger.info(`Fetching suppliersNames`)
 
-    const suppliers = await Supplier.query().select('id', 'name')
+    const query = Supplier.query().select('id', 'name', 'purchase_type')
+
+    if (type) {
+      query.where('purchase_type', type)
+    }
+
+    const suppliers = await query
 
     logger.info('Successfully retrieved suppliers names')
     return suppliers
@@ -66,6 +77,7 @@ export default class SupplerService {
           name: request.name,
           email: request.email,
           phoneNumber: request.phoneNumber,
+          purchaseType: request.type,
         },
         { client: trx }
       )
@@ -113,8 +125,15 @@ export default class SupplerService {
       supplier.merge({
         name: request.name,
         email: request.email,
-        phoneNumber: request.phoneNumber,
       })
+
+      if (request.type) {
+        supplier.purchaseType = request.type
+      }
+
+      if (request.phoneNumber) {
+        supplier.phoneNumber = request.phoneNumber
+      }
 
       if (request.address) {
         logger.info('Updating supplier address', request.address)

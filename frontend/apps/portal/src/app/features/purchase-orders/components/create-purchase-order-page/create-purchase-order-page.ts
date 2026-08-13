@@ -22,8 +22,14 @@ import { WarehouseApiService } from '../../../warehouses/services/warehouse-api'
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 
-import { InventoryStatus, SupplyType } from '@pentacore/models';
-import type { PurchaseRequisitionCreateRequest } from '@pentacore/validators';
+import {
+  InventoryStatus,
+  PurchaseOrderType,
+  SupplyType,
+} from '@pentacore/models';
+import type {
+  PurchaseRequisitionCreateRequest,
+} from '@pentacore/validators';
 import { forkJoin, map, of } from 'rxjs';
 import { catchError } from 'rxjs/operators';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
@@ -47,8 +53,10 @@ interface RequisitionItem {
   variant: string;
   sku: string;
   amount: number;
+  price: number;
   unit: string;
   destinationStock: StockBreakdown;
+  supplierStocks?: number | null;
 }
 
 @Component({
@@ -84,9 +92,11 @@ export class CreatePurchaseOrderPage implements OnInit {
   private supplierApi = inject(SupplierApiService);
   private inventoryApi = inject(InventoryApiService);
 
+  readonly PurchaseOrderType = PurchaseOrderType;
+
   selectedWarehouse = '';
   selectedSupplier = '';
-  selectedPoType = 'RESTOCK';
+  selectedPoType: PurchaseOrderType = PurchaseOrderType.GENERAL_PURCHASE;
   expectedDeliveryDate: Date | null = null;
   orderNote = '';
 
@@ -99,14 +109,24 @@ export class CreatePurchaseOrderPage implements OnInit {
   warehouseOptions: SelectOption[] = [];
   supplierOptions: SelectOption[] = [];
   readonly poTypeOptions: SelectOption[] = [
-    { label: 'Backorder', value: 'BACKORDER' },
-    { label: 'Restock', value: 'RESTOCK' },
-    { label: 'General Purchase', value: 'GENERAL' },
+    { label: 'General Purchase', value: PurchaseOrderType.GENERAL_PURCHASE },
+    { label: 'Backorder', value: PurchaseOrderType.BACKORDER },
   ];
 
   items: RequisitionItem[] = [];
 
   private nextRowId = 1;
+
+  get totalQuantity(): number {
+    return this.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }
+
+  get grandTotal(): number {
+    return this.items.reduce(
+      (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
+      0
+    );
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle(`Create Purchase Order | ${this.brandThemeService.companyName()}`);
@@ -114,10 +134,45 @@ export class CreatePurchaseOrderPage implements OnInit {
     this.loadOptions();
   }
 
+  private mapToPurchaseOrderType(rawType: string | undefined | null): PurchaseOrderType {
+    if (!rawType) return PurchaseOrderType.GENERAL_PURCHASE;
+    const upper = rawType.trim().toUpperCase();
+    if (upper === 'BACKORDER' || rawType === PurchaseOrderType.BACKORDER) {
+      return PurchaseOrderType.BACKORDER;
+    }
+    return PurchaseOrderType.GENERAL_PURCHASE;
+  }
+
+  loadSuppliers(): void {
+    const poType = this.mapToPurchaseOrderType(this.selectedPoType);
+    this.supplierApi
+      .getAll({ page: 1, include_deleted: false, type: poType })
+      .pipe(catchError(() => of({ suppliers: [] })))
+      .subscribe(suppliersData => {
+        const suppliers = Array.isArray(suppliersData?.suppliers) ? suppliersData.suppliers : [];
+        this.supplierOptions = suppliers.map(s => ({
+          label: s.name,
+          value: s.id,
+        }));
+        if (this.selectedSupplier && !this.supplierOptions.some(s => s.value === this.selectedSupplier)) {
+          this.selectedSupplier = this.supplierOptions[0]?.value || '';
+        }
+        this.cdr.markForCheck();
+      });
+  }
+
+  onPoTypeChange(): void {
+    this.selectedPoType = this.mapToPurchaseOrderType(this.selectedPoType);
+    this.loadSuppliers();
+  }
+
   loadOptions(): void {
+    const poType = this.mapToPurchaseOrderType(this.selectedPoType);
     forkJoin({
       warehouses: this.warehouseApi.getAll().pipe(catchError(() => of([]))),
-      suppliersData: this.supplierApi.getAll({ page: 1, include_deleted: false }).pipe(catchError(() => of({ suppliers: [] }))),
+      suppliersData: this.supplierApi
+        .getAll({ page: 1, include_deleted: false, type: poType })
+        .pipe(catchError(() => of({ suppliers: [] }))),
     }).subscribe(({ warehouses, suppliersData }) => {
       this.warehouseOptions = warehouses
         .filter(w => w.id && w.id !== 'all')
@@ -149,7 +204,7 @@ export class CreatePurchaseOrderPage implements OnInit {
       const targetSupplier = params['supplier_id'];
 
       if (poType) {
-        this.selectedPoType = poType;
+        this.selectedPoType = this.mapToPurchaseOrderType(poType);
       }
 
       if (targetWh) {
@@ -161,7 +216,7 @@ export class CreatePurchaseOrderPage implements OnInit {
       }
 
       if (targetVarId && !this.items.some(i => i.variationId === targetVarId)) {
-        this.inventoryApi.get(targetWh || null, targetVarId).subscribe({
+        this.inventoryApi.get(targetWh || null, targetVarId, targetSupplier || null).subscribe({
           next: inv => {
             const invObj = inv as unknown as Record<string, unknown>;
             const variationObj = invObj['variation'] as Record<string, unknown> | undefined;
@@ -195,8 +250,10 @@ export class CreatePurchaseOrderPage implements OnInit {
               variant: String(invObj['variant'] || variationObj?.['name'] || ''),
               sku: String(invObj['sku'] || variationObj?.['sku'] || ''),
               amount: recommendedQty,
+              price: Number(invObj['price'] || variationObj?.['price'] || variationObj?.['buyingPrice'] || 0),
               unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
               destinationStock: this.toBreakdown(inv),
+              supplierStocks: inv.supplierStocks ?? null,
             };
             this.items = [...this.items, newItem];
             this.cdr.markForCheck();
@@ -241,18 +298,33 @@ export class CreatePurchaseOrderPage implements OnInit {
     if (this.items.length === 0) return;
 
     const warehouseId = this.selectedWarehouse || null;
+    const supplierId = this.selectedSupplier || null;
 
     const requests = this.items.map(item =>
-      this.inventoryApi.get(warehouseId, item.variationId).pipe(
-        map(inv => ({ variationId: item.variationId, stock: this.toBreakdown(inv) })),
-        catchError(() => of({ variationId: item.variationId, stock: this.emptyStock() }))
+      this.inventoryApi.get(warehouseId, item.variationId, supplierId).pipe(
+        map(inv => ({
+          variationId: item.variationId,
+          stock: this.toBreakdown(inv),
+          supplierStocks: inv.supplierStocks ?? null,
+        })),
+        catchError(() => of({
+          variationId: item.variationId,
+          stock: this.emptyStock(),
+          supplierStocks: null,
+        }))
       )
     );
 
     forkJoin(requests).subscribe(results => {
       this.items = this.items.map(item => {
         const res = results.find(r => r.variationId === item.variationId);
-        return res ? { ...item, destinationStock: res.stock } : item;
+        return res
+          ? {
+              ...item,
+              destinationStock: res.stock,
+              supplierStocks: res.supplierStocks,
+            }
+          : item;
       });
     });
   }
@@ -306,6 +378,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   onInventoryAdded(selected: InventoryItem[]): void {
     this.addItemsWithRules(selected, source => {
       const item = source as InventoryItem;
+      const raw = source as unknown as Record<string, unknown>;
       return {
         rowId: this.createRowId(),
         variationId: item.variationId || Number(item.id),
@@ -313,6 +386,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         variant: item.variant,
         sku: item.sku,
         amount: item.orderAmount ?? 0,
+        price: Number(raw['price'] || raw['buyingPrice'] || 0),
         unit: item.unit,
         destinationStock: {
           good: item.stockGood ?? item.currentStock ?? 0,
@@ -320,6 +394,7 @@ export class CreatePurchaseOrderPage implements OnInit {
           damaged: item.stockDamaged ?? 0,
           reserved: 0,
         },
+        supplierStocks: item.supplierStock ?? null,
       };
     });
   }
@@ -347,12 +422,46 @@ export class CreatePurchaseOrderPage implements OnInit {
     return this.submitted && this.items.length === 0;
   }
 
+  isItemDisabled(item: RequisitionItem): boolean {
+    if (this.selectedPoType !== PurchaseOrderType.BACKORDER) return false;
+    return item.supplierStocks === null || item.supplierStocks === undefined || item.supplierStocks <= 0;
+  }
+
   isAmountInvalid(item: RequisitionItem): boolean {
-    return this.submitted && (!item.amount || item.amount <= 0);
+    if (this.selectedPoType === PurchaseOrderType.BACKORDER && this.isItemDisabled(item)) {
+      return true;
+    }
+
+    const baseInvalid = !item.amount || item.amount <= 0;
+    if (baseInvalid) return this.submitted;
+
+    if (this.selectedPoType === PurchaseOrderType.BACKORDER) {
+      const limit = item.supplierStocks ?? 0;
+      if (item.amount > limit) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  isPriceInvalid(item: RequisitionItem): boolean {
+    return this.submitted && (item.price === null || item.price === undefined || item.price < 0);
   }
 
   get isFormValid(): boolean {
-    return !!this.selectedWarehouse && this.items.length > 0 && this.items.every(i => i.amount > 0);
+    const isBackorder = this.selectedPoType === PurchaseOrderType.BACKORDER;
+
+    return (
+      !!this.selectedWarehouse &&
+      this.items.length > 0 &&
+      this.items.every(i => {
+        if (isBackorder && this.isItemDisabled(i)) return false;
+        if (!i.amount || i.amount <= 0) return false;
+        if (isBackorder && i.amount > (i.supplierStocks ?? 0)) return false;
+        if (i.price === null || i.price === undefined || i.price < 0) return false;
+        return true;
+      })
+    );
   }
 
   onConfirm(): void {
@@ -361,7 +470,7 @@ export class CreatePurchaseOrderPage implements OnInit {
       this.messageService.add({
         severity: 'warn',
         summary: 'Validation Error',
-        detail: 'Please complete all required fields and ensure all requested items have amounts.',
+        detail: 'Please complete all required fields and ensure all requested items have valid quantities and prices.',
       });
       return;
     }
@@ -382,13 +491,15 @@ export class CreatePurchaseOrderPage implements OnInit {
     if (this.items.length > 0 || this.orderNote || this.selectedWarehouse) {
       this.confirmationService.confirm({
         message: 'Are you sure you want to cancel? Unsaved inputs will be lost.',
-        header: 'Discard Order',
+        header: 'Discard Changes',
         icon: 'pi pi-exclamation-triangle',
         acceptLabel: 'Yes, cancel',
         rejectLabel: 'Keep editing',
         acceptButtonStyleClass: 'p-button-danger',
         rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-        accept: () => this.router.navigate(['/purchase-orders']),
+        accept: () => {
+          this.router.navigate(['/purchase-orders']);
+        },
       });
     } else {
       this.router.navigate(['/purchase-orders']);
@@ -401,13 +512,14 @@ export class CreatePurchaseOrderPage implements OnInit {
     const payload: PurchaseRequisitionCreateRequest = {
       warehouseId: this.selectedWarehouse || null,
       supplierId: this.selectedSupplier || null,
-      type: this.selectedPoType || 'RESTOCK',
+      type: this.selectedPoType,
       expectedDeliveryDate: this.expectedDeliveryDate ? (this.expectedDeliveryDate as unknown as Date) : null,
       note: this.orderNote || undefined,
       expectedPallets: null,
       items: this.items.map(i => ({
         variationId: i.variationId,
         amount: i.amount,
+        price: Number(i.price) || 0,
         supply: SupplyType.GOOD,
       })),
     };

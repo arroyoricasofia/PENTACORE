@@ -16,11 +16,13 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { TextareaModule } from 'primeng/textarea';
-import { ToastModule } from 'primeng/toast';
+import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../services/supplier-api';
 import { CreateSupplierRequestRaw } from '@pentacore/validators';
+import { PurchaseOrderType } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import {ToastModule} from 'primeng/toast';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -31,6 +33,7 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     ButtonModule,
     InputTextModule,
     TextareaModule,
+    SelectModule,
     ConfirmDialogModule,
     ToastModule,
   ],
@@ -52,12 +55,17 @@ export class CreateSuppliersPage implements OnInit {
   supplierForm!: FormGroup;
   isSubmitting = false;
 
+  purchaseTypeOptions = [
+    {label: 'General Purchase', value: PurchaseOrderType.GENERAL_PURCHASE},
+    {label: 'Backorder', value: PurchaseOrderType.BACKORDER},
+  ];
+
   private contactValidator = (control: AbstractControl): ValidationErrors | null => {
     const email = control.get('email')?.value;
     const phone = control.get('phone')?.value;
     const hasEmail = typeof email === 'string' && email.trim().length > 0;
     const hasPhone = typeof phone === 'string' && phone.trim().length > 0;
-    return hasEmail || hasPhone ? null : { atLeastOneContactRequired: true };
+    return hasEmail || hasPhone ? null : {atLeastOneContactRequired: true};
   };
 
   ngOnInit(): void {
@@ -66,6 +74,7 @@ export class CreateSuppliersPage implements OnInit {
     this.supplierForm = this.fb.group(
       {
         name: ['', Validators.required],
+        type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
         phone: [''],
         email: ['', [Validators.email]],
         address: this.fb.group({
@@ -75,7 +84,7 @@ export class CreateSuppliersPage implements OnInit {
           addressLine: ['', Validators.required],
         }),
       },
-      { validators: [this.contactValidator] }
+      {validators: [this.contactValidator]}
     );
   }
 
@@ -92,6 +101,7 @@ export class CreateSuppliersPage implements OnInit {
 
     const payload: CreateSupplierRequestRaw = {
       name: formValue.name,
+      type: formValue.type,
       email: formValue.email || undefined,
       phone_number: formValue.phone || undefined,
       address: {
@@ -105,12 +115,7 @@ export class CreateSuppliersPage implements OnInit {
 
     this.supplierApi.create(payload).subscribe({
       next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Supplier created successfully',
-        });
-        this.router.navigate(['/suppliers']);
+        this.router.navigate(['/suppliers'], { queryParams: { toast: 'created' } });
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting = false;

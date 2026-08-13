@@ -102,7 +102,7 @@ export class ProductsPage implements OnInit {
   query = input<string>('');
   category = input<string | null>(null);
   sub_category = input<string | null>(null);
-  status = input<ProductStatus[]>([]);
+  status = input<ProductStatus[] | ProductStatus | string | null>([]);
   page = input<number>(1);
   page_size = input<number>(10);
 
@@ -114,7 +114,7 @@ export class ProductsPage implements OnInit {
       const q = this.query() ?? '';
       const cat = this.category() ?? null;
       const sub = this.sub_category() ?? null;
-      const s = this.status() ?? [];
+      const s = this.status();
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10; // ← must be outside untracked() to be tracked
 
@@ -123,8 +123,12 @@ export class ProductsPage implements OnInit {
         this.store.setCategory(cat);
         this.store.setSubCategory(sub);
 
-        const statusArray: ProductStatus[] =
-          Array.isArray(s) ? s : [];
+        let statusArray: ProductStatus[] = [];
+        if (Array.isArray(s)) {
+          statusArray = s as ProductStatus[];
+        } else if (s && typeof s === 'string' && (s as string).trim().length > 0) {
+          statusArray = [s as ProductStatus];
+        }
         this.store.setStatus(statusArray);
 
         this.store.setPageSize(Number(ps) || 10);
@@ -180,9 +184,21 @@ export class ProductsPage implements OnInit {
     { label: 'All', value: null },
     { label: 'Active', value: ProductStatus.AVAILABLE },
     { label: 'Unavailable', value: ProductStatus.UNAVAILABLE },
+    { label: 'Needs Attention', value: ProductStatus.NEEDS_ATTENTION },
   ];
 
   selectedStatus: string | null = null;
+
+  isVariationUnpriced(variation: Variation | null | undefined): boolean {
+    if (!variation) return true;
+    const hasSrp = (variation.srp ?? 0) > 0;
+    const hasWarehousePrice = variation.prices?.some((p: WarehousePrice) => (p.price ?? 0) > 0) ?? false;
+    return !hasSrp && !hasWarehousePrice;
+  }
+
+  needsAttention(product: Product): boolean {
+    return this.isVariationUnpriced(product.defaultVariation);
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle(`Products | ${this.brandThemeService.companyName()}`);

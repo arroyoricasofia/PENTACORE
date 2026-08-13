@@ -242,6 +242,11 @@ export class SelectFromNeededModal implements OnChanges {
     this.updateCount();
   }
 
+  toggleItem(item: SupplyItem): void {
+    item.selected = !item.selected;
+    this.onItemSelect();
+  }
+
   onItemSelect(): void {
     this.updateCount();
     this.updateSelectAll();

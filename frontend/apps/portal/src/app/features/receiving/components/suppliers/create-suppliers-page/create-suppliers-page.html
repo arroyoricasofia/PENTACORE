@@ -21,6 +21,22 @@
           <span class="errorMsg">Supplier Name is required</span>
         }
       </div>
+
+      <div class="formField">
+        <label class="fieldLabel" for="supplier-type">
+          Purchase Type <span class="required">*</span>
+        </label>
+        <p-select
+          id="supplier-type"
+          formControlName="type"
+          [options]="purchaseTypeOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Purchase Type"
+          [fluid]="true"
+          styleClass="p-inputtext-sm"
+        />
+      </div>
       <div class="formField">
         <label class="fieldLabel" for="supplier-phone">
           Phone Number
