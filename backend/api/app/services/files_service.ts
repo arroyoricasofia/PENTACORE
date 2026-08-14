@@ -134,7 +134,7 @@ export class FilesService {
       fileType: options.fileType,
       url,
       disk,
-      key: actualFilename, // Save only the file key itself (filename)
+      key: pathOnDisk, // Save full relative path on disk for accurate cleanup and presigning
       originalFilename: actualFilename,
       visibility,
       size,

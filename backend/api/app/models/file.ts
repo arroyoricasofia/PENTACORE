@@ -95,6 +95,9 @@ export default class File extends BaseModel {
 
     let folder = this.resourceType.replace(/_/g, '-')
     switch (this.resourceType) {
+      case 'brand_asset':
+        folder = 'brand-assets'
+        break
       case 'product':
         folder = 'products'
         break
