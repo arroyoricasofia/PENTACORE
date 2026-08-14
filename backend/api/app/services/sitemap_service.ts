@@ -1,4 +1,5 @@
 import Product from '#models/product'
+import Category from '#models/category'
 import env from '#start/env'
 
 interface StaticRoute {
@@ -17,17 +18,27 @@ const STATIC_STORE_ROUTES: StaticRoute[] = [
 
 export class SitemapService {
   /**
-   * Generates a dynamic Sitemap XML 0.9 feed including Google Image extensions for published products.
+   * Generates a dynamic Sitemap XML 0.9 feed with optimized field selection for products and categories.
    */
   async generateSitemapXml(customBaseUrl?: string): Promise<string> {
     const rawBaseUrl = customBaseUrl || env.get('FRONTEND_URL', 'https://store.pentacore.ph')
     const baseUrl = rawBaseUrl.replace(/\/+$/, '')
 
-    // Query non-deleted published products with their thumbnail image
-    const products = await Product.query()
-      .apply((scopes) => scopes.ignoreDeleted())
-      .preload('thumbnail')
-      .orderBy('updatedAt', 'desc')
+    // 1. Optimized query: select only required fields for products and thumbnail files
+    const [products, categories] = await Promise.all([
+      Product.query()
+        .apply((scopes) => scopes.ignoreDeleted())
+        .select('id', 'name', 'slug', 'thumbnailFileId', 'updatedAt')
+        .preload('thumbnail', (query) => {
+          query.select('id', 'url')
+        })
+        .orderBy('updatedAt', 'desc'),
+
+      Category.query()
+        .apply((scopes) => scopes.ignoreDeleted())
+        .select('id', 'name', 'slug', 'updatedAt')
+        .orderBy('name', 'asc'),
+    ])
 
     let xml = '<?xml version="1.0" encoding="UTF-8"?>\n'
     xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
@@ -45,7 +56,22 @@ export class SitemapService {
       xml += '  </url>\n'
     }
 
-    // 2. Dynamic Product Pages with Google Image Sitemap metadata
+    // 2. Category Pages
+    for (const category of categories) {
+      const categoryUrl = `${baseUrl}/?category=${category.id}`
+      const lastModDate = category.updatedAt ? category.updatedAt.toISODate() : todayIso
+
+      xml += '  <url>\n'
+      xml += `    <loc>${this.escapeXml(categoryUrl)}</loc>\n`
+      if (lastModDate) {
+        xml += `    <lastmod>${lastModDate}</lastmod>\n`
+      }
+      xml += '    <changefreq>weekly</changefreq>\n'
+      xml += '    <priority>0.7</priority>\n'
+      xml += '  </url>\n'
+    }
+
+    // 3. Dynamic Product Pages with Google Image Sitemap metadata
     for (const product of products) {
       if (!product.slug) continue
 
