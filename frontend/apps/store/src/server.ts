@@ -6,6 +6,7 @@ import {
 } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'node:path';
+import { environment } from './environments/environment';
 
 const browserDistFolder = join(import.meta.dirname, '../browser');
 
@@ -13,16 +14,46 @@ const app = express();
 const angularApp = new AngularNodeAppEngine();
 
 /**
- * Example Express Rest API endpoints can be defined here.
- * Uncomment and define endpoints as necessary.
- *
- * Example:
- * ```ts
- * app.get('/api/{*splat}', (req, res) => {
- *   // Handle API request
- * });
- * ```
+ * SEO & Search Engine Endpoints (sitemap.xml and robots.txt)
+ * Streams real-time sitemap XML and crawler directives directly from the API backend.
  */
+app.get(['/sitemap.xml', '/robots.txt'], async (req, res, next) => {
+  try {
+    const apiBase = environment.apiUrl || process.env['API_URL'] || 'http://localhost:3333';
+    const isSitemap = req.path.endsWith('.xml');
+    const targetUrl = `${apiBase.replace(/\/+$/, '')}${req.path}`;
+
+    const host = req.get('x-forwarded-host') || req.get('host') || 'localhost';
+    const protocol = req.get('x-forwarded-proto') || req.protocol || 'http';
+    const clientOrigin = `${protocol}://${host}`;
+
+    const apiResponse = await fetch(targetUrl, {
+      headers: {
+        'Origin': clientOrigin,
+        'X-Forwarded-Host': host,
+        'X-Forwarded-Proto': protocol,
+      },
+    });
+
+    if (!apiResponse.ok) {
+      return next();
+    }
+
+    const content = await apiResponse.text();
+    res.setHeader(
+      'Content-Type',
+      isSitemap ? 'application/xml; charset=utf-8' : 'text/plain; charset=utf-8'
+    );
+    res.setHeader(
+      'Cache-Control',
+      isSitemap ? 'public, max-age=3600, s-maxage=86400' : 'public, max-age=86400'
+    );
+    return res.status(200).send(content);
+  } catch (err) {
+    console.error('Error fetching SEO endpoint from API:', err);
+    return next();
+  }
+});
 
 /**
  * Serve static files from /browser

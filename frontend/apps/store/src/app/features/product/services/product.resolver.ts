@@ -64,6 +64,11 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
       }
       meta.updateTag({ property: 'og:type', content: 'product' });
 
+      const productUrl =
+        typeof window !== 'undefined'
+          ? window.location.href
+          : `https://pentacore.app/product/${product.slug}`;
+
       // canonical link
       let link = document.querySelector<HTMLLinkElement>("link[rel='canonical']");
       if (!link) {
@@ -71,30 +76,70 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
         link.rel = 'canonical';
         document.head.appendChild(link);
       }
-      link.href = typeof window !== 'undefined' ? window.location.href : `https://pentacore.app/products/${product.slug}`;
+      link.href = productUrl;
 
-      // JSON-LD structured data
+      // JSON-LD structured data (@graph containing Product + BreadcrumbList)
+      const breadcrumbItems = [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Home',
+          item: typeof window !== 'undefined' ? window.location.origin : 'https://pentacore.app',
+        },
+      ];
+
+      if (product.category?.name) {
+        breadcrumbItems.push({
+          '@type': 'ListItem',
+          position: 2,
+          name: product.category.name,
+          item: typeof window !== 'undefined'
+            ? `${window.location.origin}/?category=${product.category.id}`
+            : `https://pentacore.app/?category=${product.category.id}`,
+        });
+      }
+
+      breadcrumbItems.push({
+        '@type': 'ListItem',
+        position: breadcrumbItems.length + 1,
+        name: product.name,
+        item: productUrl,
+      });
+
+      const nextYear = new Date();
+      nextYear.setFullYear(nextYear.getFullYear() + 1);
+
       const jsonLd: Record<string, unknown> = {
         '@context': 'https://schema.org',
-        '@type': 'Product',
-        name: product.name,
-        description,
-        sku,
-        brand: {
-          '@type': 'Brand',
-          name: brandName,
-        },
-        ...(product.category?.name ? { category: product.category.name } : {}),
-        ...(fullImageUrl ? { image: fullImageUrl } : {}),
-        offers: {
-          '@type': 'Offer',
-          price,
-          priceCurrency: 'PHP',
-          availability: inStock
-            ? 'https://schema.org/InStock'
-            : 'https://schema.org/OutOfStock',
-          url: typeof window !== 'undefined' ? window.location.href : `https://pentacore.app/products/${product.slug}`,
-        },
+        '@graph': [
+          {
+            '@type': 'BreadcrumbList',
+            itemListElement: breadcrumbItems,
+          },
+          {
+            '@type': 'Product',
+            name: product.name,
+            description,
+            sku,
+            brand: {
+              '@type': 'Brand',
+              name: brandName,
+            },
+            ...(product.category?.name ? { category: product.category.name } : {}),
+            ...(fullImageUrl ? { image: fullImageUrl } : {}),
+            offers: {
+              '@type': 'Offer',
+              price,
+              priceCurrency: 'PHP',
+              itemCondition: 'https://schema.org/NewCondition',
+              priceValidUntil: nextYear.toISOString().split('T')[0],
+              availability: inStock
+                ? 'https://schema.org/InStock'
+                : 'https://schema.org/OutOfStock',
+              url: productUrl,
+            },
+          },
+        ],
       };
       let script = document.getElementById('product-jsonld') as HTMLScriptElement | null;
       if (!script) {

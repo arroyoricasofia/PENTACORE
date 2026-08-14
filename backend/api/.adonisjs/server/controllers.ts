@@ -65,4 +65,5 @@ export const controllers = {
   WarehousePrices: () => import('#controllers/warehouse_prices_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
   XenditWebhooks: () => import('#controllers/xendit_webhooks_controller'),
+  Seo: () => import('#controllers/seo_controller'),
 }
