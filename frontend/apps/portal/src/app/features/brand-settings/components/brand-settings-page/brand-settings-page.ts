@@ -11,14 +11,14 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { DialogModule } from 'primeng/dialog';
-import { MessageService } from 'primeng/api';
-import { switchMap } from 'rxjs';
+import { switchMap, tap } from 'rxjs';
 import { StoreBannerItem } from '@pentacore/validators';
 import { BrandSettingsApiService } from '../../services/brand-settings-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 
 import { TextareaModule } from 'primeng/textarea';
+import {MessageService} from 'primeng/api';
 
 export interface BrandAssetRef {
   fileId?: string;
@@ -182,44 +182,60 @@ export class BrandSettingsPage implements OnInit {
     input.value = ''; // Reset input element
     this.uploadingKey.set(key);
 
-    this.brandApi
-      .uploadAsset(file)
-      .pipe(
-        switchMap((res) => {
-          // apiResponseInterceptor already unwrapped { data: ... }, so res is the file directly
-          const asset: BrandAssetRef = { fileId: res.id, url: res.url };
-          if (key === 'logo') this.logo.set(asset);
-          if (key === 'favicon') this.favicon.set(asset);
-          if (key === 'portal_logo') this.portalLogo.set(asset);
-          if (key === 'portal_favicon') this.portalFavicon.set(asset);
-          if (key === 'login_banner') this.loginBanner.set(asset);
+    const upload$ =
+      key === 'favicon'
+        ? this.brandApi.uploadFavicon(file, 'store').pipe(
+            tap((res) => {
+              const asset: BrandAssetRef = { fileId: res.fileId, url: res.url };
+              this.favicon.set(asset);
+            }),
+            switchMap(() => this.brandThemeService.loadBrandSettings())
+          )
+        : key === 'portal_favicon'
+          ? this.brandApi.uploadFavicon(file, 'portal').pipe(
+              tap((res) => {
+                const asset: BrandAssetRef = { fileId: res.fileId, url: res.url };
+                this.portalFavicon.set(asset);
+              }),
+              switchMap(() => this.brandThemeService.loadBrandSettings())
+            )
+          : this.brandApi.uploadAsset(file).pipe(
+              switchMap((res) => {
+                const asset: BrandAssetRef = { fileId: res.id, url: res.url };
+                if (key === 'logo') this.logo.set(asset);
+                if (key === 'portal_logo') this.portalLogo.set(asset);
+                if (key === 'login_banner') this.loginBanner.set(asset);
 
-          return this.brandApi.updateSetting(key, asset);
-        }),
-        switchMap(() => this.brandThemeService.loadBrandSettings())
-      )
-      .subscribe({
-        next: () => {
-          this.uploadingKey.set(null);
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Updated',
-            detail: `${key.replace('_', ' ')} updated successfully`,
-            life: 2500,
-          });
-          this.cdr.detectChanges();
-        },
-        error: (err) => {
-          console.error(`Upload error for ${key}:`, err);
-          this.uploadingKey.set(null);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Upload Error',
-            detail: err.error?.message || `Failed to upload ${key}`,
-          });
-          this.cdr.detectChanges();
-        },
-      });
+                return this.brandApi.updateSetting(key, asset);
+              }),
+              switchMap(() => this.brandThemeService.loadBrandSettings())
+            );
+
+    upload$.subscribe({
+      next: () => {
+        this.uploadingKey.set(null);
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Updated',
+          detail:
+            key === 'favicon' || key === 'portal_favicon'
+              ? `${key === 'favicon' ? 'Store' : 'Portal'} favicon suite generated and updated successfully`
+              : `${key.replace('_', ' ')} updated successfully`,
+          life: 2500,
+        });
+        this.cdr.detectChanges();
+      },
+      error: (err) => {
+        console.error(`Upload error for ${key}:`, err);
+        this.uploadingKey.set(null);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Upload Error',
+          detail: err.error?.message || `Failed to upload ${key}`,
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   uploadBanner(event: Event): void {

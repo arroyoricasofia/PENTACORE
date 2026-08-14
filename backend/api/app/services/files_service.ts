@@ -65,7 +65,7 @@ export class FilesService {
     await file.moveToDisk(pathOnDisk, { disk, visibility })
 
     const url =
-      disk === 'fs' || visibility === 'public' ? await drive.use(disk).getUrl(pathOnDisk) : ''
+      disk === 'fs' || visibility === 'public' ? await this.resolvePublicUrl(disk, pathOnDisk) : ''
 
     return await File.create({
       resourceType: options.resourceType,
@@ -124,7 +124,7 @@ export class FilesService {
     const checksum = createHash('sha256').update(buffer).digest('hex')
     // Store URL: always for local fs disk, and only for public files on cloud disks.
     const url =
-      disk === 'fs' || visibility === 'public' ? await drive.use(disk).getUrl(pathOnDisk) : ''
+      disk === 'fs' || visibility === 'public' ? await this.resolvePublicUrl(disk, pathOnDisk) : ''
     const size = buffer.length
     const mimeType = options.mimeType || 'application/pdf'
 
@@ -141,6 +141,23 @@ export class FilesService {
       checksum,
       mimeType,
     })
+  }
+
+  private async resolvePublicUrl(disk: string, pathOnDisk: string): Promise<string> {
+    try {
+      return await drive.use(disk as any).getUrl(pathOnDisk)
+    } catch {
+      if (disk === 'fs') {
+        return `/uploads/${pathOnDisk}`
+      }
+      const endpoint = env.get('SPACES_ENDPOINT')
+      const bucket = env.get('SPACES_BUCKET')
+      if (endpoint && bucket) {
+        const cleanEndpoint = endpoint.replace(/^https?:\/\//, '')
+        return `https://${bucket}.${cleanEndpoint}/${pathOnDisk}`
+      }
+      return `/uploads/${pathOnDisk}`
+    }
   }
 
   /**

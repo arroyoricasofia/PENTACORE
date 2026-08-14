@@ -516,6 +516,7 @@ router
     // Brand Settings (admin)
     router.put('brand', [controllers.BrandSettings, 'update'])
     router.post('brand/upload', [controllers.BrandSettings, 'uploadAsset'])
+    router.post('brand/favicon', [controllers.BrandSettings, 'uploadFavicon'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])
