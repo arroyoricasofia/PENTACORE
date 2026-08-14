@@ -14,6 +14,7 @@ import { ExpenseFilterModal } from '../expense-filter-modal/expense-filter-modal
 import { FundsFilterModal } from '../funds-filter-modal/funds-filter-modal';
 import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface KpiCard {
   title: string;
@@ -58,11 +59,12 @@ interface IncomeRow {
 export class BudgetingPage implements OnInit {
   private titleService = inject(Title);
   protected authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   readonly PermissionAction = PermissionAction;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Budgeting | Pentacore');
+    this.titleService.setTitle(`Budgeting | ${this.brandThemeService.companyName()}`);
   }
 
   activeTab = '0';

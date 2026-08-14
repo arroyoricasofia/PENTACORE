@@ -1,20 +1,38 @@
 import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { SelectModule } from 'primeng/select';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TextareaModule } from 'primeng/textarea';
+
+import {
+  InventoryItem,
+  SelectFromInventoryModal,
+} from '../../../receiving/components/select-from-inventory-modal/select-from-inventory-modal';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
+import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import {
   PurchaseRequisition,
   PurchaseRequisitionStatus,
   PermissionAction,
+  PurchaseOrderType,
+  SupplyType,
+  UserType,
 } from '@pentacore/models';
-import { finalize, timeout } from 'rxjs';
+import type { PurchaseRequisitionUpdateRequest } from '@pentacore/validators';
+import { catchError, finalize, forkJoin, map, of, timeout } from 'rxjs';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface DisplayItem {
   readonly id: number;
@@ -24,42 +42,159 @@ interface DisplayItem {
   readonly sku: string;
   readonly unit: string;
   readonly amount: number;
+  readonly price: number;
+  readonly totalPrice: number;
+  readonly confirmedAmount?: number;
+}
+
+interface EditableItem {
+  readonly id?: number;
+  readonly variationId: number;
+  readonly productName: string;
+  readonly variant: string;
+  readonly sku: string;
+  readonly unit: string;
+  amount: number;
+  price: number;
+  totalPrice: number;
+  supplierStocks?: number | null;
+}
+
+interface SelectOption {
+  label: string;
+  value: string;
 }
 
 @Component({
   selector: 'app-purchase-order-details-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, ButtonModule, ToastModule, SkeletonModule, ConfirmDialogModule],
-  providers: [MessageService],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FormsModule,
+    ButtonModule,
+    ToastModule,
+    SkeletonModule,
+    ConfirmDialogModule,
+    InputNumberModule,
+    SelectModule,
+    DatePickerModule,
+    TextareaModule,
+    SelectFromInventoryModal,
+  ],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './purchase-order-details-page.html',
   styleUrl: './purchase-order-details-page.scss',
 })
 export class PurchaseOrderDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private apiService = inject(PurchaseRequisitionsApiService);
+  private warehouseApi = inject(WarehouseApiService);
+  private supplierApi = inject(SupplierApiService);
   protected authService = inject(AuthService);
+  private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
 
   readonly PermissionAction = PermissionAction;
-
   readonly RequisitionStatus = PurchaseRequisitionStatus;
+  readonly PurchaseOrderType = PurchaseOrderType;
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;
   items: DisplayItem[] = [];
   totalUnits = 0;
+  grandTotal = 0;
+
+  // Edit Mode state
+  isEditing = false;
+  isSavingEdits = false;
+  editSubmitted = false;
+  editableWarehouseId = '';
+  editableSupplierId = '';
+  editableExpectedDate: Date | null = null;
+  editableNote = '';
+  editableItems: EditableItem[] = [];
+  showSelectFromInventoryModal = false;
+
+  warehouseOptions: SelectOption[] = [];
+  supplierOptions: SelectOption[] = [];
 
   isLoading = false;
   isCancelling = false;
   isDownloading = false;
   loadError: string | null = null;
 
+  get canViewAttachment(): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+
+    if (user.userType === UserType.ROOT || (user.userType as string) === 'root') {
+      return true;
+    }
+
+    const roleNames: string[] = [];
+    if (user.accessContext?.roles) {
+      roleNames.push(...user.accessContext.roles);
+    }
+    if (user.roles) {
+      user.roles.forEach(r => {
+        if (r?.roleName) roleNames.push(r.roleName);
+      });
+    }
+    const record = user as unknown as Record<string, unknown>;
+    if (typeof record['roleName'] === 'string') roleNames.push(record['roleName']);
+    if (record['role'] && typeof (record['role'] as { name?: string }).name === 'string') {
+      roleNames.push((record['role'] as { name: string }).name);
+    }
+
+    return roleNames.some(r => {
+      const lower = r.toLowerCase();
+      return lower === 'administrator' || lower === 'root administrator' || lower === 'owner' || lower === 'root';
+    });
+  }
+
+  get existingVariationIds(): number[] {
+    return this.editableItems.map(i => i.variationId);
+  }
+
+  get editTotalUnits(): number {
+    return this.editableItems.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }
+
+  get editGrandTotal(): number {
+    return this.editableItems.reduce(
+      (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
+      0
+    );
+  }
+
+  isEditItemDisabled(item: EditableItem): boolean {
+    if (this.requisition?.type !== PurchaseOrderType.BACKORDER) return false;
+    return item.supplierStocks === null || item.supplierStocks === undefined || item.supplierStocks <= 0;
+  }
+
+  get isEditFormValid(): boolean {
+    const isBackorder = this.requisition?.type === PurchaseOrderType.BACKORDER;
+    return (
+      this.editableItems.length > 0 &&
+      this.editableItems.every(i => {
+        if (isBackorder && this.isEditItemDisabled(i)) return false;
+        const amount = Number(i.amount) || 0;
+        const price = Number(i.price) || 0;
+        if (amount <= 0 || price < 0) return false;
+        if (isBackorder && amount > (i.supplierStocks ?? 0)) return false;
+        return true;
+      })
+    );
+  }
+
   ngOnInit(): void {
-    this.titleService.setTitle('Purchase Order Details | Pentacore');
+    this.titleService.setTitle(`Purchase Order Details | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
 
     if (this.requisitionId) {
@@ -69,6 +204,26 @@ export class PurchaseOrderDetailsPage implements OnInit {
     this.showRouteToast();
   }
 
+  private loadOptions(): void {
+    this.warehouseApi.getAll().subscribe({
+      next: warehouses => {
+        const isRestricted = this.authService.isWarehouseRestricted();
+        const allowedIds = this.authService.allowedWarehouseIds() || [];
+        const filtered = isRestricted
+          ? warehouses.filter(w => allowedIds.includes(w.id))
+          : warehouses;
+        this.warehouseOptions = filtered.map(w => ({ label: w.name, value: w.id }));
+      },
+    });
+
+    this.supplierApi.getAll().subscribe({
+      next: suppliersData => {
+        const suppliers = Array.isArray(suppliersData?.suppliers) ? suppliersData.suppliers : [];
+        this.supplierOptions = suppliers.map(s => ({ label: s.name, value: s.id }));
+      },
+    });
+  }
+
   private showRouteToast(): void {
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'requisition-created') {
@@ -76,6 +231,19 @@ export class PurchaseOrderDetailsPage implements OnInit {
         severity: 'success',
         summary: 'Requisition Created',
         detail: 'The purchase requisition was created successfully.',
+        life: 4000,
+      });
+
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: {},
+        replaceUrl: true,
+      });
+    } else if (toast === 'requisition-updated') {
+      this.messageService.add({
+        severity: 'success',
+        summary: 'Requisition Updated',
+        detail: 'The purchase requisition was updated successfully.',
         life: 4000,
       });
 
@@ -124,20 +292,225 @@ export class PurchaseOrderDetailsPage implements OnInit {
     if (!this.requisition?.items) {
       this.items = [];
       this.totalUnits = 0;
+      this.grandTotal = 0;
       return;
     }
 
-    this.items = this.requisition.items.map(item => ({
-      id: item.id,
-      variationId: item.variationId,
-      productName: item.variation?.product?.name || 'Unknown Product',
-      variant: item.variation?.sku || 'Unknown Variant',
-      sku: item.variation?.sku || 'N/A',
-      unit: item.variation?.product?.measurement || 'pcs',
-      amount: item.amount,
-    }));
+    const inventoryOrderItems = this.requisition.purchaseOrder?.inventoryOrder?.items || [];
+
+    this.items = this.requisition.items.map(item => {
+      const ioItem = inventoryOrderItems.find(i => i.variationId === item.variationId);
+      const price = Number(item.price) || 0;
+      const amount = Number(item.amount) || 0;
+      return {
+        id: item.id,
+        variationId: item.variationId,
+        productName: item.variation?.product?.name || 'Unknown Product',
+        variant: item.variation?.name || item.variation?.sku || 'Unknown Variant',
+        sku: item.variation?.sku || 'N/A',
+        unit: item.variation?.product?.measurement || 'pcs',
+        amount,
+        price,
+        totalPrice: amount * price,
+        confirmedAmount: ioItem?.expectedAmount ?? ioItem?.amount ?? item.amount,
+      };
+    });
 
     this.totalUnits = this.items.reduce((sum, item) => sum + item.amount, 0);
+    this.grandTotal =
+      Number(this.requisition.totalAmount ?? this.requisition.total_amount) ||
+      this.items.reduce((sum, item) => sum + item.totalPrice, 0);
+  }
+
+  refreshAllStocks(): void {
+    if (this.editableItems.length === 0) return;
+
+    const warehouseId = this.editableWarehouseId || null;
+    const supplierId = this.editableSupplierId || null;
+
+    const requests = this.editableItems.map(item =>
+      this.inventoryApi.get(warehouseId, item.variationId, supplierId).pipe(
+        map(inv => ({
+          variationId: item.variationId,
+          supplierStocks: inv.supplierStocks ?? null,
+        })),
+        catchError(() => of({
+          variationId: item.variationId,
+          supplierStocks: null,
+        }))
+      )
+    );
+
+    forkJoin(requests).subscribe(results => {
+      this.editableItems = this.editableItems.map(item => {
+        const res = results.find(r => r.variationId === item.variationId);
+        return res
+          ? {
+              ...item,
+              supplierStocks: res.supplierStocks,
+            }
+          : item;
+      });
+      this.cdr.detectChanges();
+    });
+  }
+
+  startEditing(): void {
+    if (!this.requisition) return;
+
+    this.editableWarehouseId = this.requisition.warehouseId || '';
+    this.editableSupplierId = this.requisition.supplierId || '';
+    this.editableExpectedDate = this.requisition.expectedDeliveryDate
+      ? new Date(this.requisition.expectedDeliveryDate)
+      : null;
+    this.editableNote = this.requisition.note || '';
+
+    this.editableItems = this.items.map(item => ({
+      id: item.id,
+      variationId: item.variationId,
+      productName: item.productName,
+      variant: item.variant,
+      sku: item.sku,
+      unit: item.unit,
+      amount: item.amount,
+      price: item.price,
+      totalPrice: item.totalPrice,
+      supplierStocks: null,
+    }));
+
+    this.isEditing = true;
+    this.editSubmitted = false;
+
+    this.refreshAllStocks();
+
+    if (this.warehouseOptions.length === 0 || this.supplierOptions.length === 0) {
+      this.loadOptions();
+    }
+  }
+
+  cancelEditing(): void {
+    this.isEditing = false;
+    this.editSubmitted = false;
+  }
+
+  onChooseItem(): void {
+    this.showSelectFromInventoryModal = true;
+  }
+
+  onInventoryAdded(selected: InventoryItem[]): void {
+    const existingIds = new Set(this.editableItems.map(i => i.variationId));
+    selected.forEach(item => {
+      const varId = item.variationId || Number(item.id);
+      if (varId && !existingIds.has(varId)) {
+        existingIds.add(varId);
+        this.editableItems.push({
+          variationId: varId,
+          productName: item.productName || 'Unknown Product',
+          variant: item.variant || item.sku || 'Unknown Variant',
+          sku: item.sku || 'N/A',
+          unit: item.unit || 'pcs',
+          amount: item.orderAmount ?? item.amount ?? 1,
+          price: 0,
+          totalPrice: 0,
+          supplierStocks: item.supplierStock ?? null,
+        });
+      }
+    });
+    this.refreshAllStocks();
+  }
+
+  removeItem(item: EditableItem): void {
+    this.editableItems = this.editableItems.filter(i => i !== item);
+    this.cdr.detectChanges();
+  }
+
+  updateItemTotal(item: EditableItem): void {
+    item.totalPrice = (Number(item.amount) || 0) * (Number(item.price) || 0);
+  }
+
+  isEditItemAmountInvalid(item: EditableItem): boolean {
+    const isBackorder = this.requisition?.type === PurchaseOrderType.BACKORDER;
+    if (isBackorder && this.isEditItemDisabled(item)) {
+      return true;
+    }
+
+    const baseInvalid = !item.amount || item.amount <= 0;
+    if (baseInvalid) return this.editSubmitted;
+
+    if (isBackorder) {
+      const limit = item.supplierStocks ?? 0;
+      if (item.amount > limit) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  isEditItemPriceInvalid(item: EditableItem): boolean {
+    return this.editSubmitted && (item.price === null || item.price === undefined || item.price < 0);
+  }
+
+  saveEdits(): void {
+    this.editSubmitted = true;
+    if (!this.isEditFormValid) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please ensure all items have valid quantities and non-negative prices.',
+      });
+      return;
+    }
+
+    this.confirmationService.confirm({
+      header: 'Save Changes',
+      message: 'Save updates to this purchase order with the updated items and pricing?',
+      icon: 'pi pi-file-check',
+      acceptLabel: 'Save Changes',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        if (!this.requisitionId) return;
+        this.isSavingEdits = true;
+
+        const payload: PurchaseRequisitionUpdateRequest = {
+          warehouseId: this.editableWarehouseId || undefined,
+          supplierId: this.editableSupplierId || undefined,
+          expectedDeliveryDate: this.editableExpectedDate
+            ? (this.editableExpectedDate as unknown as Date)
+            : undefined,
+          note: this.editableNote || undefined,
+          expectedPallets: null,
+          items: this.editableItems.map(i => ({
+            variationId: i.variationId,
+            amount: Number(i.amount) || 0,
+            price: Number(i.price) || 0,
+            supply: SupplyType.GOOD,
+          })),
+        };
+
+        this.apiService.updateRequisition(this.requisitionId, payload).subscribe({
+          next: () => {
+            this.isSavingEdits = false;
+            this.isEditing = false;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Requisition Updated',
+              detail: 'The purchase requisition was updated successfully.',
+            });
+            this.loadRequisition(this.requisitionId!);
+          },
+          error: err => {
+            this.isSavingEdits = false;
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err?.error?.message || 'Failed to update purchase order.',
+            });
+          },
+        });
+      },
+    });
   }
 
   getStatusLabel(status: string): string {
@@ -146,6 +519,8 @@ export class PurchaseOrderDetailsPage implements OnInit {
         return 'Pending';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'Completed';
+      case PurchaseRequisitionStatus.CANCELLED:
+        return 'Cancelled';
       default:
         return status;
     }
@@ -157,9 +532,88 @@ export class PurchaseOrderDetailsPage implements OnInit {
         return 'statusPending';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'statusCompleted';
+      case PurchaseRequisitionStatus.CANCELLED:
+        return 'statusCancelled';
       default:
         return '';
     }
+  }
+
+  getSupplierName(): string {
+    if (!this.requisition) return 'N/A';
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const supplier =
+      (req['supplier'] as { name?: string } | undefined) ||
+      (this.requisition.purchaseOrder as unknown as Record<string, unknown> | undefined)?.[
+        'supplier'
+      ] as { name?: string } | undefined;
+    return supplier?.name || 'N/A';
+  }
+
+  getPoTypeLabel(): string {
+    if (!this.requisition) return 'Restock';
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const rawType = ((req['poType'] || req['type'] || req['po_type']) as string | undefined)?.toUpperCase();
+    if (rawType === 'BACKORDER') return 'Backorder';
+    if (rawType === 'GENERAL') return 'General Purchase';
+    return 'Restock';
+  }
+
+  getExpectedDeliveryDate(): string | null {
+    if (!this.requisition) return null;
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const dateVal = (req['expectedDeliveryDate'] ||
+      req['expected_delivery_date'] ||
+      this.requisition.purchaseOrder?.inventoryOrder?.expectedDeliveryDate) as string | undefined;
+    return dateVal || null;
+  }
+
+  getConfirmedBy(): string {
+    const creator = this.requisition?.purchaseOrder?.inventoryOrder?.creator;
+    if (creator?.firstName || creator?.lastName) {
+      return `${creator.firstName ?? ''} ${creator.lastName ?? ''}`.trim();
+    }
+    return 'N/A';
+  }
+
+  getDateConfirmed(): string | null {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.createdAt || null;
+  }
+
+  getProformaInvoiceNo(): string {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.name || 'N/A';
+  }
+
+  getConfirmedDeliveryDate(): string | null {
+    return this.requisition?.purchaseOrder?.inventoryOrder?.expectedDeliveryDate || null;
+  }
+
+  getExpectedContainers(): number | string {
+    const containers = (this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown>)?.[
+      'expectedContainers'
+    ] as number | undefined | null;
+    return containers !== null && containers !== undefined ? containers : 'N/A';
+  }
+
+  getExpectedPallets(): number | string {
+    const pallets =
+      this.requisition?.expectedPallets ??
+      this.requisition?.purchaseOrder?.inventoryOrder?.expectedPallets;
+    return pallets !== null && pallets !== undefined ? pallets : 'N/A';
+  }
+
+  getAttachment(): { name: string; url: string } | null {
+    const order = this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown> | undefined;
+    const attachments = (order?.['attachments'] || order?.['files']) as
+      | { name?: string; fileUrl?: string; url?: string; path?: string }[]
+      | undefined;
+    if (!attachments || attachments.length === 0) return null;
+    const file = attachments[0];
+    const url = file.fileUrl || file.url || (file.path ? `/uploads/${file.path}` : '');
+    return {
+      name: file.name || 'Proforma Invoice Attachment',
+      url: url || '#',
+    };
   }
 
   onCancelRequisition(): void {
@@ -243,3 +697,4 @@ export class PurchaseOrderDetailsPage implements OnInit {
       });
   }
 }
+

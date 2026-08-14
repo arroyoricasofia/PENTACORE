@@ -47,7 +47,8 @@ $md: 768px;
   }
 
   p-select {
-    min-width: 240px;
+    min-width: 190px;
+    flex: 1;
     @media (max-width: $md) {
       min-width: 0;
       width: 100%;
@@ -78,7 +79,7 @@ $md: 768px;
   }
 
   .p-datatable-thead > tr > th {
-    background: var(--p-blue-50);
+    background: var(--p-primary-50);
     color: var(--p-grey-600);
     font-weight: 600;
     font-size: 0.8rem;
@@ -135,6 +136,12 @@ $md: 768px;
     color: var(--p-yellow-300);
     border: 1px solid var(--p-yellow-100);
   }
+  &.for_resubmission,
+  &.for-resubmission {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+  }
   &.approved {
     background: var(--p-green-50);
     color: var(--p-green-100);
@@ -144,6 +151,11 @@ $md: 768px;
     background: var(--p-red-50);
     color: var(--p-red-100);
     border: 1px solid var(--p-red-200);
+  }
+  &.cancelled {
+    background: #f1f5f9;
+    color: #64748b;
+    border: 1px solid #e2e8f0;
   }
 }
 

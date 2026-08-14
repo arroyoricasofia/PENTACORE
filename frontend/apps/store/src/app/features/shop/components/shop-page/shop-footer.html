@@ -2,12 +2,15 @@
   <div class="footer-content">
     <div class="footer-brand">
       <div class="logo-area">
-        <i class="pi pi-box" style="font-size: 2rem"></i>
-        <h2>PENTACORE</h2>
+        @if (brandThemeService.logoUrl()) {
+          <img [src]="brandThemeService.logoUrl()" [alt]="brandThemeService.companyName().toUpperCase()" height="32" />
+        } @else {
+          <i class="pi pi-box" style="font-size: 2rem"></i>
+        }
+        <h2>{{ brandThemeService.companyName() }}</h2>
       </div>
       <p>
-        PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
-        INDUSTRIAL SUPPLIES.
+        {{ brandThemeService.storeDescription() }}
       </p>
     </div>
 
@@ -22,14 +25,35 @@
     <div class="footer-contact">
       <h3>Follow Us</h3>
       <div class="socials">
-        <p><i class="pi pi-facebook"></i> PENTACORE</p>
-        <p><i class="pi pi-instagram"></i> PENTACORE</p>
+        @if (brandThemeService.companyFacebookUrl()) {
+          <a [href]="brandThemeService.companyFacebookUrl()" target="_blank" rel="noopener noreferrer" class="social-link">
+            <i class="pi pi-facebook"></i> <span>{{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}</span>
+          </a>
+        } @else {
+          <span class="social-link"><i class="pi pi-facebook"></i> <span>{{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}</span></span>
+        }
+
+        @if (brandThemeService.companyViberUrl()) {
+          <a [href]="brandThemeService.companyViberUrl()" target="_blank" rel="noopener noreferrer" class="social-link">
+            <i class="pi pi-send"></i> <span>{{ brandThemeService.companyViber() || '092347523' }}</span>
+          </a>
+        } @else {
+          <span class="social-link"><i class="pi pi-send"></i> <span>{{ brandThemeService.companyViber() || '092347523' }}</span></span>
+        }
+
+        @if (brandThemeService.companyTelegramUrl()) {
+          <a [href]="brandThemeService.companyTelegramUrl()" target="_blank" rel="noopener noreferrer" class="social-link">
+            <i class="pi pi-telegram"></i> <span>{{ brandThemeService.companyTelegram() || '092347523' }}</span>
+          </a>
+        } @else {
+          <span class="social-link"><i class="pi pi-telegram"></i> <span>{{ brandThemeService.companyTelegram() || '092347523' }}</span></span>
+        }
       </div>
       <h3>Contact Us</h3>
       <ul class="contact-info">
-        <li><i class="pi pi-phone"></i> +63 0995 365 7892</li>
-        <li><i class="pi pi-envelope"></i> pentacore@gmail.com</li>
-        <li><i class="pi pi-map-marker"></i> Mandaluyong City, Metro Manila, Philippines</li>
+        <li><i class="pi pi-phone"></i> {{ brandThemeService.companyPhone() || '092347523' }}</li>
+        <li><i class="pi pi-envelope"></i> {{ brandThemeService.companyEmail() || 'support@pentacore.ph' }}</li>
+        <li><i class="pi pi-map-marker"></i> {{ brandThemeService.companyLocation() || 'Mandaluyong City, Metro Manila, Philippines' }}</li>
       </ul>
     </div>
   </div>

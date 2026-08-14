@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { Variation as BackendVariation } from '@pentacore/models';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export interface VariationDetailResponse {
   id: number;
@@ -34,7 +35,7 @@ export class VariationApi {
             productId: v.productId,
             name: v.name || '',
             sku: v.sku,
-            price: v.price || 0,
+            price: getDefaultPrice(v),
             stock: 10,
             image: v.image?.url || '',
             attributes:

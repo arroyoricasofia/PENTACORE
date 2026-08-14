@@ -124,16 +124,14 @@
             <div class="payment-info">
               <div class="info-row">
                 <span class="label">Payment Method:</span>
-                <span class="value">{{ order.shippingMethod || 'Credit/Debit Card' }}</span>
+                <span class="value">{{ paymentChannelLabel }}</span>
               </div>
-              <div class="info-row">
-                <span class="label">Account:</span>
-                <span class="value">XXXXXXXXXX1234</span>
-              </div>
-              <div class="info-row">
-                <span class="label">Refund Method:</span>
-                <span class="value">{{ order.shippingMethod || 'Credit/Debit Card' }}</span>
-              </div>
+              @if (isInRefundProcess || isRefunded) {
+                <div class="info-row">
+                  <span class="label">Refund Method:</span>
+                  <span class="value">{{ refundMethodLabel }}</span>
+                </div>
+              }
             </div>
 
             <div class="summary-table">

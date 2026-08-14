@@ -4,6 +4,7 @@ import { QuotationsService } from '#services/quotations_service'
 import {
   QuotationCreateRequestSchema,
   QuotationUpdateRequestSchema,
+  SubmitPaymentProofRequestSchema,
   UuidSchema,
 } from '@pentacore/validators'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -17,7 +18,8 @@ export default class QuotationsController {
     protected filesService: FilesService
   ) {}
 
-  async store({ logger, request, response, bouncer }: HttpContext) {
+  async store(ctx: HttpContext) {
+    const { logger, request, response, bouncer, auth } = ctx
     logger.trace('QuotationsController store called', { body: request.body() })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_MANAGE)
     const validateRequest = QuotationCreateRequestSchema.safeParse(request.body())
@@ -30,7 +32,7 @@ export default class QuotationsController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const order = await this.quotations.store(validateRequest.data)
+    const order = await this.quotations.store(validateRequest.data, auth.user, ctx)
     logger.trace('QuotationsController store succeeded', { orderId: order.id })
     return response.created({ data: order })
   }
@@ -76,6 +78,11 @@ export default class QuotationsController {
       return response.badRequest(validateId.error)
     }
 
+    const validateRequest = SubmitPaymentProofRequestSchema.safeParse(request.all())
+    if (!validateRequest.success) {
+      return response.badRequest(validateRequest.error.message)
+    }
+
     const proofFile = request.file('proofImage', {
       size: '5mb',
       extnames: ['jpg', 'png', 'jpeg', 'webp'],
@@ -97,7 +104,11 @@ export default class QuotationsController {
       folder: 'payment-proofs',
     })
 
-    const order = await this.quotations.submitPaymentProof(validateId.data.id, auth.user)
+    const order = await this.quotations.submitPaymentProof(
+      validateId.data.id,
+      auth.user,
+      validateRequest.data
+    )
     logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
     return response.ok({ data: order })
   }
@@ -127,8 +138,8 @@ export default class QuotationsController {
     return response.send(pdfBuffer)
   }
 
-  async downloadSalesInvoicePdf({ logger, params, response, bouncer }: HttpContext) {
-    logger.trace('QuotationsController downloadSalesInvoicePdf called', { params })
+  async downloadDeliveryReceiptPdf({ logger, params, response, bouncer }: HttpContext) {
+    logger.trace('QuotationsController downloadDeliveryReceiptPdf called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.QUOTATION_READ)
     const validateId = UuidSchema.safeParse(params)
 
@@ -136,11 +147,11 @@ export default class QuotationsController {
       return response.badRequest(validateId.error)
     }
 
-    const { pdfBuffer, invoiceName } = await this.quotations.downloadSalesInvoicePdf(
+    const { pdfBuffer, invoiceName } = await this.quotations.downloadDeliveryReceiptPdf(
       validateId.data.id
     )
 
-    logger.trace('QuotationsController downloadSalesInvoicePdf serving PDF', {
+    logger.trace('QuotationsController downloadDeliveryReceiptPdf serving PDF', {
       invoiceName,
       bytes: pdfBuffer.length,
     })

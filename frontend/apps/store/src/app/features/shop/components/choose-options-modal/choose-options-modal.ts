@@ -19,6 +19,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -60,6 +61,7 @@ export class ChooseOptionsModal implements OnChanges {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   readonly ProductType = ProductType;
+  readonly getDefaultPrice = getDefaultPrice;
 
   selectedVariation: Variation | null = null;
   quantity = 1;
@@ -91,7 +93,7 @@ export class ChooseOptionsModal implements OnChanges {
 
   get subtotal(): number {
     return (
-      (this.selectedVariation?.price ?? this.product?.defaultVariation?.price ?? 0) * this.quantity
+      getDefaultPrice(this.selectedVariation ?? this.product?.defaultVariation) * this.quantity
     );
   }
 
@@ -154,16 +156,6 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   onAddToCart() {
-    if (!this.authService.isLoggedIn()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Authentication Required',
-        detail: 'You must be registered and logged in to add an item to the cart.',
-        life: 4000,
-      });
-      void this.router.navigate(['/auth/login']);
-      return;
-    }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
       this.messageService.add({
         severity: 'error',
@@ -172,27 +164,33 @@ export class ChooseOptionsModal implements OnChanges {
       });
       return;
     }
-    this.cartStore.addItem({ variationId: this.selectedVariation.id, quantity: this.quantity });
+    const specs =
+      this.selectedVariation.attributeValues?.map(av => ({
+        label: av.attribute?.name || 'Attribute',
+        value: av.value,
+      })) ?? [];
+
+    this.cartStore.addItem({
+      productId: this.product.id,
+      categoryId: this.product.categoryId,
+      variationId: this.selectedVariation.id,
+      quantity: this.quantity,
+      name: this.product.name,
+      price: getDefaultPrice(this.selectedVariation),
+      increment: this.productIncrement,
+      imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
+      specs,
+    });
     this.addedToCart.emit();
     this.close();
   }
 
   onProceedToCheckout() {
-    if (!this.authService.isLoggedIn()) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Authentication Required',
-        detail: 'You must be registered and logged in to checkout an item.',
-        life: 4000,
-      });
-      void this.router.navigate(['/auth/login']);
-      return;
-    }
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
       this.messageService.add({
         severity: 'error',
         summary: 'Selection Required',
-        detail: 'Please select a valid product option before proceeding to checkout.',
+        detail: 'Please select a valid product option before proceeding.',
       });
       return;
     }
@@ -201,36 +199,31 @@ export class ChooseOptionsModal implements OnChanges {
       this.messageService.add({
         severity: 'error',
         summary: 'Out of Stock',
-        detail: 'This product variation is currently unavailable for checkout.',
+        detail: 'This product variation is currently unavailable for purchase.',
       });
       return;
     }
 
-    const item: DirectCheckoutItem = {
-      productId: this.product.id,
-      variationId: this.selectedVariation.id,
-      name: this.product.name,
-      image: this.product.thumbnail?.url || '',
-      price: this.selectedVariation.price ?? this.product.defaultVariation?.price ?? 0,
-      qty: this.quantity,
-      specs:
-        this.selectedVariation.attributeValues?.map(av => ({
-          label: av.attribute?.name || 'Attribute',
-          val: av.value,
-        })) ?? [],
-    };
+    const specs =
+      this.selectedVariation.attributeValues?.map(av => ({
+        label: av.attribute?.name || 'Attribute',
+        value: av.value,
+      })) ?? [];
 
-    this.confirmationService.confirm({
-      header: 'Proceed to Checkout',
-      message: `Continue to checkout with ${this.quantity} ${this.quantity === 1 ? 'item' : 'items'} of ${this.product.name}?`,
-      icon: 'pi pi-shopping-bag',
-      acceptLabel: 'Proceed',
-      rejectLabel: 'Cancel',
-      rejectButtonProps: { label: 'Cancel', severity: 'secondary', text: true },
-      accept: () => {
-        this.proceedToCheckout.emit(item);
-      },
+    this.cartStore.buyNowItem({
+      productId: this.product.id,
+      categoryId: this.product.categoryId,
+      variationId: this.selectedVariation.id,
+      quantity: this.quantity,
+      name: this.product.name,
+      price: getDefaultPrice(this.selectedVariation),
+      increment: this.productIncrement,
+      imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
+      specs,
     });
+
+    this.close();
+    void this.router.navigate(['/cart']);
   }
 
   close() {

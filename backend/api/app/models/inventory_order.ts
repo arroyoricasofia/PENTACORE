@@ -8,7 +8,12 @@ import {
   hasOne,
   manyToMany,
 } from '@adonisjs/lucid/orm'
-import { InventoryOrderStatus, InventoryOrderType, ReceivingStatus } from '@pentacore/models'
+import {
+  InventoryOrderStatus,
+  InventoryOrderType,
+  ReceivingStatus,
+  FileResourceType,
+} from '@pentacore/models'
 import type { BelongsTo, HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
 import Variation from '#models/variation'
@@ -18,6 +23,8 @@ import TransferOrder from '#models/transfer_order'
 import InventoryOrderItem from '#models/inventory_order_item'
 import Warehouse from '#models/warehouse'
 import RefundRequest from '#models/refund_request'
+import DiscrepancyReport from '#models/discrepancy_report'
+import File from '#models/file'
 
 export default class InventoryOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -53,7 +60,16 @@ export default class InventoryOrder extends BaseModel {
   @column()
   declare receivingStatus: ReceivingStatus | null
 
-  @column.dateTime({ autoCreate: true, serializeAs: null })
+  @column()
+  declare expectedPallets: number | null
+
+  @column()
+  declare expectedContainers: number | null
+
+  @column()
+  declare receivedPallets: number | null
+
+  @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
@@ -64,10 +80,10 @@ export default class InventoryOrder extends BaseModel {
     inventoryOrder.id = randomUUID()
   }
 
-  @belongsTo(() => User, { foreignKey: 'created_by' })
+  @belongsTo(() => User, { foreignKey: 'createdBy' })
   declare creator: BelongsTo<typeof User>
 
-  @belongsTo(() => User, { foreignKey: 'verified_by' })
+  @belongsTo(() => User, { foreignKey: 'verifiedBy' })
   declare verifier: BelongsTo<typeof User>
 
   @belongsTo(() => Warehouse)
@@ -114,4 +130,13 @@ export default class InventoryOrder extends BaseModel {
 
   @hasMany(() => InventoryOrderItem)
   declare items: HasMany<typeof InventoryOrderItem>
+
+  @hasMany(() => DiscrepancyReport)
+  declare discrepancyReports: HasMany<typeof DiscrepancyReport>
+
+  @hasMany(() => File, {
+    foreignKey: 'resourceId',
+    onQuery: (query) => query.where('resourceType', FileResourceType.INVENTORY_ORDER),
+  })
+  declare attachments: HasMany<typeof File>
 }

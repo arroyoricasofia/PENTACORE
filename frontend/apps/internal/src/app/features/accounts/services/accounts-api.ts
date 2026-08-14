@@ -1,8 +1,9 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Meta, Role, User, WarehouseScope } from '@pentacore/models';
+import { Meta, Role, TemporaryRoleAssignment, User } from '@pentacore/models';
 import { CreateEmployeeRequest, EmployeeIndexRequest } from '@pentacore/validators';
 import { map, Observable } from 'rxjs';
+import { createParams } from '../../../shared/utils/create-params';
 
 interface RawRole {
   id: number;
@@ -51,8 +52,6 @@ export interface GetAccountsResponse {
 }
 
 export type GetAccountsRequest = EmployeeIndexRequest & {
-  search?: string;
-  status?: string;
   limit?: number;
 };
 
@@ -64,27 +63,13 @@ export class AccountsApiService {
   private base = 'employees';
 
   getAccounts(request?: GetAccountsRequest): Observable<GetAccountsResponse> {
-    let params = new HttpParams();
-    if (request) {
-      if (request.page) params = params.set('page', String(request.page));
-      if (request.limit) params = params.set('limit', String(request.limit));
-      if (request.search) params = params.set('search', request.search);
-      if (request.status) params = params.set('status', request.status);
-
-      if (request.role && request.role.length) {
-        request.role.forEach(r => {
-          params = params.append('role[]', String(r));
-        });
-      }
-      if (request.scope) {
-        params = params.set('scope', request.scope);
-      }
-      if (request.scope === 'specific' && 'warehouses' in request) {
-        request.warehouses?.forEach(w => {
-          params = params.append('warehouses[]', w);
-        });
-      }
-    }
+    const paramsObj = request
+      ? {
+          ...request,
+          pageSize: request.pageSize ?? request.limit,
+        }
+      : undefined;
+    const params = createParams(paramsObj);
 
     return this.http.get<RawGetAccountsResponse>('employees', { params }).pipe(
       map(res => {
@@ -98,6 +83,12 @@ export class AccountsApiService {
 
   create(dto: CreateEmployeeRequest): Observable<User> {
     return this.http.post<RawUser>(this.base, dto).pipe(map(user => this.mapUser(user)));
+  }
+
+  get(id: string): Observable<User> {
+    return this.http
+      .get<RawUser>(`${this.base}/${id}`)
+      .pipe(map(user => this.mapUser(user)));
   }
 
   updateAccount(id: string, data: Partial<User>): Observable<User> {
@@ -124,13 +115,72 @@ export class AccountsApiService {
       .pipe(map(user => this.mapUser(user)));
   }
 
-  updateWarehousePermission(
+  getTemporaryRoles(
     id: string,
-    dto: { scope: WarehouseScope; warehouses: string[] }
-  ): Observable<User> {
+    queryParams?: { page?: number; perPage?: number; status?: 'active' | 'inactive' }
+  ): Observable<{ data: TemporaryRoleAssignment[]; meta?: Meta }> {
+    let params = new HttpParams();
+    if (queryParams?.page) params = params.set('page', queryParams.page);
+    if (queryParams?.perPage) params = params.set('perPage', queryParams.perPage);
+    if (queryParams?.status) params = params.set('status', queryParams.status);
+
     return this.http
-      .patch<RawUser>(`${this.base}/${id}/update-warehouse-permission`, dto)
-      .pipe(map(user => this.mapUser(user)));
+      .get<{ data: TemporaryRoleAssignment[]; meta?: Meta }>(
+        `${this.base}/${id}/temporary-role-assignments`,
+        { params }
+      )
+      .pipe(
+        map(response => {
+          const raw = response.data ?? (response as unknown as TemporaryRoleAssignment[]);
+          const list = Array.isArray(raw) ? raw : [];
+          return {
+            data: list.map(a => ({
+              ...(a as unknown as TemporaryRoleAssignment),
+              status: a.revokedAt
+                ? 'revoked'
+                : a.expiresAt && new Date(a.expiresAt) <= new Date()
+                ? 'expired'
+                : 'active',
+            })),
+            meta: response.meta,
+          };
+        })
+      );
+  }
+
+  assignTemporaryRole(
+    id: string,
+    dto: { roleId: number; durationMinutes?: number; expiresAt?: string; reason?: string }
+  ): Observable<TemporaryRoleAssignment> {
+    return this.http
+      .post<{ data: TemporaryRoleAssignment }>(`${this.base}/${id}/temporary-role-assignments`, dto)
+      .pipe(map(response => response.data ?? (response as unknown as TemporaryRoleAssignment)));
+  }
+
+  updateTemporaryRole(
+    id: string,
+    assignmentId: string,
+    dto: { durationMinutes?: number; expiresAt?: string; reason?: string }
+  ): Observable<TemporaryRoleAssignment> {
+    return this.http
+      .patch<{ data: TemporaryRoleAssignment }>(
+        `${this.base}/${id}/temporary-role-assignments/${assignmentId}`,
+        dto
+      )
+      .pipe(map(response => response.data ?? (response as unknown as TemporaryRoleAssignment)));
+  }
+
+  revokeTemporaryRole(
+    id: string,
+    assignmentId: string,
+    reason?: string
+  ): Observable<TemporaryRoleAssignment> {
+    return this.http
+      .post<{ data: TemporaryRoleAssignment }>(
+        `${this.base}/${id}/temporary-role-assignments/${assignmentId}/revoke`,
+        { reason }
+      )
+      .pipe(map(response => response.data ?? (response as unknown as TemporaryRoleAssignment)));
   }
 
   private mapUser(user: RawUser): User {

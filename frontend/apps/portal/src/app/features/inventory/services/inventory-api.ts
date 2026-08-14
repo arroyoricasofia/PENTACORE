@@ -15,7 +15,8 @@ interface inventorySummary {
   critical: number;
   lowStock: number;
   outOfStock: number;
-  needsFulfillment: number;
+  backorder: number;
+  needsFulfillment?: number;
   slowMoving: number;
 }
 
@@ -39,6 +40,7 @@ interface updateThresholdResponse {
   message: string;
   criticalLevel: number;
   lowStockLevel: number;
+  bufferStock: number;
 }
 
 @Injectable({
@@ -65,9 +67,10 @@ export class InventoryApiService {
     return this.http.get<InventoryIndexResponse>(this.url(warehouseId), { params: httpParams });
   }
 
-  get(warehouseId: string | null, id: number): Observable<Inventory> {
+  get(warehouseId: string | null, id: number, supplierId?: string | null): Observable<Inventory> {
+    const params = supplierId ? { supplierId } : undefined;
     return this.http
-      .get<Inventory | Inventory[]>(this.url(warehouseId, id))
+      .get<Inventory | Inventory[]>(this.url(warehouseId, id), { params })
       .pipe(map(response => this.normalizeInventoryResponse(response, warehouseId, id)));
   }
 

@@ -1,9 +1,8 @@
 import { inject } from '@adonisjs/core'
 import Coupon from '#models/coupon'
 import CustomerCoupon from '#models/customer_coupon'
-import { CouponType, Category, Product } from '@pentacore/models'
+import { CouponType, Category, Product, CustomerCouponWithDetails } from '@pentacore/models'
 import { DateTime } from 'luxon'
-import { CustomerCouponWithDetails } from '@pentacore/models/Dtos/customer-coupon/customer-coupon.dto.js'
 import logger from '@adonisjs/core/services/logger'
 
 @inject()
@@ -13,19 +12,18 @@ export class CustomerCouponsService {
     const today = DateTime.now().toSQLDate()
 
     // Query coupons where:
+    //  - status = 'ACTIVE'
     //  - is_private = false (private coupons must be given by admins only)
     //  - validity window covers today, OR no validity window is set (open-ended)
     //  - the user has not already claimed it
     //  - global redemption cap not reached
     const coupons = await Coupon.query()
+      .where('status', 'ACTIVE')
       .where('is_private', false)
       .where((dateQuery) => {
         dateQuery
-          // No dates set → always available
-          .whereNull('validity_start')
-          .orWhere((bounded) => {
-            bounded.where('validity_start', '<=', today!).where('validity_end', '>=', today!)
-          })
+          .where((dq) => dq.whereNull('validity_start').orWhere('validity_start', '<=', today!))
+          .where((dq) => dq.whereNull('validity_end').orWhere('validity_end', '>=', today!))
       })
       .whereNotExists((query) => {
         query
@@ -65,8 +63,13 @@ export class CustomerCouponsService {
       .where('isActive', true)
       .where((q) => {
         // Include coupons with no expiry, or those not yet expired
-        q.whereNull('expires_at').orWhereHas('coupon', (couponQ) => {
-          couponQ.where('validity_end', '>=', today!)
+        q.whereNull('expires_at').orWhere('expires_at', '>=', today!)
+      })
+      .whereHas('coupon', (couponQ) => {
+        couponQ.where('status', 'ACTIVE').where((dateQuery) => {
+          dateQuery
+            .where((dq) => dq.whereNull('validity_start').orWhere('validity_start', '<=', today!))
+            .where((dq) => dq.whereNull('validity_end').orWhere('validity_end', '>=', today!))
         })
       })
       .preload('coupon', (q) => {
@@ -81,8 +84,21 @@ export class CustomerCouponsService {
 
   async claimCoupon(userId: string, couponId: string) {
     logger.info('User %s claiming coupon %s', userId, couponId)
+    const today = DateTime.now().toSQLDate()
 
     const coupon = await Coupon.query().where('id', couponId).firstOrFail()
+
+    if (coupon.status !== 'ACTIVE') {
+      throw new Error('This coupon is currently inactive.')
+    }
+
+    if (coupon.validityStart && coupon.validityStart.toSQLDate()! > today!) {
+      throw new Error('This coupon is not yet valid for claiming.')
+    }
+
+    if (coupon.validityEnd && coupon.validityEnd.toSQLDate()! < today!) {
+      throw new Error('This coupon has expired.')
+    }
 
     // Private coupons cannot be self-claimed — they must be given by an admin
     if (coupon.isPrivate) {

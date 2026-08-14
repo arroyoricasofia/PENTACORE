@@ -1,0 +1,164 @@
+<div class="address-details-page">
+  <div class="page-header">
+    <div class="header-left">
+      <button class="back-btn" (click)="onCancel()" aria-label="Back to Address Book">
+        <i class="pi pi-arrow-left"></i>
+      </button>
+      <div>
+        <h1 class="page-title">Edit Address</h1>
+        <p class="page-subtitle">Update delivery address information and defaults</p>
+      </div>
+    </div>
+    @if (!loading() && address()) {
+      <p-button
+        label="Delete Address"
+        icon="pi pi-trash"
+        severity="danger"
+        variant="outlined"
+        [loading]="deleting()"
+        (click)="onDelete()"
+      />
+    }
+  </div>
+
+  @if (loading()) {
+    <div class="form-container">
+      <div style="display: flex; flex-direction: column; gap: 1.5rem">
+        <p-skeleton width="40%" height="1.5rem" />
+        <p-skeleton width="100%" height="2.5rem" />
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem">
+          <p-skeleton width="100%" height="2.5rem" />
+          <p-skeleton width="100%" height="2.5rem" />
+        </div>
+      </div>
+    </div>
+  } @else if (!address()) {
+    <div class="empty-state">
+      <div class="empty-icon">
+        <i class="pi pi-exclamation-triangle"></i>
+      </div>
+      <h2 class="empty-title">Address Not Found</h2>
+      <p class="empty-desc">This address does not exist in your address book or may have been deleted.</p>
+      <p-button
+        label="Back to Address Book"
+        icon="pi pi-arrow-left"
+        severity="primary"
+        [rounded]="true"
+        (click)="onCancel()"
+      />
+    </div>
+  } @else {
+    <div class="form-container">
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="address-form">
+        <div class="form-section">
+          <h2 class="section-title">Address Information</h2>
+
+          <div class="input-group full-width">
+            <label for="addressLine">
+              Address Line <span class="required">*</span>
+            </label>
+            <input
+              id="addressLine"
+              pInputText
+              formControlName="addressLine"
+              placeholder="e.g. Unit 4B, 123 Rizal Ave, Building Name"
+              class="w-full"
+              [class.ng-invalid]="form.get('addressLine')?.invalid && form.get('addressLine')?.touched"
+            />
+            @if (form.get('addressLine')?.touched && form.get('addressLine')?.hasError('required')) {
+              <p-message severity="error" size="small" variant="simple" text="Address line is required" />
+            }
+          </div>
+
+          <div class="form-grid-2">
+            <div class="input-group">
+              <label for="province">Province <span class="optional">(Optional)</span></label>
+              <p-select
+                id="province"
+                formControlName="province"
+                [options]="provinces()"
+                optionLabel="name"
+                placeholder="Select Province"
+                [filter]="true"
+                filterBy="name"
+                [showClear]="true"
+                [loading]="isLoadingProvinces()"
+                class="w-full"
+                appendTo="body"
+                scrollHeight="220px"
+              />
+            </div>
+
+            <div class="input-group">
+              <label for="cityMunicipality">
+                City / Municipality <span class="optional">(Optional)</span>
+              </label>
+              <p-select
+                id="cityMunicipality"
+                formControlName="cityMunicipality"
+                [options]="citiesMunicipalities()"
+                optionLabel="name"
+                placeholder="Select City/Municipality (Optional)"
+                [filter]="true"
+                filterBy="name"
+                [showClear]="true"
+                [loading]="isLoadingCities()"
+                class="w-full"
+                appendTo="body"
+                scrollHeight="220px"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="form-section default-options-section">
+          <h2 class="section-title">Address Preferences</h2>
+
+          <div class="checkbox-row">
+            <p-checkbox
+              inputId="isDefaultShipping"
+              formControlName="isDefaultShipping"
+              [binary]="true"
+            />
+            <label for="isDefaultShipping" class="checkbox-label">
+              <strong>Set as default shipping address</strong>
+              <span class="checkbox-desc">Use this address automatically for your order deliveries</span>
+            </label>
+          </div>
+
+          <div class="checkbox-row">
+            <p-checkbox
+              inputId="isDefaultBilling"
+              formControlName="isDefaultBilling"
+              [binary]="true"
+            />
+            <label for="isDefaultBilling" class="checkbox-label">
+              <strong>Set as default billing address</strong>
+              <span class="checkbox-desc">Use this address for invoices and receipts</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            variant="outlined"
+            (click)="onCancel()"
+            [disabled]="saving() || deleting()"
+          />
+          <p-button
+            label="Save Changes"
+            icon="pi pi-check"
+            type="submit"
+            severity="primary"
+            [loading]="saving()"
+            [disabled]="deleting()"
+          />
+        </div>
+      </form>
+    </div>
+  }
+</div>
+
+<p-confirmDialog></p-confirmDialog>

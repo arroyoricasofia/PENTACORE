@@ -314,8 +314,8 @@
 
 ::ng-deep .btn-coupon-primary.p-button {
   background: #fff;
-  color: var(--p-blue-500);
-  border: 1px solid var(--p-blue-500);
+  color: var(--p-primary-500);
+  border: 1px solid var(--p-primary-500);
   border-radius: 8px;
   font-size: 0.875rem;
   font-weight: 600;
@@ -323,8 +323,8 @@
   box-shadow: none;
 
   &:hover {
-    background: var(--p-blue-100) !important;
-    border-color: var(--p-blue-500) !important;
+    background: var(--p-primary-100) !important;
+    border-color: var(--p-primary-500) !important;
   }
   &:focus {
     box-shadow: none;

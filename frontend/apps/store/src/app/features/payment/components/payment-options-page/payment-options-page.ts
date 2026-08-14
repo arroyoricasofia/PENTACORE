@@ -14,6 +14,7 @@ import {
 } from '@pentacore/models';
 import { PaymentMethodsApiService } from '../../services/payment-methods-api.service';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 export interface PaymentChannel {
   type: 'EWALLET' | 'DIRECT_DEBIT';
@@ -64,7 +65,7 @@ export const LINKABLE_CHANNELS: PaymentChannel[] = [
     icon: 'rcbc',
     description: 'RCBC Direct Debit',
     requiresRedirect: false,
-  },
+  }
 ];
 
 @Component({
@@ -82,6 +83,7 @@ export class PaymentOptionsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private paymentMethodsApi = inject(PaymentMethodsApiService);
+  protected brandThemeService = inject(BrandThemeService);
 
   readonly LINKABLE_CHANNELS = LINKABLE_CHANNELS;
   readonly PaymentMethodType = PaymentMethodType;
@@ -102,7 +104,7 @@ export class PaymentOptionsPage implements OnInit {
 
   // ── Lifecycle ─────────────────────────────────────────────────────────────
   ngOnInit(): void {
-    this.titleService.setTitle('Payment Methods');
+    this.titleService.setTitle(`Payment Options | ${this.brandThemeService.companyName()}`);
     this.loadMethods();
 
     // Handle Xendit return redirect status
@@ -187,11 +189,6 @@ export class PaymentOptionsPage implements OnInit {
         this.isLinking.set(false);
         this.closeAddModal();
         const method = res.data;
-
-        console.log('[linkMethod] method:', method);
-        console.log('[linkMethod] status:', method.status);
-        console.log('[linkMethod] actions:', method.actions);
-        console.log('[linkMethod] isPlatformBrowser:', isPlatformBrowser(this.platformId));
 
         if (method.status === 'ACTIVE') {
           this.messageService.add({

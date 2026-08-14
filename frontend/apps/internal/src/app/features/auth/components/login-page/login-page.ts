@@ -16,6 +16,7 @@ import { Message } from 'primeng/message';
 import { Title } from '@angular/platform-browser';
 import { HttpErrorResponse } from '@angular/common/http';
 import { CheckboxModule } from 'primeng/checkbox';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-login-page',
@@ -37,6 +38,7 @@ export class LoginPage implements OnInit {
   private auth = inject(AuthService);
   private authApi = inject(AuthApiService);
   private title = inject(Title);
+  protected brandThemeService = inject(BrandThemeService);
 
   loading = signal(false);
   serverError = signal<string | null>(null);
@@ -68,7 +70,7 @@ export class LoginPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Login │ Pentacore');
+    this.title.setTitle(`Login │ ${this.brandThemeService.companyName()}`);
   }
 
   onLogin(): void {

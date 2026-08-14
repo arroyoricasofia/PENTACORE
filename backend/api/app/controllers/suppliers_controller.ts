@@ -8,7 +8,8 @@ import {
 } from '@pentacore/validators'
 import SupplerService from '#services/supplier_service'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
+import { PermissionAction, PurchaseOrderType } from '@pentacore/models'
+import { z } from 'zod'
 
 @inject()
 export default class SuppliersController {
@@ -29,11 +30,22 @@ export default class SuppliersController {
     return response.ok({ data: suppliers })
   }
 
-  async indexNames({ logger, response, bouncer }: HttpContext) {
+  async indexNames({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_READ)
     logger.trace('SuppliersController index names called')
 
-    const suppliers = await this.suppliers.getSuppliersNames()
+    const validateParams = z
+      .object({
+        type: z.enum(PurchaseOrderType).optional(),
+      })
+      .safeParse(request.qs())
+
+    if (!validateParams.success) {
+      logger.warn('Invalid parameters for indexNames', validateParams.error)
+      return response.badRequest(validateParams.error)
+    }
+
+    const suppliers = await this.suppliers.getSuppliersNames(validateParams.data)
     logger.trace('SuppliersController indexNames succeeded')
     return response.ok({ data: suppliers })
   }

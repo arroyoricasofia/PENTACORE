@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface BackupEntry {
   filename: string;
@@ -18,6 +19,7 @@ interface BackupEntry {
 })
 export class DatabasePage implements OnInit {
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   public isBackingUp = false;
   public isClearing = false;
@@ -28,7 +30,7 @@ export class DatabasePage implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.title.setTitle('Database │ Pentacore');
+    this.title.setTitle(`Database │ ${this.brandThemeService.companyName()}`);
   }
 
   onCreateBackup() {

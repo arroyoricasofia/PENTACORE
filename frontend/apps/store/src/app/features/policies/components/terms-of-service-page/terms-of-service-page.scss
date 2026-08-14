@@ -10,7 +10,7 @@
   flex: 1;
   padding: 40px 20px;
   h1 {
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     font-size: 2rem;
     font-weight: 800;
     margin: 0 auto 30px auto;
@@ -23,7 +23,7 @@
     margin: 0 auto 30px auto;
 
     h3 {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
       font-size: 1.2rem;
       font-weight: 800;
       margin-bottom: 15px;
@@ -42,7 +42,7 @@
 }
 
 .page-footer {
-  background-color: var(--p-blue-50);
+  background-color: var(--p-primary-50);
   border-top: 1px solid var(--p-grey-100);
   padding: 20px;
   display: flex;

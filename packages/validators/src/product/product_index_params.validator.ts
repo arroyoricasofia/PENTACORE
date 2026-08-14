@@ -11,7 +11,7 @@ export const ProductIndexParamsRawSchema = z.object({
     status: z
       .preprocess(
         (val) => (val === undefined ? undefined : Array.isArray(val) ? val : [val]),
-        z.enum([ProductStatus.AVAILABLE, ProductStatus.UNAVAILABLE, ProductStatus.FOR_REVIEW]).array().optional()
+        z.enum([ProductStatus.AVAILABLE, ProductStatus.UNAVAILABLE, ProductStatus.FOR_REVIEW, ProductStatus.NEEDS_ATTENTION]).array().optional()
       ).optional(),
 })
 

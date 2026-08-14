@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -7,7 +6,6 @@ import {
   OnChanges,
   inject,
   ChangeDetectorRef,
-  OnInit,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -20,6 +18,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { SelectModule } from 'primeng/select';
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import {
@@ -31,12 +30,12 @@ import {
 } from '@pentacore/models';
 
 export interface InventoryItem {
-  id: string; // The variation ID for the receiving page
+  id: string;
   productName: string;
   variant: string;
   sku: string;
   alertLevel: number;
-  currentStock: number; // total (good + semiDamaged + damaged - reserved)
+  currentStock: number;
   stockGood: number;
   stockSemiDamaged: number;
   stockDamaged: number;
@@ -49,6 +48,8 @@ export interface InventoryItem {
   inventoryId: number;
   amount?: number;
   supply?: SupplyType;
+  bufferStock: number;
+  supplierStock?: number | null;
 }
 
 interface StatusTab {
@@ -63,6 +64,7 @@ interface SupplyTypeOption {
 
 @Component({
   selector: 'app-select-from-inventory-modal',
+  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -74,30 +76,31 @@ interface SupplyTypeOption {
     InputGroupModule,
     InputGroupAddonModule,
     AutoCompleteModule,
+    SelectModule,
   ],
   templateUrl: './select-from-inventory-modal.html',
   styleUrl: './select-from-inventory-modal.scss',
 })
-export class SelectFromInventoryModal implements OnChanges, OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Select From Inventory | Pentacore');
-  }
-
+export class SelectFromInventoryModal implements OnChanges {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;
-  /** Set true on purchase order forms so all catalog items appear regardless of warehouse stock status. */
   @Input() isPurchaseOrder = false;
-  @Input() sourceWarehouseId?: string; // For transfer orders: warehouse to pull inventory FROM
+  @Input() sourceWarehouseId?: string;
+  @Input() existingVariationIds: number[] = [];
+  @Input() supplierId?: string | null;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() itemsSelected = new EventEmitter<InventoryItem[]>();
+
+  get showSupplierStockColumn(): boolean {
+    return !!(this.supplierId && this.supplierId.trim());
+  }
 
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
 
   readonly InventoryStatus = InventoryStatus;
+  readonly ProductType = ProductType;
 
   searchSuggestions: string[] = [];
 
@@ -125,6 +128,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   searchQuery = '';
   activeStatus = 'all';
+  selectedMovementType: string | null = null;
   selectedSupplyType = SupplyType.GOOD as string;
   allSelected = false;
   selectedCount = 0;
@@ -140,17 +144,23 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
     InventoryStatus.CRITICAL,
     InventoryStatus.LOW_STOCK,
     InventoryStatus.OUT_OF_STOCK,
-    InventoryStatus.NEEDS_FULFILLMENT,
+    InventoryStatus.BACKORDER,
   ]);
+
+  readonly movementTypeOptions = [
+    { label: 'All Movement Types', value: null, icon: 'pi pi-tag' },
+    { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
+    { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-hourglass' },
+  ];
 
   readonly statusTabs: StatusTab[] = [
     { label: 'All', value: 'all' },
-    { label: 'Normal', value: InventoryStatus.IN_STOCK },
-    { label: 'Slow Moving', value: InventoryStatus.SLOW_MOVING },
-    { label: 'Needs Fulfillment', value: InventoryStatus.NEEDS_FULFILLMENT },
-    { label: 'Out of Stock', value: InventoryStatus.OUT_OF_STOCK },
+    { label: 'Backorder', value: InventoryStatus.BACKORDER },
+    { label: 'In Stock', value: InventoryStatus.IN_STOCK },
     { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
     { label: 'Critical', value: InventoryStatus.CRITICAL },
+    { label: 'Out of Stock', value: InventoryStatus.OUT_OF_STOCK },
+    { label: 'Unavailable', value: InventoryStatus.UNAVAILABLE },
   ];
 
   readonly supplyTypeOptions: SupplyTypeOption[] = Object.entries(SupplyType).map(
@@ -165,9 +175,8 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   allItems: InventoryItem[] = [];
   filteredItems: InventoryItem[] = [];
-  /** True when in transfer-order mode but no source warehouse has been selected yet. */
   noSourceSelected = false;
-  private currentWarehouseId = ''; // Track which warehouse is currently being loaded
+  private currentWarehouseId = '';
 
   ngOnChanges(changes: SimpleChanges): void {
     const visibilityChanged = changes['visible'] && changes['visible'].currentValue === true;
@@ -182,11 +191,9 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
   }
 
   fetchInventory(): void {
-    // For transfer orders, use sourceWarehouseId; otherwise use warehouseId
     const warehouseIdToUse =
       this.isTransferOrder && this.sourceWarehouseId ? this.sourceWarehouseId : this.warehouseId;
 
-    // Transfer order with no source selected yet — show guidance, not a silent empty list
     if (this.isTransferOrder && !this.sourceWarehouseId) {
       this.noSourceSelected = true;
       this.allItems = [];
@@ -200,7 +207,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
     const fetchVersion = ++this.fetchVersion;
 
-    this.currentWarehouseId = warehouseIdToUse; // Track current warehouse
+    this.currentWarehouseId = warehouseIdToUse;
     this.loading = true;
     this.currentPage = 1;
     this.lastPage = 1;
@@ -232,10 +239,11 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
   resetModal(): void {
     this.searchQuery = '';
     this.activeStatus = 'all';
+    this.selectedMovementType = null;
     this.selectedSupplyType = SupplyType.GOOD as string;
-    this.allItems.forEach(i => (i.selected = false));
+    this.allItems.forEach(i => (i.selected = this.existingVariationIds.includes(i.variationId || Number(i.id))));
     this.allSelected = false;
-    this.selectedCount = 0;
+    this.updateCount();
     this.applyFilters();
   }
 
@@ -245,7 +253,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
     this.filteredItems = this.sortByStatusPriority(
       this.allItems.filter(
         item =>
-          (this.activeStatus === 'all' || item.status === this.activeStatus) &&
+          (!this.selectedMovementType || item.productType === this.selectedMovementType) &&
           (!q ||
             item.productName.toLowerCase().includes(q) ||
             item.sku.toLowerCase().includes(q) ||
@@ -257,8 +265,17 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
   }
 
   setStatus(status: string): void {
+    if (this.activeStatus === status) {
+      return;
+    }
     this.activeStatus = status;
-    this.applyFilters();
+    this.allItems = [];
+    this.fetchInventory();
+  }
+
+  toggleItem(item: InventoryItem): void {
+    item.selected = !item.selected;
+    this.onItemSelect();
   }
 
   onItemSelect(): void {
@@ -306,7 +323,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 'rowNeedsFulfillment';
       case InventoryStatus.OUT_OF_STOCK:
         return 'rowOutOfStock';
@@ -321,7 +338,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   getStatusClass(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
       case InventoryStatus.CRITICAL:
       case InventoryStatus.OUT_OF_STOCK:
         return 'statusCritical';
@@ -334,39 +351,20 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:
         return 'Low Stock';
-      case InventoryStatus.SLOW_MOVING:
-        return 'Slow Moving';
       case InventoryStatus.UNAVAILABLE:
         return 'Unavailable';
       case InventoryStatus.IN_STOCK:
-        return 'Normal';
+        return 'In Stock';
       case InventoryStatus.CRITICAL:
       default:
         return 'Critical';
     }
-  }
-
-  private getEffectiveStatus(
-    status: InventoryStatus,
-    productType: ProductType | null
-  ): InventoryStatus {
-    if (productType !== ProductType.SLOW) {
-      return status;
-    }
-
-    if (status === InventoryStatus.NEEDS_FULFILLMENT) {
-      return status;
-    }
-
-    // Treat all other slow-moving items (including unavailable ones) as SLOW_MOVING
-    // so they sink to the bottom of the list in sorting.
-    return InventoryStatus.SLOW_MOVING;
   }
 
   private getDefaultOrderAmount(input: {
@@ -374,23 +372,18 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
     productType: ProductType | null;
     currentStock: number;
     lowStockLevel: number;
+    bufferStock: number;
     shortageAmount: number;
   }): number {
-    if (input.productType === ProductType.SLOW) {
-      if (input.status === InventoryStatus.NEEDS_FULFILLMENT) {
-        return Math.max(input.shortageAmount, 0);
-      }
+    // Only auto-fill for priority statuses
+    if (!this.fastMovingPriorityStatuses.has(input.status)) {
       return 0;
     }
 
-    if (
-      input.productType === ProductType.FAST &&
-      this.fastMovingPriorityStatuses.has(input.status)
-    ) {
-      return Math.max(input.lowStockLevel - input.currentStock + 1, 0);
-    }
-
-    return Math.max(input.shortageAmount, 0);
+    // Recommended qty: bring stock up to lowStockLevel + bufferStock
+    const target = input.lowStockLevel + input.bufferStock;
+    const recommended = target - input.currentStock;
+    return Math.max(1, recommended);
   }
 
   private sortByStatusPriority(items: InventoryItem[]): InventoryItem[] {
@@ -401,13 +394,13 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
         return priorityDiff;
       }
 
-      return left.productName.localeCompare(right.productName);
+      return left.variant.localeCompare(right.variant);
     });
   }
 
   private getStatusPriority(status: InventoryStatus): number {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 0;
       case InventoryStatus.OUT_OF_STOCK:
         return 1;
@@ -419,10 +412,8 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
         return 4;
       case InventoryStatus.UNAVAILABLE:
         return 5;
-      case InventoryStatus.SLOW_MOVING:
-        return 6;
       default:
-        return 7;
+        return 6;
     }
   }
 
@@ -441,9 +432,12 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
         page,
         page_size: this.pageSize,
         time: InventoryReportTime.CLOSING,
-        // PO pickers need all catalog items (empty/new warehouses have no active stocks).
-        // Transfer pickers need all items at the source regardless of active status there.
-        include_all: this.isPurchaseOrder || this.isTransferOrder ? true : false,
+        include_all: (this.isPurchaseOrder || this.isTransferOrder) && this.activeStatus === 'all',
+        status:
+          this.activeStatus !== 'all'
+            ? [this.activeStatus as InventoryStatus]
+            : undefined,
+        supplier_id: this.supplierId && this.supplierId.trim() ? this.supplierId : undefined,
       })
       .subscribe({
         next: response => {
@@ -458,6 +452,8 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
           this.allItems = replaceItems ? incoming : this.mergeItems(this.allItems, incoming);
 
+          this.loading = false;
+          this.isLoadingMore = false;
           this.applyFilters();
           this.updateCount();
           this.cdr.detectChanges();
@@ -483,13 +479,14 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
   private toInventoryItem(inv: Inventory): InventoryItem {
     const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
-    const rawStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.IN_STOCK;
+    const itemStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.IN_STOCK;
     const productType = inv.variation?.product?.type ?? null;
-    const itemStatus = this.getEffectiveStatus(rawStatus, productType);
+    const varId = inv.variationId;
+    const bufferStock = inv.bufferStock ?? 0;
 
     return {
-      id: inv.variationId.toString(),
-      variationId: inv.variationId,
+      id: varId.toString(),
+      variationId: varId,
       inventoryId: inv.id,
       productName: inv.variation?.product?.name || 'Unknown Product',
       variant: inv.variation?.name || 'Unknown Variant',
@@ -499,17 +496,20 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
       stockGood: inv.good,
       stockSemiDamaged: inv.semiDamaged,
       stockDamaged: inv.damaged,
+      bufferStock,
       orderAmount: this.getDefaultOrderAmount({
         status: itemStatus,
         productType,
         currentStock: available,
         lowStockLevel: inv.lowStockLevel,
+        bufferStock,
         shortageAmount: available < 0 ? Math.abs(available) : 0,
       }),
       status: itemStatus,
       productType,
       unit: (inv.variation?.product as { measurement?: string })?.measurement || 'pcs',
-      selected: false,
+      selected: this.existingVariationIds.includes(varId),
+      supplierStock: inv.supplierStocks ?? null,
     };
   }
 
@@ -523,9 +523,10 @@ export class SelectFromInventoryModal implements OnChanges, OnInit {
 
     for (const item of incoming) {
       const key = item.variationId ?? Number(item.id);
+      const isPreSelected = this.existingVariationIds.includes(key);
       merged.set(key, {
         ...item,
-        selected: selectedByKey.get(key) ?? false,
+        selected: selectedByKey.get(key) ?? isPreSelected,
       });
     }
 

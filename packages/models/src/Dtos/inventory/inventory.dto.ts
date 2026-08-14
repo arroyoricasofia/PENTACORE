@@ -10,6 +10,7 @@ export interface Inventory {
     isActive: boolean
     criticalLevel: number
     lowStockLevel: number
+    bufferStock: number
     reserved: number
     good: number
     semiDamaged: number
@@ -20,4 +21,5 @@ export interface Inventory {
     warehouse: Warehouse | null
     variation: Variation | null
     batches: InventoryBatch[] | null
+    supplierStocks?: number | null
 }

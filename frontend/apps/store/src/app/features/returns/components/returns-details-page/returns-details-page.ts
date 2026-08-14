@@ -12,6 +12,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 import { ImageModule } from 'primeng/image';
 
 import { ReturnsContainerPage } from '../returns-container-page/returns-container-page';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-returns-details-page',
@@ -23,12 +24,13 @@ import { ReturnsContainerPage } from '../returns-container-page/returns-containe
 export class ReturnsDetailsPage implements OnInit {
   private titleService = inject(Title);
   public parent = inject(ReturnsContainerPage);
+  protected brandThemeService = inject(BrandThemeService);
   // Re-map the signal for easier access in template
   refundRequest = this.parent.refundRequest;
   protected getImageUrl = getImageUrl;
 
   ngOnInit() {
-    this.titleService.setTitle('Return Details');
+    this.titleService.setTitle(`Return Details | ${this.brandThemeService.companyName()}`);
   }
 
   getFormattedRequestId(id: number): string {

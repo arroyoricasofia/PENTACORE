@@ -5,7 +5,7 @@ export const AddressDtoSchema = z.object({
   addressLine: z.string().trim(),
   province: z.string().trim().optional(),
   provinceCode: z.string().trim().optional(),
-  cityMunicipality: z.string().trim(),
+  cityMunicipality: z.string().trim().optional().default(''),
   cityMunicipalityCode: z.string().trim().optional(),
   barangay: z.string().trim().optional(),
   barangayCode: z.string().trim().optional(),

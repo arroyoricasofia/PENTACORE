@@ -12,12 +12,17 @@ import {
   StockMovementTransaction,
   StockMovementReference,
   InventoryOrderType,
+  FileResourceType,
 } from '@pentacore/models'
 import InventoryOrder from '#models/inventory_order'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class InventoryOrdersController {
-  constructor(protected inventoryOrders: InventoryOrdersService) {}
+  constructor(
+    protected inventoryOrders: InventoryOrdersService,
+    protected files: FilesService
+  ) {}
 
   async index({ logger, request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_READ)
@@ -123,13 +128,79 @@ export default class InventoryOrdersController {
         inventoryOrder.refundRequest ? inventoryOrder.refundRequest.id.toString() : validateId.data,
         validateRequest.data.staff,
         validateRequest.data.note,
-        validateRequest.data.warehouseId
+        validateRequest.data.receivedPallets,
+        validateRequest.data.warehouseId,
+        undefined,
+        auth.user!,
+        undefined,
+        validateRequest.data.discrepancies,
+        validateRequest.data.attachmentIds
       )
       logger.trace('Return order confirmed successfully')
       return response.ok({ message: 'Return order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming return order', error)
       return response.internalServerError({ message: 'Failed to confirm return order' })
+    }
+  }
+
+  async finalize({ logger, params, auth, response, bouncer }: HttpContext) {
+    logger.trace('Finalizing inventory order', { id: params.id })
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid inventory order ID provided for finalization', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const inventoryOrder = await InventoryOrder.findOrFail(validateId.data)
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', inventoryOrder.warehouseId, PermissionAction.RECEIVING_CONFIRM)
+
+    try {
+      await this.inventoryOrders.finalizeInventoryOrder(validateId.data, auth.user!.id, auth.user!)
+      logger.trace('Inventory order finalized successfully')
+      return response.ok({ message: 'Inventory order finalized successfully' })
+    } catch (error) {
+      logger.error('Error finalizing inventory order', error)
+      const message = error instanceof Error ? error.message : String(error)
+      if (message.startsWith('Insufficient') || message.includes('Only received')) {
+        return response.status(422).send({ message })
+      }
+      return response.internalServerError({ message: 'Failed to finalize inventory order' })
+    }
+  }
+
+  async uploadAttachment({ logger, request, response, auth, bouncer }: HttpContext) {
+    logger.trace('Inventory Orders uploadAttachment called')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_MANAGE)
+
+    const file = request.file('file', {
+      size: '25mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp', 'pdf', 'mp4', 'mov', 'webm'],
+    })
+
+    if (!file) {
+      return response.badRequest({ message: 'File is required' })
+    }
+
+    if (!file.isValid) {
+      return response.badRequest({ message: file.errors })
+    }
+
+    try {
+      const uploadedFile = await this.files.uploadMultipart(file, {
+        resourceType: FileResourceType.INVENTORY_ORDER,
+        resourceId: null,
+        uploadedBy: auth.user!.id,
+        folder: 'inventory_orders',
+      })
+      return response.created({ url: uploadedFile.url, fileId: uploadedFile.id })
+    } catch (error) {
+      logger.error('Failed to upload file attachment', { error })
+      return response.internalServerError({ message: 'Unable to upload file attachment' })
     }
   }
 }

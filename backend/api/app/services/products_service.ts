@@ -178,10 +178,11 @@ export default class ProductsService {
       .preload('defaultVariation', (variationQuery) => {
         variationQuery
           .withScopes((s) => s.ignoreDeleted())
-          .select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+          .select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
           .preload('stocks', (stocksQuery) => {
             stocksQuery.select('good', 'variationId')
           })
+          .preload('prices')
       })
       .preload('thumbnail', (thumbnailQuery) => {
         thumbnailQuery.select('id', 'url', 'disk', 'mimeType', 'key', 'originalFilename')
@@ -255,12 +256,76 @@ export default class ProductsService {
             vQuery.withScopes((s) => s.ignoreDeleted())
             vQuery.where('forReview', true)
           }),
+        [ProductStatus.NEEDS_ATTENTION]: (q) =>
+          // Products that have at least one non-deleted variation with no valid selling price.
+          // A variation is "unpriced" when SRP <= 0 or null AND has no warehouse_prices row with price > 0.
+          q.whereHas('variations', (vQuery) => {
+            vQuery.withScopes((s) => s.ignoreDeleted())
+            vQuery.where((unpricedCheck) => {
+              unpricedCheck
+                .where((srpCheck) => {
+                  srpCheck.where('srp', '<=', 0).orWhereNull('srp')
+                })
+                .whereDoesntHave('prices', (priceQuery) => {
+                  priceQuery.where('price', '>', 0)
+                })
+            })
+          }),
       }
 
       query.where((group) => {
         for (const status of request.status!) {
           STATUS_HANDLERS[status]?.(group.orWhere((q) => q))
         }
+      })
+    }
+
+    const isExplicitlyQueryingUnavailable =
+      request.status &&
+      (request.status.includes(ProductStatus.UNAVAILABLE) ||
+        request.status.includes(ProductStatus.FOR_REVIEW) ||
+        request.status.includes(ProductStatus.NEEDS_ATTENTION))
+
+    if (!isExplicitlyQueryingUnavailable) {
+      query.where((q) => {
+        q.where('products.type', ProductType.SLOW).orWhere((fastGroup) => {
+          fastGroup
+            .where((typeCheck) => {
+              typeCheck.where('products.type', ProductType.FAST).orWhereNull('products.type')
+            })
+            .whereExists((exists) => {
+              exists
+                .from('warehouse_stocks as ws')
+                .join('variations as v', 'ws.variation_id', 'v.id')
+                .whereColumn('v.product_id', 'products.id')
+                .whereNull('v.deleted_at')
+                .where('ws.good', '>', 0)
+            })
+        })
+      })
+    }
+
+    // --- Store catalog zero-price safety filter ---
+    // When no explicit status filter is active (normal store browsing), hide products
+    // that have ANY non-deleted variation with no valid selling price.
+    // A variation is "unpriced" if SRP <= 0 or null AND no warehouse_prices row with price > 0.
+    // This prevents ₱0 items from showing to customers without affecting portal filtered views.
+    const isExplicitlyQueryingNeedsAttention =
+      request.status && request.status.includes(ProductStatus.NEEDS_ATTENTION)
+
+    if (!request.status?.length && !isExplicitlyQueryingNeedsAttention) {
+      query.whereDoesntHave('variations', (vQuery) => {
+        vQuery.withScopes((s) => s.ignoreDeleted())
+        // Find any variation that is unpriced
+        vQuery.where((unpricedCheck) => {
+          unpricedCheck
+            .where((srpCheck) => {
+              srpCheck.where('srp', '<=', 0).orWhereNull('srp')
+            })
+            .whereDoesntHave('prices', (priceQuery) => {
+              priceQuery.where('price', '>', 0)
+            })
+        })
       })
     }
 
@@ -320,9 +385,12 @@ export default class ProductsService {
       })
       .preload('defaultVariation', (variationQuery) => {
         variationQuery.withScopes((s) => s.ignoreDeleted())
-        variationQuery.select('id', 'productId', 'sku', 'price', 'srp', 'isAvailable', 'forReview')
+        variationQuery.select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
         variationQuery.preload('stocks', (stocksQuery) => {
           stocksQuery.select('good', 'variationId')
+        })
+        variationQuery.preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
       })
       .preload('imagesRelation', (q) => {
@@ -353,6 +421,9 @@ export default class ProductsService {
         })
         q.preload('stocks')
         q.preload('image')
+        q.preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
       })
       .withCount('variations', (q) => {
         q.as('variationsCount')

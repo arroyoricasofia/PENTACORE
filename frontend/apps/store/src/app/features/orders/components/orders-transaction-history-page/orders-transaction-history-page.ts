@@ -5,8 +5,11 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { AccordionModule } from 'primeng/accordion';
 import { OrdersApiService } from '../../services/orders-api.service';
-import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
+import { ReturnsApiService } from '../../../returns/services/returns-api.service';
+import { CustomerOrder, CustomerOrderStatus, RefundRequest } from '@pentacore/models';
 import { CurrencyPipe } from '@angular/common';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
   selector: 'app-orders-transaction-history-page',
@@ -21,14 +24,16 @@ export class OrdersTransactionHistoryPage implements OnInit {
   private location = inject(Location);
   private route = inject(ActivatedRoute);
   private ordersApi = inject(OrdersApiService);
+  private returnsApi = inject(ReturnsApiService);
   private cdr = inject(ChangeDetectorRef);
-  private currencyPipe = inject(CurrencyPipe);
+  protected brandThemeService = inject(BrandThemeService);
 
   order: CustomerOrder | null = null;
+  refundRequest: RefundRequest | null = null;
   loading = true;
 
   ngOnInit() {
-    this.titleService.setTitle('Order Transaction History');
+    this.titleService.setTitle(`Order Transaction History | ${this.brandThemeService.companyName()}`);
     this.route.params.subscribe(params => {
       const orderId = params['order_id'];
       if (orderId) {
@@ -44,11 +49,25 @@ export class OrdersTransactionHistoryPage implements OnInit {
         this.order = order;
         this.loading = false;
         this.cdr.markForCheck();
+        this.fetchRefundRequest();
       },
       error: () => {
         this.loading = false;
         this.cdr.markForCheck();
       },
+    });
+  }
+
+  private fetchRefundRequest(): void {
+    if (!this.order || (!this.isInRefundProcess && !this.isRefunded)) return;
+    this.returnsApi.getReturns({ page: 1, orderId: this.order.id }).subscribe({
+      next: res => {
+        if (res.data?.length > 0) {
+          this.refundRequest = res.data[0];
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => { console.error('Failed to fetch refund request for this order: ', this.order?.id, err); },
     });
   }
 
@@ -159,14 +178,14 @@ export class OrdersTransactionHistoryPage implements OnInit {
   get totalAmountFallback(): number {
     if (!this.order?.items) return 0;
     return this.order.items.reduce((acc, item) => {
-      const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
+      const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
       const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal;
       return acc + price * item.quantity;
     }, 0);
   }
 
   calculatePrice(item: NonNullable<CustomerOrder['items']>[number]): number {
-    const priceVal = item.variation?.price ?? item.unitPrice ?? 0;
+    const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? 0;
     return typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
   }
 
@@ -227,7 +246,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
     if (!this.order?.items || !Array.isArray(this.order.items)) return 0;
 
     return this.order.items.reduce((acc, item) => {
-      const priceVal = item.variation?.price ?? item.unitPrice ?? '0';
+      const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
       const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
       return acc + price * (item.quantity || 0);
     }, 0);
@@ -235,5 +254,59 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
   get deliveryCharge(): number {
     return parseFloat(String(this.order?.shippingAmount || '0'));
+  }
+
+  get paymentChannelLabel(): string {
+    if (!this.order) return 'Standard Payment';
+    const type = this.order.paymentMethodType;
+    const channel = this.order.channelCode;
+
+    if (type === 'PENTACORE_WALLET') return `${this.brandThemeService.companyName()} Wallet`;
+
+    const channelLabels: Record<string, string> = {
+      GCASH: 'GCash',
+      MAYA: 'Maya',
+      GRABPAY: 'GrabPay',
+      SHOPEEPAY: 'ShopeePay',
+      '7ELEVEN': '7-Eleven',
+      CEBUANA: 'Cebuana',
+      LBC: 'LBC',
+      PALAWAN: 'Palawan',
+      MLHUILLIER: 'MLhuillier',
+      ECPAY: 'ECPay',
+      BPI: 'BPI',
+      BDO: 'BDO',
+      UNIONBANK: 'UnionBank',
+      RCBC: 'RCBC',
+      METROBANK: 'Metrobank',
+    };
+
+    const typeLabels: Record<string, string> = {
+      EWALLET: 'E-Wallet',
+      OVER_THE_COUNTER: 'Over-the-Counter',
+      DIRECT_DEBIT: 'Bank Transfer',
+      VIRTUAL_ACCOUNT: 'Bank Transfer',
+      CARD: 'Credit/Debit Card',
+      QR_CODE: 'QR Code',
+    };
+
+    const channelName = channel ? channelLabels[channel] || channel : null;
+    const typeName = type ? typeLabels[type] || type : 'Payment';
+
+    return channelName ? `${channelName} (${typeName})` : typeName;
+  }
+
+  get refundMethodLabel(): string {
+    if (!this.refundRequest?.refundMethod) return 'N/A';
+    const method = this.refundRequest.refundMethod;
+    if (method === 'wallet') return `${this.brandThemeService.companyName()} Wallet`;
+    if (method === 'xendit' || method === 'manual' || method === 'saved_payment_method') {
+      const channel = this.order?.channelCode;
+      const type = this.order?.paymentMethodType;
+      if (channel) return `Original Payment Method (${channel})`;
+      if (type && type !== 'MANUAL') return `Original Payment Method (${type.replace(/_/g, ' ')})`;
+      return 'Original Payment Method';
+    }
+    return method;
   }
 }

@@ -78,11 +78,48 @@ $md: 768px;
     }
   }
 
-  &.disabled {
+  &.disabled,
+  &.inactive {
     background-color: var(--p-grey-50);
     color: var(--p-grey-600);
     .status-dot {
       background-color: var(--p-grey-400);
     }
+  }
+
+  &.expired {
+    background-color: #fef2f2;
+    color: #991b1b;
+    .status-dot {
+      background-color: #ef4444;
+    }
+  }
+}
+
+.filtersRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  flex: 1;
+}
+
+.filter-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 160px;
+
+  .filter-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--p-grey-700);
+    white-space: nowrap;
+  }
+
+  p-select,
+  p-multiselect {
+    flex: 1;
+    width: 100%;
   }
 }

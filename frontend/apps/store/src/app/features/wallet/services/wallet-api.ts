@@ -1,12 +1,14 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { PaymentMethodType } from '@pentacore/models';
+import { PaymentChannel, PaymentDestination } from '@pentacore/models';
 
 export interface WalletTransaction {
   id: string;
   type: string;
-  amount: number;
+  amount?: number;
+  approvedAmount?: number;
+  requestedAmount?: number;
   balanceAfter: number;
   description: string | null;
   referenceId: string | null;
@@ -30,12 +32,16 @@ export interface WalletIndexResponse {
       perPage: number;
       currentPage: number;
       lastPage: number;
+      totalCount?: number;
     };
   };
 }
 
 export interface TopUpResponse {
-  id: string;
+  id?: string;
+  approvalId?: string;
+  referenceId?: string;
+  amount?: number;
   status: string;
   actions?: {
     url: string;
@@ -60,15 +66,20 @@ export class WalletApiService {
 
   topUp(
     amount: number,
-    paymentMethodType?: PaymentMethodType,
-    channelCode?: string,
-    customerPaymentMethodId?: number
+    proofImage: File,
+    paymentChannel?: PaymentChannel,
+    paymentDestination?: PaymentDestination
   ): Observable<TopUpResponse> {
-    const payload: Record<string, unknown> = { amount };
-    if (paymentMethodType) payload['paymentMethodType'] = paymentMethodType;
-    if (channelCode) payload['channelCode'] = channelCode;
-    if (customerPaymentMethodId) payload['customerPaymentMethodId'] = customerPaymentMethodId;
+    const formData = new FormData();
+    formData.append('amount', amount.toString());
+    formData.append('proofImage', proofImage);
+    if (paymentChannel) {
+      formData.append('paymentChannel', paymentChannel);
+    }
+    if (paymentDestination) {
+      formData.append('paymentDestination', paymentDestination);
+    }
 
-    return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, payload);
+    return this.http.post<TopUpResponse>(`${this.baseUrl}/topup`, formData);
   }
 }

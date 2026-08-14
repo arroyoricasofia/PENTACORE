@@ -1,6 +1,12 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { switchMap, tap } from 'rxjs';
-import { PermissionAction, User, UserType, WarehouseScope } from '@pentacore/models';
+import {
+  type AccessContext,
+  PermissionAction,
+  User,
+  UserType,
+  WarehouseScope,
+} from '@pentacore/models';
 import { ChangePasswordRequest, LoginRequest } from '@pentacore/validators';
 import {
   AuthApiService,
@@ -13,6 +19,7 @@ export class AuthService {
   private authApi = inject(AuthApiService);
 
   private _currentUser = signal<User | null>(null);
+  private accessRefreshTimer: ReturnType<typeof setTimeout> | null = null;
 
   currentUser = this._currentUser.asReadonly();
   isLoggedIn = computed(() => this._currentUser() !== null);
@@ -41,8 +48,9 @@ export class AuthService {
     return this.authApi.status().pipe(
       tap(({ authenticated, user, accessContext }) => {
         if (authenticated && user) {
-          this._currentUser.set({ ...user, accessContext });
+          this.applyAuthenticatedUser(user, accessContext);
         } else {
+          this.clearAccessRefreshTimer();
           this._currentUser.set(null);
         }
       })
@@ -53,7 +61,7 @@ export class AuthService {
     return this.authApi.login(dto).pipe(
       tap((res: AuthLoginResponse) => {
         if ('user' in res && res.user) {
-          this._currentUser.set({ ...res.user, accessContext: res.accessContext });
+          this.applyAuthenticatedUser(res.user, res.accessContext);
         }
       })
     );
@@ -63,9 +71,7 @@ export class AuthService {
     return this.authApi
       .twoFactorChallenge(code)
       .pipe(
-        tap((res: LoginResponse) =>
-          this._currentUser.set({ ...res.user, accessContext: res.accessContext })
-        )
+        tap((res: LoginResponse) => this.applyAuthenticatedUser(res.user, res.accessContext))
       );
   }
 
@@ -73,9 +79,7 @@ export class AuthService {
     return this.authApi
       .twoFactorChallengeWithRecovery(recoveryCode)
       .pipe(
-        tap((res: LoginResponse) =>
-          this._currentUser.set({ ...res.user, accessContext: res.accessContext })
-        )
+        tap((res: LoginResponse) => this.applyAuthenticatedUser(res.user, res.accessContext))
       );
   }
 
@@ -92,7 +96,12 @@ export class AuthService {
   }
 
   logout() {
-    return this.authApi.logout().pipe(tap(() => this._currentUser.set(null)));
+    return this.authApi.logout().pipe(
+      tap(() => {
+        this.clearAccessRefreshTimer();
+        this._currentUser.set(null);
+      })
+    );
   }
 
   changePassword(dto: ChangePasswordRequest) {
@@ -177,5 +186,28 @@ export class AuthService {
 
   private getAllowedWarehouseIds(user: User): readonly string[] {
     return user.accessContext?.warehouseIds ?? user.warehouseAccess ?? [];
+  }
+
+  private applyAuthenticatedUser(user: User, accessContext: AccessContext | null): void {
+    this._currentUser.set({ ...user, accessContext });
+    this.scheduleAccessRefresh(accessContext?.nextAccessChangeAt);
+  }
+
+  private scheduleAccessRefresh(nextAccessChangeAt?: string | null): void {
+    this.clearAccessRefreshTimer();
+    if (!nextAccessChangeAt) return;
+
+    const delay = new Date(nextAccessChangeAt).getTime() - Date.now() + 500;
+    if (!Number.isFinite(delay)) return;
+
+    this.accessRefreshTimer = setTimeout(
+      () => this.checkAuth().subscribe({ error: () => this.clearAccessRefreshTimer() }),
+      Math.min(Math.max(delay, 0), 2_147_000_000)
+    );
+  }
+
+  private clearAccessRefreshTimer(): void {
+    if (this.accessRefreshTimer) clearTimeout(this.accessRefreshTimer);
+    this.accessRefreshTimer = null;
   }
 }

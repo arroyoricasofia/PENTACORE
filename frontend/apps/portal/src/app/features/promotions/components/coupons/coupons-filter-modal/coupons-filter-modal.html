@@ -5,29 +5,16 @@
   [draggable]="false"
   [resizable]="false"
   styleClass="coupons-filter-dialog"
-  [style]="{ width: '600px' }"
+  [style]="{ width: '500px' }"
 >
   <ng-template pTemplate="header">
     <div class="dialog-header">
-      <span class="dialog-title">SORT AND FILTER</span>
+      <span class="dialog-title">FILTER COUPONS</span>
     </div>
   </ng-template>
 
   <ng-template pTemplate="content">
     <div class="filter-body">
-      <!-- Sort By -->
-      <div class="filter-row">
-        <label class="filter-label" for="sortBy">Sort By:</label>
-        <p-select
-          inputId="sortBy"
-          [(ngModel)]="sortBy"
-          [options]="sortOptions"
-          optionLabel="label"
-          optionValue="value"
-          [style]="{ width: '260px' }"
-        />
-      </div>
-
       <!-- Coupon Type -->
       <div class="filter-row">
         <label class="filter-label" for="couponType">Coupon Type:</label>
@@ -37,76 +24,43 @@
           [options]="couponTypeOptions"
           optionLabel="label"
           optionValue="value"
+          placeholder="Any Type"
+          [showClear]="true"
+          appendTo="body"
           [style]="{ width: '260px' }"
         />
       </div>
 
-      <!-- Expiry Date Range -->
-      <div class="filter-group">
-        <label class="filter-group-label" for="expiryStart">Expiry Date Range:</label>
-        <div class="filter-inline">
-          <div class="filter-inline-item">
-            <label class="filter-sublabel" for="expiryStart">Start Date:</label>
-            <p-datepicker
-              inputId="expiryStart"
-              [(ngModel)]="expiryStart"
-              [showIcon]="true"
-              dateFormat="mm/dd/yy"
-              placeholder="MM/DD/YYYY"
-              appendTo="body"
-            />
-          </div>
-          <div class="filter-inline-item">
-            <label class="filter-sublabel" for="expiryEnd">End Date:</label>
-            <p-datepicker
-              inputId="expiryEnd"
-              [(ngModel)]="expiryEnd"
-              [showIcon]="true"
-              dateFormat="mm/dd/yy"
-              placeholder="MM/DD/YYYY"
-              appendTo="body"
-            />
-          </div>
-        </div>
+      <!-- Status -->
+      <div class="filter-row">
+        <label class="filter-label" for="status">Status:</label>
+        <p-multiSelect
+          inputId="status"
+          [(ngModel)]="status"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Any Status"
+          [showClear]="true"
+          appendTo="body"
+          [style]="{ width: '260px' }"
+        />
       </div>
 
-      <!-- Value Range -->
-      <div class="filter-group">
-        <label class="filter-group-label" for="minValue">Value Range:</label>
-        <div class="filter-inline">
-          <div class="filter-inline-item">
-            <label class="filter-sublabel" for="minValue">Min:</label>
-            <p-inputgroup styleClass="value-inputgroup">
-              <p-inputgroup-addon>₱</p-inputgroup-addon>
-              <p-inputnumber
-                inputId="minValue"
-                [(ngModel)]="minValue"
-                [useGrouping]="false"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="2"
-                [min]="0"
-                placeholder="0"
-                styleClass="filter-inputnumber"
-              />
-            </p-inputgroup>
-          </div>
-          <div class="filter-inline-item">
-            <label class="filter-sublabel" for="maxValue">Max:</label>
-            <p-inputgroup styleClass="value-inputgroup">
-              <p-inputgroup-addon>₱</p-inputgroup-addon>
-              <p-inputnumber
-                inputId="maxValue"
-                [(ngModel)]="maxValue"
-                [useGrouping]="false"
-                [minFractionDigits]="0"
-                [maxFractionDigits]="2"
-                [min]="0"
-                placeholder="0"
-                styleClass="filter-inputnumber"
-              />
-            </p-inputgroup>
-          </div>
-        </div>
+      <!-- Private / Hidden -->
+      <div class="filter-row">
+        <label class="filter-label" for="visibility">Visibility:</label>
+        <p-select
+          inputId="visibility"
+          [(ngModel)]="visibility"
+          [options]="visibilityOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Any"
+          [showClear]="true"
+          appendTo="body"
+          [style]="{ width: '260px' }"
+        />
       </div>
     </div>
   </ng-template>

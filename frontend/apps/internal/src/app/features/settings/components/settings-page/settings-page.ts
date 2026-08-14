@@ -18,6 +18,7 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AuthService } from '../../../../core/services/auth-service';
 import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 function passwordMatchValidator(control: AbstractControl): ValidationErrors | null {
   const newPassword = control.get('newPassword')?.value;
@@ -47,6 +48,7 @@ export class SettingsPage implements OnInit {
   private titleService = inject(Title);
   private fb = inject(FormBuilder);
   protected authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   isLoading = signal(false);
   statusMessage = signal<{ severity: 'success' | 'error'; text: string } | null>(null);
@@ -71,7 +73,7 @@ export class SettingsPage implements OnInit {
   ]);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Settings | Pentacore');
+    this.titleService.setTitle(`Settings | ${this.brandThemeService.companyName()}`);
   }
 
   activeSection = 'profile';

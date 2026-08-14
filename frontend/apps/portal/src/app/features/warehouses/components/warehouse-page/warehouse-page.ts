@@ -16,6 +16,7 @@ import { WarehouseApiService } from '../../services/warehouse-api';
 import { WarehouseIndexParams } from '@pentacore/validators';
 import { Warehouse as WarehouseModel, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface WarehouseListItem {
   id: string;
@@ -45,7 +46,7 @@ export interface WarehouseListItem {
 })
 export class WarehousePage implements OnInit {
   private titleService = inject(Title);
-
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
@@ -62,7 +63,7 @@ export class WarehousePage implements OnInit {
   apiError: string | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Warehouses | Pentacore');
+    this.titleService.setTitle(`Warehouses | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
@@ -96,6 +97,7 @@ export class WarehousePage implements OnInit {
           address: this.formatWarehouseAddress(w),
           status: w.isActive ? 'Operational' : 'Offline',
           releases: w.releases_count || 0,
+          isDefault: w.isDefault,
         }));
         this.applyFilters();
         this.cdr.detectChanges();
@@ -177,8 +179,6 @@ export class WarehousePage implements OnInit {
   }
 
   onEdit(warehouse: WarehouseListItem): void {
-    this.router.navigate(['/warehouses/create'], {
-      queryParams: { id: warehouse.id },
-    });
+    this.router.navigate(['/warehouses/edit', warehouse.id]);
   }
 }

@@ -122,7 +122,7 @@ export default class CustomerOrderReleasesController {
       }
     }
 
-    const { images: image, ...metadata } = payload
+    const { evidence: unusedEvidence, ...metadata } = payload
     const validateRequest = CreateCustomerOrderReleaseRequestSchema.safeParse(metadata)
 
     if (!validateRequest.success) {
@@ -133,27 +133,48 @@ export default class CustomerOrderReleasesController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const imageFiles = request.files('images', {
-      size: '5mb',
-      extnames: ['jpg', 'jpeg', 'png', 'webp'],
+    const VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm'])
+    const IMAGE_EXTS = new Set(['jpg', 'jpeg', 'png', 'webp'])
+
+    const evidenceFiles = request.files('evidence', {
+      size: '20mb',
+      extnames: [...IMAGE_EXTS, ...VIDEO_EXTS],
     })
 
-    const imageFileIds: string[] = []
-    for (const file of imageFiles) {
-      if (file.isValid) {
-        const uploadedFile = await this.filesService.uploadMultipart(file, {
-          resourceType: FileResourceType.RELEASE_FORM,
-          resourceId: null,
-          fileType: FileType.IMAGE,
-          uploadedBy: user.id,
-          folder: 'release-forms',
-        })
-        imageFileIds.push(uploadedFile.id)
+    if (evidenceFiles.length === 0) {
+      logger.warn('Release form submission rejected — no evidence files provided')
+      return response.badRequest(
+        'At least one image or video proof is required for releasing order items.'
+      )
+    }
+
+    const evidenceFileIds: string[] = []
+    for (const file of evidenceFiles) {
+      if (!file.isValid) continue
+
+      const ext = (file.extname ?? '').toLowerCase()
+      const fileType = VIDEO_EXTS.has(ext) ? FileType.VIDEO : FileType.IMAGE
+      const maxSizeMb = fileType === FileType.VIDEO ? 20 : 5
+
+      if (file.size > maxSizeMb * 1024 * 1024) {
+        logger.warn('Evidence file exceeds size limit', { ext, fileType, size: file.size })
+        return response.badRequest(
+          `${fileType === FileType.VIDEO ? 'Video' : 'Image'} file exceeds the ${maxSizeMb}MB limit.`
+        )
       }
+
+      const uploadedFile = await this.filesService.uploadMultipart(file, {
+        resourceType: FileResourceType.RELEASE_FORM,
+        resourceId: null,
+        fileType,
+        uploadedBy: user.id,
+        folder: 'release-forms',
+      })
+      evidenceFileIds.push(uploadedFile.id)
     }
 
     const releaseForm = await this.customerOrderReleases.createReleaseForm(
-      { ...validateRequest.data, imageFileIds },
+      { ...validateRequest.data, evidenceFileIds },
       user.id
     )
     return response.created(releaseForm)
@@ -204,6 +225,28 @@ export default class CustomerOrderReleasesController {
     }
 
     const { pdfBuffer, releaseName } = await this.customerOrderReleases.downloadReleaseForm(
+      validateId.data
+    )
+
+    response.header('Content-Type', 'application/pdf')
+    response.header('Content-Disposition', `inline; filename="${releaseName}.pdf"`)
+    response.header('Content-Length', String(pdfBuffer.length))
+    response.header('Cache-Control', 'no-store')
+
+    return response.send(pdfBuffer)
+  }
+
+  async getDeliveryReceipt({ logger, params, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_READ)
+    logger.trace('Request to download delivery receipt %s', params.id)
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid Release Form ID', validateId)
+      return response.badRequest(validateId.error.message)
+    }
+
+    const { pdfBuffer, releaseName } = await this.customerOrderReleases.downloadDeliveryReceiptPdf(
       validateId.data
     )
 

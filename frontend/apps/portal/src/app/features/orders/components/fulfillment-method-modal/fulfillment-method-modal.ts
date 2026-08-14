@@ -274,30 +274,21 @@ export class FulfillmentMethodModal implements OnChanges {
     }
 
     let fullyStocked = true;
-    let hasAnyAvailable = false;
-    let hasNotCarried = false;
-    let hasOutOfStock = false;
 
     (this.items || []).forEach(item => {
-      const stock = warehouse.stockItems.find(
+      const stock = warehouse.stockItems?.find(
         s => Number(s.variationId) === Number(item.variationId)
       );
       const requested = item.qty || 0;
 
-      // No stock record at all → item was never assigned to this warehouse
       if (!stock || !stock.isActive) {
         fullyStocked = false;
-        hasNotCarried = true;
         return;
       }
 
       const available = this.getAvailableStock(stock, item);
-      if (available >= requested) {
-        hasAnyAvailable = true;
-      } else {
+      if (available < requested) {
         fullyStocked = false;
-        if (available > 0) hasAnyAvailable = true;
-        hasOutOfStock = true;
       }
     });
 
@@ -308,51 +299,29 @@ export class FulfillmentMethodModal implements OnChanges {
         color: '#22c55e',
         bg: '#f0fdf4',
       };
-    } else if (!hasAnyAvailable && !hasNotCarried && hasOutOfStock) {
-      return {
-        label: 'Backorder Required',
-        severity: 'warn' as const,
-        color: '#eab308',
-        bg: '#fefce8',
-      };
-    } else if (hasNotCarried && !hasOutOfStock && !hasAnyAvailable) {
-      return {
-        label: 'Unavailable',
-        severity: 'danger' as const,
-        color: '#ef4444',
-        bg: '#fef2f2',
-      };
-    } else if (hasNotCarried) {
-      return {
-        label: 'Items Not Available Here',
-        severity: 'restricted' as const,
-        color: '#c2410c',
-        bg: '#fff7ed',
-      };
-    } else {
-      return {
-        label: 'Partial Stock',
-        severity: 'warn' as const,
-        color: '#eab308',
-        bg: '#fefce8',
-      };
     }
+
+    return {
+      label: 'Available via Backorder',
+      severity: 'warn' as const,
+      color: '#d97706',
+      bg: '#fef3c7',
+    };
   }
 
   getStockItems(warehouse: WarehouseWithStock) {
     return (this.items || []).map(item => {
-      const stock = warehouse.stockItems.find(
+      const stock = warehouse.stockItems?.find(
         s => Number(s.variationId) === Number(item.variationId)
       );
       const requestedQty = item.qty || 0;
 
-      // No stock record or deactivated → not carried at this warehouse at all
       if (!stock || !stock.isActive) {
         return {
           name: item.description || `Item ${item.variationId}`,
           qty: 0,
           requestedQty,
-          itemStatus: WarehouseItemStatus.NOT_CARRIED,
+          itemStatus: WarehouseItemStatus.OUT_OF_STOCK,
         };
       }
 

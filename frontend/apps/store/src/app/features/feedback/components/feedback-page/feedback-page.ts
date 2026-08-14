@@ -2,6 +2,7 @@ import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-feedback-page',
@@ -14,6 +15,7 @@ export class FeedbackPage implements OnInit {
   private titleService = inject(Title);
   private messageService = inject(MessageService);
   private selectedFileCount = 0;
+  protected brandThemeService = inject(BrandThemeService);
 
   onUploadClick(): void {
     const input = document.getElementById('photo-upload') as HTMLInputElement;
@@ -59,6 +61,6 @@ export class FeedbackPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Feedback');
+    this.titleService.setTitle(`Feedback | ${this.brandThemeService.companyName()}`);
   }
 }

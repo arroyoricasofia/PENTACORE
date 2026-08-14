@@ -1,0 +1,167 @@
+<div class="page-wrapper">
+  <!-- Header with Title and Filters -->
+  <div class="page-header">
+    <div class="header-text-group">
+      <h1 class="page-title">Transaction History</h1>
+      <p class="page-subtitle">Track your payment submissions, direct bank transfers, and wallet top-ups.</p>
+    </div>
+
+    <div class="filter-actions">
+      <p-select
+        [options]="typeOptions"
+        [(ngModel)]="selectedTargetType"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Filter by Type"
+        [showClear]="true"
+        (onChange)="onFilterChange()"
+        styleClass="type-filter"
+      />
+      <p-select
+        [options]="statusOptions"
+        [(ngModel)]="selectedStatus"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Filter by Status"
+        [showClear]="true"
+        (onChange)="onFilterChange()"
+        styleClass="status-filter"
+      />
+    </div>
+  </div>
+
+  <!-- Attention Banner if user has items requiring resubmission or pending items -->
+  @if (resubmissionCount > 0) {
+    <div class="attention-banner resubmission-banner animate-fade">
+      <i class="pi pi-exclamation-triangle banner-icon"></i>
+      <div class="banner-content">
+        <span class="banner-title">Action Required: Payment Resubmission</span>
+        <span class="banner-desc">You have {{ resubmissionCount }} payment proof(s) that require clearer resubmission. Please review the notes and re-upload your receipts.</span>
+      </div>
+    </div>
+  }
+
+  <!-- Transactions List -->
+  <div class="transactions-list">
+    @if (loading) {
+      @for (i of [1, 2, 3, 4]; track i) {
+        <div class="transaction-card loading-card">
+          <div class="card-left">
+            <p-skeleton shape="circle" size="48px" />
+            <div class="card-info" style="flex: 1">
+              <p-skeleton width="50%" height="1.25rem" class="mb-2" />
+              <p-skeleton width="35%" height="0.9rem" class="mb-1" />
+              <p-skeleton width="25%" height="0.85rem" />
+            </div>
+          </div>
+          <div class="card-right">
+            <p-skeleton width="100px" height="1.5rem" class="mb-2" />
+            <p-skeleton width="80px" height="2rem" borderRadius="999px" />
+          </div>
+        </div>
+      }
+    } @else if (transactions && transactions.length > 0) {
+      @for (item of transactions; track item.id) {
+        <div
+          class="transaction-card animate-fade"
+          [class.highlight-pending]="item.status === PaymentApprovalStatus.PENDING"
+          [class.highlight-resubmission]="item.status === PaymentApprovalStatus.FOR_RESUBMISSION"
+        >
+          <div class="card-left">
+            <div class="type-icon-wrapper" [ngClass]="item.targetType">
+              <i [class]="getTargetIcon(item.targetType)"></i>
+            </div>
+
+            <div class="card-info">
+              <div class="title-row">
+                <span
+                  class="transaction-type-title"
+                  (click)="onViewDetails(item)"
+                  role="button"
+                  tabindex="0"
+                >
+                  {{ formatTargetType(item.targetType) }}
+                </span>
+                <span class="status-badge" [ngClass]="getStatusBadgeClass(item.status)">
+                  @if (item.status === PaymentApprovalStatus.PENDING) {
+                    <span class="pulse-dot"></span>
+                  }
+                  {{ getStatusBadgeLabel(item.status) }}
+                </span>
+              </div>
+
+              <div class="meta-row">
+                <span class="reference-badge">Ref #{{ getReferenceDisplay(item) }}</span>
+                <span class="meta-separator">•</span>
+                <span class="meta-date">{{ item.createdAt | date: 'MMM d, y, h:mm a' }}</span>
+                <span class="meta-separator">•</span>
+                <span class="meta-channel">{{ formatChannelDestination(item) }}</span>
+              </div>
+
+              @if (item.currentStatus?.decisionNote && item.status === PaymentApprovalStatus.FOR_RESUBMISSION) {
+                <div class="decision-note-callout">
+                  <i class="pi pi-info-circle"></i>
+                  <span><strong>Review Note:</strong> {{ item.currentStatus?.decisionNote }}</span>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="card-right">
+            <div class="amount-group">
+              <span class="amount-label">Amount</span>
+              <span class="amount-value">₱ {{ (item.amount || 0) | number: '1.2-2' }}</span>
+            </div>
+
+            <div class="actions-group">
+              <p-button
+                label="View Details"
+                [outlined]="true"
+                severity="secondary"
+                size="small"
+                [rounded]="true"
+                icon="pi pi-arrow-right"
+                iconPos="right"
+                (click)="onViewDetails(item)"
+              />
+            </div>
+          </div>
+        </div>
+      }
+    } @else {
+      <div class="empty-transactions animate-fade">
+        <div class="empty-icon-circle">
+          <i class="pi pi-receipt"></i>
+        </div>
+        <p class="empty-title">No Transactions Found</p>
+        <p class="empty-subtitle">
+          @if (selectedStatus || selectedTargetType) {
+            No transactions match your active filters. Try clearing your filters.
+          } @else {
+            You haven't submitted any payment transactions or top-ups yet.
+          }
+        </p>
+        @if (selectedStatus || selectedTargetType) {
+          <p-button label="Clear Filters" [text]="true" icon="pi pi-filter-slash" (click)="clearFilters()" />
+        } @else {
+          <p-button label="Go to Shop" [rounded]="true" routerLink="/" />
+        }
+      </div>
+    }
+
+    <!-- Pagination -->
+    @if (totalItemsCount > rows) {
+      <div class="pagination-container animate-fade">
+        <p-paginator
+          (onPageChange)="onPageChange($event)"
+          [first]="(currentPage - 1) * rows"
+          [rows]="rows"
+          [totalRecords]="totalItemsCount"
+          [showCurrentPageReport]="true"
+          currentPageReportTemplate="Showing {first} to {last} of {totalRecords} transactions"
+          [showFirstLastIcon]="false"
+        />
+      </div>
+    }
+  </div>
+</div>

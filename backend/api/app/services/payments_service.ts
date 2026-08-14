@@ -12,13 +12,13 @@ import { type CreatePaymentRequestOptions, type CreateRefundRequest } from '@pen
 import AuditService from '#services/audit_service'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-const paymentLogger = logger.use('payments')
+const paymentLogger = () => logger.use('payments')
 
 @inject()
 export class PaymentsService {
   constructor(protected audit: AuditService) {}
   async createCustomer(customer: User, actor?: User, ctx?: HttpContext) {
-    paymentLogger.info({ userId: customer.id }, 'Creating new xendit customer profile')
+    paymentLogger().info({ userId: customer.id }, 'Creating new xendit customer profile')
     const { Customer } = xenditClient
 
     const customerData = {
@@ -31,7 +31,7 @@ export class PaymentsService {
       },
     }
 
-    paymentLogger.info({ request: customerData }, 'Xendit Create Customer Payload')
+    paymentLogger().info({ request: customerData }, 'Xendit Create Customer Payload')
 
     try {
       const result = await Customer.createCustomer({
@@ -39,7 +39,7 @@ export class PaymentsService {
         data: customerData,
       })
 
-      paymentLogger.info({ response: result }, 'Xendit Create Customer Success Response')
+      paymentLogger().info({ response: result }, 'Xendit Create Customer Success Response')
 
       if (actor) {
         await this.audit.log(actor, {
@@ -53,13 +53,13 @@ export class PaymentsService {
 
       return result
     } catch (error) {
-      paymentLogger.error(error, 'Xendit Customer Profile creation failed')
+      paymentLogger().error(error, 'Xendit Customer Profile creation failed')
       throw error
     }
   }
 
   async updateCustomer(id: string, request: PatchCustomer) {
-    paymentLogger.info({ xenditCustomerId: id }, 'Updating xendit customer profile')
+    paymentLogger().info({ xenditCustomerId: id }, 'Updating xendit customer profile')
     const { Customer } = xenditClient
 
     await Customer.updateCustomer({
@@ -87,7 +87,7 @@ export class PaymentsService {
       currency = 'PHP',
     } = options
 
-    paymentLogger.info(
+    paymentLogger().info(
       {
         referenceId,
         amount,
@@ -116,14 +116,14 @@ export class PaymentsService {
       ...(paymentMethodId ? { paymentMethodId } : {}),
     }
 
-    paymentLogger.info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
+    paymentLogger().info({ request: paymentRequestData }, 'Xendit Payment Request Payload')
 
     try {
       const result = await PaymentRequest.createPaymentRequest({
         data: paymentRequestData,
       })
 
-      paymentLogger.info({ response: result }, 'Xendit Payment Request Success Response')
+      paymentLogger().info({ response: result }, 'Xendit Payment Request Success Response')
 
       if (actor) {
         await this.audit.log(actor, {
@@ -142,7 +142,7 @@ export class PaymentsService {
         xenditError.message || xenditError.errorMessage || error.message || 'Unknown error'
       const code = xenditError.error_code || xenditError.errorCode || 'UNKNOWN_CODE'
 
-      paymentLogger.error(
+      paymentLogger().error(
         {
           referenceId,
           xenditError,
@@ -168,7 +168,7 @@ export class PaymentsService {
       metadata: request.metadata,
     }
 
-    paymentLogger.info({ request: refundData }, 'Xendit Create Refund Payload')
+    paymentLogger().info({ request: refundData }, 'Xendit Create Refund Payload')
 
     let result: Awaited<ReturnType<typeof Refund.createRefund>>
     try {
@@ -178,7 +178,7 @@ export class PaymentsService {
       })
     } catch (error: any) {
       const xenditError = error.rawResponse ?? error.response?.data ?? error
-      paymentLogger.error(
+      paymentLogger().error(
         {
           referenceId: request.referenceId,
           paymentRequestId: request.paymentRequestId,
@@ -193,7 +193,7 @@ export class PaymentsService {
       throw error
     }
 
-    paymentLogger.info({ response: result }, 'Xendit Create Refund Success Response')
+    paymentLogger().info({ response: result }, 'Xendit Create Refund Success Response')
 
     if (actor) {
       await this.audit.log(actor, {
@@ -216,7 +216,7 @@ export class PaymentsService {
       })
       return result
     } catch (error) {
-      paymentLogger.error(
+      paymentLogger().error(
         { error, paymentRequestId },
         'Failed to fetch payment request from Xendit'
       )

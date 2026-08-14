@@ -12,7 +12,7 @@ export default class extends BaseSchema {
       table.string('customer_email').nullable()
       table.string('customer_phone').nullable()
       table.string('shipping_address').nullable()
-      table.uuid('warehouse_id').references('warehouses.id').nullable()
+      table.uuid('warehouse_id').references('warehouses.id').notNullable()
       table.string('billing_address').nullable()
       table.decimal('total_amount', 10, 2).notNullable()
       table.boolean('is_payment_approved').notNullable().defaultTo(false)
@@ -24,6 +24,7 @@ export default class extends BaseSchema {
       table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
       table.string('coupon_code').nullable()
       table.boolean('is_direct_checkout').notNullable().defaultTo(false)
+      table.uuid('agent_id').references('users.id').nullable()
 
       table.timestamp('created_at')
       table.timestamp('updated_at')

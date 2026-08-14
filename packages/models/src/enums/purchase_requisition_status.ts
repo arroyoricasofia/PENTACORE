@@ -1,4 +1,5 @@
-﻿export enum PurchaseRequisitionStatus {
+export enum PurchaseRequisitionStatus {
     PENDING = 'pending',
     COMPLETED = 'completed',
+    CANCELLED = 'cancelled',
 }

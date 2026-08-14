@@ -26,10 +26,39 @@ export class CustomersService {
   async customersIndex(request: CustomerIndexRequest) {
     logger.info(`Fetching customers`, request)
 
+    const hasTimeline = Boolean(request.orderStartDate || request.orderEndDate)
+
     const customersQuery = User.query()
+      .leftJoin(
+        'customer_activity_summaries as customer_activity',
+        'users.id',
+        'customer_activity.customer_id'
+      )
       .preload('customerProfile')
       .preload('addresses')
-      .withCount('customerOrders', (q) => q.as('ordersCount'))
+
+    if (hasTimeline) {
+      customersQuery
+        .select('users.*')
+        .select(
+          db.raw(
+            `(SELECT MAX(created_at) FROM customer_orders WHERE customer_orders.user_id = users.id${
+              request.orderStartDate ? ` AND created_at >= '${request.orderStartDate}'` : ''
+            }${request.orderEndDate ? ` AND created_at <= '${request.orderEndDate}'` : ''}) as "lastOrderAt"`
+          ),
+          db.raw(
+            `(SELECT COUNT(*) FROM customer_orders WHERE customer_orders.user_id = users.id${
+              request.orderStartDate ? ` AND created_at >= '${request.orderStartDate}'` : ''
+            }${request.orderEndDate ? ` AND created_at <= '${request.orderEndDate}'` : ''}) as "ordersCount"`
+          )
+        )
+    } else {
+      customersQuery.select(
+        'users.*',
+        'customer_activity.last_order_at as lastOrderAt',
+        'customer_activity.order_count as ordersCount'
+      )
+    }
 
     if (request.type && request.type.length > 0) {
       customersQuery.whereIn('user_type', request.type)
@@ -46,8 +75,58 @@ export class CustomersService {
       })
     }
 
-    // Order by most recently created first
-    customersQuery.orderBy('created_at', 'desc')
+    if (request.inactivity === 'active') {
+      customersQuery.whereRaw(
+        "customer_activity.last_order_at >= CURRENT_TIMESTAMP - INTERVAL '14 days'"
+      )
+    } else if (request.inactivity === 'inactive') {
+      customersQuery.where((builder) => {
+        builder
+          .whereNull('customer_activity.last_order_at')
+          .orWhereRaw("customer_activity.last_order_at < CURRENT_TIMESTAMP - INTERVAL '14 days'")
+      })
+    }
+
+    if (request.inactivityReason === 'no_orders_ever') {
+      customersQuery.whereNull('customer_activity.last_order_at')
+    } else if (request.inactivityReason === 'no_order_in_last_14_days') {
+      customersQuery
+        .whereNotNull('customer_activity.last_order_at')
+        .whereRaw("customer_activity.last_order_at < CURRENT_TIMESTAMP - INTERVAL '14 days'")
+    }
+
+    if (hasTimeline) {
+      customersQuery.whereExists((subQuery) => {
+        subQuery.from('customer_orders').whereRaw('customer_orders.user_id = users.id')
+
+        if (request.orderStartDate) {
+          subQuery.where('customer_orders.created_at', '>=', request.orderStartDate)
+        }
+        if (request.orderEndDate) {
+          subQuery.where('customer_orders.created_at', '<=', request.orderEndDate)
+        }
+      })
+    }
+
+    if (request.sort === 'lastOrderAt') {
+      if (hasTimeline) {
+        customersQuery.orderByRaw(
+          `"lastOrderAt" ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
+        )
+      } else {
+        customersQuery.orderByRaw(
+          `customer_activity.last_order_at ${request.direction} NULLS ${request.direction === 'asc' ? 'FIRST' : 'LAST'}`
+        )
+      }
+    } else if (request.sort === 'ordersCount') {
+      if (hasTimeline) {
+        customersQuery.orderByRaw(`"ordersCount" ${request.direction}`)
+      } else {
+        customersQuery.orderBy('ordersCount', request.direction)
+      }
+    } else {
+      customersQuery.orderBy('users.created_at', request.direction)
+    }
 
     const paginatedCustomers = await customersQuery.paginate(request.page, 10)
 
@@ -63,11 +142,20 @@ export class CustomersService {
   async getCustomer(id: string) {
     logger.info('Fetching customer with id', { id })
     const customer = await User.query()
+      .leftJoin(
+        'customer_activity_summaries as customer_activity',
+        'users.id',
+        'customer_activity.customer_id'
+      )
+      .select('users.*', 'customer_activity.last_order_at as lastOrderAt')
       .where('id', id)
       .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
       .preload('customerProfile', (profile) => {
         profile.preload('shippingAddress')
         profile.preload('billingAddress')
+        profile.preload('noteAuthor', (q) => {
+          q.select('id', 'firstName', 'lastName', 'email')
+        })
       })
       .preload('addresses', (address) => {
         address.preload('country')
@@ -340,5 +428,47 @@ export class CustomersService {
 
     logger.info('default billing address set', { userId, addressId })
     return customer.customerProfile
+  }
+
+  async deleteCustomerAddress(userId: string, addressId: string, actor?: User, ctx?: HttpContext) {
+    logger.info('Deleting customer address', { userId, addressId })
+    const customer = await User.query()
+      .where('id', userId)
+      .whereIn('user_type', [UserType.CUSTOMER, UserType.GUEST_CUSTOMER])
+      .preload('customerProfile')
+      .firstOrFail()
+
+    await Address.query().where('id', addressId).where('userId', userId).firstOrFail()
+
+    if (customer.customerProfile) {
+      let profileUpdated = false
+      const oldValues = customer.customerProfile.toJSON()
+
+      if (customer.customerProfile.defaultShippingAddressId === addressId) {
+        customer.customerProfile.defaultShippingAddressId = null
+        profileUpdated = true
+      }
+      if (customer.customerProfile.defaultBillingAddressId === addressId) {
+        customer.customerProfile.defaultBillingAddressId = null
+        profileUpdated = true
+      }
+
+      if (profileUpdated) {
+        await customer.customerProfile.save()
+        if (actor) {
+          await this.audit.log(actor, {
+            event: 'customer.default_address_cleared',
+            auditableType: 'User',
+            auditableId: userId,
+            oldValues: { customerProfile: oldValues },
+            newValues: { customerProfile: customer.customerProfile.toJSON() },
+            ctx,
+          })
+        }
+      }
+    }
+
+    await this.addressService.deleteAddress(addressId, actor, ctx)
+    logger.info('Customer address deleted successfully', { userId, addressId })
   }
 }

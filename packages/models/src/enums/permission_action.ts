@@ -41,6 +41,8 @@ export enum PermissionAction {
     // Administration & HR
     CUSTOMER_READ = 'customers:read',
     CUSTOMER_MANAGE = 'customers:manage',
+    CUSTOMER_NOTES_MANAGE = 'customers:notes_manage',
+    CUSTOMER_DISCOUNT_MANAGE = 'customers:discount_manage',
     EMPLOYEE_READ = 'employees:read',
     EMPLOYEE_MANAGE = 'employees:manage',
     ROLE_READ = 'roles:read',
@@ -70,7 +72,17 @@ export enum PermissionAction {
     DASHBOARD_READ = 'dashboard:read',
     RECEIVING_READ = 'receiving:read',
     RECEIVING_MANAGE = 'receiving:manage',
+    RECEIVING_CONFIRM = 'receiving:confirm',
     PAYMENT_APPROVAL_READ = 'payment_approvals:read',
     PAYMENT_APPROVAL_MANAGE = 'payment_approvals:manage',
     FACEBOOK_PAGES_MANAGE = 'facebook_pages:manage',
+
+    // Discrepancies
+    DISCREPANCIES_READ = 'discrepancies:read',
+    DISCREPANCIES_CREATE = 'discrepancies:create',
+    DISCREPANCIES_APPROVE = 'discrepancies:approve',
+
+    // Brand Management
+    BRAND_READ = 'brand:read',
+    BRAND_MANAGE = 'brand:manage',
 }

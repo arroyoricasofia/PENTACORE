@@ -30,8 +30,10 @@ import Coupon from '#models/coupon'
 import ReleaseForm from '#models/release_form'
 import CartItem from '#models/cart_item'
 import CustomerSocial from '#models/customer_social'
-import CustomerOrder from '#models/customer_order'
 import db from '@adonisjs/lucid/services/db'
+import CustomerOrder from '#models/customer_order'
+import UserRole from '#models/user_role'
+import WarehouseScopeModel from '#models/warehouse_scope'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -73,7 +75,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column()
   declare warehouseScope: WarehouseScope | null
 
-  @column()
+  @column({ columnName: 'is_active' })
   declare isActive: boolean
 
   @column.dateTime({ serializeAs: 'lastLoginAt' })
@@ -109,6 +111,28 @@ export default class User extends compose(BaseModel, AuthFinder) {
     return Number(this.$extras.ordersCount ?? 0)
   }
 
+  @computed()
+  get lastOrderAt(): string | null {
+    const value = this.$extras.lastOrderAt ?? this.$extras.last_order_at
+    return value
+      ? DateTime.fromJSDate(value instanceof Date ? value : new Date(value))
+          .toUTC()
+          .toISO()
+      : null
+  }
+
+  @computed()
+  get isInactive(): boolean {
+    if (!this.lastOrderAt) return true
+    return DateTime.fromISO(this.lastOrderAt) < DateTime.utc().minus({ days: 14 })
+  }
+
+  @computed()
+  get inactivityReason(): 'no_orders_ever' | 'no_order_in_last_14_days' | null {
+    if (!this.lastOrderAt) return 'no_orders_ever'
+    return this.isInactive ? 'no_order_in_last_14_days' : null
+  }
+
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })
   declare createdAt: DateTime
 
@@ -138,6 +162,10 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   static ignoreDeleted = scope((query) => {
     query.whereNull('deletedAt')
+  })
+
+  static ignoreInactive = scope((query) => {
+    query.where('isActive', true)
   })
 
   static ignoreRoot = scope((query) => {
@@ -170,10 +198,14 @@ export default class User extends compose(BaseModel, AuthFinder) {
   public async getMaxRoleRank(): Promise<number> {
     if (this.userType === UserType.ROOT) return 1000
 
+    const now = DateTime.utc().toSQL()!
     const result = await db
       .from('roles')
       .join('user_roles', 'roles.id', 'user_roles.role_id')
       .where('user_roles.user_id', this.id)
+      .whereNull('user_roles.revoked_at')
+      .where('user_roles.starts_at', '<=', now)
+      .where((q) => q.whereNull('user_roles.expires_at').orWhere('user_roles.expires_at', '>', now))
       .max('roles.rank as max_rank')
       .first()
 
@@ -186,12 +218,15 @@ export default class User extends compose(BaseModel, AuthFinder) {
     pivotForeignKey: 'user_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'role_id',
-    pivotTimestamps: {
-      createdAt: true,
-      updatedAt: false,
+    pivotTimestamps: true,
+    onQuery: (query) => {
+      query.whereNull('user_roles.revoked_at').whereNull('user_roles.expires_at')
     },
   })
   declare roles: ManyToMany<typeof Role>
+
+  @hasMany(() => UserRole, { foreignKey: 'userId' })
+  declare roleAssignments: HasMany<typeof UserRole>
 
   @manyToMany(() => Coupon, {
     pivotTable: 'customer_coupons',
@@ -209,12 +244,16 @@ export default class User extends compose(BaseModel, AuthFinder) {
     pivotForeignKey: 'user_id',
     relatedKey: 'id',
     pivotRelatedForeignKey: 'warehouse_id',
+    pivotColumns: ['expires_at', 'revoked_at', 'assigned_by', 'revoked_by'],
     pivotTimestamps: {
       createdAt: true,
       updatedAt: false,
     },
   })
   declare warehouses: ManyToMany<typeof Warehouse>
+
+  @hasMany(() => WarehouseScopeModel, { foreignKey: 'userId' })
+  declare warehouseScopes: HasMany<typeof WarehouseScopeModel>
 
   // @manyToMany(() => Address, {
   //   pivotTable: 'user_addresses',
@@ -299,6 +338,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'userId',
   })
   declare customerOrders: HasMany<typeof CustomerOrder>
+
+  @hasMany(() => CustomerOrder, {
+    foreignKey: 'agentId',
+  })
+  declare agentOrders: HasMany<typeof CustomerOrder>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

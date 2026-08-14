@@ -18,7 +18,7 @@ $mobile-breakpoint: 576px;
     padding: 4rem 2rem;
     background: var(--p-white-50);
     border-radius: var(--p-border-radius-lg);
-    border: 1px solid var(--p-blue-600);
+    border: 1px solid var(--p-primary-600);
     text-align: center;
     gap: 1rem;
 
@@ -30,7 +30,7 @@ $mobile-breakpoint: 576px;
 }
 
 .info-card {
-  border: 1px solid var(--p-blue-600);
+  border: 1px solid var(--p-primary-600);
   border-radius: var(--p-border-radius-lg);
   padding: 1rem;
   margin-bottom: 0.75rem;
@@ -193,29 +193,6 @@ $mobile-breakpoint: 576px;
     }
   }
 
-  // Payment code block (used inside Awaiting Payment banner)
-  .payment-code-block {
-    margin-top: 1rem;
-    padding: 1rem;
-    background: var(--p-surface-100, #f5f5f5);
-    border-radius: var(--p-border-radius-md);
-
-    .payment-code-display {
-      font-size: 2rem;
-      font-weight: 800;
-      letter-spacing: 0.2em;
-      color: var(--p-blue-700, #1565c0);
-      margin: 0.5rem 0 1rem;
-      word-break: break-all;
-    }
-
-    .payment-code-actions {
-      display: flex;
-      gap: 0.75rem;
-      justify-content: center;
-      flex-wrap: wrap;
-    }
-  }
 }
 
 .product-content {
@@ -254,7 +231,7 @@ $mobile-breakpoint: 576px;
       .price {
         font-size: 1.1rem;
         font-weight: 700;
-        color: var(--p-blue-700);
+        color: var(--p-primary-700);
         white-space: nowrap;
       }
     }
@@ -399,7 +376,7 @@ $mobile-breakpoint: 576px;
         font-weight: 700;
         margin-top: 0.5rem;
         font-size: 1rem;
-        color: var(--p-blue-700);
+        color: var(--p-primary-700);
       }
     }
 
@@ -432,5 +409,431 @@ $mobile-breakpoint: 576px;
 
   @media screen and (max-width: $tablet-breakpoint) {
     grid-template-columns: 1fr;
+  }
+}
+
+// ── Resubmission reviewer note — used inside the status banner ──────────────
+.resubmission-note-block {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  background: rgba(255, 237, 213, 0.7); // amber-100
+  border-left: 4px solid #ea580c;
+  border-radius: 8px;
+  margin-top: 0.75rem;
+
+  .note-icon {
+    color: #ea580c;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .note-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+
+    .note-label {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: #9a3412;
+    }
+
+    .note-text {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: #7c2d12;
+      font-style: italic;
+      line-height: 1.4;
+    }
+  }
+}
+
+// ── Standalone proof submission card (sibling to status-banner) ──────────────
+.payment-submission-card {
+  background: #ffffff;
+  border: 1px solid var(--p-grey-200, #e2e8f0);
+  border-radius: var(--p-border-radius-lg, 14px);
+  padding: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
+
+  // ── Card header ──
+  .psc-header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+    padding-bottom: 1rem;
+    border-bottom: 1px solid var(--p-grey-100, #f3f4f6);
+
+    .psc-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+
+      .psc-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--p-black-50, #111827);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+
+        i { color: var(--p-primary-600, #2563eb); }
+      }
+
+      .resubmission-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.3rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        padding: 0.25rem 0.65rem;
+        background: #ffedd5;
+        color: #c2410c;
+        border: 1px solid #fed7aa;
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+    }
+
+  }
+
+  // ── Shared step label ──
+  .form-step-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    margin: 0 0 0.5rem 0;
+
+    .step-required { color: #ef4444; }
+  }
+
+  .form-phase-block {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+  }
+
+  // ── Channel selection grid ──
+  .channel-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.65rem;
+
+    @media (max-width: 600px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .channel-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.75rem 0.9rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+
+    &:hover {
+      border-color: var(--p-primary-400, #60a5fa);
+      background: #f8fafc;
+      transform: translateY(-1px);
+    }
+
+    &.active {
+      border-color: var(--p-primary-600, #2563eb);
+      background: #eff6ff;
+      box-shadow: 0 0 0 1px var(--p-primary-600, #2563eb);
+
+      .channel-name { color: #1e40af; }
+      i { color: #2563eb; }
+    }
+
+    .channel-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .channel-name {
+        font-size: 0.875rem;
+        font-weight: 700;
+        color: #111827;
+      }
+
+      i { color: #64748b; font-size: 1rem; }
+    }
+
+    .channel-desc {
+      font-size: 0.72rem;
+      color: #64748b;
+      line-height: 1.3;
+    }
+
+    .transfer-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.65rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 0.15rem 0.45rem;
+      border-radius: 999px;
+      border: 1px solid transparent;
+
+      &.badge-instapay { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
+      &.badge-pesonet  { background: #faf5ff; color: #6b21a8; border-color: #e9d5ff; }
+    }
+  }
+
+  // ── InstaPay / PESONet notice banner ──
+  .transfer-notice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+    padding: 0.75rem 0.9rem;
+    border-radius: 10px;
+    margin-top: 0.5rem;
+
+    &.notice-instapay {
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      .notice-icon { background: #2563eb; }
+      .notice-title { color: #1e3a8a; }
+      .notice-desc  { color: #1e40af; }
+    }
+
+    &.notice-pesonet {
+      background: #faf5ff;
+      border: 1px solid #e9d5ff;
+      .notice-icon { background: #9333ea; }
+      .notice-title { color: #581c87; }
+      .notice-desc  { color: #6b21a8; }
+    }
+
+    .notice-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+
+      i { color: #ffffff; font-size: 0.7rem; }
+    }
+
+    .notice-body {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      font-size: 0.8rem;
+
+      .notice-title { font-size: 0.825rem; font-weight: 700; display: block; }
+      .notice-desc  { line-height: 1.35; }
+    }
+  }
+
+  // ── Bank selection grid ──
+  .bank-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+
+    @media (max-width: 480px) { grid-template-columns: 1fr; }
+  }
+
+  .bank-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 0.9rem;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.18s ease;
+
+    &:hover {
+      border-color: var(--p-primary-400, #60a5fa);
+      background: #f8fafc;
+    }
+
+    &.active {
+      border-color: var(--p-primary-600, #2563eb);
+      background: #eff6ff;
+      box-shadow: 0 0 0 1px var(--p-primary-600, #2563eb);
+
+      .bank-name { color: #1e40af; }
+    }
+
+    .bank-logo {
+      width: 34px;
+      height: 34px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .bank-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.05rem;
+
+      .bank-name { font-size: 0.9rem; font-weight: 700; color: #111827; }
+      .bank-sub  { font-size: 0.72rem; color: #64748b; }
+    }
+  }
+
+  // ── Account details display ──
+  .bank-account-banner {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.85rem;
+    padding: 0.85rem 1rem;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 12px;
+    color: #1e3a8a;
+
+    .account-logo {
+      width: 40px;
+      height: 40px;
+      object-fit: contain;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .account-details {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+      font-size: 0.8rem;
+      flex: 1;
+
+      .account-title {
+        font-size: 0.875rem;
+        font-weight: 700;
+        display: block;
+        margin-bottom: 0.15rem;
+      }
+
+      .account-line {
+        margin: 0;
+        line-height: 1.4;
+        font-size: 0.8125rem;
+      }
+
+      .account-hint {
+        color: #475569;
+        margin-top: 0.3rem;
+        font-size: 0.75rem;
+        display: block;
+      }
+    }
+  }
+
+  // ── Proof upload (reused from .payment-proof-section) ──
+  .payment-proof-section {
+    padding: 0;
+  }
+
+  .proof-footer-note {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin: 0.35rem 0 0 0;
+    text-align: center;
+  }
+}
+
+// ── Shared upload dropzone + proof preview ────────────────────────────────────
+.payment-proof-section {
+
+  .proof-upload-area {
+    display: flex;
+    justify-content: center;
+  }
+
+  .upload-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 1.75rem 2rem;
+    border: 2px dashed var(--p-primary-300, #93c5fd);
+    border-radius: 12px;
+    background: #ffffff;
+    cursor: pointer;
+    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+    text-align: center;
+    width: 100%;
+
+    &:hover {
+      border-color: var(--p-primary-500, #2563eb);
+      background-color: var(--p-primary-50, #eff6ff);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
+    }
+
+    i {
+      font-size: 2rem;
+      color: var(--p-primary-600, #2563eb);
+      margin-bottom: 0.15rem;
+    }
+
+    span {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--p-grey-800, #1e293b);
+    }
+
+    small {
+      font-size: 0.75rem;
+      color: var(--p-grey-500, #64748b);
+    }
+  }
+
+  .proof-preview {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem;
+    background: #ffffff;
+    border-radius: 12px;
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+  }
+
+  .proof-preview-image {
+    max-width: 320px;
+    max-height: 240px;
+    border-radius: 8px;
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    object-fit: contain;
+    background: #000000;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .proof-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
   }
 }

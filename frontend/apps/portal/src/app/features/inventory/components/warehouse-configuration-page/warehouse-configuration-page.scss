@@ -8,11 +8,47 @@
 
   .searchContainer {
     min-width: 0;
+    flex: 1;
+  }
+
+  .inventoryFilters {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-shrink: 0;
   }
 }
 
 .warehouseconfigTableContainer {
   margin-top: var(--p-margin-md);
+}
+
+.item-info-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+
+  .variation-name {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: var(--p-grey-900);
+  }
+
+  .product-name {
+    font-size: 0.8rem;
+    color: var(--p-grey-500);
+  }
+
+  .sku-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-family: monospace;
+    background-color: var(--p-grey-100);
+    color: var(--p-grey-600);
+    border-radius: 4px;
+    padding: 1px 6px;
+    width: fit-content;
+  }
 }
 
 .configSettings {

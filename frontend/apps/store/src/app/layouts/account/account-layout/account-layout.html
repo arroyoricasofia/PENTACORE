@@ -6,14 +6,16 @@
       </div>
       <div class="user-info">
         <span class="user-name">{{ fullName() }}</span>
-        <span class="user-company">{{ companyName() }}</span>
+        @if (customerCompanyName()) {
+          <span class="user-company">{{ customerCompanyName() }}</span>
+        }
       </div>
     </div>
 
     <div class="sidebar-divider"></div>
 
     <nav class="sidebar-nav">
-      @for (section of sections; track section.title) {
+      @for (section of sections(); track section.title) {
         <div class="nav-section">
           <span class="nav-section-title">{{ section.title }}</span>
           <ul class="nav-list">

@@ -72,15 +72,15 @@ $md: 768px;
 
   &.active {
     font-weight: 600;
-    background: var(--p-blue-50);
-    color: var(--p-blue-400);
+    background: var(--p-primary-50);
+    color: var(--p-primary-400);
 
     @media (max-width: $md) {
-      border-bottom: 2px solid var(--p-blue-400);
+      border-bottom: 2px solid var(--p-primary-400);
     }
 
     i {
-      color: var(--p-blue-400);
+      color: var(--p-primary-400);
     }
   }
 

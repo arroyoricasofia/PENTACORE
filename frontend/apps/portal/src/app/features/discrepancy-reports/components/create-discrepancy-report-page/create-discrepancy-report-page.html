@@ -1,0 +1,331 @@
+<div class="createReportPage">
+  <div class="pageHeader">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onCancel()" />
+    <h1 class="pageTitle">Create Discrepancy Report</h1>
+  </div>
+
+  <!-- Basic Info -->
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Basic Information</h2>
+    </div>
+    <div class="requestForm">
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="warehouse">Warehouse <span class="required">*</span></label>
+          <p-select
+            inputId="warehouse"
+            [options]="warehouseOptions"
+            [(ngModel)]="selectedWarehouse"
+            (ngModelChange)="onWarehouseChange()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Warehouse"
+            styleClass="formSelect"
+            [invalid]="isWarehouseInvalid"
+            [loading]="isLoadingWarehouses"
+            appendTo="body"
+          />
+          @if (isWarehouseInvalid) {
+            <span class="error-msg">Warehouse is required</span>
+          }
+        </div>
+      </div>
+
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="supervisor">Warehouse Supervisor <span class="required">*</span></label>
+          <p-select
+            inputId="supervisor"
+            [options]="supervisorOptions"
+            [(ngModel)]="selectedSupervisor"
+            optionLabel="label"
+            optionValue="value"
+            [placeholder]="selectedWarehouse ? 'Select Supervisor' : 'Select Warehouse First'"
+            [disabled]="!selectedWarehouse"
+            styleClass="formSelect"
+            [invalid]="isSupervisorInvalid"
+            [loading]="isLoadingSupervisors"
+            appendTo="body"
+          />
+          @if (isSupervisorInvalid) {
+            <span class="error-msg">Supervisor is required</span>
+          }
+        </div>
+      </div>
+
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="reason">Reason <span class="required">*</span></label>
+          <p-select
+            inputId="reason"
+            [options]="reasonOptions"
+            [(ngModel)]="reason"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select Reason"
+            styleClass="formSelect"
+            [invalid]="isReasonInvalid"
+            appendTo="body"
+          />
+          @if (isReasonInvalid) {
+            <span class="error-msg">Reason is required</span>
+          }
+        </div>
+      </div>
+
+      <div class="formCol">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="pallet">Pallet Number</label>
+          <p-inputnumber
+            id="pallet"
+            [(ngModel)]="pallet"
+            placeholder="e.g. 12"
+            styleClass="formInputNumber"
+          />
+        </div>
+      </div>
+
+      <div class="formColFull">
+        <div class="fieldGroup">
+          <label class="fieldLabel" for="description">Description / Remarks</label>
+          <textarea
+            pTextarea
+            id="description"
+            [(ngModel)]="description"
+            placeholder="Provide details about the discrepancies, damage details, etc."
+            class="formTextarea"
+            rows="3"
+          ></textarea>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Items Table -->
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Discrepancy Items</h2>
+      <p-button
+        label="Remove All"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        (onClick)="removeAllItems()"
+      />
+    </div>
+
+    <p-table [value]="reportItems" styleClass="reportsTable">
+      <ng-template #header>
+        <tr>
+          <th>Product</th>
+          <th class="colSource">Source Stock</th>
+          <th class="colQty">Semi-Damaged Qty</th>
+          <th class="colQty">Damaged Qty</th>
+          <th class="colAction"></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-item>
+        <tr [class.invalidRow]="isItemInvalid(item)">
+          <td>
+            <div class="productCell">
+              <span class="productName">{{ item.productName }}</span>
+              <span class="productMeta">{{ item.variant }}</span>
+              <span class="productSku">{{ item.sku }}</span>
+              @if (item.unit) {
+                <span class="unitBadge">{{ item.unit }}</span>
+              }
+              @if (isItemInvalid(item)) {
+                <span class="zeroQtyBadge">Qty required (> 0)</span>
+              }
+            </div>
+          </td>
+          <td class="colSource">
+            <p-select
+              [(ngModel)]="item.sourceSupply"
+              [options]="[{ label: 'Good Supplies', value: 'good' }, { label: 'Semi-Damaged', value: 'semi_damaged' }]"
+              optionLabel="label"
+              optionValue="value"
+              (onChange)="item.sourceSupply === 'semi_damaged' ? (item.semiDamaged = 0) : null"
+              styleClass="w-full"
+              appendTo="body"
+            />
+          </td>
+          <td class="colQty">
+            <p-inputnumber
+              [(ngModel)]="item.semiDamaged"
+              [showButtons]="true"
+              [min]="0"
+              [disabled]="item.sourceSupply === 'semi_damaged'"
+              styleClass="qtyInputNumber"
+              placeholder="0"
+            />
+          </td>
+          <td class="colQty">
+            <p-inputnumber
+              [(ngModel)]="item.damaged"
+              [showButtons]="true"
+              [min]="0"
+              styleClass="qtyInputNumber"
+              placeholder="0"
+            />
+          </td>
+          <td class="colAction">
+            <p-button
+              icon="pi pi-times"
+              [text]="true"
+              severity="secondary"
+              size="small"
+              [rounded]="true"
+              (onClick)="removeItem(item.id)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #footer>
+        <tr>
+          <td colspan="5" class="addItemRow">
+            <div class="add-item-wrap">
+              <p-button
+                label="Choose Item"
+                icon="pi pi-plus"
+                [outlined]="true"
+                [disabled]="!selectedWarehouse"
+                (onClick)="onChooseItem()"
+              />
+              @if (isItemsEmpty) {
+                <span class="error-msg">At least one item with quantities is required</span>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </div>
+
+  <!-- Attachments -->
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Attachments</h2>
+      <div class="uploadActions">
+        <input
+          type="file"
+          #fileUpload
+          class="hidden-upload"
+          (change)="onFileSelected($event)"
+          multiple
+          accept="image/*,video/*,application/pdf"
+        />
+        <p-button
+          label="Upload Files"
+          icon="pi pi-upload"
+          [outlined]="true"
+          size="small"
+          [disabled]="attachments.length >= 8"
+          (onClick)="fileUpload.click()"
+        />
+      </div>
+    </div>
+
+    <div class="attachmentsList">
+      @if (attachments.length === 0) {
+        <div class="emptyAttachments">
+          <i class="pi pi-paperclip"></i>
+          <span>No files attached. Upload up to 8 images, videos, or PDFs.</span>
+        </div>
+      } @else {
+        @for (att of attachments; track $index) {
+          <div
+            class="attachmentCard"
+            [class.isUploading]="att.uploading"
+            [class.clickableCard]="!att.uploading"
+            role="button"
+            tabindex="0"
+            (click)="previewAttachment(att)"
+            (keydown.enter)="previewAttachment(att)"
+            (keydown.space)="previewAttachment(att)"
+          >
+            <div class="attachmentIcon">
+              @if (att.uploading) {
+                <i class="pi pi-spin pi-spinner"></i>
+              } @else if (att.fileType === 'image' && att.url) {
+                <img [src]="getImageUrl(att.url)" class="thumbnailImg" alt="Attachment thumbnail" />
+              } @else if (att.fileType === 'video') {
+                <i class="pi pi-video"></i>
+              } @else if (att.fileType === 'pdf') {
+                <i class="pi pi-file-pdf"></i>
+              } @else {
+                <i class="pi pi-file"></i>
+              }
+            </div>
+            <div class="attachmentInfo">
+              <span class="attachmentName">{{ att.name }}</span>
+              <span class="attachmentMeta">{{ att.size }}</span>
+            </div>
+            @if (!att.uploading) {
+              <button
+                class="attachmentRemove"
+                (click)="removeAttachment($index); $event.stopPropagation()"
+                title="Remove attachment"
+              >
+                <i class="pi pi-times"></i>
+              </button>
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Attachment Preview Dialog -->
+  <p-dialog
+    [(visible)]="showPreviewModal"
+    [header]="previewTitle"
+    [modal]="true"
+    [draggable]="false"
+    [resizable]="false"
+    [style]="{ width: '700px', maxWidth: '96vw' }"
+    styleClass="previewDialog"
+    appendTo="body"
+  >
+    <div class="previewContent">
+      @if (previewType === 'image') {
+        <img [src]="safePreviewUrl" alt="Preview" class="mediaPreview" />
+      } @else if (previewType === 'video') {
+        <video [src]="safePreviewUrl" controls class="mediaPreview"></video>
+      } @else if (previewType === 'pdf') {
+        <iframe [src]="safePreviewUrl" class="pdfPreview"></iframe>
+      } @else {
+        <div class="otherPreview">
+          <i class="pi pi-file" style="font-size: 3rem; color: #6b7280; margin-bottom: 1rem"></i>
+          <p>Preview not available for this file type.</p>
+          <a [href]="previewUrl" target="_blank" class="downloadLink">
+            <i class="pi pi-download"></i> Download File
+          </a>
+        </div>
+      }
+    </div>
+  </p-dialog>
+
+  <div class="footerBar">
+    <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
+    <p-button
+      label="Submit Report"
+      severity="primary"
+      (onClick)="onSubmit()"
+      [loading]="isSubmitting"
+    />
+  </div>
+</div>
+
+<p-toast />
+<p-confirmdialog />
+
+<app-select-item-modal
+  [(visible)]="showItemsModal"
+  [warehouseId]="selectedWarehouse"
+  header="Select Items for Discrepancy"
+  (itemsSelected)="onItemsSelected($event)"
+/>

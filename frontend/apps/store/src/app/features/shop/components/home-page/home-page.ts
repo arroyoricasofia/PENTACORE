@@ -15,13 +15,14 @@ import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
 import {
   ChooseOptionsModal,
-  DirectCheckoutItem,
 } from '../choose-options-modal/choose-options-modal';
 import { ShopFooter } from '../shop-page/shop-footer';
 import { InfiniteScrollDirective } from '../../../../shared/directives/infinite-scroll.directive';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
   selector: 'app-home-page',
@@ -49,9 +50,11 @@ export class HomePage implements OnInit {
   readonly store = inject(ProductsStore);
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
+  protected brandThemeService = inject(BrandThemeService);
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
+  readonly getDefaultPrice = getDefaultPrice;
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
 
@@ -74,7 +77,7 @@ export class HomePage implements OnInit {
   private router = inject(Router);
 
   ngOnInit() {
-    this.titleService.setTitle('Shop Products | Pentacore');
+    this.titleService.setTitle(`Shop Products | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
 
     this.metaService.updateTag({
@@ -82,7 +85,7 @@ export class HomePage implements OnInit {
       content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
     });
 
-    this.metaService.updateTag({ property: 'og:title', content: 'Shop Products | Pentacore' });
+    this.metaService.updateTag({ property: 'og:title', content: `Shop Products | ${this.brandThemeService.companyName()}` });
     this.metaService.updateTag({
       property: 'og:description',
       content: 'Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.',
@@ -142,17 +145,12 @@ export class HomePage implements OnInit {
     });
   }
 
-  proceedToCheckout(item: DirectCheckoutItem) {
+  proceedToCheckout() {
     this.isModalVisible.set(false);
     this.selectedProduct.set(null);
 
-    // Let PrimeNG fully tear down the modal mask before changing routes.
     setTimeout(() => {
-      void this.router.navigate(['/checkout'], {
-        state: {
-          directCheckoutItem: item,
-        },
-      });
+      void this.router.navigate(['/cart']);
     });
   }
 }

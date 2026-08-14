@@ -1,0 +1,335 @@
+<div class="page-wrapper p-6">
+  <!-- Top Bar / Back Button -->
+  <div class="page-header mb-4">
+    <p-button
+      icon="pi pi-arrow-left"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      (onClick)="onCancel()"
+    />
+    <h1 class="page-title">Edit Coupon</h1>
+  </div>
+
+  @if (apiError) {
+    <p-message severity="error" [text]="apiError" class="mb-4 block" />
+  }
+
+  @if (formLoading) {
+    <div class="card p-6 flex flex-column gap-4">
+      <p-skeleton width="100%" height="2rem" />
+      <p-skeleton width="60%" height="2rem" />
+      <p-skeleton width="80%" height="10rem" />
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()" class="coupon-form">
+      <!-- 1. Basic Settings -->
+      <div class="form-section">
+        <div class="headerContainer">
+          <h2 class="header required">Basic Information</h2>
+        </div>
+        <div class="field-row">
+          <div class="form-field">
+            <label class="field-label required" for="couponCode">Coupon Code</label>
+            <input
+              pInputText
+              id="couponCode"
+              formControlName="couponCode"
+              class="text-input"
+              style="width: 220px; font-weight: 600;"
+              [ngClass]="{ 'input-error': isInvalid('couponCode') }"
+            />
+            @if (isInvalid('couponCode')) {
+              <span class="error-msg">{{ getError('couponCode') }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <label class="field-label required" for="couponType">Coupon Type</label>
+            <p-select
+              inputId="couponType"
+              formControlName="couponType"
+              [options]="couponTypes"
+              optionLabel="label"
+              optionValue="value"
+              [style]="{ width: '220px' }"
+              [ngClass]="{ 'field-invalid': isInvalid('couponType') }"
+            />
+            @if (isInvalid('couponType')) {
+              <span class="error-msg">{{ getError('couponType') }}</span>
+            }
+          </div>
+
+          <div class="form-field">
+            <p class="field-label required">Status</p>
+            <div class="radio-row" style="margin-top: 0.25rem;">
+              <div class="radio-item">
+                <p-radiobutton
+                  formControlName="status"
+                  value="ACTIVE"
+                  inputId="statusActive"
+                  name="status"
+                />
+                <label for="statusActive" class="check-label">Active</label>
+              </div>
+              <div class="radio-item">
+                <p-radiobutton
+                  formControlName="status"
+                  value="INACTIVE"
+                  inputId="statusInactive"
+                  name="status"
+                />
+                <label for="statusInactive" class="check-label">Inactive</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Discount Configuration -->
+      <div class="form-section">
+        <div class="headerContainer">
+          <h2 class="header">Discount Configuration</h2>
+        </div>
+        <div class="field-row">
+          <div class="form-field">
+            <label class="field-label required" for="discountValue">
+              {{ form.get('couponType')?.value === 'percentage' ? 'Discount Percentage' : 'Discount Amount' }}
+            </label>
+            <p-inputnumber
+              inputId="discountValue"
+              formControlName="discountValue"
+              class="form-inputnumber"
+              [suffix]="form.get('couponType')?.value === 'percentage' ? '%' : ''"
+              [prefix]="form.get('couponType')?.value === 'percentage' ? '' : '₱'"
+              [min]="0"
+              [max]="form.get('couponType')?.value === 'percentage' ? 100 : undefined"
+              [ngClass]="{ 'field-invalid': isInvalid('discountValue') }"
+              [minFractionDigits]="0"
+              [maxFractionDigits]="2"
+              [useGrouping]="false"
+            />
+            @if (isInvalid('discountValue')) {
+              <span class="error-msg">{{ getError('discountValue') }}</span>
+            }
+          </div>
+
+          @if (form.get('couponType')?.value === 'percentage') {
+            <div class="form-field">
+              <label class="field-label optional" for="discountCap">Discount Cap</label>
+              <p-inputnumber
+                inputId="discountCap"
+                formControlName="discountCap"
+                class="form-inputnumber"
+                prefix="₱"
+                [minFractionDigits]="0"
+                [maxFractionDigits]="2"
+                [useGrouping]="false"
+                [ngClass]="{ 'field-invalid': isInvalid('discountCap') }"
+              />
+              @if (isInvalid('discountCap')) {
+                <span class="error-msg">{{ getError('discountCap') }}</span>
+              }
+            </div>
+          }
+        </div>
+
+        <div class="form-field" style="margin-top: 0.5rem">
+          <label class="field-label optional" for="minimumPurchaseValue">Minimum Purchase Value</label>
+          <p-inputnumber
+            inputId="minimumPurchaseValue"
+            formControlName="minimumPurchaseValue"
+            class="form-inputnumber"
+            prefix="₱"
+            [minFractionDigits]="0"
+            [maxFractionDigits]="2"
+            [useGrouping]="false"
+          />
+        </div>
+      </div>
+
+      <!-- 3. Applicability -->
+      <div class="form-section">
+        <div class="headerContainer">
+          <h2 class="header required">Applicability</h2>
+        </div>
+
+        <div class="radio-stack mb-4">
+          <div class="radio-item">
+            <p-radiobutton
+              formControlName="applicabilityType"
+              value="all"
+              inputId="applyAll"
+              name="applicabilityType"
+            />
+            <label for="applyAll" class="check-label">Apply to all products</label>
+          </div>
+          <div class="radio-item">
+            <p-radiobutton
+              formControlName="applicabilityType"
+              value="products"
+              inputId="applySpecific"
+              name="applicabilityType"
+            />
+            <label for="applySpecific" class="check-label">Apply to specific products</label>
+          </div>
+          <div class="radio-item">
+            <p-radiobutton
+              formControlName="applicabilityType"
+              value="categories"
+              inputId="applyCategories"
+              name="applicabilityType"
+            />
+            <label for="applyCategories" class="check-label">Apply to specific categories</label>
+          </div>
+        </div>
+
+        @if (form.get('applicabilityType')?.value === 'products') {
+          <div class="form-field">
+            <p class="field-label required">Select Products</p>
+            <p-multiselect
+              [options]="productOptions"
+              formControlName="productIds"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Products"
+              [style]="{ width: '100%', maxWidth: '500px' }"
+              [ngClass]="{ 'field-invalid': isInvalid('productIds') }"
+            />
+            @if (isInvalid('productIds')) {
+              <span class="error-msg">{{ getError('productIds') }}</span>
+            }
+          </div>
+        }
+
+        @if (form.get('applicabilityType')?.value === 'categories') {
+          <div class="form-field">
+            <p class="field-label required">Select Categories</p>
+            <p-multiselect
+              [options]="categoryOptions"
+              formControlName="categoryIds"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Categories"
+              [style]="{ width: '100%', maxWidth: '500px' }"
+              [ngClass]="{ 'field-invalid': isInvalid('categoryIds') }"
+            />
+            @if (isInvalid('categoryIds')) {
+              <span class="error-msg">{{ getError('categoryIds') }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- 4. Validity Period -->
+      <div class="form-section">
+        <div class="headerContainer">
+          <h2 class="header required">Validity Period</h2>
+        </div>
+
+        <div class="checkbox-row">
+          <p-checkbox
+            formControlName="neverExpires"
+            [binary]="true"
+            inputId="neverExpires"
+          />
+          <label for="neverExpires" class="check-label">Never Expires</label>
+        </div>
+
+        @if (!form.get('neverExpires')?.value) {
+          <div class="date-row">
+            <div class="date-field">
+              <label class="field-label required" for="validityStart">Start Date</label>
+              <p-datepicker
+                inputId="validityStart"
+                formControlName="validityStart"
+                class="date-picker"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
+              />
+              @if (isInvalid('validityStart')) {
+                <span class="error-msg">{{ getError('validityStart') }}</span>
+              }
+            </div>
+
+            <div class="date-field">
+              <label class="field-label required" for="validityEnd">End Date</label>
+              <p-datepicker
+                inputId="validityEnd"
+                formControlName="validityEnd"
+                class="date-picker"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                [ngClass]="{ 'field-invalid': isInvalid('validityEnd') }"
+              />
+              @if (isInvalid('validityEnd')) {
+                <span class="error-msg">{{ getError('validityEnd') }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- 5. Usage Limit Configuration -->
+      <div class="form-section">
+        <div class="headerContainer">
+          <h2 class="header">Usage Limit Configuration</h2>
+        </div>
+
+        <div class="checkbox-row">
+          <p-checkbox
+            formControlName="redemptionPerUser"
+            [binary]="true"
+            inputId="redemptionPerUser"
+          />
+          <label for="redemptionPerUser" class="check-label">Limit to 1 redemption per user</label>
+        </div>
+
+        <div class="checkbox-row">
+          <p-checkbox
+            formControlName="totalRedemptions"
+            [binary]="true"
+            inputId="totalRedemptions"
+          />
+          <label for="totalRedemptions" class="check-label">Cap total redemptions overall</label>
+        </div>
+
+        @if (form.get('totalRedemptions')?.value) {
+          <div class="inline-field">
+            <span class="inline-label">Maximum total redemptions:</span>
+            <p-inputnumber
+              formControlName="totalRedemptionsLimit"
+              class="form-inputnumber-sm"
+              [min]="1"
+              [useGrouping]="false"
+              [ngClass]="{ 'field-invalid': isInvalid('totalRedemptionsLimit') }"
+            />
+            @if (isInvalid('totalRedemptionsLimit')) {
+              <span class="error-msg">{{ getError('totalRedemptionsLimit') }}</span>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- Form Footer -->
+      <div class="form-footer">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="onCancel()"
+          type="button"
+        />
+        <p-button
+          label="Save Changes"
+          severity="primary"
+          type="submit"
+        />
+      </div>
+    </form>
+  }
+</div>
+
+<p-confirmdialog />
+<p-toast />

@@ -6,7 +6,7 @@
   [resizable]="false"
   [closable]="true"
   styleClass="fulfillment-dialog"
-  [style]="{ width: '550px' }"
+  [style]="{ width: '560px' }"
   header="Fulfillment Method"
 >
   <div class="modal-body">
@@ -14,29 +14,32 @@
       <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
     }
 
-    <!-- Method Tabs -->
-    <div class="method-tabs">
-      <p-selectButton
-        [options]="fulfillmentOptions"
-        [ngModel]="selectedMethod()"
-        (ngModelChange)="setMethod($event)"
-        [allowEmpty]="false"
-        optionLabel="label"
-        optionValue="value"
-        styleClass="fulfillment-tabs"
+    <!-- Custom Flex Method Tabs -->
+    <div class="fulfillment-custom-tabs">
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedMethod() === 'pickup'"
+        (click)="setMethod('pickup')"
       >
-        <ng-template pTemplate="item" let-item>
-          <div class="tab-item">
-            <i [class]="item.icon"></i>
-            <span>{{ item.label }}</span>
-          </div>
-        </ng-template>
-      </p-selectButton>
+        <i class="pi pi-building"></i>
+        <span>Warehouse Pickup</span>
+      </button>
+
+      <button
+        type="button"
+        class="tab-btn"
+        [class.active]="selectedMethod() === 'delivery'"
+        (click)="setMethod('delivery')"
+      >
+        <i class="pi pi-truck"></i>
+        <span>Company Delivery</span>
+      </button>
     </div>
 
     <!-- ── Warehouse Pickup View ── -->
     @if (selectedMethod() === 'pickup') {
-      <div class="search-container">
+      <div class="search-container mb-2">
         <p-iconField iconPosition="left" styleClass="search-field w-full">
           <p-inputIcon class="pi pi-search" />
           <input
@@ -51,7 +54,7 @@
 
       <p-scrollPanel
         styleClass="warehouse-scroll"
-        [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }"
+        [style]="{ width: '100%', height: '340px' }"
       >
         <div class="selection-list">
           @if (loading()) {
@@ -125,14 +128,9 @@
                       @for (item of stockItems; track item.name) {
                         <div class="stock-item">
                           <span class="item-name">{{ item.name }}</span>
-                          @if (item.itemStatus === 'NOT_CARRIED') {
-                            <span class="item-status not-carried">
-                              <i class="pi pi-ban"></i> Not available here
-                            </span>
-                          } @else if (item.itemStatus === 'OUT_OF_STOCK') {
+                          @if (item.itemStatus === 'OUT_OF_STOCK') {
                             <span class="item-status out-of-stock">
-                              <i class="pi pi-clock"></i> {{ item.qty }} /
-                              {{ item.requestedQty }} (backorder)
+                              <i class="pi pi-clock"></i> {{ item.qty }} / {{ item.requestedQty }} (Available via Backorder)
                             </span>
                           } @else {
                             <span class="item-qty">{{ item.qty }} available</span>
@@ -153,8 +151,8 @@
               </div>
             } @empty {
               <div class="empty-state">
-                <i class="pi pi-inbox"></i>
-                <p>No warehouses match your search.</p>
+                <i class="pi pi-inbox text-3xl mb-2 text-slate-300"></i>
+                <p class="text-sm font-semibold text-slate-700">No warehouses match your search</p>
               </div>
             }
           }
@@ -165,13 +163,13 @@
     <!-- ── Company Delivery View ── -->
     @if (selectedMethod() === 'delivery') {
       <div class="address-section-label">
-        <i class="pi pi-map-marker"></i>
-        Shipping Addresses
+        <i class="pi pi-map-marker text-blue-500"></i>
+        <span>Shipping Addresses</span>
       </div>
 
       <p-scrollPanel
         styleClass="warehouse-scroll"
-        [style]="{ width: '100%', height: '50vh', maxHeight: '380px', minHeight: '250px' }"
+        [style]="{ width: '100%', height: '340px' }"
       >
         <div class="selection-list">
           @if (loading()) {
@@ -205,13 +203,22 @@
                 </div>
               </div>
             } @empty {
-              <div class="empty-state">
-                <i class="pi pi-inbox"></i>
-                <p style="margin-bottom: 1rem">
-                  No active shipping addresses found. Manually enter the target address inside the
-                  main order form!
+              <div class="empty-address-card">
+                <div class="empty-icon-wrapper">
+                  <i class="pi pi-map-marker"></i>
+                </div>
+                <h4 class="empty-title">No Active Shipping Address Found</h4>
+                <p class="empty-desc">
+                  You can enter the target delivery address directly inside the main order form.
                 </p>
-                <p-button label="Return to Form" icon="pi pi-pencil" (click)="close()" />
+                <p-button
+                  label="Return to Form"
+                  icon="pi pi-arrow-left"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="close()"
+                />
               </div>
             }
           }
@@ -222,16 +229,19 @@
 
   <!-- Footer -->
   <ng-template pTemplate="footer">
-    <p-button label="Cancel" severity="secondary" [outlined]="true" (click)="close()" />
-    <p-button
-      label="Apply Selection"
-      icon="pi pi-check"
-      iconPos="left"
-      [disabled]="!selectedId()"
-      [pTooltip]="!selectedId() ? 'Please select a warehouse or address' : undefined"
-      tooltipPosition="top"
-      (click)="apply()"
-      severity="primary"
-    />
+    <div class="modal-footer">
+      <p-button label="Cancel" severity="secondary" [text]="true" size="small" (click)="close()" />
+      <p-button
+        label="Apply Selection"
+        icon="pi pi-check"
+        iconPos="left"
+        size="small"
+        [disabled]="!selectedId()"
+        [pTooltip]="!selectedId() ? 'Please select a warehouse or address' : undefined"
+        tooltipPosition="top"
+        (click)="apply()"
+        severity="primary"
+      />
+    </div>
   </ng-template>
 </p-dialog>

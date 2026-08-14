@@ -5,6 +5,7 @@ import {
   CreateCouponRequestSchema,
   GiveCouponRequestSchema,
   PageRequestSchema,
+  CouponIndexSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
@@ -17,7 +18,7 @@ export default class CouponsController {
   async index({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
     logger.trace('Coupon index', { request, response })
-    const validateRequest = PageRequestSchema.safeParse(request.qs())
+    const validateRequest = CouponIndexSchema.safeParse(request.qs())
 
     if (!validateRequest.success) {
       logger.warn('Invalid coupon index request', validateRequest.error.message)
@@ -28,10 +29,61 @@ export default class CouponsController {
     return response.ok(coupons)
   }
 
-  async show({ params, response, bouncer }: HttpContext) {
+  async show({ logger, params, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
-    const coupon = await this.coupons.getCoupon(params.id)
+    logger.trace('Get coupon details requested', { params })
+
+    const validateId = z.uuid().safeParse(params.id)
+    if (!validateId.success) {
+      return response.badRequest(validateId.error.message)
+    }
+
+    const coupon = await this.coupons.getCoupon(validateId.data)
     return response.ok(coupon)
+  }
+
+  async activeUsers({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
+    logger.trace('Coupon active users requested', { params, request })
+
+    const validateId = z.uuid().safeParse(params.id)
+    if (!validateId.success) {
+      return response.badRequest(validateId.error.message)
+    }
+
+    const validateRequest = PageRequestSchema.safeParse(request.qs())
+    if (!validateRequest.success) {
+      logger.warn('Invalid coupon active users request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const activeUsers = await this.coupons.getCouponActiveUsers(
+      validateId.data,
+      validateRequest.data
+    )
+    return response.ok(activeUsers)
+  }
+
+  async usageHistory({ logger, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.COUPON_READ)
+    logger.trace('Coupon usage history requested', { params, request })
+
+    const validateId = z.uuid().safeParse(params.id)
+    if (!validateId.success) {
+      return response.badRequest(validateId.error.message)
+    }
+
+    const validateRequest = PageRequestSchema.safeParse(request.qs())
+    if (!validateRequest.success) {
+      logger.warn('Invalid coupon usage history request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const usageHistory = await this.coupons.getCouponUsageHistory(
+      validateId.data,
+      validateRequest.data
+    )
+    return response.ok(usageHistory)
   }
 
   async store({ logger, request, response, bouncer }: HttpContext) {

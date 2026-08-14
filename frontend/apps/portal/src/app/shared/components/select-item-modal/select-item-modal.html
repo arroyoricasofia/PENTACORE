@@ -1,0 +1,187 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="onClose()"
+  [header]="header"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="selectItemDialog"
+>
+  <!-- Search -->
+  <div class="modalSearch">
+    <p-inputgroup class="p-inputtext-sm">
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-search" variant="text" />
+      </p-inputgroup-addon>
+      <p-autocomplete
+        [(ngModel)]="searchQuery"
+        [suggestions]="searchSuggestions"
+        (completeMethod)="onSearch($event)"
+        (onSelect)="onSearchSelect()"
+        (onClear)="onSearchClear()"
+        [showClear]="true"
+        placeholder="Search by product name, variant or SKU"
+        [fluid]="true"
+        appendTo="body"
+      />
+    </p-inputgroup>
+  </div>
+
+  <!-- Context hint when no warehouse is set -->
+  @if (!showWarehouseStockColumns) {
+    <div class="warehouseHint">
+      <i class="pi pi-info-circle"></i>
+      Showing combined stock across all warehouses. Assign a warehouse to see per-type breakdown.
+    </div>
+  }
+
+  <!-- Table wrapper — horizontal scroll on small screens -->
+  <div class="tableWrapper" (scroll)="onTableScroll($event)">
+    <table class="inventoryTable">
+      <colgroup>
+        <col class="colCheck" />
+        <col class="colProduct" />
+        @if (showWarehouseStockColumns) {
+          <col class="colNum" />
+          <col class="colNum" />
+          <col class="colNum" />
+        } @else {
+          <col class="colNum" />
+        }
+        @if (showSupplierStockColumn) {
+          <col class="colNum" />
+        }
+        <col class="colStatus" />
+        <col class="colUnit" />
+      </colgroup>
+
+      <thead>
+        <tr class="tableHeader">
+          <th class="thCheck">
+            <p-checkbox
+              [(ngModel)]="allSelected"
+              [binary]="true"
+              (onChange)="onSelectAll()"
+              [disabled]="filteredItems.length === 0"
+            />
+          </th>
+          <th>Product</th>
+          @if (showWarehouseStockColumns) {
+            <th class="thNum thGood">Good</th>
+            <th class="thNum thSemi">Semi-Dmg</th>
+            <th class="thNum thDamaged">Damaged</th>
+          } @else {
+            <th class="thNum">Total Stock</th>
+          }
+          @if (showSupplierStockColumn) {
+            <th class="thNum">Supplier Stock</th>
+          }
+          <th>Status</th>
+          <th class="thUnit">Unit</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Loading skeleton -->
+        @if (loading) {
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <tr class="tableRow skeletonRow">
+              <td class="tdCheck"><p-skeleton width="1.1rem" height="1.1rem" /></td>
+              <td>
+                <p-skeleton width="75%" height="0.85rem" styleClass="mb-1" />
+                <p-skeleton width="50%" height="0.72rem" styleClass="mb-1" />
+                <p-skeleton width="40%" height="0.65rem" />
+              </td>
+              @if (showWarehouseStockColumns) {
+                <td class="tdNum"><p-skeleton width="2rem" height="0.85rem" /></td>
+                <td class="tdNum"><p-skeleton width="2rem" height="0.85rem" /></td>
+                <td class="tdNum"><p-skeleton width="2rem" height="0.85rem" /></td>
+              } @else {
+                <td class="tdNum"><p-skeleton width="2.5rem" height="0.85rem" /></td>
+              }
+              @if (showSupplierStockColumn) {
+                <td class="tdNum"><p-skeleton width="2rem" height="0.85rem" /></td>
+              }
+              <td><p-skeleton width="4.5rem" height="0.85rem" /></td>
+              <td><p-skeleton width="2rem" height="0.85rem" /></td>
+            </tr>
+          }
+
+        <!-- Empty state -->
+        } @else if (filteredItems.length === 0) {
+          <tr>
+            <td [colSpan]="(showWarehouseStockColumns ? 7 : 5) + (showSupplierStockColumn ? 1 : 0)" class="emptyState">
+              <i class="pi pi-inbox emptyIcon"></i>
+              <p>No items found.</p>
+            </td>
+          </tr>
+
+        <!-- Data rows -->
+        } @else {
+          @for (item of filteredItems; track item.id) {
+            <tr
+              class="tableRow"
+              [class.rowSelected]="item.selected"
+              (click)="item.selected = !item.selected; onItemSelect()"
+            >
+              <td class="tdCheck" (click)="$event.stopPropagation()">
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  (onChange)="onItemSelect()"
+                />
+              </td>
+              <td class="tdProduct">
+                <p class="itemName">{{ item.productName }}</p>
+                <p class="itemVariant">{{ item.variant }}</p>
+                <p class="itemSku">{{ item.sku }}</p>
+              </td>
+              @if (showWarehouseStockColumns) {
+                <td class="tdNum stockGood">{{ item.stockGood }}</td>
+                <td class="tdNum stockSemi">{{ item.stockSemiDamaged }}</td>
+                <td class="tdNum stockDamaged">{{ item.stockDamaged }}</td>
+              } @else {
+                <td class="tdNum">{{ getTotalStock(item) }}</td>
+              }
+              @if (showSupplierStockColumn) {
+                <td class="tdNum">{{ item.supplierStock !== null ? item.supplierStock : '-' }}</td>
+              }
+              <td>
+                <span class="statusBadge" [ngClass]="getStatusClass(item.status)">
+                  {{ getStatusLabel(item.status) }}
+                </span>
+              </td>
+              <td class="tdUnit">{{ item.unit }}</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Load-more indicator -->
+  @if (isLoadingMore) {
+    <div class="loadMoreHint" aria-live="polite">
+      <i class="pi pi-spin pi-spinner"></i> Loading more items…
+    </div>
+  }
+
+  <!-- Footer -->
+  <ng-template #footer>
+    <div class="modalFooter">
+      <span class="selectedCount">
+        <strong>{{ selectedCount }}</strong> item{{ selectedCount !== 1 ? 's' : '' }} selected
+      </span>
+      <div class="footerActions">
+        <p-button label="Cancel" severity="secondary" [text]="true" (onClick)="onClose()" />
+        <p-button
+          label="Add Selected"
+          icon="pi pi-check"
+          severity="primary"
+          [disabled]="selectedCount === 0"
+          (onClick)="onConfirm()"
+        />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

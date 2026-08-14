@@ -45,6 +45,18 @@ export default class CustomerProfile extends BaseModel {
   @column()
   declare walletBalance: number
 
+  @column()
+  declare discount: number
+
+  @column()
+  declare note: string | null
+
+  @column()
+  declare noteUpdatedBy: string | null
+
+  @column.dateTime()
+  declare noteUpdatedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true, serializeAs: null })
   declare createdAt: DateTime
 
@@ -53,6 +65,11 @@ export default class CustomerProfile extends BaseModel {
 
   @belongsTo(() => User)
   declare user: BelongsTo<typeof User>
+
+  @belongsTo(() => User, {
+    foreignKey: 'noteUpdatedBy',
+  })
+  declare noteAuthor: BelongsTo<typeof User>
 
   @belongsTo(() => Address, {
     foreignKey: 'defaultShippingAddressId',

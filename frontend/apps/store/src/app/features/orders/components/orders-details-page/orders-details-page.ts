@@ -7,21 +7,33 @@ import {
   PLATFORM_ID,
   effect,
   untracked,
+  signal,
+  computed,
 } from '@angular/core';
-import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { CommonModule, Location, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
-import { CustomerOrder, CustomerOrderItem, CustomerOrderStatus } from '@pentacore/models';
+import {
+  CustomerOrder,
+  CustomerOrderItem,
+  CustomerOrderStatus,
+  PaymentApprovalStatus,
+  PaymentChannel,
+  PaymentDestination,
+} from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
+import { ImageModule } from 'primeng/image';
 
 @Component({
   selector: 'app-orders-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule],
+  imports: [CommonModule, ButtonModule, ImageModule],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
@@ -29,16 +41,81 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
+  private location = inject(Location);
   private ordersApi = inject(OrdersApiService);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private authService = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
 
   order: CustomerOrder | null = null;
   loading = true;
-  regenerating = false;
+  selectedProofFile: File | null = null;
+  proofPreviewUrl: string | null = null;
+  submittingProof = false;
+  Number = Number;
+  readonly getDefaultPrice = getDefaultPrice;
+
+  selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE' | null>(null);
+  selectedPaymentDestination = signal<PaymentDestination | null>(null);
+
+  readonly PaymentChannel = PaymentChannel;
+  readonly PaymentDestination = PaymentDestination;
+
+  orderTotal = computed(() => Number(this.order?.totalAmount || 0));
+  isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  canCancelOrder = computed(() => {
+    if (!this.order) return false;
+    const status = this.order.status;
+
+    // Hide cancel button if order is already cancelled or cancel requested
+    if (
+      status === CustomerOrderStatus.CANCELLED ||
+      status === CustomerOrderStatus.CANCEL_REQUESTED
+    ) {
+      return false;
+    }
+
+    // Hide cancel button if payment is approved or order is finalized/delivered
+    if (
+      this.isOrderPaymentConfirmed ||
+      this.order.isPaymentApproved ||
+      status === CustomerOrderStatus.COMPLETED ||
+      status === CustomerOrderStatus.DELIVERED ||
+      status === CustomerOrderStatus.RETURNED ||
+      status === CustomerOrderStatus.FOR_RETURN ||
+      status === CustomerOrderStatus.PARTIALLY_RETURNED
+    ) {
+      return false;
+    }
+
+    return (
+      status === CustomerOrderStatus.PENDING_PAYMENT ||
+      status === CustomerOrderStatus.PAYMENT_RESUBMISSION ||
+      status === CustomerOrderStatus.PENDING
+    );
+  });
+
+  resolvedPaymentChannel = computed<PaymentChannel | null>(() => {
+    const opt = this.selectedChannelOption();
+    if (!opt) return null;
+    if (opt === 'DIRECT_BANK') return PaymentChannel.DIRECT_BANK;
+    if (opt === 'CHEQUE') return PaymentChannel.CHEQUE;
+    if (opt === 'OTHER_BANK') {
+      return this.isOtherBankInstapay() ? PaymentChannel.INSTAPAY : PaymentChannel.PESONET;
+    }
+    return null;
+  });
+
+  destinationLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    if (dest === PaymentDestination.BDO) return '/assets/BDO.svg';
+    return null;
+  });
 
   /** Stored so we can remove it in ngOnDestroy. */
   private popstateGuard: (() => void) | null = null;
@@ -58,7 +135,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Order Details');
+    this.titleService.setTitle(`Order Details | ${this.brandThemeService.companyName()}`);
 
     // Detect a successful payment return from the /checkout/callback trampoline.
     if (isPlatformBrowser(this.platformId)) {
@@ -100,6 +177,14 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
         // Handle both direct payload and { data: ... } envelope
         const payload = res as { data?: CustomerOrder };
         this.order = payload?.data ?? (res as CustomerOrder);
+
+        const brand = this.brandThemeService.companyName();
+        const tracking = this.order?.trackingId || id.slice(0, 8);
+        this.titleService.setTitle(`Order #${tracking} | ${brand}`);
+
+        // Pre-select existing or default payment options on resubmission / initial load
+        this.initializePaymentOptions();
+
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -113,6 +198,52 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  private initializePaymentOptions(): void {
+    if (!this.order) return;
+
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | { channel?: PaymentChannel; destination?: PaymentDestination }[]
+      | undefined;
+    const latestApproval =
+      Array.isArray(paymentApprovals) && paymentApprovals.length > 0 ? paymentApprovals[0] : null;
+
+    const channel = latestApproval?.channel;
+    const destination = latestApproval?.destination;
+
+    if (channel) {
+      if (channel === PaymentChannel.INSTAPAY || channel === PaymentChannel.PESONET) {
+        this.selectedChannelOption.set('OTHER_BANK');
+      } else if (channel === PaymentChannel.CHEQUE) {
+        this.selectedChannelOption.set('CHEQUE');
+      } else {
+        this.selectedChannelOption.set('DIRECT_BANK');
+      }
+    } else if (this.order.channelCode) {
+      const code = this.order.channelCode.toUpperCase();
+      if (code === 'BPI' || code === 'BDO') {
+        this.selectedChannelOption.set('DIRECT_BANK');
+      } else {
+        this.selectedChannelOption.set('OTHER_BANK');
+      }
+    } else {
+      this.selectedChannelOption.set('DIRECT_BANK');
+    }
+
+    if (destination) {
+      this.selectedPaymentDestination.set(destination);
+    } else if (this.order.channelCode) {
+      const code = this.order.channelCode.toUpperCase();
+      if (code === 'BDO') {
+        this.selectedPaymentDestination.set(PaymentDestination.BDO);
+      } else {
+        this.selectedPaymentDestination.set(PaymentDestination.BPI);
+      }
+    } else {
+      this.selectedPaymentDestination.set(PaymentDestination.BPI);
+    }
   }
 
   getTimeline(): { label: string; value: string }[] {
@@ -129,6 +260,13 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
       findStatus(CustomerOrderStatus.AWAITING_STOCK);
     if (placed) timeline.push({ label: 'Placed on', value: this.formatDate(placed.createdAt) });
 
+    const resubmission = findStatus(CustomerOrderStatus.PAYMENT_RESUBMISSION);
+    if (resubmission)
+      timeline.push({
+        label: 'Resubmission Requested on',
+        value: this.formatDate(resubmission.createdAt),
+      });
+
     const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY);
     if (shipped) timeline.push({ label: 'Shipped on', value: this.formatDate(shipped.createdAt) });
 
@@ -139,6 +277,10 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const completed = findStatus(CustomerOrderStatus.COMPLETED);
     if (completed)
       timeline.push({ label: 'Completed on', value: this.formatDate(completed.createdAt) });
+
+    const cancelled = findStatus(CustomerOrderStatus.CANCELLED);
+    if (cancelled)
+      timeline.push({ label: 'Cancelled on', value: this.formatDate(cancelled.createdAt) });
 
     const returned = findStatus(CustomerOrderStatus.RETURNED);
     if (returned)
@@ -203,6 +345,38 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     });
   }
 
+  onCancelOrder(): void {
+    if (!this.order) return;
+
+    this.confirmationService.confirm({
+      header: 'Cancel Order',
+      message: `Are you sure you want to cancel order ${this.order.trackingId}?`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Cancel Order',
+      rejectLabel: 'Keep Order',
+      acceptButtonStyleClass: 'p-button-danger',
+      accept: () => {
+        this.ordersApi.cancelOrderRequest(this.order!.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Order Cancelled',
+              detail: `Order ${this.order!.trackingId} has been cancelled successfully.`,
+            });
+            this.fetchOrderDetails(this.order!.id);
+          },
+          error: (err: { error?: { message?: string } }) => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Cancellation Failed',
+              detail: err.error?.message || 'Could not cancel order. Please try again.',
+            });
+          },
+        });
+      },
+    });
+  }
+
   onRequestRefund() {
     if (!this.order) return;
     this.router.navigate(['/account/orders', this.order.id, 'request-return']);
@@ -214,6 +388,17 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   }
 
   navigateToPreviousPage() {
+    const from = this.route.snapshot.queryParams['from'];
+    if (from) {
+      void this.router.navigateByUrl(from);
+      return;
+    }
+
+    if (window.history.length > 1) {
+      this.location.back();
+      return;
+    }
+
     void this.router.navigate(['/account/orders']);
   }
 
@@ -221,6 +406,94 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (this.popstateGuard) {
       window.removeEventListener('popstate', this.popstateGuard);
     }
+    if (this.proofPreviewUrl) {
+      URL.revokeObjectURL(this.proofPreviewUrl);
+    }
+  }
+
+  onSelectProofFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+    if (!allowedTypes.includes(file.type)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid File Type',
+        detail: 'Please upload a JPG, PNG, or WebP image.',
+      });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'File Too Large',
+        detail: 'Image must be 5MB or smaller.',
+      });
+      return;
+    }
+
+    this.selectedProofFile = file;
+    this.proofPreviewUrl = URL.createObjectURL(file);
+    this.cdr.markForCheck();
+  }
+
+  clearProofFile(): void {
+    if (this.proofPreviewUrl) {
+      URL.revokeObjectURL(this.proofPreviewUrl);
+    }
+    this.selectedProofFile = null;
+    this.proofPreviewUrl = null;
+    this.cdr.markForCheck();
+  }
+
+  clearProofForm(): void {
+    this.clearProofFile();
+    this.selectedChannelOption.set(null);
+    this.selectedPaymentDestination.set(null);
+  }
+
+  submitPaymentProof(): void {
+    if (
+      !this.order ||
+      !this.selectedProofFile ||
+      !this.resolvedPaymentChannel() ||
+      !this.selectedPaymentDestination()
+    ) {
+      return;
+    }
+
+    this.submittingProof = true;
+    this.ordersApi
+      .submitPaymentProof(
+        this.order.id,
+        this.selectedProofFile,
+        this.resolvedPaymentChannel()!,
+        this.selectedPaymentDestination()!
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Proof Submitted',
+            detail: 'Your payment proof has been submitted for review.',
+            life: 5000,
+          });
+          this.clearProofForm();
+          this.submittingProof = false;
+          this.fetchOrderDetails(this.order!.id);
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Submission Failed',
+            detail: err.error?.message || 'Could not submit payment proof. Please try again.',
+          });
+          this.submittingProof = false;
+          this.cdr.markForCheck();
+        },
+      });
   }
 
   get showConfirmReceipt(): boolean {
@@ -263,9 +536,33 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (!this.order.items) return 0;
     return this.order.items.reduce((acc, item) => {
       const unitPrice = (item as unknown as Record<string, unknown>)['unitPrice'];
-      const price = unitPrice !== undefined ? Number(unitPrice) : item.variation?.price || 0;
+      const price = unitPrice !== undefined ? Number(unitPrice) : getDefaultPrice(item.variation);
       return acc + price * (item.quantity || 0);
     }, 0);
+  }
+
+  get latestPaymentApproval(): {
+    status?: string;
+    decisionNote?: string;
+    channel?: PaymentChannel;
+    destination?: PaymentDestination;
+    histories?: { decisionNote?: string; status?: string; createdAt?: string }[];
+  } | null {
+    if (!this.order) return null;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | {
+          status?: string;
+          decisionNote?: string;
+          channel?: PaymentChannel;
+          destination?: PaymentDestination;
+          histories?: { decisionNote?: string; status?: string; createdAt?: string }[];
+        }[]
+      | undefined;
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) {
+      return paymentApprovals[0];
+    }
+    return null;
   }
 
   get isOrderPaymentConfirmed(): boolean {
@@ -274,24 +571,113 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     // Prefer explicit approval flags over status inference
     if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | { status?: string }[]
+      | undefined;
+    return Array.isArray(paymentApprovals) && paymentApprovals.some(pa => pa.status === 'approved');
+  }
+
+  get hasTransactionHistory(): boolean {
+    if (!this.order) return false;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
       | unknown[]
       | undefined;
-    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0) return true;
+    return Array.isArray(paymentApprovals) && paymentApprovals.length > 0;
+  }
+
+  /** Order is waiting for customer to pay or resubmit proof — no approval evidence yet. */
+  get isPendingPayment(): boolean {
+    if (!this.order) return false;
+    if (this.isOrderPaymentConfirmed) return false;
+
+    // PAYMENT_RESUBMISSION orders or approvals always prompt for submission/resubmission
+    if (this.isPaymentResubmission) {
+      return true;
+    }
+
+    if (
+      this.order.status === CustomerOrderStatus.PENDING_PAYMENT ||
+      this.order.status === CustomerOrderStatus.PENDING ||
+      this.order.status === CustomerOrderStatus.AWAITING_STOCK
+    ) {
+      // If a payment approval is already pending review, do not show the upload form
+      const latest = this.latestPaymentApproval;
+      return !(latest && (latest.status === PaymentApprovalStatus.PENDING || latest.status === 'pending'));
+    }
+
     return false;
   }
 
-  /** Order is waiting for customer to pay — no approval evidence yet. */
-  get isPendingPayment(): boolean {
+  get isPaymentResubmission(): boolean {
+    if (this.order?.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) return true;
+    const latest = this.latestPaymentApproval;
     return (
-      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed
+      latest?.status === PaymentApprovalStatus.FOR_RESUBMISSION ||
+      latest?.status === 'for_resubmission' ||
+      latest?.status === 'FOR_RESUBMISSION'
     );
   }
 
-  /** Payment was submitted (e.g. proof uploaded / Xendit webhook) and staff needs to approve. */
-  get isForPaymentApproval(): boolean {
+  get isPaymentRejected(): boolean {
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | { status?: string }[]
+      | undefined;
     return (
-      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && this.isOrderPaymentConfirmed
+      (this.order?.status === CustomerOrderStatus.CANCELLED ||
+        this.order?.status === CustomerOrderStatus.PENDING_PAYMENT) &&
+      Array.isArray(paymentApprovals) &&
+      paymentApprovals.some(pa => pa.status === 'rejected')
     );
+  }
+
+  get paymentRejectionNote(): string | null {
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | {
+          status?: string;
+          decisionNote?: string;
+          histories?: { decisionNote?: string; status?: string }[];
+        }[]
+      | undefined;
+    if (!Array.isArray(paymentApprovals) || paymentApprovals.length === 0) return null;
+    const rejected = paymentApprovals.find(pa => pa.status === 'rejected');
+    return rejected?.histories?.[0]?.decisionNote ?? rejected?.decisionNote ?? null;
+  }
+
+  get resubmissionNote(): string | null {
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | {
+          status?: string;
+          decisionNote?: string;
+          histories?: { decisionNote?: string; status?: string }[];
+        }[]
+      | undefined;
+    if (!Array.isArray(paymentApprovals) || paymentApprovals.length === 0) return null;
+    const resubmission = paymentApprovals.find(
+      pa => pa.status === 'FOR_RESUBMISSION' || pa.status === PaymentApprovalStatus.FOR_RESUBMISSION
+    );
+    if (resubmission) {
+      return resubmission.histories?.[0]?.decisionNote ?? resubmission.decisionNote ?? null;
+    }
+    for (const pa of paymentApprovals) {
+      const resubHistory = pa.histories?.find(
+        h => h.status === 'FOR_RESUBMISSION' || h.status === PaymentApprovalStatus.FOR_RESUBMISSION
+      );
+      if (resubHistory?.decisionNote) return resubHistory.decisionNote;
+    }
+    return null;
+  }
+
+  /** Payment was submitted/resubmitted and staff needs to approve. */
+  get isForPaymentApproval(): boolean {
+    if (!this.order) return false;
+    if (this.isOrderPaymentConfirmed) return false;
+    if (this.isPaymentResubmission) return false;
+
+    const latest = this.latestPaymentApproval;
+    return latest?.status === PaymentApprovalStatus.PENDING || latest?.status === 'pending';
   }
 
   get isAwaitingStock(): boolean {
@@ -354,16 +740,17 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED;
   }
 
-  /** Customer can request cancellation while order is pending payment (unpaid). */
-  get showCancelOrder(): boolean {
-    return (
-      this.order?.status === CustomerOrderStatus.PENDING_PAYMENT && !this.isOrderPaymentConfirmed
-    );
-  }
-
   /** Customer can request cancellation/refund for paid orders that are not yet received. */
   get showPreReceiptCancel(): boolean {
     if (!this.order) return false;
+    if (
+      this.order.status === CustomerOrderStatus.CANCELLED ||
+      this.order.status === CustomerOrderStatus.CANCEL_REQUESTED ||
+      this.order.status === CustomerOrderStatus.COMPLETED ||
+      this.order.status === CustomerOrderStatus.RETURNED
+    ) {
+      return false;
+    }
     const isPaid = this.isOrderPaymentConfirmed;
     const preReceiptStatuses = new Set([
       CustomerOrderStatus.PENDING,
@@ -379,19 +766,8 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return isPaid && preReceiptStatuses.has(this.order.status as CustomerOrderStatus);
   }
 
-  get showPayNow(): boolean {
-    return this.isPendingPayment && !!this.order?.paymentUrl && !this.isPaymentCode;
-  }
-
   get isPaymentCode(): boolean {
     return !!this.order?.paymentUrl?.startsWith('CODE:');
-  }
-
-  get paymentCode(): string | null {
-    if (this.isPaymentCode) {
-      return this.order!.paymentUrl!.substring(5);
-    }
-    return null;
   }
 
   get paymentChannelLabel(): string {
@@ -399,7 +775,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const type = this.order.paymentMethodType;
     const channel = this.order.channelCode;
 
-    if (type === 'PENTACORE_WALLET') return 'PentaCore Wallet';
+    if (type === 'PENTACORE_WALLET') return `${this.brandThemeService.companyName()} Wallet`;
 
     const channelLabels: Record<string, string> = {
       GCASH: 'GCash',
@@ -434,82 +810,19 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return channelName ? `${channelName} (${typeName})` : typeName;
   }
 
-  copyCode(): void {
-    if (!this.paymentCode) return;
-    const code = this.paymentCode;
-    if (isPlatformBrowser(this.platformId) && navigator.clipboard) {
-      navigator.clipboard.writeText(code).then(() => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Copied!',
-          detail: `Payment code ${code} copied to clipboard.`,
-          life: 3000,
-        });
-      });
-    } else {
-      this.messageService.add({
-        severity: 'info',
-        summary: 'Payment Code',
-        detail: `Your payment code is: ${code}`,
-        life: 8000,
-      });
-    }
-  }
-
-  regenerateCode(): void {
-    if (!this.order || this.regenerating) return;
-
-    this.confirmationService.confirm({
-      header: 'Regenerate Payment Code',
-      message:
-        'Your previous code may have expired. Generate a new one? This will invalidate any existing code.',
-      icon: 'pi pi-refresh',
-      acceptLabel: 'Regenerate',
-      rejectLabel: 'Cancel',
-      accept: () => {
-        this.regenerating = true;
-        this.cdr.markForCheck();
-        this.ordersApi.regeneratePaymentCode(this.order!.id).subscribe({
-          next: (res: unknown) => {
-            const payload = res as { data?: CustomerOrder };
-            this.order = payload?.data ?? (res as CustomerOrder);
-            this.regenerating = false;
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Code Regenerated',
-              detail: 'A new payment code has been generated. Please use this new code.',
-              life: 6000,
-            });
-            this.cdr.markForCheck();
-          },
-          error: (err: unknown) => {
-            this.regenerating = false;
-            const apiError = err as { error?: { message?: string } };
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Regeneration Failed',
-              detail:
-                apiError.error?.message ||
-                'Could not regenerate the payment code. Please try again.',
-            });
-            this.cdr.markForCheck();
-          },
-        });
-      },
-    });
-  }
-
-  openPaymentUrl(): void {
-    if (this.order?.paymentUrl && isPlatformBrowser(this.platformId)) {
-      window.open(this.order.paymentUrl, '_blank', 'noopener,noreferrer');
-    }
-  }
-
   getItemImage(item: CustomerOrderItem): string {
     const path =
       item.variation?.image?.url ||
       item.variation?.product?.thumbnail?.url ||
       item.variation?.product?.images?.[0]?.url;
     return getImageUrl(path);
+  }
+
+  getItemUnitPrice(item: CustomerOrderItem): number {
+    if (item.unitPrice != null && !isNaN(Number(item.unitPrice))) {
+      return Number(item.unitPrice);
+    }
+    const varObj = item.variation as Record<string, unknown> | null;
+    return Number(item.variation?.srp) || Number(varObj?.['price']) || 0;
   }
 }

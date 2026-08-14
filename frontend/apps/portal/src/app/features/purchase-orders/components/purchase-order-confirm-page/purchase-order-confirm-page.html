@@ -20,73 +20,162 @@
       </div>
     </div>
   } @else if (requisition) {
-    <div class="topSection">
-      <!-- Requisition Info (Read-only) -->
+    <div class="mainSection">
+      <!-- Information Section (Read-only) -->
       <div class="infoCard">
-        <div class="cardTitle">Requisition Info</div>
+        <div class="cardTitle">Information</div>
 
         <div class="formRow">
-          <span class="formLabel">Requisition:</span>
+          <span class="formLabel">PO #:</span>
           <span class="formValue">{{ requisition.name }}</span>
         </div>
 
         <div class="formRow">
           <span class="formLabel">Warehouse:</span>
-          <span class="formValue">{{ requisition.warehouse?.name || 'Unknown' }}</span>
+          <span class="formValue">{{ requisition.warehouse?.name || 'N/A' }}</span>
         </div>
 
         <div class="formRow">
-          <span class="formLabel">Requested By:</span>
-          <span class="formValue">
-            {{ requisition.creator?.firstName }} {{ requisition.creator?.lastName }}
+          <span class="formLabel">Supplier:</span>
+          <span class="formValue">{{ getSupplierName() }}</span>
+        </div>
+
+        <div class="formRow">
+          <span class="formLabel">Expected Delivery Date:</span>
+          <span class="formValue">{{ getExpectedDeliveryDate() }}</span>
+        </div>
+
+        <div class="formRow">
+          <span class="formLabel">Status:</span>
+          <span class="statusBadge" [ngClass]="requisition.status.toLowerCase()">
+            {{ getStatusLabel(requisition.status) }}
           </span>
         </div>
-
-        <div class="formRow">
-          <span class="formLabel">Date Created:</span>
-          <span class="formValue">{{ requisition.createdAt | date: 'MMM dd, yyyy' }}</span>
-        </div>
-
-        @if (requisition.note) {
-          <div class="formRow noteRow">
-            <span class="formLabel">Note:</span>
-            <p class="formValue noteText">{{ requisition.note }}</p>
-          </div>
-        }
       </div>
 
-      <!-- PO Details (Editable) -->
-      <div class="detailsCard">
-        <div class="cardTitle">Purchase Order Details</div>
+      <!-- Items Section -->
+      <div class="itemsSection">
+        <div class="itemsHeader">
+          <div class="itemsHeaderText">
+            <span class="itemsTitle">Items</span>
+            <span class="itemsSubtitle">{{ items.length }} item(s)</span>
+          </div>
+          <div class="itemsActions">
+            @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+              <p-button
+                label="Choose Item"
+                icon="pi pi-plus"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="onChooseItem()"
+              />
+            }
+          </div>
+        </div>
+
+        <table class="itemsTable">
+          <thead>
+            <tr class="tableHeaderRow">
+              <th class="colProduct">Item</th>
+              <th class="colRequested">Requested Qty</th>
+              <th class="colAmount">Confirmed Qty</th>
+              <th class="colUnit">Unit</th>
+              <th class="colUnitPrice">Unit Price</th>
+              <th class="colTotalPrice">Total Price</th>
+              <th class="colActions"></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.rowId) {
+              <tr class="tableRow">
+                <td class="colProduct">
+                  <p class="itemName">{{ item.variant }}</p>
+                  @if (item.productName) {
+                    <p class="itemVariant">{{ item.productName }}</p>
+                  }
+                  <p class="itemSku">{{ item.sku }}</p>
+                </td>
+                <td class="colRequested">
+                  <span class="requestedBadge">{{ item.requestedAmount }}</span>
+                </td>
+                <td class="colAmount">
+                  <div class="amount-field">
+                    <p-inputnumber
+                      [(ngModel)]="item.amount"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      [min]="0"
+                      size="small"
+                      inputStyleClass="amountInput"
+                      [invalid]="isAmountInvalid(item)"
+                    />
+                    @if (isAmountInvalid(item)) {
+                      <span class="error-msg">
+                        <i class="pi pi-exclamation-circle"></i> Required
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="colUnit">{{ item.unit }}</td>
+                <td class="colUnitPrice">
+                  <span class="viewValue">₱{{ item.price | number: '1.2-2' }}</span>
+                </td>
+                <td class="colTotalPrice">
+                  <span class="viewValue itemTotalPrice">₱{{ ((item.amount || 0) * (item.price || 0)) | number: '1.2-2' }}</span>
+                </td>
+                <td class="colActions">
+                  @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+                    <p-button
+                      icon="pi pi-trash"
+                      severity="danger"
+                      [text]="true"
+                      (onClick)="removeItem(item.rowId)"
+                      [attr.aria-label]="'Remove ' + item.productName"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+
+            @if (items.length === 0) {
+              <tr>
+                <td colspan="7" class="emptyItemsRow">
+                  <span>No items in this requisition.</span>
+                </td>
+              </tr>
+            }
+
+            @if (items.length > 0) {
+              <tr class="summaryRow">
+                <td class="summaryLabel">Total</td>
+                <td class="colRequested"></td>
+                <td class="summaryValue colAmount">{{ totalUnits }} units</td>
+                <td class="colUnit"></td>
+                <td class="colUnitPrice"></td>
+                <td class="summaryGrandTotal colTotalPrice">₱{{ grandTotal | number: '1.2-2' }}</td>
+                <td class="colActions"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Order / Invoice Reference Section -->
+      <div class="proformaCard">
+        <div class="cardTitle">
+          {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice' : 'Order Reference Name' }}
+        </div>
 
         <div class="detailsGrid">
           <div class="detailRow">
-            <span class="detailLabel">Destination Warehouse:</span>
-            <div class="field-wrap">
-              <p-select
-                [options]="warehouseOptions"
-                [(ngModel)]="selectedWarehouseId"
-                optionLabel="label"
-                optionValue="value"
-                placeholder="Select destination..."
-                [invalid]="isWarehouseInvalid"
-                (ngModelChange)="refreshAllStocks()"
-                appendTo="body"
-                class="warehouseSelect"
-              />
-              @if (isWarehouseInvalid) {
-                <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
-              }
-            </div>
-          </div>
-
-          <div class="detailRow">
-            <span class="detailLabel">Proforma Invoice #:</span>
+            <span class="detailLabel">
+              {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference Name:' }}
+            </span>
             <div class="field-wrap">
               <input
                 pInputText
                 [(ngModel)]="proformaInvoiceNumber"
-                placeholder="Enter invoice number"
+                [placeholder]="requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Enter invoice number' : 'Enter reference number'"
                 class="proformaInput"
                 [class.p-invalid]="isProformaInvalid"
               />
@@ -97,7 +186,7 @@
           </div>
 
           <div class="detailRow">
-            <span class="detailLabel">Expected Arrival:</span>
+            <span class="detailLabel">Confirmed Delivery Date:</span>
             <div class="field-wrap">
               <p-datepicker
                 [(ngModel)]="expectedArrivalDate"
@@ -112,99 +201,90 @@
               }
             </div>
           </div>
-        </div>
-      </div>
-    </div>
 
-    <!-- Items Table -->
-    <div class="itemsSection">
-      <div class="itemsHeader">
-        <div class="itemsHeaderText">
-          <span class="itemsTitle">Items to Order</span>
-          <span class="itemsSubtitle">{{ items.length }} item(s)</span>
-        </div>
-        <div class="itemsActions">
-          @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
-            <p-button
-              label="Choose Item"
-              icon="pi pi-plus"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="onChooseItem()"
-            />
-          }
-        </div>
-      </div>
 
-      <table class="itemsTable">
-        <thead>
-          <tr class="tableHeaderRow">
-            <th class="colProduct">Product</th>
-            <th class="colRequested">Requested</th>
-            <th class="colAmount">Amount to be Received</th>
-            <th class="colUnit">Unit</th>
-            <th class="colCurrentSupply">Current Supply</th>
-            <th class="colActions">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of items; track item.rowId) {
-            <tr class="tableRow">
-              <td class="colProduct">
-                <p class="itemName">{{ item.productName }}</p>
-                <p class="itemVariant">{{ item.variant }}</p>
-                <p class="itemSku">{{ item.sku }}</p>
-              </td>
-              <td class="colRequested">
-                <span class="requestedBadge">{{ item.requestedAmount }}</span>
-              </td>
-              <td class="colAmount">
-                <div class="amount-field">
-                  <p-inputnumber
-                    [(ngModel)]="item.amount"
-                    [showButtons]="true"
-                    [min]="0"
-                    size="small"
-                    inputStyleClass="amountInput"
-                    [invalid]="isAmountInvalid(item)"
-                  />
-                  @if (isAmountInvalid(item)) {
-                    <span class="error-msg">
-                      <i class="pi pi-exclamation-circle"></i> Required
-                    </span>
-                  }
-                </div>
-              </td>
-              <td class="colUnit">{{ item.unit }}</td>
-              <td class="colCurrentSupply">{{ item.destinationStock.good }}</td>
-              <td class="colActions">
-                @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+
+          <div class="detailRow">
+            <span class="detailLabel">Expected Pallets:</span>
+            <div class="field-wrap">
+              <p-inputnumber
+                [(ngModel)]="expectedPallets"
+                [showButtons]="true"
+                [min]="0"
+                placeholder="Enter expected pallets"
+                class="palletsInput"
+              />
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Invoice Attachment:</span>
+            <div class="field-wrap attachmentWrap">
+              <input
+                #fileInput
+                type="file"
+                (change)="onFileSelected($event)"
+                accept="image/*,application/pdf"
+                style="display: none"
+              />
+              <p-button
+                label="Upload Document/Image"
+                icon="pi pi-upload"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="fileInput.click()"
+              />
+              @if (selectedFileName) {
+                <div class="fileBadge">
+                  <i class="pi pi-file"></i>
+                  <span class="fileName">{{ selectedFileName }}</span>
                   <p-button
-                    icon="pi pi-trash"
-                    severity="danger"
+                    icon="pi pi-times"
                     [text]="true"
-                    (onClick)="removeItem(item.rowId)"
-                    [attr.aria-label]="'Remove ' + item.productName"
+                    severity="secondary"
+                    (onClick)="removeSelectedFile()"
                   />
-                }
-              </td>
-            </tr>
-          }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
 
-          @if (items.length === 0) {
-            <tr>
-              <td colspan="6" class="emptyItemsRow">
-                <span>No items in this requisition.</span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
+      <!-- Tracking Section -->
+      <div class="trackingCard">
+        <div class="cardTitle">Tracking</div>
+
+        <div class="detailsGrid">
+          <div class="detailRow">
+            <span class="detailLabel">PO Type:</span>
+            <span class="detailValue">{{ getPoTypeLabel() }}</span>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Submitted By:</span>
+            <span class="detailValue">
+              {{ requisition.creator?.firstName }} {{ requisition.creator?.lastName }}
+            </span>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Date Submitted:</span>
+            <span class="detailValue">{{ requisition.createdAt | date: 'MM/dd/yyyy' }}</span>
+          </div>
+
+          <div class="detailRow noteRow">
+            <span class="detailLabel">Note:</span>
+            <span class="detailValue noteText">{{ requisition.note || 'No notes provided.' }}</span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <app-select-from-inventory-modal
       [visible]="showSelectFromInventoryModal"
       [warehouseId]="selectedWarehouseId || ''"
+      [supplierId]="requisition.type === PurchaseOrderType.BACKORDER ? requisition.supplierId : null"
       [isTransferOrder]="false"
       [isPurchaseOrder]="true"
       (visibleChange)="showSelectFromInventoryModal = $event"

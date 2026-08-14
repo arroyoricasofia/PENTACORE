@@ -1,0 +1,189 @@
+<p-dialog
+  [visible]="visible()"
+  (visibleChange)="visible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  styleClass="supplier-contact-dialog"
+  [style]="{ width: '820px', 'max-width': '95vw' }"
+  [header]="readOnly() ? 'Contacted Suppliers' : 'Contact Suppliers'"
+>
+  @if (item()) {
+    <div class="item-context-header">
+      <div class="item-context-main">
+        <span class="item-context-name">{{ item()?.variation?.name ?? '—' }}</span>
+        <span class="item-context-sku">{{ item()?.variation?.sku ?? '—' }}</span>
+      </div>
+      <div class="item-context-right">
+        @if (getShortfall() > 0) {
+          <div class="item-context-shortfall">
+            <i class="pi pi-exclamation-triangle"></i>
+            {{ getShortfall() }} units needed (Backorder)
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <p-table
+    [value]="entries()"
+    [loading]="loading()"
+    styleClass="supplier-table"
+  >
+    <ng-template #header>
+      <tr>
+        <th style="width: 30%">Supplier</th>
+        <th style="width: 10%; text-align: center">Status</th>
+        <th style="width: 16%">Quantity</th>
+        <th style="width: 18%">Last Updated</th>
+        <th style="width: 26%"></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-entry>
+      <tr>
+        <td>
+          <div class="supplier-name">{{ entry.supplier.name }}</div>
+          <div class="supplier-address">{{ getSupplierAddress(entry.supplier) }}</div>
+          @if (entry.supplier.email) {
+            <div class="supplier-email">{{ entry.supplier.email }}</div>
+          }
+          @if (entry.supplier.phoneNumber) {
+            <div class="supplier-phone">{{ entry.supplier.phoneNumber }}</div>
+          }
+        </td>
+        <td style="text-align: center">
+          <div class="status-cell">
+            <span
+              class="status-dot"
+              [style.background-color]="getStatusColor(entry.status)"
+              [pTooltip]="getStatusLabel(entry.status)"
+              tooltipPosition="top"
+            ></span>
+          </div>
+        </td>
+        <td>
+          @if (readOnly()) {
+            <span class="read-only-qty">{{ entry.quantityPromised ?? '—' }}</span>
+          } @else {
+            <p-inputnumber
+              [(ngModel)]="entry.quantityPromised"
+              (ngModelChange)="onQuantityChange(entry)"
+              [disabled]="entry.status === 'NOT_CONTACTED'"
+              [min]="0"
+              [showButtons]="false"
+              styleClass="qty-input"
+              [fluid]="true"
+            />
+          }
+        </td>
+        <td>
+          @if (entry.updatedAt) {
+            <span class="commitment-date" [pTooltip]="(entry.updatedAt | date: 'medium') ?? ''" tooltipPosition="top">
+              <i class="pi pi-calendar"></i>
+              {{ entry.updatedAt | date: 'MMM dd, yyyy' }}
+            </span>
+          } @else {
+            <span class="text-muted">—</span>
+          }
+        </td>
+        <td>
+          <div class="row-actions-container">
+            @if (!readOnly()) {
+              @if (isEntryChanged(entry)) {
+                <div class="row-edit-actions-group">
+                  <button
+                    class="row-action-btn row-action-btn--save row-action-btn--half"
+                    [disabled]="savingRowId() === entry.supplier.id"
+                    (click)="onSaveRow(entry)"
+                  >
+                    @if (savingRowId() === entry.supplier.id) {
+                      <i class="pi pi-spin pi-spinner"></i> Saving...
+                    } @else {
+                      <i class="pi pi-check"></i> Save
+                    }
+                  </button>
+                  <button
+                    class="row-action-btn row-action-btn--cancel row-action-btn--half"
+                    (click)="onUndoStep(entry)"
+                  >
+                    <i class="pi pi-times"></i> Cancel
+                  </button>
+                </div>
+              } @else {
+                <div class="row-primary-action">
+                  @if (entry.status === 'NOT_CONTACTED') {
+                    <button
+                      class="row-action-btn row-action-btn--full"
+                      (click)="onAdvanceStep(entry)"
+                    >
+                      Input Amount
+                    </button>
+                  } @else if (entry.status === 'CONTACTED') {
+                    <button
+                      class="row-action-btn row-action-btn--full"
+                      [disabled]="!entry.quantityPromised || entry.quantityPromised <= 0"
+                      (click)="onAdvanceStep(entry)"
+                    >
+                      Cancel
+                    </button>
+                  } @else if (entry.status === 'RESPONDED') {
+                    <button
+                      class="row-action-btn row-action-btn--primary row-action-btn--full"
+                      (click)="onIssuePO(entry)"
+                    >
+                      Create Purchase Order
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      @if (loading()) {
+        @for (i of [1, 2, 3]; track i) {
+          <tr>
+            <td><p-skeleton width="80%" height="1.1rem" /></td>
+            <td><p-skeleton width="60%" height="1.1rem" /></td>
+            <td><p-skeleton width="50%" height="1.1rem" /></td>
+            <td><p-skeleton width="50%" height="1.1rem" /></td>
+            <td><p-skeleton width="70%" height="1.1rem" /></td>
+          </tr>
+        }
+      } @else {
+        <tr>
+          <td colspan="5" style="text-align: center; padding: 2rem; color: #6b7280">
+            No suppliers found.
+          </td>
+        </tr>
+      }
+    </ng-template>
+  </p-table>
+
+  <ng-template #footer>
+    <div class="modal-footer-container">
+      <div class="footer-left">
+        @if (lastUpdated()) {
+          <span class="footer-timestamp">
+            <i class="pi pi-clock"></i> Last updated: {{ lastUpdated() | date: 'MMM dd, yyyy, h:mm a' }}
+            @if (!readOnly() && lastUpdatedBy()) {
+              by {{ lastUpdatedBy() }}
+            }
+          </span>
+        }
+      </div>
+      <div class="footer-right">
+        <p-button
+          label="Close"
+          variant="outlined"
+          severity="secondary"
+          (onClick)="close()"
+        />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

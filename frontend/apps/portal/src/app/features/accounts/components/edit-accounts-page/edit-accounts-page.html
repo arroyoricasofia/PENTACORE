@@ -1,1 +1,396 @@
-<p>edit-accounts-page works!</p>
+<div class="access-page">
+  <header class="page-header">
+    <p-button icon="pi pi-angle-left" [text]="true" [rounded]="true" (click)="goBack()" />
+    <div>
+      <h1>Edit Employee</h1>
+      <p>Update employee details, account status, and access.</p>
+    </div>
+  </header>
+
+  @if (error()) {
+    <p-message severity="error" [text]="error()!" styleClass="w-full" />
+  }
+  @if (success()) {
+    <p-message severity="success" [text]="success()!" styleClass="w-full" />
+  }
+
+  @if (loading()) {
+    <div class="loading"><i class="pi pi-spin pi-spinner"></i> Loading employee access...</div>
+  } @else if (employee(); as account) {
+    <section class="access-card employee-summary">
+      <div>
+        <span class="eyebrow">Employee</span>
+        <h2>{{ account.firstName }} {{ account.lastName }}</h2>
+        <p>{{ account.email }}</p>
+      </div>
+      <span
+        class="status-badge"
+        [class.status-active]="account.isActive"
+        [class.status-inactive]="!account.isActive"
+      >
+        <i
+          class="pi"
+          [class.pi-check-circle]="account.isActive"
+          [class.pi-ban]="!account.isActive"
+        ></i>
+        {{ account.isActive ? 'Active' : 'Deactivated' }}
+      </span>
+    </section>
+
+    <section class="access-card employee-details-card">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">Employee record</span>
+          <h2>Employee Details</h2>
+        </div>
+      </div>
+      <p class="section-copy">Review and update the employee's basic account information.</p>
+
+      <div class="employee-details-layout">
+        <form
+          [formGroup]="employeeDetailsForm"
+          class="details-form"
+          (ngSubmit)="updateEmployeeDetails()"
+        >
+          <div class="form-field">
+            <label for="employeeFirstName">First name</label>
+            <input
+              id="employeeFirstName"
+              pInputText
+              formControlName="firstName"
+              autocomplete="given-name"
+            />
+            @if (
+              employeeDetailsForm.controls.firstName.touched &&
+              employeeDetailsForm.controls.firstName.invalid
+            ) {
+              <small class="field-error">Enter at least 2 characters.</small>
+            }
+          </div>
+
+          <div class="form-field">
+            <label for="employeeLastName">Last name</label>
+            <input
+              id="employeeLastName"
+              pInputText
+              formControlName="lastName"
+              autocomplete="family-name"
+            />
+            @if (
+              employeeDetailsForm.controls.lastName.touched &&
+              employeeDetailsForm.controls.lastName.invalid
+            ) {
+              <small class="field-error">Last name is required.</small>
+            }
+          </div>
+
+          <div class="form-field full-width">
+            <label for="employeeEmail">Email address</label>
+            <input
+              id="employeeEmail"
+              type="email"
+              pInputText
+              formControlName="email"
+              autocomplete="email"
+            />
+            @if (
+              employeeDetailsForm.controls.email.touched &&
+              employeeDetailsForm.controls.email.invalid
+            ) {
+              <small class="field-error">Enter a valid email address.</small>
+            }
+          </div>
+
+          <div class="form-field full-width">
+            <label for="employeeWarehouseScope">Warehouse access scope</label>
+            <p-select
+              inputId="employeeWarehouseScope"
+              [options]="warehouseScopeOptions"
+              formControlName="warehouseScope"
+              optionLabel="label"
+              optionValue="value"
+              styleClass="w-full"
+            />
+            <small class="field-help">
+              Controls whether this employee has access to all warehouses automatically or only specific assigned ones.
+            </small>
+          </div>
+
+          <div class="form-actions full-width">
+            <p-button
+              type="submit"
+              label="Save Employee Details"
+              icon="pi pi-save"
+              [loading]="saving()"
+              [disabled]="employeeDetailsForm.invalid || !employeeDetailsForm.dirty"
+            />
+          </div>
+
+          <section class="password-reset-panel full-width" aria-labelledby="passwordResetTitle">
+            <div class="password-reset-heading">
+              <div>
+                <span class="panel-label">Password</span>
+                <h3 id="passwordResetTitle">Reset Employee Password</h3>
+                <p>Generate a new password and provide it securely to the employee.</p>
+              </div>
+              <p-button
+                type="button"
+                label="Reset Password"
+                icon="pi pi-refresh"
+                severity="warn"
+                [outlined]="true"
+                [loading]="saving()"
+                (onClick)="resetEmployeePassword()"
+              />
+            </div>
+            @if (generatedPassword(); as password) {
+              <div class="generated-password" role="status">
+                <span>New generated password</span>
+                <code>{{ password }}</code>
+                <small>Copy this now. It will disappear when this page reloads.</small>
+              </div>
+            }
+          </section>
+        </form>
+
+        <aside class="account-status-panel" aria-label="Employee account status">
+          <div>
+            <span class="panel-label">Account status</span>
+            <span
+              class="status-badge"
+              [class.status-active]="account.isActive"
+              [class.status-inactive]="!account.isActive"
+            >
+              <i
+                class="pi"
+                [class.pi-check-circle]="account.isActive"
+                [class.pi-ban]="!account.isActive"
+              ></i>
+              {{ account.isActive ? 'Active' : 'Deactivated' }}
+            </span>
+          </div>
+          <dl class="account-facts">
+            <div>
+              <dt>Permanent role</dt>
+              <dd>{{ account.roles?.[0]?.roleName || 'Not assigned' }}</dd>
+            </div>
+            <div>
+              <dt>Warehouse access</dt>
+              <dd>{{ account.warehouseScope === 'all' ? 'All warehouses' : 'Specific warehouses' }}</dd>
+            </div>
+            <div>
+              <dt>Date added</dt>
+              <dd>{{ (account.createdAt | date: 'mediumDate') || 'Not available' }}</dd>
+            </div>
+            <div>
+              <dt>Last login</dt>
+              <dd>{{ (account.lastLoginAt | date: 'medium') || 'Never' }}</dd>
+            </div>
+            <div>
+              <dt>Last login IP</dt>
+              <dd>{{ account.lastLoginIp || 'Not available' }}</dd>
+            </div>
+          </dl>
+          <p class="status-help">
+            {{
+              account.isActive
+                ? 'This employee can currently sign in.'
+                : 'This employee cannot sign in.'
+            }}
+          </p>
+          <p-button
+            type="button"
+            [label]="account.isActive ? 'Deactivate Account' : 'Activate Account'"
+            [icon]="account.isActive ? 'pi pi-user-minus' : 'pi pi-user-plus'"
+            [severity]="account.isActive ? 'danger' : 'success'"
+            [outlined]="true"
+            [loading]="saving()"
+            (onClick)="toggleEmployeeStatus()"
+          />
+        </aside>
+      </div>
+    </section>
+
+    <div class="access-section-title">
+      <span class="eyebrow">Authorization</span>
+      <h2>Roles &amp; Access</h2>
+      <p>Manage permanent and temporary access for this employee.</p>
+    </div>
+
+    <div class="access-grid">
+      <section class="access-card">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">Permanent access</span>
+            <h2>Permanent Role</h2>
+          </div>
+        </div>
+        <form [formGroup]="permanentRoleForm" class="form-stack">
+          <p-select
+            inputId="permanentRole"
+            [options]="permanentRoleOptions()"
+            formControlName="roleId"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select role"
+            styleClass="w-full"
+          />
+          <p-button
+            label="Save Role"
+            icon="pi pi-save"
+            (click)="updatePermanentRole()"
+            [loading]="saving()"
+            [disabled]="activeTemporaryRoles().length > 0"
+          />
+          @if (activeTemporaryRoles().length > 0) {
+            <small class="warning-copy"
+              >Remove all active temporary roles before changing the permanent role.</small
+            >
+          }
+        </form>
+
+        @if (inactiveTemporaryRoles().length > 0) {
+          <div class="active-roles-section inactive-roles-section">
+            <span class="subsection-label">Past &amp; Expired Roles</span>
+            <div class="active-role-list">
+              @for (past of inactiveTemporaryRoles(); track past.id) {
+                <article class="active-role-item inactive-role-item">
+                  <div class="active-role-heading">
+                    <strong>{{ past.role?.roleName }}</strong>
+                    <p-tag
+                      [value]="past.status === 'expired' ? 'Expired' : 'Revoked'"
+                      [severity]="past.status === 'expired' ? 'secondary' : 'danger'"
+                    />
+                  </div>
+                  <div class="active-role-meta">
+                    <span>Ended {{ past.expiresAt | date: 'medium' }}</span>
+                    <span>{{ past.reason || 'No reason provided' }}</span>
+                  </div>
+                </article>
+              }
+            </div>
+            @if (pastRolesTotal() > pastRolesPerPage()) {
+              <p-paginator
+                [rows]="pastRolesPerPage()"
+                [totalRecords]="pastRolesTotal()"
+                (onPageChange)="onPastRolesPageChange($event)"
+                styleClass="p-paginator-sm mt-2"
+              />
+            }
+          </div>
+        }
+      </section>
+
+      @if (canManageTemporaryRoles()) {
+        <section class="access-card temporary-card">
+          <div class="section-heading">
+            <div>
+              <span class="eyebrow">TIME-BOUND ACCESS</span>
+              <h2>Temporary Role</h2>
+            </div>
+            @if (activeTemporaryRoles().length > 0) {
+              <p-tag [value]="activeTemporaryRoles().length + ' active'" severity="warn" />
+            }
+          </div>
+          <p class="section-copy">Temporary roles automatically stop at the expiration time.</p>
+
+          @if (activeTemporaryRoles().length > 0) {
+            <div class="active-roles-section">
+              <span class="subsection-label">Currently active</span>
+              <div class="active-role-list">
+                @for (active of activeTemporaryRoles(); track active.id) {
+                  <article class="active-role-item">
+                    <div class="active-role-heading">
+                      <strong>{{ active.role?.roleName }}</strong>
+                      <span class="active-until"
+                        >Until {{ active.expiresAt | date: 'medium' }}</span
+                      >
+                    </div>
+                    <div class="active-role-meta">
+                      <span>
+                        Assigned by {{ active.assigner?.firstName }} {{ active.assigner?.lastName }}
+                      </span>
+                      <span>{{ active.reason || 'No reason provided' }}</span>
+                    </div>
+                    <p-button
+                      type="button"
+                      label="Remove"
+                      icon="pi pi-times"
+                      severity="danger"
+                      size="small"
+                      [text]="true"
+                      (onClick)="revokeTemporaryRole(active)"
+                      [loading]="saving()"
+                    />
+                  </article>
+                }
+              </div>
+            </div>
+          }
+
+          @if (temporaryRoleOptions().length > 0) {
+            <form
+              [formGroup]="temporaryRoleForm"
+              class="form-stack temporary-role-form"
+              (ngSubmit)="assignTemporaryRole()"
+            >
+              <label for="temporaryRoleSelect">Temporary role</label>
+              <p-select
+                inputId="temporaryRoleSelect"
+                [options]="temporaryRoleOptions()"
+                formControlName="roleId"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select temporary role"
+                styleClass="w-full"
+              />
+
+              <label for="duration">Duration</label>
+              <p-select
+                inputId="duration"
+                [options]="durationOptions"
+                formControlName="durationMinutes"
+                optionLabel="label"
+                optionValue="value"
+                styleClass="w-full"
+              />
+              @if (temporaryRoleForm.controls.durationMinutes.value === 0) {
+                <label for="temporaryRoleExpiration">Expiration date and time</label>
+                <input
+                  id="temporaryRoleExpiration"
+                  type="datetime-local"
+                  pInputText
+                  formControlName="expiresAtLocal"
+                />
+                <small>Entered in {{ localTimeZone }} and stored as UTC.</small>
+              }
+              <label for="reason">Reason (optional)</label>
+              <input
+                id="reason"
+                pInputText
+                formControlName="reason"
+                placeholder="Why is this access needed?"
+              />
+              <p-button
+                type="submit"
+                label="Assign Temporary Role"
+                icon="pi pi-clock"
+                [loading]="saving()"
+                [disabled]="!account.isActive || temporaryRoleForm.invalid"
+              />
+            </form>
+          } @else {
+            <p class="empty-copy">All eligible temporary roles are already active.</p>
+          }
+        </section>
+      } @else {
+        <section class="access-card temporary-card">
+          <div class="section-heading"><h2>Temporary Roles</h2></div>
+          <p class="section-copy">
+            Only a System Administrator can assign or review temporary roles.
+          </p>
+        </section>
+      }
+    </div>
+  }
+</div>

@@ -8,6 +8,7 @@ import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocompl
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
 import { Router } from '@angular/router';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-exchange-page',
@@ -25,9 +26,10 @@ import { Router } from '@angular/router';
 })
 export class ExchangePage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Exchange | Pentacore');
+    this.titleService.setTitle(`Exchange | ${this.brandThemeService.companyName()}`);
   }
 
   private router = inject(Router);

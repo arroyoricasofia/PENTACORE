@@ -1,5 +1,6 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Title } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -19,6 +20,7 @@ import { MessageModule } from 'primeng/message';
 import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
 import { AccountsStore } from '../../store/accounts.store';
 import { User } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-accounts-page',
@@ -59,9 +61,10 @@ export class AccountsPage implements OnInit {
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit() {
-    this.title.setTitle('Accounts │ Pentacore');
+    this.title.setTitle(`Accounts │ ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 
@@ -83,11 +86,12 @@ export class AccountsPage implements OnInit {
 
   toggleEmployeeStatus(employee: User): void {
     const isActive = employee.isActive;
-    const action = isActive ? 'deactivate' : 'activate';
     const actionLabel = isActive ? 'Deactivate' : 'Activate';
 
     this.confirmationService.confirm({
-      message: `Are you sure you want to ${action} ${employee.name}?`,
+      message: isActive
+        ? `Are you sure you want to deactivate ${employee.name}? They will no longer be able to log in to the portal.`
+        : `Are you sure you want to activate ${employee.name}?`,
       header: `${actionLabel} Account`,
       icon: isActive ? 'pi pi-user-minus' : 'pi pi-user-plus',
       acceptLabel: 'Yes',
@@ -147,17 +151,10 @@ export class AccountsPage implements OnInit {
     this.showAddEmployeeDialog = true;
   }
 
+  private readonly router = inject(Router);
+
   editEmployee(employee: User): void {
-    this.dialogMode = 'edit';
-    this.selectedEmployee = {
-      id: employee.id,
-      name: employee.name ?? undefined,
-      email: employee.email ?? undefined,
-      role: employee.roles?.[0]?.roleName ?? undefined,
-      status: employee.isActive ? 'Active' : 'Deactivated',
-      warehouseAccess: employee.warehouseAccess,
-    };
-    this.showAddEmployeeDialog = true;
+    this.router.navigate(['/accounts/edit', employee.id]);
   }
 
   onEmployeeCreated(employee: User): void {

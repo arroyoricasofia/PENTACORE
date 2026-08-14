@@ -34,15 +34,13 @@ import { ProductApiService } from '../../../../products/services/product-api';
 import { CategoriesApiService } from '../../../../categories/services/categories-api';
 import {
   CreateCouponRequest,
-  UpdateValueCouponRequest,
-  UpdatePercentageCouponRequest,
 } from '@pentacore/validators';
-import { CouponType, Coupon, Product, Category, Meta } from '@pentacore/models';
+import { CouponType } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { TooltipModule } from 'primeng/tooltip';
-
-import { forkJoin, finalize, timeout, Observable } from 'rxjs';
+import { forkJoin, finalize, timeout } from 'rxjs';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 function dateRangeValidator(s: string, e: string) {
   return (g: AbstractControl): ValidationErrors | null => {
@@ -118,6 +116,7 @@ interface SelectOption {
 })
 export class CreateCouponsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   @Input() mode: 'create' | 'edit' = 'create';
   @Input() isEmbedded = false;
@@ -202,7 +201,7 @@ export class CreateCouponsPage implements OnInit {
     this.returnUrl = this.route.snapshot.queryParamMap.get('returnUrl') ?? '/promotions/coupons';
 
     if (!this.isEmbedded) {
-      this.titleService.setTitle(`${this.mode === 'edit' ? 'Edit' : 'Create'} Coupon | Pentacore`);
+      this.titleService.setTitle(`${this.mode === 'edit' ? 'Edit' : 'Create'} Coupon | ${this.brandThemeService.companyName()}`);
     }
 
     this.initForm();
@@ -276,14 +275,13 @@ export class CreateCouponsPage implements OnInit {
       }
     });
 
-    // Initialize with current values
     this.onCouponTypeChange(this.form.get('couponType')?.value);
   }
 
   private onCouponTypeChange(type: string): void {
     const capCtrl = this.form.get('discountCap');
     if (type === 'percentage') {
-      capCtrl?.setValidators([Validators.required, Validators.min(0.01)]);
+      capCtrl?.setValidators([Validators.min(0.01)]);
     } else {
       capCtrl?.clearValidators();
       capCtrl?.setValue(null);
@@ -321,7 +319,6 @@ export class CreateCouponsPage implements OnInit {
     const productIdsCtrl = this.form.get('productIds');
     const categoryIdsCtrl = this.form.get('categoryIds');
 
-    // Clear all validators first
     productCtrl?.clearValidators();
     productIdsCtrl?.clearValidators();
     categoryIdsCtrl?.clearValidators();
@@ -347,18 +344,10 @@ export class CreateCouponsPage implements OnInit {
     this.formLoading = true;
     this.apiError = null;
 
-    const requests: {
-      products: Observable<{ products: Product[]; meta: Meta }>;
-      categories: Observable<Category[]>;
-      coupon?: Observable<Coupon>;
-    } = {
+    const requests = {
       products: this.productApi.getAll({ page_size: 100, status: undefined }),
       categories: this.categoryApi.getAll(),
     };
-
-    if (this.couponId && this.mode === 'edit') {
-      requests['coupon'] = this.couponApi.get(this.couponId);
-    }
 
     forkJoin(requests)
       .pipe(
@@ -379,10 +368,6 @@ export class CreateCouponsPage implements OnInit {
             label: c.name,
             value: c.id,
           }));
-
-          if (data.coupon) {
-            this.patchForm(data.coupon);
-          }
         },
         error: err => {
           console.error('[CreateCouponsPage] Error loading initial data:', err);
@@ -393,56 +378,6 @@ export class CreateCouponsPage implements OnInit {
           this.cdr.markForCheck();
         },
       });
-  }
-
-  private patchForm(coupon: Coupon): void {
-    const isPercentage = coupon.couponType === CouponType.PERCENTAGE;
-    const discountVal = isPercentage
-      ? parseFloat(coupon.percentageCoupon?.percentage || '0')
-      : parseFloat(coupon.valueCoupon?.value || '0');
-
-    let applicabilityType = 'all';
-    if (coupon.products && coupon.products.length > 0) {
-      applicabilityType = 'products';
-    } else if (coupon.categories && coupon.categories.length > 0) {
-      applicabilityType = 'categories';
-    }
-
-    const neverExpires = !coupon.validityStart && !coupon.validityEnd;
-
-    this.form.patchValue({
-      couponCode: coupon.code,
-      couponType: coupon.couponType.toLowerCase(),
-      discountValue: discountVal,
-      discountCap: coupon.maximumDiscount ? parseFloat(coupon.maximumDiscount) : null,
-      minimumPurchaseValue: coupon.minimumPurchaseAmount
-        ? parseFloat(coupon.minimumPurchaseAmount)
-        : null,
-      neverExpires: neverExpires,
-      validityStart: coupon.validityStart ? new Date(coupon.validityStart) : null,
-      validityEnd: coupon.validityEnd ? new Date(coupon.validityEnd) : null,
-      redemptionPerUser: coupon.redemptionPerUser,
-      totalRedemptions: coupon.totalRedemptionsAllowed,
-      totalRedemptionsLimit: coupon.totalRedemptionsLimit,
-      applicabilityType: applicabilityType,
-      productIds: coupon.products?.map(p => p.id) || [],
-      categoryIds: coupon.categories?.map(c => c.id) || [],
-      isPrivate: coupon.isPrivate ?? false,
-    });
-
-    if (neverExpires) {
-      this.onNeverExpiresChange(true);
-    }
-
-    if (coupon.products && coupon.products.length > 0) {
-      this.selectedProductIds = coupon.products.map(p => p.id);
-      this.linkedProducts = coupon.products.map(p => p.name);
-    }
-
-    if (coupon.categories && coupon.categories.length > 0) {
-      this.selectedCategoryIds = coupon.categories.map(c => c.id);
-      this.linkedCategories = coupon.categories.map(c => c.name);
-    }
   }
 
   isInvalid(field: string): boolean {
@@ -513,7 +448,7 @@ export class CreateCouponsPage implements OnInit {
   onDurationShortcutToggle(): void {
     if (this.useDurationShortcut) {
       if (!this.shortcutDurationDays) {
-        this.shortcutDurationDays = 7; // Default 7 days
+        this.shortcutDurationDays = 7;
       }
       this.updateValidityEndFromShortcut();
     }
@@ -526,7 +461,6 @@ export class CreateCouponsPage implements OnInit {
     const startValue = this.form.get('validityStart')?.value;
     const start = startValue ? new Date(startValue) : new Date();
 
-    // If start date was empty, set it to today
     if (!startValue) {
       this.form.get('validityStart')?.setValue(start, { emitEvent: false });
     }
@@ -583,22 +517,15 @@ export class CreateCouponsPage implements OnInit {
     };
 
     this.confirmationService.confirm({
-      header: this.mode === 'edit' ? 'Confirm Coupon Update' : 'Confirm Coupon Creation',
-      message:
-        this.mode === 'edit'
-          ? 'Save the changes to this coupon now?'
-          : 'Create this coupon with the current settings?',
+      header: 'Confirm Coupon Creation',
+      message: 'Create this coupon with the current settings?',
       icon: 'pi pi-ticket',
-      acceptLabel: this.mode === 'edit' ? 'Save Coupon' : 'Create Coupon',
+      acceptLabel: 'Create Coupon',
       rejectLabel: 'Review Again',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
-        if (this.mode === 'edit' && this.couponId) {
-          this.saveUpdate(raw, baseDto);
-        } else {
-          this.saveCreate(raw, baseDto);
-        }
+        this.saveCreate(raw, baseDto);
       },
     });
   }
@@ -622,10 +549,11 @@ export class CreateCouponsPage implements OnInit {
   ): void {
     let dto: CreateCouponRequest;
     if (raw.couponType === 'percentage') {
+      const percentageDecimal = (raw.discountValue || 0) > 1 ? (raw.discountValue || 0) / 100 : (raw.discountValue || 0);
       dto = {
         ...baseDto,
         couponType: CouponType.PERCENTAGE,
-        percentage: raw.discountValue || 0,
+        percentage: percentageDecimal,
       } as CreateCouponRequest;
     } else {
       dto = {
@@ -639,46 +567,6 @@ export class CreateCouponsPage implements OnInit {
       next: () => this.handleSaveSuccess(),
       error: err => this.handleSaveError(err, 'create'),
     });
-  }
-
-  private saveUpdate(
-    raw: CouponPayload,
-    baseDto: {
-      code: string;
-      name: string;
-      validityStart: Date;
-      validityEnd: Date;
-      minimumPurchaseAmount: number;
-      maximumDiscount: number | null;
-      status: 'ACTIVE' | 'INACTIVE';
-      redemptionPerUser: boolean;
-      totalRedemptionsAllowed: boolean;
-      totalRedemptionsLimit: number | null;
-      productIds: number[] | null;
-      categoryIds: number[] | null;
-    }
-  ): void {
-    if (!this.couponId) return;
-
-    if (raw.couponType === 'percentage') {
-      const dto: UpdatePercentageCouponRequest = {
-        ...baseDto,
-        percentage: raw.discountValue || 0,
-      };
-      this.couponApi.updatePercentageCoupon(this.couponId, dto).subscribe({
-        next: () => this.handleSaveSuccess(),
-        error: err => this.handleSaveError(err, 'update'),
-      });
-    } else {
-      const dto: UpdateValueCouponRequest = {
-        ...baseDto,
-        value: raw.discountValue || 0,
-      };
-      this.couponApi.updateValueCoupon(this.couponId, dto).subscribe({
-        next: () => this.handleSaveSuccess(),
-        error: err => this.handleSaveError(err, 'update'),
-      });
-    }
   }
 
   private handleSaveSuccess(): void {

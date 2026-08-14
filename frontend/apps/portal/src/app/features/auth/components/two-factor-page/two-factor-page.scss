@@ -7,7 +7,7 @@
 
 .twofa-icon {
   font-size: 2.5rem;
-  color: var(--p-blue-600);
+  color: var(--p-primary-600);
   display: block;
   margin-bottom: 0.5rem;
 }
@@ -38,7 +38,7 @@
   margin-top: 1rem;
   background: none;
   border: none;
-  color: var(--p-blue-600);
+  color: var(--p-primary-600);
   font-size: 0.8125rem;
   font-weight: 500;
   cursor: pointer;
@@ -48,11 +48,11 @@
   text-underline-offset: 2px;
 
   &:hover {
-    color: var(--p-blue-800);
+    color: var(--p-primary-800);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--p-blue-600);
+    outline: 2px solid var(--p-primary-600);
     outline-offset: 2px;
     border-radius: 4px;
   }

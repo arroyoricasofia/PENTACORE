@@ -1,9 +1,33 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type ReleaseForm from '#models/release_form'
+
+let cachedLogoDataUri: string | null = null
+
+function getLogoDataUri(): string {
+  if (cachedLogoDataUri !== null) return cachedLogoDataUri
+
+  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
+  const candidates = [
+    join(process.cwd(), logoPath),
+    join(process.cwd(), '..', logoPath),
+    join(process.cwd(), '..', '..', logoPath),
+    join(process.cwd(), '..', '..', '..', logoPath),
+  ]
+
+  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
+  cachedLogoDataUri = resolvedPath
+    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
+    : ''
+
+  return cachedLogoDataUri
+}
 
 export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
   const order = releaseForm.customerOrder
   const customerUser = order.customer
+  const logoDataUri = getLogoDataUri()
   const customerName = customerUser
     ? `${customerUser.firstName} ${customerUser.lastName}`.trim().toUpperCase()
     : 'GUEST CUSTOMER'
@@ -22,8 +46,8 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
 
   const itemsHtml = releaseForm.items
     .map(
-      (item) => `
-    <tr>
+      (item, idx) => `
+    <tr${idx % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">${item.quantity}</td>
       <td class="td-unit">${(item as any).orderItem?.variation?.product?.measurement || 'pcs'}</td>
       <td>${(item as any).orderItem?.variation?.name || 'Unknown Item'}</td>
@@ -32,11 +56,12 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
     )
     .join('')
 
-  const emptyRowsCount = Math.max(0, 10 - releaseForm.items.length)
+  const itemCount = releaseForm.items.length
+  const emptyRowsCount = Math.max(0, 10 - itemCount)
   const emptyRowsHtml = Array.from({ length: emptyRowsCount })
     .map(
-      () => `
-    <tr>
+      (_, idx) => `
+    <tr${(itemCount + idx) % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">&nbsp;</td>
       <td class="td-unit">&nbsp;</td>
       <td>&nbsp;</td>
@@ -51,36 +76,79 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
     <head>
       <meta charset="utf-8">
       <style>
+        :root {
+          --brand: #0b4f9e;
+          --brand-dark: #06315f;
+          --ink: #1a1a1a;
+          --line: #000;
+          --muted: #555;
+          --stripe: #f4f7fb;
+        }
+
         @page {
           size: landscape;
           margin: 15mm;
         }
+        * { box-sizing: border-box; }
         body {
           font-family: Arial, sans-serif;
           font-size: 13px;
           margin: 0;
           padding: 0;
-          color: black;
+          color: var(--ink);
         }
         .header {
-          text-align: center;
-          margin-bottom: 20px;
+          display: flex;
+          align-items: center;
+          gap: 16px;
+          border-bottom: 3px solid var(--brand);
+          padding-bottom: 10px;
+          margin-bottom: 16px;
         }
-        .header h1 {
+        .header .logo {
+          width: 64px;
+          height: 64px;
+          object-fit: contain;
+          flex-shrink: 0;
+        }
+        .header-text {
+          flex: 1;
+        }
+        .header-text h1 {
           margin: 0;
-          font-size: 20px;
+          font-size: 22px;
           font-weight: bold;
+          color: var(--brand-dark);
+          letter-spacing: 0.5px;
+          line-height: 1.1;
         }
-        .header h2 {
-          margin: 5px 0;
-          font-size: 14px;
+        .header-text .tagline {
+          font-size: 10px;
+          color: var(--muted);
+          letter-spacing: 0.5px;
+          margin-top: 2px;
+        }
+        .header-badge {
+          text-align: right;
+          flex-shrink: 0;
+        }
+        .header-badge .doc-type {
+          display: inline-block;
+          background: var(--brand);
+          color: #fff;
+          font-size: 13px;
           font-weight: bold;
+          letter-spacing: 2px;
+          padding: 4px 14px;
+          border-radius: 3px;
         }
         .info-section {
           display: flex;
           justify-content: space-between;
-          margin-bottom: 10px;
+          margin-bottom: 14px;
           line-height: 1.6;
+          padding-bottom: 10px;
+          border-bottom: 1px solid #d7d7d7;
         }
         .info-left {
           width: 50%;
@@ -88,23 +156,50 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         .info-right {
           width: 50%;
           text-align: right;
-          font-weight: bold;
         }
         .text-red {
-          color: red;
+          color: var(--brand-dark);
         }
         .text-blue {
-          color: blue;
+          color: var(--brand);
         }
         .font-bold {
           font-weight: bold;
         }
+        .order-date {
+          font-size: 11px;
+          color: var(--muted);
+          margin-bottom: 2px;
+        }
         .status-new {
-          color: red;
+          color: var(--brand);
           font-weight: bold;
-          margin-right: 20px;
           display: inline-block;
-          width: 40px;
+          font-size: 11px;
+          border: 1px solid var(--brand);
+          border-radius: 2px;
+          padding: 0 4px;
+          margin-right: 6px;
+        }
+        .customer-name {
+          font-size: 14px;
+          font-weight: bold;
+        }
+        .info-right .rf-number {
+          font-size: 15px;
+          font-weight: bold;
+          color: var(--brand-dark);
+        }
+        .info-right .po-number {
+          font-size: 12px;
+          font-weight: bold;
+          color: var(--brand);
+          margin-top: 2px;
+        }
+        .info-right .system-tag {
+          font-size: 10px;
+          color: var(--muted);
+          margin-top: 6px;
         }
         table {
           width: 100%;
@@ -112,13 +207,19 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           margin-bottom: 20px;
         }
         th, td {
-          border: 1px solid black;
+          border: 1px solid var(--line);
           padding: 6px 8px;
           text-align: left;
         }
         th {
           font-weight: bold;
           text-align: center;
+          background: var(--brand);
+          color: #fff;
+          letter-spacing: 0.3px;
+        }
+        tr.row-alt td {
+          background: var(--stripe);
         }
         .td-qty {
           width: 80px;
@@ -133,7 +234,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         .footer {
           display: flex;
           justify-content: space-between;
-          margin-top: 30px;
+          margin-top: 40px;
           text-align: center;
         }
         .signature-block {
@@ -142,37 +243,45 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         }
         .signature-name {
           font-weight: bold;
-          margin-bottom: 10px;
+          margin-bottom: 8px;
           min-height: 20px;
           text-transform: uppercase;
+          border-bottom: 1px solid var(--line);
+          padding-bottom: 6px;
         }
         .signature-title {
           font-weight: bold;
-          color: black;
+          font-size: 11px;
+          color: var(--muted);
+          margin-top: 4px;
         }
       </style>
     </head>
     <body>
       <div class="header">
-        <h1>PentaCore</h1>
-        <h2>RELEASE FORM</h2>
+        ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
+        <div class="header-text">
+          <h1>PentaCore</h1>
+          <div class="tagline">Supplies Construction Corporation</div>
+        </div>
+        <div class="header-badge">
+          <span class="doc-type">RELEASE FORM</span>
+        </div>
       </div>
 
       <div class="info-section">
         <div class="info-left">
-           <div class="font-bold">${orderDate}</div>
-           <div><span class="status-new">NEW</span> <strong style="font-size: 14px;">PENTACORE</strong></div>
-           <div class="font-bold">${customerName}</div>
+           <div class="order-date">${orderDate}</div>
+           <div><span class="status-new">NEW</span></div>
+           <div class="customer-name">${customerName}</div>
            <div class="font-bold">${phone}</div>
            <div class="font-bold">${address}</div>
         </div>
         <div class="info-right">
-           <div class="text-red">${dateToday}</div>
-           <div class="text-red">RF# ${releaseForm.releaseName}</div>
-           <div class="text-blue">PO# ${order.trackingIdNumber}</div>
-<!--           <div>ADJ</div>-->
-<!--           <div>SALES MANAGER:</div>-->
-           <div class="text-red" style="font-size: 11px;">Pentacore System</div>
+           <div class="order-date">${dateToday}</div>
+           <div class="rf-number">RF# ${releaseForm.releaseName}</div>
+           <div class="po-number">PO# ${order.trackingIdNumber}</div>
+           <div class="system-tag">Pentacore System</div>
         </div>
       </div>
 
@@ -200,7 +309,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           <div class="signature-title">Prepared by</div>
         </div>
         <div class="signature-block">
-          <div class="text-red font-bold" style="margin-bottom: 5px;">PENTACORE</div>
+          <div class="text-red font-bold" style="margin-bottom: 6px;">PENTACORE</div>
           <div class="signature-name text-red">${customerName}</div>
           <div class="signature-title">Received by</div>
         </div>

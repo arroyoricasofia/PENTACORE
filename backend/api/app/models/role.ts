@@ -1,8 +1,9 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, manyToMany } from '@adonisjs/lucid/orm'
+import { BaseModel, beforeCreate, column, manyToMany } from '@adonisjs/lucid/orm'
 import Permission from '#models/permission'
 import type { ManyToMany } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
+import { createSlug } from '@pentacore/utils'
 
 export default class Role extends BaseModel {
   @column({ isPrimary: true })
@@ -10,6 +11,9 @@ export default class Role extends BaseModel {
 
   @column()
   declare roleName: string
+
+  @column()
+  declare slug: string
 
   @column()
   declare rank: number
@@ -42,4 +46,9 @@ export default class Role extends BaseModel {
     },
   })
   declare users: ManyToMany<typeof User>
+
+  @beforeCreate()
+  static assignSlug(role: Role) {
+    role.slug = createSlug(role.roleName)
+  }
 }

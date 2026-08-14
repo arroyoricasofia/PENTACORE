@@ -1,8 +1,8 @@
-<div class="sidebar" [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }">
+<div class="sidebar" [ngClass]="{ 'sidebar-collapsed': isSidebarCollapsed }" [style.background-color]="brandThemeService.primaryColor()">
   <div class="sidebar-header">
     <a [routerLink]="" class="sidebar-logo">
-      <img src="/pentacore-icon-white-3x.png" alt="Pentacore Logo" class="sidebar-logo-img" />
-      <span class="sidebar-logo-text">{{ isSidebarCollapsed ? '' : 'PENTACORE' }}</span>
+      <img [src]="brandThemeService.logoUrl() || '/pentacore-icon-white-3x.png'" alt="Pentacore Logo" class="sidebar-logo-img" />
+      <span class="sidebar-logo-text">{{ isSidebarCollapsed ? '' : brandThemeService.companyName().toUpperCase() }}</span>
     </a>
   </div>
   <div class="sidebar-menu">

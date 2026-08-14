@@ -1,7 +1,12 @@
 <div class="purchaseOrderDetailsPage">
   <div class="pageTitle">
-    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="navigateBack()" />
-    <p>Purchase Order Details</p>
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (click)="isEditing ? cancelEditing() : navigateBack()"
+    />
+    <p>{{ isEditing ? 'Edit Purchase Order' : 'Purchase Order Details' }}</p>
   </div>
 
   @if (isLoading) {
@@ -18,171 +23,510 @@
       </div>
     </div>
   } @else if (requisition) {
-    <div class="topSection">
-      <div class="requestCard">
-        <div class="cardTitle">Requisition Request</div>
+    <div class="infoCard">
+      <div class="cardTitle">Information</div>
 
-        <div class="formRow">
-          <span class="formLabel">ID:</span>
-          <span class="formValue">{{ requisition.name }}</span>
-        </div>
-
-        <div class="formRow">
-          <span class="formLabel">Warehouse:</span>
-          <span class="formValue">{{ requisition.warehouse?.name || 'All Warehouses' }}</span>
-        </div>
-
-        <div class="formRow">
-          <span class="formLabel">Status:</span>
-          <span class="statusChip" [ngClass]="getStatusClass(requisition.status)">
-            {{ getStatusLabel(requisition.status) }}
-          </span>
-        </div>
-
-        <div class="statsRow">
-          <div class="statGroup">
-            <span class="statLabel">Items</span>
-            <span class="statValue">{{ items.length }} Products</span>
-          </div>
-          <div class="statGroup">
-            <span class="statLabel">Units</span>
-            <span class="statValue">{{ totalUnits }} Units</span>
-          </div>
-        </div>
+      <div class="formRow">
+        <span class="formLabel">PO #:</span>
+        <span class="formValue">{{ requisition.name }}</span>
       </div>
 
-      <div class="detailsCard">
-        <div class="cardTitle">Details</div>
-
-        <div class="detailsGrid">
-          @if (requisition.status === RequisitionStatus.COMPLETED && requisition.purchaseOrder) {
-            <div class="detailRow">
-              <span class="detailLabel">Proforma Invoice No:</span>
-              <div class="field-wrap w-full">
-                <span class="viewValue">{{
-                  requisition.purchaseOrder.inventoryOrder?.name || 'N/A'
-                }}</span>
-              </div>
-            </div>
-
-            <div class="detailRow">
-              <span class="detailLabel">Expected Arrival:</span>
-              <div class="field-wrap w-full">
-                <span class="viewValue">
-                  @if (requisition.purchaseOrder.inventoryOrder?.expectedDeliveryDate) {
-                    {{
-                      requisition.purchaseOrder.inventoryOrder?.expectedDeliveryDate
-                        | date: 'MM/dd/yyyy'
-                    }}
-                  } @else {
-                    Not specified
-                  }
-                </span>
-              </div>
-            </div>
-          }
-
-          <div class="detailRow">
-            <span class="detailLabel">Created By:</span>
-            <div class="field-wrap w-full">
-              <span class="viewValue">
-                {{ requisition.creator?.firstName }} {{ requisition.creator?.lastName }}
-              </span>
-            </div>
+      <div class="formRow">
+        <span class="formLabel">Warehouse:</span>
+        @if (isEditing) {
+          <div class="field-wrap formValueWrap">
+            <p-select
+              [options]="warehouseOptions"
+              [(ngModel)]="editableWarehouseId"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select destination..."
+              [fluid]="true"
+              appendTo="body"
+            />
           </div>
+        } @else {
+          <span class="formValue">{{ requisition.warehouse?.name || 'All Warehouses' }}</span>
+        }
+      </div>
 
-          <div class="detailRow">
-            <span class="detailLabel">Date Created:</span>
-            <div class="field-wrap w-full">
-              <span class="viewValue">{{ requisition.createdAt | date: 'MM/dd/yyyy' }}</span>
-            </div>
+      <div class="formRow">
+        <span class="formLabel">Supplier:</span>
+        @if (isEditing) {
+          <div class="field-wrap formValueWrap">
+            <p-select
+              [options]="supplierOptions"
+              [(ngModel)]="editableSupplierId"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select supplier..."
+              [fluid]="true"
+              appendTo="body"
+            />
           </div>
+        } @else {
+          <span class="formValue">{{ getSupplierName() }}</span>
+        }
+      </div>
 
-          <div class="detailRow">
-            <span class="detailLabel">Note:</span>
-            <div class="field-wrap w-full">
-              <p class="viewValue noteText">{{ requisition.note || 'No notes provided.' }}</p>
-            </div>
+      <div class="formRow">
+        <span class="formLabel">Total Amount:</span>
+        <span class="formValue totalAmountValue">
+          ₱{{ (isEditing ? editGrandTotal : grandTotal) | number: '1.2-2' }}
+        </span>
+      </div>
+
+      <div class="formRow">
+        <span class="formLabel">Expected Delivery Date:</span>
+        @if (isEditing) {
+          <div class="field-wrap formValueWrap">
+            <p-datepicker
+              [(ngModel)]="editableExpectedDate"
+              dateFormat="mm/dd/yy"
+              [showIcon]="true"
+              placeholder="Select date..."
+              appendTo="body"
+              [fluid]="true"
+            />
           </div>
-        </div>
+        } @else {
+          <span class="formValue">
+            @if (getExpectedDeliveryDate()) {
+              {{ getExpectedDeliveryDate() | date: 'MM/dd/yyyy' }}
+            } @else {
+              Not specified
+            }
+          </span>
+        }
+      </div>
+
+      <div class="formRow">
+        <span class="formLabel">Status:</span>
+        <span class="statusChip" [ngClass]="getStatusClass(requisition.status)">
+          {{ getStatusLabel(requisition.status) }}
+        </span>
       </div>
     </div>
 
     <div class="itemsSection">
       <div class="itemsHeader">
         <span class="itemsTitle">Items</span>
+        @if (isEditing) {
+          <p-button
+            label="Choose Item"
+            icon="pi pi-plus"
+            size="small"
+            severity="primary"
+            (onClick)="onChooseItem()"
+          />
+        }
       </div>
 
-      <table class="itemsTable">
-        <thead>
-          <tr class="tableHeaderRow">
-            <th class="colProduct">Product</th>
-            <th class="colAmount">Requested Amount</th>
-            <th class="colUnit">Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (item of items; track item.id) {
-            <tr class="tableRow">
-              <td class="colProduct">
-                <p class="itemName">{{ item.productName }}</p>
-                <p class="itemVariant">{{ item.variant }}</p>
-                <p class="itemSku">{{ item.sku }}</p>
-              </td>
-              <td class="colAmount">
-                <span class="viewValue">{{ item.amount }}</span>
-              </td>
-              <td class="colUnit">{{ item.unit }}</td>
+      @if (isEditing) {
+        <table class="itemsTable">
+          <thead>
+            <tr class="tableHeaderRow">
+              <th class="colProduct">Item</th>
+              <th class="colAmount">Requested Qty</th>
+              @if (requisition.type === PurchaseOrderType.BACKORDER) {
+                <th class="colAmount">Supplier Stock</th>
+              }
+              <th class="colUnit">Unit</th>
+              <th class="colUnitPrice">Unit Price</th>
+              <th class="colTotalPrice">Total Price</th>
+              <th class="colActions"></th>
             </tr>
-          }
-          @if (items.length === 0) {
-            <tr>
-              <td colspan="3" class="emptyItemsRow">
-                <span>No items in this requisition.</span>
-              </td>
+          </thead>
+          <tbody>
+            @for (item of editableItems; track item.variationId) {
+              <tr class="tableRow" [class.disabledRow]="isEditItemDisabled(item)">
+                <td class="colProduct">
+                  <p class="itemName">{{ item.variant }}</p>
+                  @if (item.productName) {
+                    <p class="itemVariant">{{ item.productName }}</p>
+                  }
+                  <p class="itemSku">{{ item.sku }}</p>
+                  @if (requisition.type === PurchaseOrderType.BACKORDER && isEditItemDisabled(item)) {
+                    <span class="disabled-warning"><i class="pi pi-exclamation-triangle"></i> Not offered by supplier. Add stock in inventory page or remove row.</span>
+                  }
+                </td>
+                <td class="colAmount">
+                  <div class="field-wrap">
+                    <p-inputnumber
+                      [(ngModel)]="item.amount"
+                      [min]="1"
+                      [max]="requisition.type === PurchaseOrderType.BACKORDER ? (item.supplierStocks ?? 0) : null"
+                      [disabled]="isEditItemDisabled(item)"
+                      [showButtons]="true"
+                      buttonLayout="stacked"
+                      size="small"
+                      (ngModelChange)="updateItemTotal(item)"
+                      [invalid]="isEditItemAmountInvalid(item)"
+                      class="tableInput"
+                    />
+                    @if (requisition.type === PurchaseOrderType.BACKORDER && isEditItemDisabled(item)) {
+                      <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> No Supplier Stock Available </span>
+                    } @else if (isEditItemAmountInvalid(item)) {
+                      @if (!item.amount || item.amount <= 0) {
+                        <span class="error-msg">
+                          <i class="pi pi-exclamation-circle"></i> Required
+                        </span>
+                      } @else if (requisition.type === PurchaseOrderType.BACKORDER && item.amount > (item.supplierStocks ?? 0)) {
+                        <span class="error-msg">
+                          <i class="pi pi-exclamation-circle"></i> Exceeds Commitment (Max: {{ item.supplierStocks ?? 0 }})
+                        </span>
+                      }
+                    }
+                  </div>
+                </td>
+                @if (requisition.type === PurchaseOrderType.BACKORDER) {
+                  <td class="colAmount">{{ item.supplierStocks !== null ? item.supplierStocks : 0 }}</td>
+                }
+                <td class="colUnit">{{ item.unit }}</td>
+                <td class="colUnitPrice">
+                  <div class="field-wrap">
+                    <p-inputnumber
+                      [(ngModel)]="item.price"
+                      prefix="₱ "
+                      [min]="0"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="2"
+                      [disabled]="isEditItemDisabled(item)"
+                      size="small"
+                      (ngModelChange)="updateItemTotal(item)"
+                      [invalid]="isEditItemPriceInvalid(item)"
+                      class="tableInput tablePriceInput"
+                    />
+                    @if (isEditItemPriceInvalid(item)) {
+                      <span class="error-msg">
+                        <i class="pi pi-exclamation-circle"></i> Invalid
+                      </span>
+                    }
+                  </div>
+                </td>
+                <td class="colTotalPrice">
+                  <span class="viewValue itemTotalPrice">₱{{ item.totalPrice | number: '1.2-2' }}</span>
+                </td>
+                <td class="colActions">
+                  <p-button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    variant="text"
+                    [rounded]="true"
+                    size="small"
+                    (onClick)="removeItem(item)"
+                  />
+                </td>
+              </tr>
+            }
+            @if (editableItems.length === 0) {
+              <tr>
+                <td [attr.colspan]="requisition.type === PurchaseOrderType.BACKORDER ? 7 : 6" class="emptyItemsRow">
+                  <div class="emptyItemsContent">
+                    <p>No items in this purchase order yet.</p>
+                    <p-button
+                      label="Choose Item"
+                      icon="pi pi-plus"
+                      size="small"
+                      severity="primary"
+                      [outlined]="true"
+                      (onClick)="onChooseItem()"
+                    />
+                    @if (editSubmitted && editableItems.length === 0) {
+                      <span class="error-msg">
+                        <i class="pi pi-exclamation-circle"></i> At least one item is required
+                      </span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+            @if (editableItems.length > 0) {
+              <tr class="summaryRow">
+                <td class="summaryLabel">Total</td>
+                <td class="summaryValue colAmount">{{ editTotalUnits }} units</td>
+                @if (requisition.type === PurchaseOrderType.BACKORDER) {
+                  <td class="colAmount"></td>
+                }
+                <td class="colUnit"></td>
+                <td class="colUnitPrice"></td>
+                <td class="summaryGrandTotal colTotalPrice">₱{{ editGrandTotal | number: '1.2-2' }}</td>
+                <td class="colActions"></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <table class="itemsTable">
+          <thead>
+            <tr class="tableHeaderRow">
+              <th class="colProduct">Item</th>
+              <th class="colAmount">Requested Qty</th>
+              @if (requisition.status === RequisitionStatus.COMPLETED) {
+                <th class="colConfirmed">Confirmed Qty</th>
+              }
+              <th class="colUnit">Unit</th>
+              <th class="colUnitPrice">Unit Price</th>
+              <th class="colTotalPrice">Total Price</th>
             </tr>
+          </thead>
+          <tbody>
+            @for (item of items; track item.id) {
+              <tr class="tableRow">
+                <td class="colProduct">
+                  <p class="itemName">{{ item.variant }}</p>
+                  @if (item.productName) {
+                    <p class="itemVariant">{{ item.productName }}</p>
+                  }
+                  <p class="itemSku">{{ item.sku }}</p>
+                </td>
+                <td class="colAmount">
+                  <span class="viewValue">{{ item.amount }}</span>
+                </td>
+                @if (requisition.status === RequisitionStatus.COMPLETED) {
+                  <td class="colConfirmed">
+                    <span class="viewValue">{{ item.confirmedAmount }}</span>
+                  </td>
+                }
+                <td class="colUnit">{{ item.unit }}</td>
+                <td class="colUnitPrice">
+                  <span class="viewValue">₱{{ item.price | number: '1.2-2' }}</span>
+                </td>
+                <td class="colTotalPrice">
+                  <span class="viewValue itemTotalPrice">₱{{ item.totalPrice | number: '1.2-2' }}</span>
+                </td>
+              </tr>
+            }
+            @if (items.length === 0) {
+              <tr>
+                <td [attr.colspan]="requisition.status === RequisitionStatus.COMPLETED ? 6 : 5" class="emptyItemsRow">
+                  <span>No items in this requisition.</span>
+                </td>
+              </tr>
+            }
+            @if (items.length > 0) {
+              <tr class="summaryRow">
+                <td class="summaryLabel">Total</td>
+                <td class="summaryValue colAmount">{{ totalUnits }} units</td>
+                @if (requisition.status === RequisitionStatus.COMPLETED) {
+                  <td class="colConfirmed"></td>
+                }
+                <td class="colUnit"></td>
+                <td class="colUnitPrice"></td>
+                <td class="summaryGrandTotal colTotalPrice">₱{{ grandTotal | number: '1.2-2' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    @if (!isEditing && requisition.status === RequisitionStatus.COMPLETED) {
+      <div class="proformaCard">
+        <div class="cardTitle">
+          {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice' : 'Order Reference' }}
+        </div>
+
+        <div class="detailsGrid">
+          <div class="detailRow">
+            <span class="detailLabel">
+              {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference #:' }}
+            </span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getProformaInvoiceNo() }}</span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Confirmed Delivery Date:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">
+                @if (getConfirmedDeliveryDate()) {
+                  {{ getConfirmedDeliveryDate() | date: 'MM/dd/yyyy' }}
+                } @else {
+                  Not specified
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Expected Containers:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getExpectedContainers() }}</span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Expected Pallets:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getExpectedPallets() }}</span>
+            </div>
+          </div>
+
+          @if (canViewAttachment) {
+            <div class="detailRow">
+              <span class="detailLabel">Invoice Attachment:</span>
+              <div class="field-wrap w-full">
+                @if (getAttachment()) {
+                  <a [href]="getAttachment()?.url" target="_blank" class="viewValue attachmentBadge">
+                    <i class="pi pi-file-pdf"></i> {{ getAttachment()?.name }}
+                  </a>
+                } @else {
+                  <span class="viewValue text-gray-500">No attachment uploaded</span>
+                }
+              </div>
+            </div>
           }
-        </tbody>
-      </table>
+        </div>
+      </div>
+    }
+
+    <div class="trackingCard">
+      <div class="cardTitle">Tracking</div>
+
+      <div class="detailsGrid">
+        <div class="detailRow">
+          <span class="detailLabel">PO Type:</span>
+          <div class="field-wrap w-full">
+            <span class="viewValue">{{ getPoTypeLabel() }}</span>
+          </div>
+        </div>
+
+        <div class="detailRow">
+          <span class="detailLabel">Submitted By:</span>
+          <div class="field-wrap w-full">
+            <span class="viewValue">
+              {{ requisition.creator?.firstName }} {{ requisition.creator?.lastName }}
+            </span>
+          </div>
+        </div>
+
+        <div class="detailRow">
+          <span class="detailLabel">Date Submitted:</span>
+          <div class="field-wrap w-full">
+            <span class="viewValue">{{ requisition.createdAt | date: 'MM/dd/yyyy' }}</span>
+          </div>
+        </div>
+
+        @if (!isEditing && requisition.status === RequisitionStatus.COMPLETED) {
+          <div class="detailRow">
+            <span class="detailLabel">Confirmed By:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getConfirmedBy() }}</span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Date Confirmed:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">
+                @if (getDateConfirmed()) {
+                  {{ getDateConfirmed() | date: 'MM/dd/yyyy' }}
+                } @else {
+                  N/A
+                }
+              </span>
+            </div>
+          </div>
+        }
+
+        <div class="detailRow">
+          <span class="detailLabel">Note:</span>
+          <div class="field-wrap w-full">
+            @if (isEditing) {
+              <textarea
+                pTextarea
+                [(ngModel)]="editableNote"
+                rows="3"
+                placeholder="Add an optional note..."
+                class="w-full editNoteInput"
+              ></textarea>
+            } @else {
+              <p class="viewValue noteText">{{ requisition.note || 'No notes provided.' }}</p>
+            }
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="formFooter">
-      <p-button label="Back" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
-
-      <div class="footerActions">
+      @if (isEditing) {
         <p-button
-          label="Download PDF"
-          icon="pi pi-file-pdf"
-          severity="info"
+          label="Cancel"
+          severity="secondary"
           [outlined]="true"
-          [loading]="isDownloading"
-          (onClick)="onDownloadPdf()"
+          [disabled]="isSavingEdits"
+          (onClick)="cancelEditing()"
         />
 
-        @if (requisition.status === RequisitionStatus.PENDING) {
-          @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
-            <p-button
-              label="Cancel Order"
-              icon="pi pi-times"
-              severity="danger"
-              [outlined]="true"
-              [loading]="isCancelling"
-              (onClick)="onCancelRequisition()"
-            />
-          }
+        <div class="footerActions">
+          <p-button
+            label="Save Changes"
+            severity="primary"
+            class="confirmBtn"
+            [disabled]="!isEditFormValid"
+            [loading]="isSavingEdits"
+            (onClick)="saveEdits()"
+          />
+        </div>
+      } @else {
+        <p-button label="Back" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
 
-          @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
-            <p-button
-              label="Confirm with Proformative Invoice"
-              severity="primary"
-              (onClick)="navigateToConfirm()"
-              class="confirmBtn"
-            />
+        <div class="footerActions">
+          <p-button
+            label="Download PDF"
+            icon="pi pi-file-pdf"
+            severity="info"
+            [outlined]="true"
+            [loading]="isDownloading"
+            (onClick)="onDownloadPdf()"
+          />
+
+          @if (requisition.status === RequisitionStatus.PENDING) {
+            @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+              <p-button
+                label="Edit Order"
+                icon="pi pi-file-edit"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="startEditing()"
+              />
+              <p-button
+                label="Cancel Order"
+                icon="pi pi-times"
+                severity="danger"
+                [outlined]="true"
+                [loading]="isCancelling"
+                (onClick)="onCancelRequisition()"
+              />
+            }
+
+            @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
+              <p-button
+                label="Confirm with Proformative Invoice"
+                severity="primary"
+                (onClick)="navigateToConfirm()"
+                class="confirmBtn"
+              />
+            }
           }
-        }
-      </div>
+        </div>
+      }
     </div>
   }
 </div>
 
+<app-select-from-inventory-modal
+  [visible]="showSelectFromInventoryModal"
+  [warehouseId]="editableWarehouseId"
+  [supplierId]="requisition?.type === PurchaseOrderType.BACKORDER ? (editableSupplierId || requisition?.supplierId) : null"
+  [isTransferOrder]="false"
+  [isPurchaseOrder]="true"
+  [existingVariationIds]="existingVariationIds"
+  (visibleChange)="showSelectFromInventoryModal = $event"
+  (itemsSelected)="onInventoryAdded($event)"
+/>
+
+<p-confirmdialog />
 <p-toast />

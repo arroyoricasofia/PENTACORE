@@ -11,10 +11,12 @@ import { SelectModule } from 'primeng/select';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { TooltipModule } from 'primeng/tooltip';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { PermissionAction } from '@pentacore/models';
+import { PermissionAction, StockMovement } from '@pentacore/models';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -30,6 +32,7 @@ import { PermissionAction } from '@pentacore/models';
     ProgressSpinnerModule,
     MessageModule,
     SkeletonModule,
+    TooltipModule,
     DatePipe,
     NgClass,
     TitleCasePipe,
@@ -39,6 +42,7 @@ import { PermissionAction } from '@pentacore/models';
 })
 export class StockMovementsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   readonly store = inject(StockMovementStore);
   private route = inject(ActivatedRoute);
@@ -60,7 +64,7 @@ export class StockMovementsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Stock Movements | Pentacore');
+    this.titleService.setTitle(`Stock Movements | ${this.brandThemeService.companyName()}`);
     // Read route query params to sync store state and local inputs
     this.route.queryParamMap.subscribe(params => {
       const warehouseId = params.get('warehouse_id');
@@ -133,5 +137,11 @@ export class StockMovementsPage implements OnInit {
 
   formatDifference(quantity: number): string {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
+  }
+
+  viewOrderHistory(movement: StockMovement): void {
+    if (movement.referenceId) {
+      this.router.navigate(['/orders', movement.referenceId]);
+    }
   }
 }

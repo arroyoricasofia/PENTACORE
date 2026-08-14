@@ -1,7 +1,17 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
-import { Product as BackendProduct, ProductType, Measurement } from '@pentacore/models';
+import {
+  Product as BackendProduct,
+  ProductType,
+  Measurement,
+  Category,
+  SubCategory,
+  ReturnPolicy,
+  Variation,
+  FileDto,
+} from '@pentacore/models';
+import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export interface ProductAttribute {
   name: string;
@@ -20,9 +30,15 @@ export interface EdgebandingOption {
 export interface ProductDetailResponse {
   id: number;
   name: string;
+  slug: string;
+  sku: string;
+  isActive?: boolean | null;
+  categoryId?: number | null;
+  subCategoryId?: number | null;
   type?: ProductType;
   measurement?: Measurement | null;
   images: string[];
+  thumbnail?: FileDto | null;
   stock: number;
   price: number;
   description: string;
@@ -31,6 +47,11 @@ export interface ProductDetailResponse {
   edgebanding: EdgebandingOption[];
   viewerCount: number;
   variations?: BackendProduct['variations'];
+  defaultVariation?: Variation | null;
+  category?: Category | null;
+  subCategory?: SubCategory | null;
+  returnPolicy?: ReturnPolicy | null;
+  rawProduct?: BackendProduct;
 }
 
 type ProductPageResponse = BackendProduct;
@@ -92,20 +113,35 @@ export class ProductsApi {
             0
           ) || 0;
 
+        const defaultVar = p.defaultVariation || p.variations?.[0];
+        const price = getDefaultPrice(defaultVar);
+        const sku = defaultVar?.sku || `PROD-${p.id}`;
+
         return {
           id: p.id,
           name: p.name,
+          slug: p.slug,
+          sku,
+          isActive: p.isActive,
+          categoryId: p.categoryId,
+          subCategoryId: p.subCategoryId,
           type: p.type,
           measurement: p.measurement,
           images,
+          thumbnail: p.thumbnail,
           stock: totalStock,
-          price: p.defaultVariation?.price || 0,
+          price,
           description: p.description || '',
           increment: p.increment ?? 1,
           attributes,
           edgebanding,
           viewerCount: Math.floor(Math.random() * 10) + 1,
           variations: p.variations,
+          defaultVariation: p.defaultVariation,
+          category: p.category,
+          subCategory: p.subCategory,
+          returnPolicy: p.returnPolicy,
+          rawProduct: p,
         };
       })
     );

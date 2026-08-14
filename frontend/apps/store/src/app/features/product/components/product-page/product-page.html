@@ -110,6 +110,39 @@
           }}
         </h2>
 
+        @if (store.availableWarehouses().length > 0) {
+          <div class="warehouse-selection-field">
+            <div class="field-header">
+              <p><i class="pi pi-map-marker"></i> Select Fulfillment Warehouse</p>
+              <span class="field-subtitle">Price & availability updated per location</span>
+            </div>
+            <div class="warehouse-options">
+              @for (wh of store.availableWarehouses(); track wh.id) {
+                <button
+                  type="button"
+                  class="warehouse-card"
+                  [class.active]="store.selectedWarehouseId() === wh.id"
+                  (click)="store.setSelectedWarehouse(wh.id)"
+                >
+                  <div class="wh-icon-wrap">
+                    <i
+                      class="pi"
+                      [class.pi-check]="store.selectedWarehouseId() === wh.id"
+                      [class.pi-building]="store.selectedWarehouseId() !== wh.id"
+                    ></i>
+                  </div>
+                  <div class="wh-details">
+                    <span class="wh-name">{{ wh.name }}</span>
+                    @if (wh.isDefault) {
+                      <span class="default-badge">Default Location</span>
+                    }
+                  </div>
+                </button>
+              }
+            </div>
+          </div>
+        }
+
         <div class="selection-area">
           @for (attr of p.attributes; track attr.name) {
             <div class="field">
@@ -119,6 +152,7 @@
                   <p-button
                     [label]="val"
                     [outlined]="store.selectedAttributes()[attr.name] !== val"
+                    [severity]="store.selectedAttributes()[attr.name] === val ? 'secondary' : 'primary'"
                     (click)="store.setAttribute(attr.name, val)"
                     size="small"
                   />
@@ -161,14 +195,14 @@
           <p-button
             label="Add to Cart"
             icon="pi pi-shopping-cart"
-            severity="secondary"
+            severity="primary"
             (click)="addToCart()"
             [rounded]="true"
             [disabled]="!authService.hasShoppingAccess()"
           />
           <p-button
             label="Buy now"
-            severity="primary"
+            severity="secondary"
             [rounded]="true"
             (click)="buyNow()"
             [disabled]="!authService.hasShoppingAccess()"

@@ -10,14 +10,20 @@
     "permissions": ["*"]
   },
   {
-    "name": "asst. administrator",
+    "name": "assistant administrator",
     "rank": 80,
     "permissions": [
       "inventory:read",
       "inventory:update",
+      "orders:read",
       "releasing:read",
+      "releasing:manage",
       "receiving:read",
-      "adjustments:read"
+      "adjustments:read",
+      "discrepancies:read",
+      "discrepancies:create",
+      "employees:read",
+      "employees:manage"
     ]
   },
   {
@@ -29,7 +35,10 @@
       "warehouses:read",
       "releasing:read",
       "receiving:read",
-      "adjustments:read"
+      "adjustments:read",
+      "discrepancies:read",
+      "discrepancies:create",
+      "employees:read"
     ]
   },
   {
@@ -37,13 +46,15 @@
     "rank": 70,
     "permissions": [
       "inventory:read",
+      "suppliers:read",
       "customers:*",
       "orders:*",
       "promotions:*",
       "reports:*",
       "chats:*",
       "dashboard:*",
-      "quotations:*"
+      "quotations:*",
+      "employees:read"
     ]
   }
 ]

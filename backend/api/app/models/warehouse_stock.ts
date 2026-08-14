@@ -27,6 +27,9 @@ export default class WarehouseStock extends BaseModel {
   declare lowStockLevel: number
 
   @column()
+  declare bufferStock: number
+
+  @column()
   declare reserved: number
 
   @column()
@@ -81,7 +84,7 @@ export default class WarehouseStock extends BaseModel {
       return InventoryStatus.UNAVAILABLE
     }
     if (available < 0) {
-      return InventoryStatus.NEEDS_FULFILLMENT
+      return InventoryStatus.BACKORDER
     }
     if (available === 0) {
       return InventoryStatus.OUT_OF_STOCK
@@ -93,6 +96,11 @@ export default class WarehouseStock extends BaseModel {
       return InventoryStatus.LOW_STOCK
     }
     return InventoryStatus.IN_STOCK
+  }
+
+  @computed()
+  get supplierStocks(): number {
+    return Number(this.$extras.supplierStocks ?? this.$extras.supplier_stocks ?? 0)
   }
 
   @hasMany(() => PhysicalCountReportItem)

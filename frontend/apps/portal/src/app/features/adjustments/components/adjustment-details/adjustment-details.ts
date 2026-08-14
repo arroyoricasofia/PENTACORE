@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, OnInit, inject, signal, ChangeDetectorRef, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -13,6 +13,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
+import { DialogModule } from 'primeng/dialog';
 import {
   Adjustment,
   AdjustmentStatus,
@@ -21,9 +22,12 @@ import {
   Variation,
   WarehouseStock,
   PermissionAction,
+  FileDto,
 } from '@pentacore/models';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 /**
  * BACKEND LIMITATION — Pivot Field Names (`__pivot_supply`, `__pivot_quantity`):
@@ -68,6 +72,7 @@ interface AdjustmentItemVariation extends Variation {
  */
 interface AdjustmentWithItems extends Adjustment {
   items?: AdjustmentItemVariation[];
+  attachments?: FileDto[];
 }
 
 /**
@@ -107,6 +112,7 @@ function getSupplyLabel(value: string): string {
     ConfirmDialogModule,
     MessageModule,
     SkeletonModule,
+    DialogModule,
   ],
   providers: [MessageService],
   templateUrl: './adjustment-details.html',
@@ -114,6 +120,7 @@ function getSupplyLabel(value: string): string {
 })
 export class AdjustmentDetails implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private adjustmentApi = inject(AdjustmentApiService);
@@ -121,7 +128,16 @@ export class AdjustmentDetails implements OnInit {
   protected authService = inject(AuthService);
   private confirmationService = inject(ConfirmationService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
   protected PermissionAction = PermissionAction;
+  protected getImageUrl = getImageUrl;
+
+  // Preview modals
+  showPreviewModal = false;
+  previewUrl = '';
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewType: 'image' | 'video' | 'pdf' | 'other' = 'other';
+  previewTitle = '';
 
   // ── State (Signals) ───────────────────────────────────────
   adjustment = signal<AdjustmentWithItems | null>(null);
@@ -138,6 +154,10 @@ export class AdjustmentDetails implements OnInit {
     return adj?.status === AdjustmentStatus.PENDING && adj?.createdBy === user?.id;
   });
 
+  hasNegativeNewStock = computed(() => {
+    return this.items.some(item => this.getNewStock(item) < 0);
+  });
+
   get isPending(): boolean {
     return this.adjustment()?.status === AdjustmentStatus.PENDING;
   }
@@ -147,7 +167,7 @@ export class AdjustmentDetails implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Adjustment Details | Pentacore');
+    this.titleService.setTitle(`Adjustment Details | ${this.brandThemeService.companyName()}`);
     const id = this.route.snapshot.queryParamMap.get('id');
 
     if (id) {
@@ -339,5 +359,24 @@ export class AdjustmentDetails implements OnInit {
         });
       },
     });
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  previewAttachment(file: FileDto): void {
+    if (!file.url) return;
+    const name = file.originalFilename ?? file.key ?? 'Attachment Preview';
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(name);
+    this.previewTitle = name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
   }
 }

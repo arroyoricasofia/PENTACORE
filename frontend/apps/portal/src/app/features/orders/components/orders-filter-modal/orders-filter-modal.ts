@@ -1,5 +1,4 @@
-import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, Input, Output, OnInit, inject } from '@angular/core';
+import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -38,21 +37,26 @@ export interface OrderFilter {
   templateUrl: './orders-filter-modal.html',
   styleUrl: './orders-filter-modal.scss',
 })
-export class OrdersFilterModal implements OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Orders | Pentacore');
-  }
+export class OrdersFilterModal {
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<OrderFilter>();
 
   statusOptions = Object.values(CustomerOrderStatus).map(s => ({
-    label: s.charAt(0).toUpperCase() + s.slice(1),
+    label: this.formatStatusLabel(s),
     value: s,
   }));
+
+  private formatStatusLabel(status: string): string {
+    if (status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'Payment Resubmission';
+    }
+    return status
+      .split('_')
+      .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+      .join(' ');
+  }
 
   selectedStatus: CustomerOrderStatus | null = null;
   warehouseId: string | null = null;

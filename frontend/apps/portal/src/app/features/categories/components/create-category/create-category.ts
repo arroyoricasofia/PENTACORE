@@ -20,6 +20,7 @@ import { MessageService } from 'primeng/api';
 import { Measurement, MeasurementAbbreviations, ProductUnit } from '@pentacore/models';
 import { CategoryCreateRequest } from '@pentacore/validators';
 import { CategoriesApiService } from '../../services/categories-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 const productUnitOptions = Object.entries(ProductUnit).map(([key, value]) => ({
   label: key.replace(/_/g, ' '),
@@ -88,6 +89,7 @@ export class CreateCategory implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private categoriesApi = inject(CategoriesApiService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private cdr = inject(ChangeDetectorRef);
 
@@ -114,13 +116,9 @@ export class CreateCategory implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Category | Pentacore');
+    this.titleService.setTitle(`Create Category | ${this.brandThemeService.companyName()}`);
     this.categoryId = this.route.snapshot.queryParamMap.get('id');
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
-  }
-
-  loadInitialAttributes(): void {
-    this.attributes = [];
   }
 
   addAttributeInline(): void {

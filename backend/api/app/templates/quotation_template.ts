@@ -1,9 +1,42 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type CustomerOrder from '#models/customer_order'
 
-export function generateQuotationHtml(order: CustomerOrder): string {
+let cachedLogoDataUri: string | null = null
+
+function getLogoDataUri(): string {
+  if (cachedLogoDataUri !== null) return cachedLogoDataUri
+
+  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
+  const candidates = [
+    join(process.cwd(), logoPath),
+    join(process.cwd(), '..', logoPath),
+    join(process.cwd(), '..', '..', logoPath),
+    join(process.cwd(), '..', '..', '..', logoPath),
+  ]
+
+  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
+  cachedLogoDataUri = resolvedPath
+    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
+    : ''
+
+  return cachedLogoDataUri
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: string): string {
   const customer = order.customer
   const profile = customer?.customerProfile
+  const logoDataUri = getLogoDataUri()
 
   const companyName = profile?.companyName?.toUpperCase() || ''
   const clientName = customer
@@ -16,6 +49,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
     : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
 
   const trackingId = order.trackingId || `ORD-${String(order.trackingIdNumber).padStart(6, '0')}`
+  const salesManagerDisplay = salesManagerName ? escapeHtml(salesManagerName.toUpperCase()) : ''
 
   const subtotal = Number.parseFloat(order.subtotal || '0')
   const discountTotal = Number.parseFloat(order.discountTotal || '0')
@@ -32,16 +66,17 @@ export function generateQuotationHtml(order: CustomerOrder): string {
   const MIN_ROWS = 15
 
   let itemRowsHtml = items
-    .map((item) => {
+    .map((item, idx) => {
       const name = (item as any).variation?.product?.name || (item as any).variation?.name || 'N/A'
       const measurement = (item as any).variation?.product?.measurement || 'pcs'
       const qty = item.quantity || 0
       const unitPrice = Number.parseFloat((item as any).unitPrice || '0')
       const discountItem = Number.parseFloat((item as any).discountTotal || '0')
       const lineTotal = Number.parseFloat((item as any).totalAmount || '0')
+      const rowClass = idx % 2 === 1 ? ' class="row-alt"' : ''
 
       return `
-      <tr>
+      <tr${rowClass}>
         <td class="cell-center">${qty}</td>
         <td class="cell-center">${measurement}</td>
         <td>${name}</td>
@@ -56,9 +91,10 @@ export function generateQuotationHtml(order: CustomerOrder): string {
   const listLength = items.length
   const emptyCount = Math.max(0, MIN_ROWS - listLength)
   const emptyRowsHtml = Array.from({ length: emptyCount })
-    .map(
-      () => `
-      <tr>
+    .map((_, idx) => {
+      const rowClass = (listLength + idx) % 2 === 1 ? ' class="row-alt"' : ''
+      return `
+      <tr${rowClass}>
         <td class="cell-center"></td>
         <td class="cell-center"></td>
         <td></td>
@@ -67,7 +103,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
         <td class="cell-right"></td>
         <td class="cell-right"></td>
       </tr>`
-    )
+    })
     .join('')
 
   return `<!DOCTYPE html>
@@ -75,6 +111,15 @@ export function generateQuotationHtml(order: CustomerOrder): string {
 <head>
   <meta charset="utf-8">
   <style>
+    :root {
+      --brand: #0b4f9e;
+      --brand-dark: #06315f;
+      --ink: #1a1a1a;
+      --line: #000;
+      --muted: #555;
+      --stripe: #f4f7fb;
+    }
+
     @page {
       size: A4 portrait;
       margin: 12mm 15mm;
@@ -83,39 +128,102 @@ export function generateQuotationHtml(order: CustomerOrder): string {
     body {
       font-family: Arial, sans-serif;
       font-size: 10px;
-      color: #000;
+      color: var(--ink);
       line-height: 1.35;
     }
+
     .header {
-      text-align: center;
-      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      border-bottom: 2.5px solid var(--brand);
+      padding-bottom: 8px;
+      margin-bottom: 8px;
     }
-    .header h1 {
-      font-size: 18px;
+    .logo {
+      width: 56px;
+      height: 56px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+    .header-text { flex: 1; }
+    .header-text h1 {
+      font-size: 19px;
       font-weight: bold;
-      letter-spacing: 1px;
+      letter-spacing: 0.5px;
+      color: var(--brand-dark);
+      line-height: 1.1;
     }
-    .header h2 {
+    .header-text .tagline {
+      font-size: 9px;
+      color: var(--muted);
+      letter-spacing: 0.5px;
+      margin-top: 1px;
+    }
+    .header-badge {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .header-badge .doc-type {
+      display: inline-block;
+      background: var(--brand);
+      color: #fff;
       font-size: 11px;
       font-weight: bold;
-      letter-spacing: 3px;
+      letter-spacing: 2px;
+      padding: 3px 10px;
+      border-radius: 3px;
     }
+    .header-badge .tracking {
+      font-size: 10px;
+      font-weight: bold;
+      color: var(--ink);
+      margin-top: 4px;
+    }
+
     .info-section {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 6px;
+      margin-bottom: 8px;
       line-height: 1.6;
+      padding: 6px 0;
+      border-bottom: 1px solid #d7d7d7;
     }
     .info-left { width: 65%; }
-    .info-right { width: 35%; text-align: right; font-weight: bold; }
+    .info-right { width: 35%; text-align: right; }
     .text-red { color: red; }
     .font-bold { font-weight: bold; }
+    .info-date {
+      display: inline-block;
+      font-size: 9px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
     .new-badge {
-      color: red;
+      color: var(--brand);
       font-weight: bold;
       display: inline-block;
       margin-right: 6px;
+      font-size: 9px;
+      border: 1px solid var(--brand);
+      border-radius: 2px;
+      padding: 0 3px;
     }
+    .client-name {
+      font-size: 12px;
+      font-weight: bold;
+    }
+    .info-right .sales-manager {
+      font-size: 9px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .info-right .sales-manager-name {
+      font-size: 11px;
+      font-weight: bold;
+      color: var(--brand-dark);
+    }
+
     table {
       width: 100%;
       border-collapse: collapse;
@@ -123,15 +231,18 @@ export function generateQuotationHtml(order: CustomerOrder): string {
       font-size: 9.5px;
     }
     th, td {
-      border: 1px solid #000;
+      border: 1px solid var(--line);
       padding: 3px 5px;
     }
     th {
       font-weight: bold;
       text-align: center;
-      background: #fff;
+      background: var(--brand);
+      color: #fff;
       font-size: 9px;
+      letter-spacing: 0.3px;
     }
+    tr.row-alt td { background: var(--stripe); }
     .cell-center { text-align: center; }
     .cell-right  { text-align: right; }
     .col-qty   { width: 38px; }
@@ -145,56 +256,84 @@ export function generateQuotationHtml(order: CustomerOrder): string {
     .bottom-section {
       display: flex;
       gap: 10px;
-      margin-top: 4px;
+      margin-top: 6px;
     }
     .remarks-side { flex: 1; font-size: 9px; }
     .totals-side { width: 260px; font-size: 9px; }
     .remarks-side p { margin-bottom: 3px; }
-    .remarks-side .notice { color: red; font-weight: bold; margin-bottom: 2px; }
+    .remarks-side .notice {
+      color: var(--brand-dark);
+      font-weight: bold;
+      margin-bottom: 4px;
+      background: #eaf1fb;
+      padding: 3px 6px;
+      border-radius: 2px;
+    }
     .remarks-side .bank-detail { margin-left: 10px; }
-    .remarks-side .highlight { color: red; font-weight: bold; }
+    .remarks-side .highlight { color: var(--brand-dark); font-weight: bold; }
 
-    .totals-table { width: 100%; border-collapse: collapse; }
-    .totals-table td { padding: 2px 5px; border: none; }
-    .totals-table .label-cell { text-align: right; font-weight: bold; padding-right: 8px; }
-    .totals-table .val-cell   { text-align: right; width: 80px; border-bottom: 1px solid #000; }
-    .totals-table .grand { color: red; font-weight: bold; }
-    .totals-table .red-label { color: red; font-weight: bold; }
+    .totals-table {
+      width: 100%;
+      border-collapse: collapse;
+      border: 1px solid #d7d7d7;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .totals-table td { padding: 3px 6px; border: none; border-bottom: 1px solid #e6e6e6; }
+    .totals-table tr:last-child td { border-bottom: none; }
+    .totals-table .label-cell { text-align: right; font-weight: bold; padding-right: 8px; color: var(--muted); }
+    .totals-table .val-cell   { text-align: right; width: 80px; }
+    .totals-table .grand { background: var(--brand); color: #fff; font-weight: bold; }
+    .totals-table .grand.label-cell { color: #fff; }
+    .totals-table .red-label { color: var(--brand-dark); font-weight: bold; }
 
-    .terms-section { font-size: 8.5px; margin-top: 8px; line-height: 1.5; }
+    .terms-section {
+      font-size: 8.5px;
+      margin-top: 10px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
     .terms-section p { margin-bottom: 2px; }
+    .terms-section p strong { color: var(--ink); }
 
     .footer {
       display: flex;
       justify-content: space-between;
-      margin-top: 18px;
+      margin-top: 20px;
       text-align: center;
     }
     .sig-block { width: 30%; }
-    .sig-name  { font-weight: bold; color: red; min-height: 18px; margin-bottom: 2px; font-size: 10px; }
-    .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid #000; padding-top: 2px; }
-    .sig-blue  { color: blue; }
+    .sig-name  { font-weight: bold; color: var(--brand-dark); min-height: 18px; margin-bottom: 2px; font-size: 10px; }
+    .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid var(--line); padding-top: 2px; }
+    .sig-blue  { color: var(--brand); }
   </style>
 </head>
 <body>
 
   <div class="header">
-    <h1>PentaCore</h1>
-    <h2>QUOTATION</h2>
+    ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
+    <div class="header-text">
+      <h1>PentaCore</h1>
+      <div class="tagline">Supplies Construction Corporation</div>
+    </div>
+    <div class="header-badge">
+      <span class="doc-type">QUOTATION</span>
+      <div class="tracking">${trackingId}</div>
+    </div>
   </div>
 
   <div class="info-section">
     <div class="info-left">
-      <div class="font-bold">${dateStr}</div>
-      <div><span class="new-badge">NEW</span><strong style="font-size:11px">PENTACORE</strong></div>
+      <div class="info-date">${dateStr}</div>
+      <div><span class="new-badge">NEW</span></div>
       ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
-      <div class="font-bold">${clientName}</div>
-      ${phone ? `<div class="font-bold">${phone}</div>` : ''}
-      ${address ? `<div class="font-bold">${address}</div>` : ''}
+      <div class="client-name">${clientName}</div>
+      ${phone ? `<div>${phone}</div>` : ''}
+      ${address ? `<div>${address}</div>` : ''}
     </div>
     <div class="info-right">
-      <div>${trackingId}</div>
-      <div>SALES MANAGER:</div>
+      <div class="sales-manager">SALES MANAGER:</div>
+      ${salesManagerDisplay ? `<div class="sales-manager-name">${salesManagerDisplay}</div>` : ''}
     </div>
   </div>
 
@@ -277,7 +416,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
 
   <div class="footer">
     <div class="sig-block">
-      <div class="sig-name text-red">&nbsp;</div>
+      <div class="sig-name">${salesManagerDisplay || '&nbsp;'}</div>
       <div class="sig-label">SALES MANAGER:</div>
     </div>
     <div class="sig-block">
@@ -285,7 +424,7 @@ export function generateQuotationHtml(order: CustomerOrder): string {
       <div class="sig-label">Approved by:</div>
     </div>
     <div class="sig-block">
-      <div class="sig-name text-red">${clientName}</div>
+      <div class="sig-name">${clientName}</div>
       <div class="sig-label">CONFORME</div>
     </div>
   </div>

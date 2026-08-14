@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 240" width="520" height="240">
+  <defs>
+    <linearGradient id="bpiBannerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A6192E" />
+      <stop offset="100%" stop-color="#6B0C1B" />
+    </linearGradient>
+    <filter id="shadow" x="-5%" y="-5%" width="110%" height="110%">
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.25"/>
+    </filter>
+  </defs>
+
+  <!-- Background Card -->
+  <rect width="520" height="240" rx="16" fill="url(#bpiBannerGrad)" />
+  
+  <!-- Subtle decorative pattern -->
+  <circle cx="480" cy="40" r="100" fill="#FFFFFF" opacity="0.04" />
+  <circle cx="40" cy="200" r="80" fill="#FFFFFF" opacity="0.03" />
+
+  <!-- BPI Logo Shield -->
+  <g transform="translate(30, 26)">
+    <path d="M22 0L44 12V34L22 46L0 34V12L22 0Z" fill="#FFFFFF" opacity="0.95"/>
+    <path d="M22 6L36 14V30L22 38L8 30V14L22 6Z" fill="#6B0C1B"/>
+    <circle cx="22" cy="22" r="6" fill="#FFFFFF"/>
+  </g>
+
+  <!-- Header Title -->
+  <text x="90" y="52" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="900" fill="#FFFFFF" letter-spacing="2">BPI</text>
+  <text x="90" y="68" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="700" fill="#FCA5A5" letter-spacing="1">BANK OF THE PHILIPPINE ISLANDS</text>
+
+  <!-- Payment Instruction Pill -->
+  <rect x="360" y="28" width="130" height="28" rx="14" fill="#FFFFFF" opacity="0.15" />
+  <text x="425" y="46" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="11" font-weight="800" fill="#FFFFFF" text-anchor="middle" letter-spacing="0.5">DIRECT DEPOSIT</text>
+
+  <!-- White Details Box -->
+  <rect x="30" y="90" width="460" height="120" rx="12" fill="#FFFFFF" filter="url(#shadow)"/>
+
+  <!-- Account Details Grid -->
+  <text x="50" y="116" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="800" fill="#94A3B8" letter-spacing="1">ACCOUNT NAME</text>
+  <text x="50" y="136" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="16" font-weight="800" fill="#1E293B">PENTACORE HARDWARE INC.</text>
+
+  <text x="50" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="800" fill="#94A3B8" letter-spacing="1">BPI ACCOUNT NUMBER</text>
+  <text x="50" y="192" font-family="ui-monospace, SFMono-Regular, Consolas, monospace" font-size="22" font-weight="900" fill="#A6192E" letter-spacing="2">1234 - 5678 - 9012</text>
+
+  <!-- Simulated QR Code -->
+  <g transform="translate(400, 105)">
+    <rect width="75" height="75" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+    <!-- QR Finder Pattern TL -->
+    <rect x="8" y="8" width="20" height="20" fill="#1E293B"/>
+    <rect x="12" y="12" width="12" height="12" fill="#FFFFFF"/>
+    <rect x="14" y="14" width="8" height="8" fill="#1E293B"/>
+    <!-- QR Finder Pattern TR -->
+    <rect x="47" y="8" width="20" height="20" fill="#1E293B"/>
+    <rect x="51" y="12" width="12" height="12" fill="#FFFFFF"/>
+    <rect x="53" y="14" width="8" height="8" fill="#1E293B"/>
+    <!-- QR Finder Pattern BL -->
+    <rect x="8" y="47" width="20" height="20" fill="#1E293B"/>
+    <rect x="12" y="51" width="12" height="12" fill="#FFFFFF"/>
+    <rect x="14" y="53" width="8" height="8" fill="#1E293B"/>
+    <!-- Random QR Data Blocks -->
+    <rect x="34" y="10" width="6" height="6" fill="#A6192E"/>
+    <rect x="34" y="22" width="6" height="6" fill="#1E293B"/>
+    <rect x="10" y="34" width="6" height="6" fill="#1E293B"/>
+    <rect x="22" y="34" width="6" height="6" fill="#A6192E"/>
+    <rect x="34" y="34" width="12" height="6" fill="#1E293B"/>
+    <rect x="52" y="34" width="12" height="6" fill="#1E293B"/>
+    <rect x="34" y="46" width="6" height="12" fill="#1E293B"/>
+    <rect x="46" y="46" width="12" height="12" fill="#A6192E"/>
+    <rect x="62" y="46" width="6" height="6" fill="#1E293B"/>
+    <rect x="34" y="62" width="12" height="6" fill="#1E293B"/>
+    <rect x="52" y="62" width="16" height="6" fill="#1E293B"/>
+    <text x="37.5" y="86" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="8" font-weight="700" fill="#64748B" text-anchor="middle">SCAN TO PAY</text>
+  </g>
+</svg>

@@ -58,6 +58,8 @@ export default class UnifiedPolicy extends AppBasePolicy {
       return false
     }
 
+    if (!user.isActive) return false
+
     // No specific permission requested — employee status alone is sufficient.
     if (!requiredAction) {
       return true
@@ -85,6 +87,8 @@ export default class UnifiedPolicy extends AppBasePolicy {
     if (user.userType !== UserType.EMPLOYEE) {
       return false
     }
+
+    if (!user.isActive) return false
 
     const ctx = await AuthService.getAccessContext(user.id, user.userType)
     return ctx.permissions.includes(requiredAction)
@@ -127,6 +131,8 @@ export default class UnifiedPolicy extends AppBasePolicy {
       return false
     }
 
+    if (!user.isActive) return false
+
     if (!requiredAction) {
       return true
     }
@@ -151,6 +157,8 @@ export default class UnifiedPolicy extends AppBasePolicy {
     if (user.userType !== UserType.EMPLOYEE) {
       return false
     }
+
+    if (!user.isActive) return false
 
     // ── Warehouse scope check ─────────────────────────────────────────────────
     // Import inline to avoid circular deps at module-load time.

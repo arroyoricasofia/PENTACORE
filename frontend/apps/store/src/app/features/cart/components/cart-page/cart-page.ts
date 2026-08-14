@@ -6,13 +6,16 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { SkeletonModule } from 'primeng/skeleton';
+import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CartItem, CartStore } from '@cart-store';
+import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, SkeletonModule],
+  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, SkeletonModule, SelectModule],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
 })
@@ -23,9 +26,11 @@ export class CartPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   protected readonly store = inject(CartStore);
+  protected readonly authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Cart');
+    this.titleService.setTitle(`Shopping Cart | ${this.brandThemeService.companyName()}`);
   }
 
   navigateToPreviousPage() {
@@ -85,6 +90,17 @@ export class CartPage implements OnInit {
       return;
     }
 
+    if (!this.authService.isLoggedIn()) {
+      this.messageService.add({
+        severity: 'info',
+        summary: 'Login Required for Checkout',
+        detail: 'Please log in or sign up to complete your purchase.',
+        life: 4000,
+      });
+      void this.router.navigate(['/auth/login'], { queryParams: { returnUrl: '/checkout' } });
+      return;
+    }
+
     this.confirmationService.confirm({
       header: 'Proceed to Checkout',
       message: `Continue to checkout with ${selectedCount} selected item${selectedCount === 1 ? '' : 's'}?`,
@@ -95,5 +111,9 @@ export class CartPage implements OnInit {
         void this.router.navigate(['/checkout']);
       },
     });
+  }
+
+  getItemPrice(item: CartItem): number {
+    return this.store.effectiveItemPrices().get(item.id) ?? item.price;
   }
 }

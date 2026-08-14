@@ -6,18 +6,20 @@ import CustomerOrder from '#models/customer_order'
 import CustomerOrderItem from '#models/customer_order_item'
 import WarehouseStock from '#models/warehouse_stock'
 import OrderStatusHistory from '#models/order_status_history'
+import User from '#models/user'
+import Warehouse from '#models/warehouse'
 import { NotificationsService } from '#services/notifications_service'
+import { EmailQueueService } from '#services/email_queue_service'
 import { CustomerOrderStatus, DeliveryMethod } from '@pentacore/models'
+import env from '#start/env'
 
 @inject()
 export default class FulfillmentService {
-  constructor(protected notifications: NotificationsService) {}
-  /**
-   * Called after:
-   *  1. Payment approval (to immediately allocate on-hand stock)
-   *  2. Inventory order confirmation (to distribute newly received stock)
-   *  3. Order cancellation (to re-allocate freed stock)
-   */
+  constructor(
+    protected notifications: NotificationsService,
+    protected emailQueue: EmailQueueService
+  ) {}
+
   async processAllocations(
     warehouseId: string,
     variationId: number,
@@ -89,7 +91,6 @@ export default class FulfillmentService {
         return
       }
 
-      // sorted by FIFO (oldest first)
       const waitingOrders = await CustomerOrder.query({ client: trx })
         .where('warehouse_id', warehouseId)
         .whereIn('id', (subquery) => {
@@ -113,7 +114,6 @@ export default class FulfillmentService {
 
       logger.info('FulfillmentService: Found %d waiting orders', waitingOrders.length)
 
-      // Allocate stock to orders in FIFO order
       for (const order of waitingOrders) {
         if (availableToAllocate <= 0) break
 
@@ -138,15 +138,68 @@ export default class FulfillmentService {
           })
         }
 
-        // Update the order's status based on its overall allocation state
         await this.updateOrderStatus(order, trx)
       }
+
+      const unfulfilledDemand = await CustomerOrderItem.query({ client: trx })
+        .innerJoin('customer_orders', 'customer_orders.id', 'customer_order_items.order_id')
+        .where('customer_orders.warehouse_id', warehouseId)
+        .where('customer_order_items.variation_id', variationId)
+        .whereIn('customer_order_items.order_id', (subquery) => {
+          subquery
+            .select('osh1.order_id')
+            .from('order_status_histories as osh1')
+            .whereIn('osh1.status', [
+              CustomerOrderStatus.AWAITING_STOCK,
+              CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP,
+              CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY,
+            ])
+            .whereRaw(
+              'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+            )
+        })
+        .sum('customer_order_items.quantity as total_demand')
+        .first()
+
+      // Already-held stock: orders that are ready but not yet released — count allocated - released
+      const heldStock = await CustomerOrderItem.query({ client: trx })
+        .innerJoin('customer_orders', 'customer_orders.id', 'customer_order_items.order_id')
+        .where('customer_orders.warehouse_id', warehouseId)
+        .where('customer_order_items.variation_id', variationId)
+        .whereIn('customer_order_items.order_id', (subquery) => {
+          subquery
+            .select('osh1.order_id')
+            .from('order_status_histories as osh1')
+            .whereIn('osh1.status', [
+              CustomerOrderStatus.FOR_PICKUP,
+              CustomerOrderStatus.FOR_DELIVERY,
+            ])
+            .whereRaw(
+              'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+            )
+        })
+        .sum('customer_order_items.allocated_quantity as total_allocated')
+        .sum('customer_order_items.released_quantity as total_released')
+        .first()
+
+      const totalUnfulfilledDemand = Number(unfulfilledDemand?.$extras.total_demand ?? 0)
+      const totalHeld = Math.max(
+        0,
+        Number(heldStock?.$extras.total_allocated ?? 0) -
+          Number(heldStock?.$extras.total_released ?? 0)
+      )
+      const newReserved = totalUnfulfilledDemand + totalHeld
+
+      stock.useTransaction(trx)
+      stock.reserved = newReserved
+      await stock.save()
 
       if (ownsTransaction) await trx.commit()
 
       logger.info('FulfillmentService: Allocation sweep completed', {
         warehouseId,
         variationId,
+        reserved: stock.reserved,
         remainingAvailable: availableToAllocate,
       })
     } catch (error) {
@@ -161,7 +214,6 @@ export default class FulfillmentService {
   }
 
   async updateOrderStatus(order: CustomerOrder, trx: TransactionClientContract) {
-    // Reload all items for this order to get the full allocation picture
     const allItems = await CustomerOrderItem.query({ client: trx }).where('order_id', order.id)
 
     const totalOrdered = allItems.reduce((sum, item) => sum + item.quantity, 0)
@@ -180,7 +232,6 @@ export default class FulfillmentService {
       newStatus = isPickup ? CustomerOrderStatus.FOR_PICKUP : CustomerOrderStatus.FOR_DELIVERY
     }
 
-    // Only create a new status history entry if the status actually changed
     const currentStatus = order.status
     if (currentStatus === newStatus) {
       return
@@ -196,7 +247,6 @@ export default class FulfillmentService {
       totalAllocated,
     })
 
-    // Send customer notifications based on the status transition
     if (order.userId) {
       const trackingId = order.trackingId
       const isBackorderResolved =
@@ -206,7 +256,6 @@ export default class FulfillmentService {
           newStatus === CustomerOrderStatus.FOR_DELIVERY)
 
       if (isBackorderResolved) {
-        // Backorder fulfilled — stocks arrived to complete the order
         this.notifications
           .create({
             userId: order.userId,
@@ -216,6 +265,12 @@ export default class FulfillmentService {
             notificationType: 'BACKORDER_FULFILLED',
           })
           .catch((err) => logger.error({ err }, 'Failed to send backorder notification'))
+
+        if (isPickup) {
+          this.sendPickupEmail(order, trackingId).catch((err) =>
+            logger.error({ err }, 'Failed to queue pickup email for backorder fulfillment')
+          )
+        }
       } else if (newStatus === CustomerOrderStatus.FOR_PICKUP) {
         this.notifications
           .create({
@@ -226,6 +281,10 @@ export default class FulfillmentService {
             notificationType: 'ORDER_READY_PICKUP',
           })
           .catch((err) => logger.error({ err }, 'Failed to send ready-for-pickup notification'))
+
+        this.sendPickupEmail(order, trackingId).catch((err) =>
+          logger.error({ err }, 'Failed to queue ready-for-pickup email')
+        )
       } else if (newStatus === CustomerOrderStatus.FOR_DELIVERY) {
         this.notifications
           .create({
@@ -240,10 +299,28 @@ export default class FulfillmentService {
     }
   }
 
-  /**
-   * Deallocate stock for all items in a cancelled order, then re-run allocation
-   * for the affected variations so the next order in line can receive the freed stock.
-   */
+  private async sendPickupEmail(order: CustomerOrder, trackingId: string) {
+    if (!order.userId) return
+    const user = await User.find(order.userId)
+    if (!user || !user.email) return
+
+    const warehouse = order.warehouseId ? await Warehouse.find(order.warehouseId) : null
+
+    const storeUrl = env.get('STORE_URL', 'http://localhost:4200')
+    const actionUrl = `${storeUrl}/account/orders/${order.id}/details`
+
+    await this.emailQueue.enqueue({
+      type: 'order_ready_for_pickup',
+      recipient: user.email,
+      payload: {
+        firstName: user.firstName || 'Customer',
+        trackingId,
+        warehouseName: warehouse?.name,
+        actionUrl,
+      },
+    })
+  }
+
   async deallocateOrder(order: CustomerOrder, trx: TransactionClientContract) {
     const items = await CustomerOrderItem.query({ client: trx }).where('order_id', order.id)
 
@@ -265,7 +342,6 @@ export default class FulfillmentService {
       }
     }
 
-    // Re-run allocation for each affected variation so next-in-line orders get the stock
     if (order.warehouseId) {
       for (const variationId of variationIds) {
         await this.processAllocations(order.warehouseId, variationId, trx)

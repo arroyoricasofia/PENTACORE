@@ -265,47 +265,12 @@
               </div>
             </div>
 
-            <div class="dialog-field">
-              <label for="warehouseScope">Warehouse Scope</label>
-              <div class="status-radio-group">
-                <div class="status-radio-option">
-                  <p-radiobutton
-                    formControlName="warehouseScope"
-                    name="warehouseScope"
-                    value="all"
-                    inputId="scopeAll"
-                  />
-                  <label for="scopeAll">All Warehouse</label>
-                </div>
-                <div class="status-radio-option">
-                  <p-radiobutton
-                    formControlName="warehouseScope"
-                    name="warehouseScope"
-                    value="specific"
-                    inputId="scopeSpecific"
-                  />
-                  <label for="scopeSpecific">Specific Warehouse</label>
-                </div>
-              </div>
-            </div>
-
-            @if (warehouseScope?.value === 'specific') {
-              <div class="dialog">
-                <label for="warehouseAccess" class="warehouseAccess">Warehouse Access</label>
-                <div class="warehouse-grid">
-                  @for (wh of warehouseOptions(); track wh.value) {
-                    <div class="warehouse-option">
-                      <p-checkbox
-                        formControlName="warehouseAccess"
-                        [value]="wh.value"
-                        [inputId]="'wh-' + wh.value"
-                      />
-                      <label [for]="'wh-' + wh.value">{{ wh.label }}</label>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
+            <p-message
+              severity="info"
+              size="small"
+              variant="simple"
+              text="Assign warehouse access in the Warehouses page after the employee is created."
+            />
           </div>
         </div>
       </form>

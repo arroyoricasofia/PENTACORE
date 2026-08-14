@@ -8,7 +8,7 @@ import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
 import Warehouse from '#models/warehouse'
 import OrderStatusHistory from '#models/order_status_history'
-import { CustomerOrderStatus } from '@pentacore/models/enums/customer_order_status.js'
+import { CustomerOrderStatus } from '@pentacore/models'
 import { randomUUID } from 'node:crypto'
 import User from '#models/user'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
@@ -21,6 +21,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
       customerOrder.id = randomUUID()
     }
   }
+
+  @column({ serializeAs: 'agentId' })
+  declare agentId: string | null
 
   @column({ serializeAs: 'paymentMethodType' })
   declare paymentMethodType: string | null
@@ -188,4 +191,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
     foreignKey: 'targetId',
   })
   declare paymentApprovals: HasMany<typeof PaymentApproval>
+
+  @belongsTo(() => User, {
+    foreignKey: 'agentId',
+  })
+  declare agent: BelongsTo<typeof User>
 }

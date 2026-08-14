@@ -36,6 +36,7 @@ export interface EventDetails {
 import { EventsApiService } from '../../../services/events-api';
 import { Coupon, PromotionStatus, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-event-details-page',
@@ -47,6 +48,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class EventDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private eventApi = inject(EventsApiService);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -80,7 +82,7 @@ export class EventDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Event Details | Pentacore');
+    this.titleService.setTitle(`Event Details | ${this.brandThemeService.companyName()}`);
     const id = this.route.snapshot.paramMap.get('events_id');
     if (id) {
       this.loadEvent(id);

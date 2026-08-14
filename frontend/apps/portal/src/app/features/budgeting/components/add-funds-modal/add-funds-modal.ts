@@ -1,5 +1,4 @@
-import { Title } from '@angular/platform-browser';
-import { Component, EventEmitter, inject, Input, Output, OnInit } from '@angular/core';
+import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -35,12 +34,7 @@ export interface AddFundsPayload {
   templateUrl: './add-funds-modal.html',
   styleUrl: './add-funds-modal.scss',
 })
-export class AddFundsModal implements OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Add Funds | Pentacore');
-  }
+export class AddFundsModal {
 
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();

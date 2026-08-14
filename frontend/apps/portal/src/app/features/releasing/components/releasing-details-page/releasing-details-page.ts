@@ -32,6 +32,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ReleasingItem {
   id: number;
@@ -46,9 +47,10 @@ interface ReleasingItem {
   uom: string;
 }
 
-interface UploadedImage {
+interface UploadedMedia {
   preview: string;
   file: File;
+  isVideo: boolean;
 }
 
 @Component({
@@ -85,6 +87,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private destroy$ = new Subject<void>();
 
   readonly PermissionAction = PermissionAction;
@@ -104,8 +107,9 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   releasingItems: ReleasingItem[] = [];
   releaseHistory: ReleaseForm[] = [];
   receiptMenuItemsMap: Record<string, MenuItem[]> = {};
-  releaseImages: UploadedImage[] = [];
+  releaseMedia: UploadedMedia[] = [];
   expandedHistoryImages = new Set<string>();
+  deliveryReceiptMenuItemsMap: Record<string, MenuItem[]> = {};
 
   warehouseStaff: User[] = [];
   selectedCheckerId: string | null = null;
@@ -115,7 +119,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   activeQueueEntry: WarehouseReleaseQueueDto | null = null;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Release Details | Pentacore');
+    this.titleService.setTitle(`Release Details | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('order-id');
     this.isReadOnly = this.route.snapshot.queryParamMap.get('mode') === 'view';
     this.hasListWarehouseFilter = !!this.route.snapshot.queryParamMap.get('warehouseId');
@@ -132,26 +136,27 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   loadWarehouses(): void {
-    this.warehouseApi
-      .getAll()
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(warehouses => {
-        this.warehouseOptions = warehouses;
-        this.cdr.detectChanges();
+    const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
 
-        if (this.selectedWarehouseId) {
-          this.loadWarehouseStaff(this.selectedWarehouseId);
-        }
-      });
-  }
+    warehouses$.pipe(takeUntil(this.destroy$)).subscribe(warehouses => {
+      this.warehouseOptions = warehouses;
 
-  onWarehouseChange(): void {
-    if (this.selectedWarehouseId) {
-      this.loadWarehouseStaff(this.selectedWarehouseId);
-    } else {
-      this.warehouseStaff = [];
-      this.selectedCheckerId = null;
-    }
+      // If the user only has access to a single warehouse, auto-select it and
+      // treat the warehouse context as satisfied — no need to force them through
+      // a URL query param when there's no real choice to make.
+      if (!this.hasListWarehouseFilter && warehouses.length === 1) {
+        this.selectedWarehouseId = warehouses[0].id;
+        this.hasListWarehouseFilter = true;
+      }
+
+      this.cdr.detectChanges();
+
+      if (this.selectedWarehouseId) {
+        this.loadWarehouseStaff(this.selectedWarehouseId);
+      }
+    });
   }
 
   loadWarehouseStaff(warehouseId: string): void {
@@ -160,7 +165,18 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
-          this.warehouseStaff = res.staff || [];
+          const allStaff = res.staff || [];
+          this.warehouseStaff = allStaff.filter(staff =>
+            staff.roles?.some(role => {
+              const name = (role.roleName || '').toLowerCase();
+              const slug = (role.slug || '').toLowerCase();
+              return (
+                name === 'warehouse supervisor' ||
+                slug === 'warehouse-supervisor' ||
+                name.includes('supervisor')
+              );
+            })
+          );
           this.cdr.detectChanges();
         },
       });
@@ -184,11 +200,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           this.buildReceiptMenuItems();
           this.selectedWarehouseId = order.warehouseId;
 
-          if (
-            this.selectedWarehouseId &&
-            this.warehouseOptions.length &&
-            this.hasListWarehouseFilter
-          ) {
+          if (this.selectedWarehouseId) {
             this.loadWarehouseStaff(this.selectedWarehouseId);
           }
 
@@ -463,6 +475,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   // ── Receipt ──────────────────────────────────────────────
   private buildReceiptMenuItems(): void {
     this.receiptMenuItemsMap = {};
+    this.deliveryReceiptMenuItemsMap = {};
     this.releaseHistory.forEach(h => {
       this.receiptMenuItemsMap[h.id] = [
         {
@@ -474,6 +487,19 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           label: 'Print',
           icon: 'pi pi-print',
           command: () => this.onPrintReceipt(h.id),
+        },
+      ];
+
+      this.deliveryReceiptMenuItemsMap[h.id] = [
+        {
+          label: 'Download',
+          icon: 'pi pi-download',
+          command: () => this.onDownloadDeliveryReceipt(h.id),
+        },
+        {
+          label: 'Print',
+          icon: 'pi pi-print',
+          command: () => this.onPrintDeliveryReceipt(h.id),
         },
       ];
     });
@@ -586,6 +612,92 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     );
   }
 
+  onDownloadDeliveryReceipt(releaseId: string): void {
+    const history = this.releaseHistory.find(h => h.id === releaseId);
+    const fileName = history?.releaseName
+      ? `${history.releaseName}-delivery-receipt`
+      : `Delivery-Receipt-${releaseId}`;
+
+    this.apiService.downloadDeliveryReceiptPdf(releaseId).subscribe(blob => {
+      if (!blob.size) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File',
+          detail: 'The delivery receipt file is empty.',
+        });
+        return;
+      }
+
+      const fileBlob =
+        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+      const url = window.URL.createObjectURL(fileBlob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      window.URL.revokeObjectURL(url);
+    });
+  }
+
+  onPrintDeliveryReceipt(releaseId: string): void {
+    this.apiService.downloadDeliveryReceiptPdf(releaseId).subscribe(
+      blob => {
+        if (!blob.size) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Invalid File',
+            detail: 'The delivery receipt file is empty and cannot be printed.',
+          });
+          return;
+        }
+
+        const fileBlob =
+          blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+        const url = window.URL.createObjectURL(fileBlob);
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.src = url;
+        document.body.appendChild(iframe);
+
+        let cleanedUp = false;
+        const cleanup = () => {
+          if (cleanedUp) return;
+          cleanedUp = true;
+          if (iframe.parentNode) document.body.removeChild(iframe);
+          window.URL.revokeObjectURL(url);
+        };
+
+        iframe.onload = () => {
+          const frameWindow = iframe.contentWindow;
+          if (!frameWindow) {
+            cleanup();
+            return;
+          }
+          frameWindow.addEventListener('afterprint', cleanup, { once: true });
+          frameWindow.addEventListener('pagehide', cleanup, { once: true });
+          setTimeout(() => {
+            frameWindow.focus();
+            frameWindow.print();
+          }, 250);
+        };
+
+        setTimeout(cleanup, 120000);
+      },
+      () => {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to retrieve delivery receipt PDF for printing.',
+        });
+      }
+    );
+  }
+
   // ── Item Selection ───────────────────────────────────────
   selectAll(): void {
     this.releasingItems.forEach(item => {
@@ -611,23 +723,36 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── Image Upload ─────────────────────────────────────────
+  // ── Media Upload ─────────────────────────────────────────
+  private readonly VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
+
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
     Array.from(input.files).forEach(file => {
-      this.releaseImages.push({ file, preview: URL.createObjectURL(file) });
+      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+      const isVideo = this.VIDEO_EXTS.has(ext);
+      const maxMb = isVideo ? 20 : 5;
+      if (file.size > maxMb * 1024 * 1024) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'File Too Large',
+          detail: `${isVideo ? 'Video' : 'Image'} "${file.name}" exceeds the ${maxMb}MB limit.`,
+        });
+        return;
+      }
+      this.releaseMedia.push({ file, preview: URL.createObjectURL(file), isVideo });
     });
     input.value = '';
   }
 
   onRemoveImage(index: number): void {
-    this.releaseImages.splice(index, 1);
+    this.releaseMedia.splice(index, 1);
   }
 
   private resetForm(): void {
     this.selectedCheckerId = null;
-    this.releaseImages = [];
+    this.releaseMedia = [];
     this.cdr.detectChanges();
   }
 
@@ -676,8 +801,16 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (!this.selectedCheckerId) {
       this.messageService.add({
         severity: 'warn',
-        summary: 'Checker Required',
-        detail: 'Please select a warehouse staff who checked this release.',
+        summary: 'Supervisor Required',
+        detail: 'Please select a warehouse supervisor who checked this release.',
+      });
+      return;
+    }
+    if (this.releaseMedia.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Proof Required',
+        detail: 'Please upload at least one image or video proof before releasing items.',
       });
       return;
     }
@@ -707,10 +840,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
           items,
         };
 
-        const images = this.releaseImages.map(img => img.file);
+        const evidence = this.releaseMedia.map(m => m.file);
 
         this.isReleasing = true;
-        this.apiService.store(dto, images).subscribe({
+        this.apiService.store(dto, evidence).subscribe({
           next: () => {
             this.isReleasing = false;
             this.messageService.add({

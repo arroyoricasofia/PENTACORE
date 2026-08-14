@@ -1,106 +1,181 @@
-.page-container {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding: var(--p-padding-xl);
+.createSupplierPage {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+
+  .pageTitle {
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0;
+  }
+}
+
+.sectionCard {
+  border: 1px solid var(--p-grey-50);
+  border-radius: var(--p-border-radius-md);
+  margin-bottom: 1.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  background: #fff;
+}
+
+.headerContainer {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  padding: var(--p-margin-md);
+  border-bottom: 1px solid var(--p-grey-50);
 }
 
 .header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: var(--p-margin-xl);
-  padding-bottom: var(--p-padding-lg);
-  border-bottom: 1px solid var(--p-grey-200);
-
-  .title-container {
-    h1 {
-      font-size: 1.75rem;
-      font-weight: 600;
-      color: var(--p-grey-900);
-      margin: 0;
-    }
-  }
-
-  .actions {
-    display: flex;
-    gap: 0.75rem;
-  }
+  font-size: 18px;
+  font-weight: 600;
+  margin: var(--p-margin-md);
 }
 
-.content-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--p-margin-xl);
+.subheader {
+  font-size: 13px;
+  font-weight: 400;
+  margin: var(--p-margin-md);
+  color: #6b7280;
 }
 
-.form-section {
-  background: white;
-  border: 1px solid var(--p-grey-200);
-  border-radius: var(--p-border-radius-lg);
-  padding: var(--p-padding-xl);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
-
-  .section-title {
-    margin-bottom: var(--p-margin-xl);
-    padding-bottom: var(--p-padding-md);
-    border-bottom: 1px solid var(--p-grey-100);
-
-    h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      color: var(--p-grey-800);
-      margin: 0 0 0.25rem 0;
-    }
-
-    p {
-      color: var(--p-grey-500);
-      font-size: 0.875rem;
-      margin: 0;
-    }
-  }
-}
-
-.grid-layout {
+.formGrid {
   display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 1.5rem;
-}
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  padding: 1.25rem;
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-
-  &.col-12 {
-    grid-column: span 12;
+  .nameField {
+    grid-column: 1;
   }
 
-  &.col-6 {
-    grid-column: span 6;
+  .typeField {
+    grid-column: 2;
   }
 
-  label {
-    font-size: 0.875rem;
-    font-weight: 500;
-    color: var(--p-grey-700);
+  .emailField {
+    grid-column: 0;
+  }
 
-    .required {
-      color: var(--p-red-500);
-      margin-left: 0.25rem;
+  .phoneField {
+    grid-column: 2;
+  }
+
+  .countryField {
+    grid-column: 1;
+  }
+
+  .provinceField {
+    grid-column: 2;
+  }
+
+  .cityField {
+    grid-column: 1;
+  }
+
+  .streetField {
+    grid-column: 1 / span 2;
+  }
+
+  @media (max-width: 768px) {
+    grid-template-columns: 1fr;
+
+    .nameField,
+    .typeField,
+    .emailField,
+    .phoneField,
+    .countryField,
+    .provinceField,
+    .cityField,
+    .streetField {
+      grid-column: 1;
     }
   }
+}
 
-  input {
-    width: 100%;
-  }
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+}
 
-  ::ng-deep .p-select {
-    width: 100%;
+.fieldLabel {
+  font-size: 0.82rem;
+  font-weight: 600;
+
+  .required {
+    color: var(--p-red-300);
+    margin-left: 2px;
   }
 }
 
-.p-error {
-  color: var(--p-red-500);
+.formInput {
+  height: 2.25rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  padding: 0 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s;
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+  }
+
+  &.input-invalid {
+    border-color: var(--p-red-300);
+  }
+}
+
+.formTextarea {
+  border: 1px solid var(--p-grey-50);
+  border-radius: 6px;
+  font-size: 0.875rem;
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+  resize: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+  height: 100%;
+  min-height: 90px;
+
+  &:focus {
+    outline: none;
+    box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
+  }
+
+  &.textarea-invalid {
+    border-color: var(--p-red-300);
+  }
+}
+
+::ng-deep .formSelect {
+  width: 100%;
+  height: 2.25rem;
+
+  .p-select-label {
+    font-size: 0.875rem;
+  }
+}
+
+.errorMsg {
   font-size: 0.75rem;
-  margin-top: 0.25rem;
+  color: var(--p-red-300);
+}
+
+.footerBar {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.5rem;
 }

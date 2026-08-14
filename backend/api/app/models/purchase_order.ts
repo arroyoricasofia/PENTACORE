@@ -4,6 +4,8 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Budgeting from '#models/budgeting'
 import InventoryOrder from '#models/inventory_order'
 import PurchaseRequisition from '#models/purchase_requisition'
+import { PurchaseOrderType } from '@pentacore/models'
+import Supplier from '#models/supplier'
 
 export default class PurchaseOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -24,6 +26,12 @@ export default class PurchaseOrder extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
+  @column()
+  declare type: PurchaseOrderType
+
+  @column()
+  declare supplierId: string
+
   @belongsTo(() => InventoryOrder)
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 
@@ -32,4 +40,7 @@ export default class PurchaseOrder extends BaseModel {
 
   @belongsTo(() => PurchaseRequisition)
   declare purchaseRequisition: BelongsTo<typeof PurchaseRequisition>
+
+  @belongsTo(() => Supplier)
+  declare supplier: BelongsTo<typeof Supplier>
 }

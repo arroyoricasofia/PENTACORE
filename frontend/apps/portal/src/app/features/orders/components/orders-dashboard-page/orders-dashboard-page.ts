@@ -16,6 +16,7 @@ export interface InactiveCustomer {
 }
 
 import { BadgeModule } from 'primeng/badge';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-orders-dashboard-page',
@@ -26,6 +27,7 @@ import { BadgeModule } from 'primeng/badge';
 })
 export class OrdersDashboardPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   readonly store = inject(OrdersDashboardStore);
   protected authService = inject(AuthService);
@@ -33,13 +35,13 @@ export class OrdersDashboardPage implements OnInit {
   readonly PermissionAction = PermissionAction;
 
   ngOnInit(): void {
-    this.titleService.setTitle('Dashboard | Pentacore');
+    this.titleService.setTitle(`Dashboard | ${this.brandThemeService.companyName()}`);
     this.store.startPolling();
     this.store.startConversationStream();
   }
 
   onView(_type: string): void {
-    // Intentionally empty
+    this.router.navigate(['/orders']);
   }
 
   onAction(_action: string, _customerName: string): void {

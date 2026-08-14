@@ -4,8 +4,9 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
-import { InputGroupModule } from 'primeng/inputgroup';
-import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { IconFieldModule } from 'primeng/iconfield';
+import { InputIconModule } from 'primeng/inputicon';
+import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { MessageModule } from 'primeng/message';
 import { Router } from '@angular/router';
@@ -13,6 +14,7 @@ import { OrderFilter, OrdersFilterModal } from '../../orders-filter-modal/orders
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
 import { CustomerOrderStatus, CustomerOrder, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-orders-list-page',
@@ -22,8 +24,9 @@ import { AuthService } from '../../../../../core/services/auth-service';
     FormsModule,
     ButtonModule,
     TableModule,
-    InputGroupModule,
-    InputGroupAddonModule,
+    IconFieldModule,
+    InputIconModule,
+    InputTextModule,
     AutoCompleteModule,
     OrdersFilterModal,
     MessageModule,
@@ -33,6 +36,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class OrdersListPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   protected store = inject(CustomerOrdersStore);
   private router = inject(Router);
   protected authService = inject(AuthService);
@@ -43,7 +47,7 @@ export class OrdersListPage implements OnInit {
   searchValue = '';
 
   ngOnInit(): void {
-    this.titleService.setTitle('Orders | Pentacore');
+    this.titleService.setTitle(`Orders | ${this.brandThemeService.companyName()}`);
     this.store.load();
   }
 
@@ -74,22 +78,34 @@ export class OrdersListPage implements OnInit {
   }
 
   onCreate() {
-    this.router.navigate(['orders', 'create'], { queryParams: { openSearch: 'true' } });
+    this.router.navigate(['orders', 'create']);
   }
 
   getDisplayStatus(order: CustomerOrder): string {
+    if (order.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'Payment Resubmission';
+    }
     if (order.paymentApprovals && order.paymentApprovals.length > 0) {
       const latestApproval = order.paymentApprovals[0];
+      if (latestApproval.status === 'for_resubmission') {
+        return 'Payment Resubmission';
+      }
       if (latestApproval.status === 'pending') {
         return 'Payment Under Review';
       }
     }
-    return order.status || 'Unknown';
+    if (order.status === CustomerOrderStatus.PENDING_PAYMENT) {
+      return 'Pending Payment';
+    }
+    return order.status ? order.status.replace(/_/g, ' ') : 'Unknown';
   }
 
   getStatusSeverity(order: CustomerOrder): string {
     const displayStatus = this.getDisplayStatus(order);
-    if (displayStatus === 'Payment Under Review') {
+    if (displayStatus === 'Payment Resubmission' || order.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'resubmission';
+    }
+    if (displayStatus === 'Payment Under Review' || displayStatus === 'Pending Payment') {
       return 'warn';
     }
 
@@ -100,7 +116,6 @@ export class OrdersListPage implements OnInit {
       case CustomerOrderStatus.DELIVERED:
         return 'success';
       case CustomerOrderStatus.PENDING:
-      case CustomerOrderStatus.PENDING_PAYMENT:
       case CustomerOrderStatus.FOR_DELIVERY:
       case CustomerOrderStatus.FOR_PICKUP:
         return 'warn';

@@ -3,6 +3,7 @@ import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-system-settings-page',
@@ -16,6 +17,7 @@ export class SystemSettingsPage implements OnInit {
   erpConfigForm: FormGroup;
   private fb = inject(FormBuilder);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   constructor() {
     this.shopConfigForm = this.fb.group({
@@ -30,7 +32,7 @@ export class SystemSettingsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('System │ Pentacore');
+    this.title.setTitle(`System │ ${this.brandThemeService.companyName()}`);
   }
 
   saveShopConfig() {

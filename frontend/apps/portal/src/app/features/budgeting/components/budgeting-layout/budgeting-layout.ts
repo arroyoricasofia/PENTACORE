@@ -1,6 +1,7 @@
 import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { BudgetingPage } from '../budgeting-page/budgeting-page';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-budgeting-layout',
@@ -10,8 +11,9 @@ import { BudgetingPage } from '../budgeting-page/budgeting-page';
 })
 export class BudgetingLayout implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Budgeting | Pentacore');
+    this.titleService.setTitle(`Budgeting | ${this.brandThemeService.companyName()}`);
   }
 }

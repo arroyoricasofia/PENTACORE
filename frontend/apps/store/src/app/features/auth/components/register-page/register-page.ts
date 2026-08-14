@@ -21,7 +21,8 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
-import { Title } from '@angular/platform-browser';
+import {Meta, Title} from '@angular/platform-browser';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-register-page',
@@ -49,6 +50,8 @@ export class RegisterPage implements OnInit {
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   protected auth = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
+  private metaService: Meta = inject(Meta);
 
   step = signal<1 | 2>(1);
   loading = signal(false);
@@ -59,7 +62,6 @@ export class RegisterPage implements OnInit {
     email: FormControl<string>;
     password: FormControl<string>;
     confirmPassword: FormControl<string>;
-    agreeToTerms: FormControl<boolean>;
   }> = this.fb.nonNullable.group(
     {
       firstName: [
@@ -90,7 +92,6 @@ export class RegisterPage implements OnInit {
         ],
       ],
       confirmPassword: ['', [Validators.required]],
-      agreeToTerms: [false, [Validators.requiredTrue]],
     },
     { validators: this.passwordMatchValidator }
   );
@@ -118,9 +119,6 @@ export class RegisterPage implements OnInit {
   }
   get confirmPasswordControl(): FormControl<string> {
     return this.form.controls.confirmPassword;
-  }
-  get agreeToTermsControl(): FormControl<boolean> {
-    return this.form.controls.agreeToTerms;
   }
 
   goNextStep() {
@@ -285,6 +283,7 @@ export class RegisterPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Register');
+    this.titleService.setTitle(`Register | ${this.brandThemeService.companyName()}`);
+    this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
   }
 }

@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { User, WarehouseScope } from '@pentacore/models';
+import { User } from '@pentacore/models';
 import { Observable } from 'rxjs';
 
 interface CreateAccountRequestBase {
@@ -21,18 +21,8 @@ interface SystemPasswordFields {
   passwordMode: 'system';
 }
 
-interface AllWarehouseFields {
-  scope: WarehouseScope.ALL;
-}
-
-interface SpecificWarehouseFields {
-  scope: WarehouseScope.SPECIFIC;
-  warehouses: string[];
-}
-
 export type CreateAccountRequest = CreateAccountRequestBase &
-  (ManualPasswordFields | SystemPasswordFields) &
-  (AllWarehouseFields | SpecificWarehouseFields);
+  (ManualPasswordFields | SystemPasswordFields);
 
 export interface CreateAccountResponse extends User {
   password: string;
@@ -51,17 +41,12 @@ export class AccountsCreateApi {
       lastName: request.lastName,
       email: request.email,
       role: request.role,
-      scope: request.scope,
       isActive: request.isActive,
     };
 
     if (request.passwordMode === 'manual') {
       body['password'] = request.password;
       body['confirmPassword'] = request.confirmPassword;
-    }
-
-    if (request.scope === WarehouseScope.SPECIFIC) {
-      body['warehouses'] = request.warehouses;
     }
 
     return this.http.post<CreateAccountResponse>(this.base, body);

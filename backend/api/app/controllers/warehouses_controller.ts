@@ -56,7 +56,7 @@ export default class WarehousesController {
 
   async forFulfillment({ logger, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController forFulfillment called')
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_UPDATE)
     const warehouses = await this.warehouses.getWarehousesForFulfillment()
     return response.ok({ data: warehouses })
   }
@@ -90,15 +90,16 @@ export default class WarehousesController {
 
   async show({ logger, params, request, response, bouncer }: HttpContext) {
     logger.trace('WarehousesController show called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateId = UuidSchema.safeParse(params)
-    const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
 
     if (!validateId.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateId.error)
       return response.badRequest(validateId.error)
     }
 
+    await bouncer.with(UnifiedPolicy).authorize('warehouseAction', validateId.data.id)
+
+    const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
     if (!validateParams.success) {
       logger.warn('Invalid parameters for WarehousesController show', validateParams.error)
       return response.badRequest(validateParams.error)
@@ -198,35 +199,68 @@ export default class WarehousesController {
     return response.ok(warehouse)
   }
 
-  async assignStaff({ logger, params, request, response, bouncer }: HttpContext) {
-    logger.trace('WarehousesController toggleStatus called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
+  async assignStaff(ctx: HttpContext) {
+    const { logger, params, request, response, bouncer, auth } = ctx
+    logger.trace('WarehousesController assignStaff called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('systemAdminOnly')
     const validateId = UuidSchema.safeParse(params)
     if (!validateId.success) {
-      logger.warn('Invalid parameters for WarehousesController toggleStatus', validateId.error)
+      logger.warn('Invalid parameters for WarehousesController assignStaff', validateId.error)
       return response.badRequest(validateId.error)
     }
 
     const validateRequest = WarehouseStaffRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
       logger.warn(
-        'Invalid parameters for WarehousesController update',
+        'Invalid parameters for WarehousesController assignStaff',
         validateRequest.error.message
       )
       return response.badRequest(validateRequest.error.message)
     }
 
     try {
-      const result = await this.warehouses.assignStaffToWarehouse(params.id, validateRequest.data)
+      const result = await this.warehouses.assignStaffToWarehouse(
+        params.id,
+        validateRequest.data,
+        auth.user!,
+        ctx
+      )
       logger.trace('Warehouse staff assignment updated successfully', { result })
       return response.ok(result)
-    } catch (error) {
-      console.error('Assign staff error:', error)
-      logger.error('Error in assignStaff', { error })
-      return response.internalServerError({
-        message: 'Failed to assign staff',
-        error: error instanceof Error ? error.message : 'Unknown error',
-      })
+    } catch (error: any) {
+      if (error?.code === 'E_SCOPE_CONFLICT' || error?.status === 409) {
+        logger.warn('Warehouse scope conflict detected', {
+          warehouseId: params.id,
+          message: error.message,
+        })
+        return response.conflict({
+          conflict: true,
+          message: error.message,
+        })
+      }
+      throw error
     }
+  }
+
+  async myWarehouses({ logger, response, auth }: HttpContext) {
+    logger.trace('WarehousesController myWarehouses called')
+    const user = auth.getUserOrFail()
+    const warehouses = await this.warehouses.getWarehousesForStaffUser(user.id)
+    return response.ok({ data: warehouses })
+  }
+
+  async setDefault({ logger, params, response, bouncer, auth }: HttpContext) {
+    logger.trace('Warehouse set default called', { params })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_MANAGE)
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.warn('Invalid parameters for warehouse set default', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    await this.warehouses.setDefault(params.id, auth.user!)
+    logger.trace('Default warehouse set successfully', { warehouseId: params.id })
+
+    return response.noContent()
   }
 }

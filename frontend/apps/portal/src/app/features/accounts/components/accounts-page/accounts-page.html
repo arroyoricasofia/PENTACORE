@@ -33,7 +33,7 @@
         />
         @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
           <p-button
-            label="Add New Employees"
+            label="Add New Employee"
             icon="pi pi-plus"
             (onClick)="onCreateEmployees()"
             severity="primary"
@@ -64,14 +64,14 @@
       >
         <ng-template #header>
           <tr>
-            <th style="width: 18%">Name</th>
-            <th style="width: 22%">Email Address</th>
-            <th style="width: 18%">Role</th>
+            <th style="width: 20%">Name</th>
+            <th style="width: 25%">Email Address</th>
+            <th style="width: 15%">Role</th>
             <th style="width: 12%; text-align: center">Status</th>
-            <th style="width: 12%">Date Added</th>
-            <th style="width: 13%">Last Login</th>
+            <th style="width: 12%; text-align: center">Date Added</th>
+            <th style="width: 11%; text-align: center">Last Login</th>
             @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
-              <th class="action-col">
+              <th style="width: 5%; text-align: center" class="action-col">
                 <i class="pi pi-cog settings-icon"></i>
               </th>
             }
@@ -88,7 +88,9 @@
               }}
             </td>
             <td>{{ employee.email }}</td>
-            <td>{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</td>
+            <td>
+              <span class="role-badge">{{ (employee.roles && employee.roles[0]?.roleName) || 'N/A' }}</span>
+            </td>
             <td style="text-align: center">
               @if (employee.isActive !== undefined) {
                 <p-tag
@@ -99,19 +101,30 @@
                 <p-tag value="N/A" severity="secondary"></p-tag>
               }
             </td>
-            <td>{{ (employee.createdAt | date: 'yyyy-MM-dd') || 'N/A' }}</td>
-            <td>{{ (employee.lastLoginAt | date: 'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
+            <td style="text-align: center">{{ (employee.createdAt | date: 'yyyy-MM-dd') || 'N/A' }}</td>
+            <td style="text-align: center">{{ (employee.lastLoginAt | date: 'yyyy-MM-dd HH:mm') || 'N/A' }}</td>
             @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
-              <td class="action-col">
+              <td class="action-col" style="text-align: center; white-space: nowrap">
                 <p-button
-                  icon="pi pi-ellipsis-v"
+                  icon="pi pi-pencil"
                   [text]="true"
                   [rounded]="true"
                   size="small"
                   severity="secondary"
-                  (click)="menu.toggle($event)"
+                  pTooltip="Edit Account Details"
+                  tooltipPosition="top"
+                  (onClick)="editEmployee(employee)"
                 />
-                <p-menu #menu [model]="buildActionItems(employee)" [popup]="true" appendTo="body" />
+                <p-button
+                  [icon]="employee.isActive ? 'pi pi-user-minus' : 'pi pi-user-plus'"
+                  [text]="true"
+                  [rounded]="true"
+                  size="small"
+                  [severity]="employee.isActive ? 'danger' : 'success'"
+                  [pTooltip]="employee.isActive ? 'Deactivate Account' : 'Activate Account'"
+                  tooltipPosition="left"
+                  (onClick)="toggleEmployeeStatus(employee)"
+                />
               </td>
             }
           </tr>

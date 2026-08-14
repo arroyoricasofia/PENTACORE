@@ -1,4 +1,9 @@
-import type { CreateCouponRequest, GiveCouponRequest, PageRequest } from '@pentacore/validators'
+import type {
+  CouponIndexRequest,
+  CreateCouponRequest,
+  GiveCouponRequest,
+  PageRequest,
+} from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import Coupon from '#models/coupon'
 import CustomerCoupon from '#models/customer_coupon'
@@ -13,7 +18,7 @@ import { inject } from '@adonisjs/core'
 @inject()
 export class CouponsService {
   constructor(protected audit: AuditService) {}
-  async getCoupons(request: PageRequest) {
+  async getCoupons(request: CouponIndexRequest) {
     logger.info('fetching coupons', { request })
 
     const query = Coupon.query()
@@ -27,10 +32,52 @@ export class CouponsService {
       query.whereILike('code', request.query).orWhereILike('name', request.query)
     }
 
+    if (request.type) {
+      query.where('coupon_type', request.type)
+    }
+
+    if (request.status) {
+      const statuses = Array.isArray(request.status) ? request.status : [request.status]
+      if (statuses.length > 0) {
+        query.whereIn('status', statuses)
+      }
+    }
+
+    if (request.isPrivate !== undefined) {
+      query.where('is_private', request.isPrivate)
+    }
+
     const coupons = await query.paginate(request.page, request.pageSize)
 
+    const couponModels = coupons.all()
+    const couponIds = couponModels.map((c: Coupon) => c.id)
+    const activeCounts =
+      couponIds.length > 0
+        ? await db
+            .from('customer_coupons')
+            .whereIn('coupon_id', couponIds)
+            .where('is_active', true)
+            .groupBy('coupon_id')
+            .select('coupon_id')
+            .count('* as count')
+        : []
+
+    const countMap = new Map<string, number>()
+    for (const row of activeCounts) {
+      countMap.set(row.coupon_id, Number(row.count || 0))
+    }
+
+    const serializedRows = couponModels.map((c: Coupon) => {
+      const json = c.toJSON() as Record<string, any>
+      json['activeUsers'] = countMap.get(c.id) || 0
+      return json
+    })
+
     logger.info('Coupons fetched successfully', { count: coupons.total })
-    return coupons
+    return {
+      meta: coupons.getMeta(),
+      data: serializedRows,
+    }
   }
 
   async createCoupon(request: CreateCouponRequest, actor?: User, ctx?: HttpContext) {
@@ -180,7 +227,18 @@ export class CouponsService {
       .preload('categories')
       .firstOrFail()
 
-    const activeUsersQuery = await db
+    const result = coupon.toJSON()
+    result.totalRedemptions = Number(coupon.totalRedemptions || 0)
+    result.totalSavings = Number(coupon.totalSavings || 0)
+
+    return result
+  }
+
+  async getCouponActiveUsers(id: string, request: PageRequest) {
+    const page = request.page || 1
+    const pageSize = request.pageSize || 5
+
+    const activeUsersQuery = db
       .from('customer_coupons')
       .join('users', 'customer_coupons.customer_id', '=', 'users.id')
       .where('customer_coupons.coupon_id', id)
@@ -193,8 +251,10 @@ export class CouponsService {
         'customer_coupons.created_at as dateRedeemed',
         'customer_coupons.expires_at as expiryDate'
       )
+      .orderBy('customer_coupons.created_at', 'desc')
 
-    const activeUsers = activeUsersQuery.map((u) => ({
+    const paginated = await activeUsersQuery.paginate(page, pageSize)
+    const rows = paginated.all().map((u: any) => ({
       id: u.id,
       name: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
       email: u.email,
@@ -202,12 +262,22 @@ export class CouponsService {
       expiryDate: u.expiryDate || 'No expiry',
     }))
 
-    const usageHistoryQuery = await db
+    return {
+      meta: paginated.getMeta(),
+      data: rows,
+    }
+  }
+
+  async getCouponUsageHistory(id: string, request: PageRequest) {
+    const page = request.page || 1
+    const pageSize = request.pageSize || 5
+
+    const usageHistoryQuery = db
       .from('customer_orders')
       .join('customer_coupons', 'customer_orders.customer_coupon_id', '=', 'customer_coupons.id')
       .join('users', 'customer_orders.user_id', '=', 'users.id')
       .where('customer_coupons.coupon_id', id)
-      .where('customer_orders.is_payment_approved', true) // Assuming usages count on approved
+      .where('customer_orders.is_payment_approved', true)
       .select(
         'customer_orders.id as orderId',
         'users.first_name as firstName',
@@ -219,8 +289,9 @@ export class CouponsService {
       )
       .orderBy('customer_orders.created_at', 'desc')
 
-    const usageHistory = usageHistoryQuery.map((h) => ({
-      id: h.orderId, // using orderId as a unique key for the list
+    const paginated = await usageHistoryQuery.paginate(page, pageSize)
+    const rows = paginated.all().map((h: any) => ({
+      id: h.orderId,
       orderId: h.orderId,
       customerName: `${h.firstName || ''} ${h.lastName || ''}`.trim() || h.email,
       orderTotal: Number(h.orderTotal || 0),
@@ -228,11 +299,10 @@ export class CouponsService {
       dateUsed: h.dateUsed,
     }))
 
-    const result = coupon.toJSON()
-    result.activeUsers = activeUsers
-    result.usageHistory = usageHistory
-
-    return result
+    return {
+      meta: paginated.getMeta(),
+      data: rows,
+    }
   }
 
   async giveCoupon(couponId: string, request: GiveCouponRequest, actor?: User, ctx?: HttpContext) {

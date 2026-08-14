@@ -42,7 +42,7 @@
   cursor: pointer;
   flex-shrink: 0;
   transition: border-color 0.15s ease;
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -54,7 +54,7 @@
   }
 
   &--active {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
   }
 
   &:hover:not(.thumbnail--active) {
@@ -80,7 +80,7 @@
   border-radius: 10px;
   overflow: hidden;
   border: 1px solid var(--p-grey-100);
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
 
   .mainImage {
     width: 100%;
@@ -138,7 +138,7 @@
   gap: 0.5rem;
 
   i {
-    color: var(--p-blue-400);
+    color: var(--p-primary-400);
     font-size: 0.9rem;
   }
 }
@@ -154,7 +154,7 @@
 
     &:hover {
       color: var(--p-grey-700);
-      background: var(--p-blue-50);
+      background: var(--p-primary-50);
     }
   }
 }
@@ -230,7 +230,7 @@
   border-radius: 8px;
   overflow: hidden;
   border: 1px solid var(--p-grey-100);
-  background: var(--p-blue-50);
+  background: var(--p-primary-50);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -252,8 +252,8 @@
   display: inline-block;
   padding: 0.2rem 0.6rem;
   border-radius: 20px;
-  background: var(--p-blue-100);
-  color: var(--p-blue-400);
+  background: var(--p-primary-100);
+  color: var(--p-primary-400);
   font-size: 0.75rem;
   font-weight: 500;
   margin-right: 0.25rem;
@@ -265,7 +265,18 @@
   font-weight: 500;
 }
 
+.pricing-table {
+  :deep(.p-datatable-table),
+  :deep(table) {
+    th,
+    td {
+      vertical-align: middle !important;
+    }
+  }
+}
+
 .price-input {
+  :deep(.p-inputnumber-input),
   :deep(.p-inputtext) {
     font-size: 0.875rem;
     padding: 0.4rem 0.6rem;
@@ -273,7 +284,11 @@
   }
 }
 
-.actionsCell {
+.actions-cell {
+  vertical-align: middle !important;
+}
+
+.actions-wrapper {
   display: flex;
   gap: 0.25rem;
   align-items: center;
@@ -289,7 +304,21 @@
 }
 
 :deep(.row--editing) {
-  background-color: var(--p-blue-200) !important;
+  background-color: var(--p-primary-200) !important;
+}
+
+.divider-col,
+.divider-col-header {
+  border-left: 2px solid var(--p-grey-200) !important;
+  width: 1px;
+  padding: 0 !important;
+}
+
+.warehouse-select {
+  :deep(.p-select-label) {
+    font-size: 0.875rem;
+    padding: 0.4rem 0.6rem;
+  }
 }
 
 // ─── Associated Variation ──────────────────────────────────────────────────

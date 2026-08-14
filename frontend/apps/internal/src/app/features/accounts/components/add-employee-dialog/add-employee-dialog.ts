@@ -14,13 +14,10 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { CheckboxModule } from 'primeng/checkbox';
-import { RadioButtonModule } from 'primeng/radiobutton';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
-import { WarehouseScope, Warehouse, User } from '@pentacore/models';
-import { HttpClient } from '@angular/common/http';
+import { User } from '@pentacore/models';
 import { forkJoin } from 'rxjs';
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
@@ -33,7 +30,6 @@ export interface EmployeeData {
   email?: string;
   role?: string;
   status?: string;
-  warehouseAccess?: string[];
 }
 
 @Component({
@@ -45,8 +41,6 @@ export interface EmployeeData {
     ButtonModule,
     InputTextModule,
     SelectModule,
-    CheckboxModule,
-    RadioButtonModule,
     DividerModule,
     MessageModule,
     SkeletonModule,
@@ -69,7 +63,6 @@ export class AddEmployeeDialog implements OnChanges {
   isCreated = signal(false);
 
   roleOptions = signal<{ label: string; value: number }[]>([]);
-  warehouseOptions = signal<{ label: string; value: string }[]>([]);
   loading = signal(false);
 
   get isEditMode(): boolean {
@@ -83,10 +76,6 @@ export class AddEmployeeDialog implements OnChanges {
   get submitLabel(): string {
     if (this.isCreated()) return 'Close';
     return this.isEditMode ? 'Save Changes' : 'Create Employee';
-  }
-
-  get warehouseScope() {
-    return this.form.get('warehouseScope');
   }
 
   get firstName() {
@@ -105,7 +94,6 @@ export class AddEmployeeDialog implements OnChanges {
   }
 
   private fb = inject(FormBuilder);
-  private http = inject(HttpClient);
   private accountsApi = inject(AccountsApiService);
   private rolesApi = inject(RolesApiService);
 
@@ -133,14 +121,10 @@ export class AddEmployeeDialog implements OnChanges {
     this.form = this.buildForm();
     this.loading.set(true);
 
-    forkJoin({
-      roles: this.rolesApi.getAll(),
-      warehouses: this.http.get<Warehouse[]>('warehouses'),
-    }).subscribe({
-      next: ({ roles, warehouses }) => {
+    this.rolesApi.getAll().subscribe({
+      next: roles => {
         this.loading.set(false);
         this.roleOptions.set(roles.map(r => ({ label: r.roleName, value: r.id })));
-        this.warehouseOptions.set(warehouses.map(wh => ({ label: wh.name, value: wh.id })));
 
         const data = this.employeeData();
         if (this.isEditMode && data !== null) {
@@ -150,7 +134,6 @@ export class AddEmployeeDialog implements OnChanges {
       error: () => {
         this.loading.set(false);
         this.roleOptions.set([]);
-        this.warehouseOptions.set([]);
       },
     });
   }
@@ -193,24 +176,12 @@ export class AddEmployeeDialog implements OnChanges {
 
   private handleCreate(): void {
     const formVal = this.form.value;
-    const isSpecific = formVal.warehouseScope === 'specific';
-
-    const dto = isSpecific
-      ? {
-          firstName: formVal.firstName,
-          lastName: formVal.lastName,
-          email: formVal.email,
-          role: formVal.assignedRole,
-          scope: WarehouseScope.SPECIFIC as const,
-          warehouses: (formVal.warehouseAccess ?? []) as string[],
-        }
-      : {
-          firstName: formVal.firstName,
-          lastName: formVal.lastName,
-          email: formVal.email,
-          role: formVal.assignedRole,
-          scope: WarehouseScope.ALL as const,
-        };
+    const dto = {
+      firstName: formVal.firstName,
+      lastName: formVal.lastName,
+      email: formVal.email,
+      role: formVal.assignedRole,
+    };
 
     this.accountsApi.create(dto).subscribe({
       next: (response: User & { password?: string }) => {
@@ -258,21 +229,14 @@ export class AddEmployeeDialog implements OnChanges {
     });
 
     const roleId = formVal.assignedRole;
-    const scope =
-      formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL;
-    const warehouses = formVal.warehouseScope === 'specific' ? (formVal.warehouseAccess ?? []) : [];
-
     const role$ = this.accountsApi.updateRole(data.id, roleId);
-    const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
 
-    forkJoin([basicInfo$, role$, warehouse$]).subscribe({
-      next: ([basicRes, roleRes, warehouseRes]) => {
+    forkJoin([basicInfo$, role$]).subscribe({
+      next: ([basicRes, roleRes]) => {
         this.submitting.set(false);
-        // Merge results to get the most complete user state
         const updatedEmployee = {
           ...basicRes,
           roles: roleRes.roles,
-          warehouseAccess: warehouseRes.warehouseAccess,
         };
         this.employeeUpdated.emit(updatedEmployee);
         this.visible.set(false);
@@ -285,8 +249,6 @@ export class AddEmployeeDialog implements OnChanges {
   }
 
   private patchForm(employee: EmployeeData): void {
-    const hasSpecificWarehouses = employee.warehouseAccess && employee.warehouseAccess.length > 0;
-
     let roleId = employee.role;
     if (typeof employee.role === 'string') {
       const found = this.roleOptions().find(opt => opt.label === employee.role);
@@ -299,8 +261,6 @@ export class AddEmployeeDialog implements OnChanges {
         employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
       email: employee.email ?? '',
       assignedRole: roleId ? Number(roleId) : null,
-      warehouseScope: hasSpecificWarehouses ? 'specific' : 'all',
-      warehouseAccess: employee.warehouseAccess ?? [],
     });
     if (!this.isEditMode) {
       this.form.get('firstName')?.enable();
@@ -315,8 +275,6 @@ export class AddEmployeeDialog implements OnChanges {
       lastName: ['', [Validators.required, Validators.minLength(1)]],
       email: ['', [Validators.required, Validators.email, Validators.pattern(/.*@gmail\.com$/i)]],
       assignedRole: [null, Validators.required],
-      warehouseScope: ['all', Validators.required],
-      warehouseAccess: [[]],
     });
   }
 }

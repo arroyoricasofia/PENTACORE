@@ -181,12 +181,31 @@
                         (click)="receiptMenu.toggle($event)"
                       >
                         <i class="pi pi-file-pdf"></i>
-                        <span style="margin: 0 0.5rem">Receipt</span>
+                        <span style="margin: 0 0.5rem">Release Form</span>
                         <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
                       </p-button>
                       <p-menu
                         #receiptMenu
                         [model]="receiptMenuItemsMap[history.id]"
+                        [popup]="true"
+                        appendTo="body"
+                      />
+                    </div>
+
+                    <div class="receiptBtn">
+                      <p-button
+                        size="small"
+                        severity="secondary"
+                        [outlined]="true"
+                        (click)="deliveryReceiptMenu.toggle($event)"
+                      >
+                        <i class="pi pi-receipt"></i>
+                        <span style="margin: 0 0.5rem">Delivery Receipt</span>
+                        <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
+                      </p-button>
+                      <p-menu
+                        #deliveryReceiptMenu
+                        [model]="deliveryReceiptMenuItemsMap[history.id]"
                         [popup]="true"
                         appendTo="body"
                       />
@@ -373,13 +392,31 @@
                 </div>
               </div>
 
-              <!-- Release Images -->
+              <!-- Release Media (Images / Videos) -->
               <div class="releaseImagesSection">
-                <p class="releaseImagesLabel">Release Images (Optional)</p>
+                <p class="releaseImagesLabel">
+                  Release Media (Images / Videos)
+                  <span class="required"> * </span>
+                </p>
+                <div class="upload-hint">
+                  <i class="pi pi-info-circle hint-icon"></i>
+                  <div class="hint-details">
+                    <p class="hint-main">At least <strong>1 image or video</strong> is required to confirm a release.</p>
+                    <p class="hint-sub">
+                      <strong>Images:</strong> JPG, PNG, WEBP &mdash; max 5MB each &nbsp;|&nbsp;
+                      <strong>Videos:</strong> MP4, MOV, AVI, MKV, WEBM &mdash; max 20MB each
+                    </p>
+                  </div>
+                </div>
                 <div class="uploadedImagesRow">
-                  @for (img of releaseImages; track $index) {
+                  @for (media of releaseMedia; track $index) {
                     <div class="uploadedThumb">
-                      <img [src]="img.preview" alt="Release" />
+                      @if (media.isVideo) {
+                        <video [src]="media.preview" class="preview-video" muted playsinline></video>
+                        <span class="video-badge"><i class="pi pi-play-circle"></i></span>
+                      } @else {
+                        <img [src]="media.preview" alt="Release proof" />
+                      }
                       <button class="removeImgBtn" (click)="onRemoveImage($index)">
                         <i class="pi pi-times"></i>
                       </button>
@@ -389,17 +426,18 @@
                     <input
                       type="file"
                       hidden
-                      accept="image/*"
+                      accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                       multiple
                       (change)="onReleaseImageUpload($event)"
                     />
                     <div class="addImageContent">
                       <i class="pi pi-camera"></i>
-                      <span>Add Image</span>
+                      <span>Add Photo / Video</span>
                     </div>
                   </label>
                 </div>
               </div>
+
 
               <!-- Checker Selection -->
               <div class="checkerSelectionSection">
@@ -411,7 +449,7 @@
                   [(ngModel)]="selectedCheckerId"
                   optionLabel="firstName"
                   optionValue="id"
-                  placeholder="Select staff"
+                  placeholder="Select supervisor"
                   [style]="{ width: '100%' }"
                   [disabled]="isReadOnly || warehouseStaff.length === 0"
                 >

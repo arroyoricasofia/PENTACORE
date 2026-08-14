@@ -15,7 +15,7 @@
         Saved
       </button>
     }
-    @for (group of paymentGroups; track group.type) {
+    @for (group of paymentGroups(); track group.type) {
       <button
         class="payment-type-tab"
         [class.active]="selectedPaymentType() === group.type"

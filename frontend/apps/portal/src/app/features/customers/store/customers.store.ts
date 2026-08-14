@@ -14,6 +14,11 @@ interface CustomersState {
   query: string;
   typeFilter: UserType[];
   page: number;
+  activityFilter: 'all' | 'active' | 'inactive' | 'never';
+  orderStartDate: string | null;
+  orderEndDate: string | null;
+  sort: 'createdAt' | 'lastOrderAt' | 'ordersCount';
+  direction: 'asc' | 'desc';
 }
 
 const initialState: CustomersState = {
@@ -24,6 +29,11 @@ const initialState: CustomersState = {
   query: '',
   typeFilter: [],
   page: 1,
+  activityFilter: 'all',
+  orderStartDate: null,
+  orderEndDate: null,
+  sort: 'createdAt',
+  direction: 'desc',
 };
 
 export const CustomersStore = signalStore(
@@ -35,6 +45,18 @@ export const CustomersStore = signalStore(
       page: store.page(),
       query: store.query() || undefined,
       type: store.typeFilter().length > 0 ? store.typeFilter() : undefined,
+      inactivity:
+        store.activityFilter() === 'active'
+          ? ('active' as const)
+          : store.activityFilter() === 'inactive' || store.activityFilter() === 'never'
+            ? ('inactive' as const)
+            : undefined,
+      inactivityReason:
+        store.activityFilter() === 'never' ? ('no_orders_ever' as const) : undefined,
+      orderStartDate: store.orderStartDate() || undefined,
+      orderEndDate: store.orderEndDate() || undefined,
+      sort: store.sort(),
+      direction: store.direction(),
     })),
 
     totalRecords: computed(() => store.meta()?.total ?? 0),
@@ -44,6 +66,12 @@ export const CustomersStore = signalStore(
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
     setTypeFilter: (typeFilter: UserType[]) => patchState(store, { typeFilter, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),
+    setActivityFilter: (activityFilter: CustomersState['activityFilter']) =>
+      patchState(store, { activityFilter, page: 1 }),
+    setOrderTimeline: (orderStartDate: string | null, orderEndDate: string | null) =>
+      patchState(store, { orderStartDate, orderEndDate, page: 1 }),
+    setSort: (sort: CustomersState['sort'], direction: CustomersState['direction']) =>
+      patchState(store, { sort, direction, page: 1 }),
 
     load: rxMethod<void>(
       pipe(

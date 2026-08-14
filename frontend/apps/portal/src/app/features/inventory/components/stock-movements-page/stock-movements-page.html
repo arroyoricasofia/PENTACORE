@@ -82,10 +82,11 @@
           <th style="width: 18%">Product</th>
           <th style="width: 12%">SKU</th>
           <th style="width: 14%">Warehouse</th>
-          <th style="width: 14%">Type</th>
-          <th style="width: 10%; text-align: center">Opening</th>
-          <th style="width: 10%; text-align: center">Closing</th>
-          <th style="width: 10%; text-align: center">Difference</th>
+          <th style="width: 12%">Type</th>
+          <th style="width: 8%; text-align: center">Opening</th>
+          <th style="width: 8%; text-align: center">Closing</th>
+          <th style="width: 8%; text-align: center">Difference</th>
+          <th style="width: 10%; text-align: center">Action</th>
         </tr>
       </ng-template>
       <ng-template #body let-movement>
@@ -106,6 +107,22 @@
           <td class="numberCell">{{ movement.newQuantity }}</td>
           <td class="numberCell" [ngClass]="getDifferenceClass(movement.quantity)">
             {{ formatDifference(movement.quantity) }}
+          </td>
+          <td class="text-center">
+            @if (movement.referenceId) {
+              <p-button
+                icon="pi pi-eye"
+                label="View"
+                size="small"
+                [text]="true"
+                severity="primary"
+                (click)="viewOrderHistory(movement)"
+                pTooltip="View Order History"
+                tooltipPosition="top"
+              />
+            } @else {
+              <span class="text-gray-400">—</span>
+            }
           </td>
         </tr>
       </ng-template>
@@ -132,11 +149,14 @@
               <td class="text-center">
                 <p-skeleton width="3rem" height="1.2rem" styleClass="mx-auto" />
               </td>
+              <td class="text-center">
+                <p-skeleton width="4rem" height="1.5rem" styleClass="mx-auto" />
+              </td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="8" class="emptyMessage">
+            <td colspan="9" class="emptyMessage">
               <div class="emptyState">
                 <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
                 <p>No stock movements found</p>

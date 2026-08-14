@@ -30,8 +30,9 @@ export const routes: Routes = [
         ['/purchase-orders', PermissionAction.PROCUREMENT_MANAGE],
         ['/releasing', PermissionAction.RELEASING_READ],
         ['/warehouses', PermissionAction.WAREHOUSE_READ],
+        ['/suppliers', PermissionAction.SUPPLIER_READ],
         ['/adjustments', PermissionAction.ADJUSTMENT_READ],
-        ['/sales', PermissionAction.SALES_READ],
+        ['/forecast', PermissionAction.SALES_READ],
         ['/accounts', PermissionAction.EMPLOYEE_READ],
         ['/promotions', PermissionAction.COUPON_READ],
         ['/requests', PermissionAction.REFUND_READ],
@@ -39,6 +40,8 @@ export const routes: Routes = [
         ['/payment-approvals', PermissionAction.PAYMENT_APPROVAL_MANAGE],
         ['/facebook-pages', PermissionAction.FACEBOOK_PAGES_MANAGE],
         ['/chat', PermissionAction.CHAT_READ],
+        ['/discrepancies', PermissionAction.DISCREPANCIES_READ],
+        ['/brand', PermissionAction.BRAND_READ],
       ];
 
       for (const [route, permission] of routePermissions) {
@@ -112,6 +115,13 @@ export const routes: Routes = [
           import('./features/receiving/receiving.routes').then(m => m.RECEIVING_ROUTES),
       },
       {
+        path: 'discrepancies',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.DISCREPANCIES_READ },
+        loadChildren: () =>
+          import('./features/discrepancy-reports/discrepancy-reports.routes').then(m => m.DISCREPANCY_REPORTS_ROUTES),
+      },
+      {
         path: 'releasing',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.RELEASING_READ },
@@ -126,6 +136,13 @@ export const routes: Routes = [
           import('./features/warehouses/warehouses.routes').then(m => m.WAREHOUSES_ROUTES),
       },
       {
+        path: 'suppliers',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.SUPPLIER_READ },
+        loadChildren: () =>
+          import('./features/suppliers/suppliers.routes').then(m => m.SUPPLIERS_ROUTES),
+      },
+      {
         path: 'adjustments',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.ADJUSTMENT_READ },
@@ -134,6 +151,11 @@ export const routes: Routes = [
       },
       {
         path: 'sales',
+        redirectTo: 'forecast',
+        pathMatch: 'full',
+      },
+      {
+        path: 'forecast',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.SALES_READ },
         loadComponent: () =>
@@ -199,6 +221,12 @@ export const routes: Routes = [
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.CHAT_READ },
         loadChildren: () => import('./features/chat/chat.routes').then(m => m.CHAT_ROUTES),
+      },
+      {
+        path: 'brand',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.BRAND_READ },
+        loadChildren: () => import('./features/brand-settings/brand-settings.routes').then(m => m.BRAND_SETTINGS_ROUTES),
       },
       {
         path: 'audit-logs',

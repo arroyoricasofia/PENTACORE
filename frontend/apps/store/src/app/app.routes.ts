@@ -4,12 +4,16 @@ import { MainLayout } from './layouts/main/main-layout/main-layout';
 import { NotFound, ServerError, Unauthorized } from '@pentacore/ui';
 import { authGuard } from './core/guards/auth.guard';
 import { customerOnlyGuard } from './core/guards/customer-only.guard';
-
+import {brandSettingsResolver} from './core/resolvers/brand-settings-resolver';
 export const routes: Routes = [
   {
     path: '',
     component: AuthLayout,
+    resolve: brandSettingsResolver,
     children: [
+      { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
+      { path: 'signup', redirectTo: 'auth/register', pathMatch: 'full' },
+      { path: 'register', redirectTo: 'auth/register', pathMatch: 'full' },
       {
         path: 'auth',
         loadChildren: () => import('./features/auth/auth.routes').then(m => m.AUTH_ROUTES),

@@ -48,6 +48,15 @@
   }
 }
 
+.empty-orders {
+  text-align: center;
+  padding: 5rem;
+  color: #6b7280;
+  border-radius: 12px;
+  background: var(--p-white-50);
+  border: 1px solid var(--p-grey-100);
+}
+
 .orders-list {
   display: flex;
   flex-direction: column;
@@ -105,7 +114,7 @@
   }
 
   &:hover {
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
   }
 }
 
@@ -139,13 +148,33 @@
   }
 
   &.ongoing {
-    background: var(--p-blue-100);
-    color: var(--p-blue-600);
+    background: var(--p-primary-100);
+    color: var(--p-primary-600);
   }
 
-  &.pending-payment {
-    background: #fff4e5;
-    color: #b95000;
+  &.pending-payment,
+  &.awaiting-payment {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fde68a;
+  }
+
+  &.pending-approval {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+  }
+
+  &.resubmission-required {
+    background: #ffedd5;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+  }
+
+  &.payment-rejected {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fecaca;
   }
 
   &.pending {
@@ -189,8 +218,8 @@
   }
 
   &.request-refund {
-    background: var(--p-blue-100);
-    color: var(--p-blue-600);
+    background: var(--p-primary-100);
+    color: var(--p-primary-600);
   }
 
   &.ready-pickup {

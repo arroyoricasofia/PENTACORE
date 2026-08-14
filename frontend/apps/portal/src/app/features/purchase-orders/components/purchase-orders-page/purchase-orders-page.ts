@@ -20,6 +20,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StatusTab {
   label: string;
@@ -47,6 +48,7 @@ interface StatusTab {
 })
 export class PurchaseOrdersPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private apiService = inject(PurchaseRequisitionsApiService);
@@ -74,10 +76,11 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     { label: 'All', value: 'all' },
     { label: 'Pending', value: 'pending' },
     { label: 'Completed', value: 'completed' },
+    { label: 'Cancelled', value: 'cancelled' },
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Purchase Orders | Pentacore');
+    this.titleService.setTitle(`Purchase Orders | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.loadData();
     this.showRouteToast();
@@ -176,7 +179,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   }
 
   onAddNew(): void {
-    this.router.navigate(['/purchase-orders/create']);
+    const whId = this.selectedWarehouse !== 'all' ? this.selectedWarehouse : undefined;
+    this.router.navigate(['/purchase-orders/create'], {
+      queryParams: whId ? { warehouse_id: whId } : undefined,
+    });
   }
 
   onReviewAndConfirm(order: PurchaseRequisition): void {
@@ -195,6 +201,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
         return 'Pending';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'Completed';
+      case PurchaseRequisitionStatus.CANCELLED:
+        return 'Cancelled';
       default:
         return status;
     }
@@ -206,6 +214,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
         return 'statusPending';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'statusCompleted';
+      case PurchaseRequisitionStatus.CANCELLED:
+        return 'statusCancelled';
       default:
         return '';
     }
@@ -217,6 +227,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
         return 'dotYellow';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'dotGrey';
+      case PurchaseRequisitionStatus.CANCELLED:
+        return 'dotRed';
       default:
         return '';
     }

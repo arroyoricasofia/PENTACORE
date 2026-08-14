@@ -7,7 +7,9 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { SelectButtonModule } from 'primeng/selectbutton';
+import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
+import { DatePickerModule } from 'primeng/datepicker';
 import { CreateCustomer } from '../create-customer/create-customer';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -17,6 +19,7 @@ import { UserType } from '@pentacore/models';
 import { DatePipe } from '@angular/common';
 import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-customers-page',
@@ -29,7 +32,9 @@ import { AuthService } from '../../../../core/services/auth-service';
     InputTextModule,
     AutoCompleteModule,
     SelectButtonModule,
+    SelectModule,
     ButtonModule,
+    DatePickerModule,
     CreateCustomer,
     MessageModule,
     SkeletonModule,
@@ -40,6 +45,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 })
 export class CustomersPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   readonly store = inject(CustomersStore);
   private datePipe = inject(DatePipe);
@@ -50,12 +56,29 @@ export class CustomersPage implements OnInit {
   showCreateDialog = false;
   searchValue = signal('');
   selectedFilter = 'All';
+  selectedActivity: 'all' | 'active' | 'inactive' | 'never' = 'all';
+  orderDateRange: Date[] | null = null;
+  selectedSort = 'createdAt:desc';
   filteredSuggestions: string[] = [];
 
   filterOptions = [
     { label: 'All', value: 'All' },
     { label: 'Registered', value: 'Registered' },
     { label: 'Guest', value: 'Guest' },
+  ];
+
+  activityOptions = [
+    { label: 'All activity', value: 'all' },
+    { label: 'Active', value: 'active' },
+    { label: 'Inactive', value: 'inactive' },
+    { label: 'No orders yet', value: 'never' },
+  ];
+
+  sortOptions = [
+    { label: 'Newest customer', value: 'createdAt:desc' },
+    { label: 'Last order: newest', value: 'lastOrderAt:desc' },
+    { label: 'Last order: oldest', value: 'lastOrderAt:asc' },
+    { label: 'Most orders', value: 'ordersCount:desc' },
   ];
 
   constructor() {
@@ -66,7 +89,7 @@ export class CustomersPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Customers | Pentacore');
+    this.titleService.setTitle(`Customers | ${this.brandThemeService.companyName()}`);
   }
 
   get filteredCustomers() {
@@ -79,7 +102,46 @@ export class CustomersPage implements OnInit {
       contactNo: c.contactNo,
       lastOnline: c.lastLoginAt ? this.datePipe.transform(c.lastLoginAt, 'MMMM d, y') : 'Never',
       orders: c.ordersCount ?? 0,
+      isInactive: c.isInactive ?? false,
+      inactivityReason: c.inactivityReason ?? null,
+      lastOrderAt: c.lastOrderAt
+        ? this.datePipe.transform(c.lastOrderAt, 'MMMM d, y, h:mm a')
+        : null,
     }));
+  }
+
+  onActivityChange() {
+    this.store.setActivityFilter(this.selectedActivity);
+    this.store.load();
+  }
+
+  onOrderTimelineChange() {
+    if (this.orderDateRange && this.orderDateRange.length === 2 && this.orderDateRange[0] && this.orderDateRange[1]) {
+      const start = this.orderDateRange[0].toISOString();
+      // Set end of day for end date
+      const endObj = new Date(this.orderDateRange[1]);
+      endObj.setHours(23, 59, 59, 999);
+      const end = endObj.toISOString();
+      this.store.setOrderTimeline(start, end);
+    } else if (!this.orderDateRange || this.orderDateRange.length === 0 || !this.orderDateRange[0]) {
+      this.store.setOrderTimeline(null, null);
+    }
+    this.store.load();
+  }
+
+  clearOrderTimeline() {
+    this.orderDateRange = null;
+    this.store.setOrderTimeline(null, null);
+    this.store.load();
+  }
+
+  onSortChange() {
+    const [sort, direction] = this.selectedSort.split(':') as [
+      'createdAt' | 'lastOrderAt' | 'ordersCount',
+      'asc' | 'desc',
+    ];
+    this.store.setSort(sort, direction);
+    this.store.load();
   }
 
   onTabChange() {

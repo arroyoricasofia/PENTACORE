@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -11,6 +11,9 @@ import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { TextareaModule } from 'primeng/textarea';
+import { DialogModule } from 'primeng/dialog';
+
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { PurchaseOrderApiService } from '../../services/purchase-order-api';
@@ -18,6 +21,7 @@ import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { DiscrepancyReportsApiService } from '../../../discrepancy-reports/services/discrepancy-reports-api';
 import {
   InventoryOrder,
   InventoryOrderItem,
@@ -28,19 +32,60 @@ import {
   TransferOrder,
   Variation,
   PermissionAction,
+  DiscrepancyReportReason,
 } from '@pentacore/models';
 import {
   SelectFromInventoryModal,
   InventoryItem,
 } from '../select-from-inventory-modal/select-from-inventory-modal';
 import {
+  SelectFromOrderModal,
+  OrderModalItem,
+} from '../select-from-order-modal/select-from-order-modal';
+import {
   ConfirmInventoryOrderItem,
   ConfirmPurchaseOrderRequest,
   ConfirmTransferOrderRequest,
+  EmployeeIndexRequest,
 } from '@pentacore/validators';
 import { finalize, timeout } from 'rxjs';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+
+
 
 type OrderMode = 'PO' | 'TO' | 'RET';
+
+export interface DraftDiscrepancyItem {
+  id: string;
+  variationId: number;
+  productName: string;
+  variant: string;
+  sku: string;
+  unit: string;
+  semiDamaged: number;
+  damaged: number;
+  sourceSupply: 'good' | 'semi_damaged';
+}
+
+export interface DraftDiscrepancy {
+  id: string;
+  reason: DiscrepancyReportReason | '';
+  description: string;
+  warehouseSupervisorId: string;
+  pallet: number | null;
+  items: DraftDiscrepancyItem[];
+  isCollapsed: boolean;
+  attachmentIds: string[];
+  attachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+  }[];
+}
+
 
 interface SelectOption {
   label: string;
@@ -54,6 +99,7 @@ interface OrderInfo {
   source: string;
   status: InventoryOrderStatus;
   name?: string;
+  expectedPallets?: number | null;
 }
 
 interface EditableOrderItem {
@@ -67,10 +113,7 @@ interface EditableOrderItem {
   readonly amount: number; // Expected
   readonly supplyType: SupplyType;
   receivingType: ReceivingType;
-  good: number;
-  damaged: number;
-  semiDamaged: number;
-  readonly totalReceived: number;
+  good: number; // Total quantity received for this item row
 }
 
 interface GroupedExpectedItem {
@@ -84,15 +127,10 @@ interface GroupedExpectedItem {
   expectedSemiDamaged: number;
   expectedDamaged: number;
   receivedGood: number;
-  receivedSemiDamaged: number;
-  receivedDamaged: number;
 }
 
 interface Totals {
   expected: number;
-  good: number;
-  damaged: number;
-  semiDamaged: number;
   totalReceived: number;
 }
 
@@ -100,6 +138,7 @@ interface Confirmation {
   warehouseSupervisor: string;
   notes: string;
   warehouseId: string;
+  receivedPallets: number | null;
 }
 
 @Component({
@@ -116,13 +155,17 @@ interface Confirmation {
     SkeletonModule,
     ConfirmDialogModule,
     SelectFromInventoryModal,
+    SelectFromOrderModal,
+    TextareaModule,
+    DialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-confirm-page.html',
   styleUrl: './receiving-confirm-page.scss',
 })
 export class ReceivingConfirmPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private confirmationService = inject(ConfirmationService);
@@ -131,14 +174,23 @@ export class ReceivingConfirmPage implements OnInit {
   private inventoryOrderApi = inject(InventoryOrderApiService);
   private purchaseOrderApi = inject(PurchaseOrderApiService);
   private transferOrderApi = inject(TransferOrderApiService);
+  private discrepancyReportsApi = inject(DiscrepancyReportsApiService);
   private accountsApi = inject(AccountsApiService);
   private warehouseApi = inject(WarehouseApiService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
   protected authService = inject(AuthService);
 
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewUrl = '';
+  previewType = '';
+  previewTitle = '';
+  showPreviewModal = false;
+
+
   readonly PermissionAction = PermissionAction;
-  readonly OrderStatus = InventoryOrderStatus;
-  readonly ReceivingType = ReceivingType;
+  protected getImageUrl = getImageUrl;
+
 
   orderId: string | null = null;
   isLoading = false;
@@ -154,18 +206,28 @@ export class ReceivingConfirmPage implements OnInit {
 
   totals: Totals = {
     expected: 0,
-    good: 0,
-    damaged: 0,
-    semiDamaged: 0,
     totalReceived: 0,
   };
 
   discrepancies: string[] = [];
+  draftDiscrepancies: DraftDiscrepancy[] = [];
+  orderAttachments: {
+    id: string;
+    name: string;
+    size: string;
+    uploading: boolean;
+    url?: string;
+  }[] = [];
+  orderAttachmentIds: string[] = [];
+  showDiscrepancyItemsModal = false;
+  activeDiscrepancyIndex = -1;
+  reasonOptions: SelectOption[] = [];
 
   confirmation: Confirmation = {
     warehouseSupervisor: '',
     notes: '',
     warehouseId: '',
+    receivedPallets: null,
   };
 
   isVariationSelectorVisible = false;
@@ -182,11 +244,6 @@ export class ReceivingConfirmPage implements OnInit {
     return this.order?.mode === 'RET';
   }
 
-  get statusLabel(): string {
-    if (!this.order) return '';
-    return this.getStatusLabel(this.order.status);
-  }
-
   get isConfirmationValid(): boolean {
     if (this.isReturnOrder) {
       return !!this.confirmation.warehouseSupervisor && !!this.confirmation.warehouseId;
@@ -199,24 +256,37 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Confirm Receiving | Pentacore');
+    this.titleService.setTitle(`Confirm Receiving | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('id');
 
     this.loadStaffOptions();
     this.loadWarehouseOptions();
+    this.populateReasonOptions();
 
     if (this.orderId) {
       this.loadOrder(this.orderId);
     }
   }
 
-  loadStaffOptions(): void {
-    this.accountsApi.getAll().subscribe({
+  loadStaffOptions(warehouseId?: string): void {
+    const targetWarehouse = warehouseId || this.confirmation.warehouseId || this.order?.warehouseId;
+    const params: EmployeeIndexRequest = {
+      role: ['warehouse-supervisor'],
+      pageSize: 100,
+      page: 1,
+    };
+
+    if (targetWarehouse) {
+      params.warehouses = [targetWarehouse];
+    }
+
+    this.accountsApi.getAll(params).subscribe({
       next: users => {
         this.supervisorOptions = users.map(u => ({
-          label: `${u.firstName} ${u.lastName}`,
+          label: `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
           value: u.id,
         }));
+        this.cdr.detectChanges();
       },
       error: () => {
         this.messageService.add({
@@ -224,6 +294,7 @@ export class ReceivingConfirmPage implements OnInit {
           summary: 'Error',
           detail: 'Failed to load staff options',
         });
+        this.cdr.detectChanges();
       },
     });
   }
@@ -319,7 +390,9 @@ export class ReceivingConfirmPage implements OnInit {
       warehouseId: order.warehouseId,
       status: order.status,
       name: order.name,
+      expectedPallets: order.expectedPallets,
     };
+    this.confirmation.receivedPallets = order.expectedPallets ?? null;
 
     const defaultVal = order.warehouseId;
     const exists = this.warehouseOptions.some(opt => opt.value === defaultVal);
@@ -329,6 +402,10 @@ export class ReceivingConfirmPage implements OnInit {
       this.confirmation.warehouseId = this.warehouseOptions[0].value;
     } else {
       this.confirmation.warehouseId = defaultVal;
+    }
+
+    if (this.confirmation.warehouseId) {
+      this.loadStaffOptions(this.confirmation.warehouseId);
     }
     const rawItems = (order.items || []) as (InventoryOrderItem & { variation?: Variation })[];
     this.items = rawItems.map(item => {
@@ -346,11 +423,6 @@ export class ReceivingConfirmPage implements OnInit {
         supplyType: item.supply || SupplyType.GOOD,
         receivingType: ReceivingType.EXPECTED,
         good: item.received || 0,
-        damaged: item.receivedDamaged || 0,
-        semiDamaged: item.receivedSemiDamaged || 0,
-        get totalReceived(): number {
-          return this.good + this.damaged + this.semiDamaged;
-        },
       };
       return self as EditableOrderItem;
     });
@@ -379,8 +451,6 @@ export class ReceivingConfirmPage implements OnInit {
           expectedSemiDamaged: 0,
           expectedDamaged: 0,
           receivedGood: 0,
-          receivedSemiDamaged: 0,
-          receivedDamaged: 0,
         });
       }
 
@@ -394,8 +464,6 @@ export class ReceivingConfirmPage implements OnInit {
       }
 
       row.receivedGood += item.good;
-      row.receivedSemiDamaged += item.semiDamaged;
-      row.receivedDamaged += item.damaged;
     }
 
     this.groupedExpectedItems = Array.from(grouped.values());
@@ -413,13 +481,9 @@ export class ReceivingConfirmPage implements OnInit {
 
     expectedItems.forEach(item => {
       item.good = 0;
-      item.semiDamaged = 0;
-      item.damaged = 0;
     });
 
     let remainingGood = grouped.receivedGood;
-    let remainingSemi = grouped.receivedSemiDamaged;
-    let remainingDamaged = grouped.receivedDamaged;
 
     const goodItem = expectedItems.find(item => item.supplyType === SupplyType.GOOD);
     const semiItem = expectedItems.find(item => item.supplyType === SupplyType.SEMI_DAMAGED);
@@ -431,43 +495,19 @@ export class ReceivingConfirmPage implements OnInit {
       remainingGood -= take;
     }
     if (semiItem) {
-      const take = Math.min(remainingSemi, semiItem.amount);
-      semiItem.semiDamaged += take;
-      remainingSemi -= take;
+      const take = Math.min(remainingGood, semiItem.amount);
+      semiItem.good += take;
+      remainingGood -= take;
     }
     if (damagedItem) {
-      const take = Math.min(remainingDamaged, damagedItem.amount);
-      damagedItem.damaged += take;
-      remainingDamaged -= take;
+      const take = Math.min(remainingGood, damagedItem.amount);
+      damagedItem.good += take;
+      remainingGood -= take;
     }
 
-    for (const item of expectedItems) {
-      let capacity = Math.max(0, item.amount - item.totalReceived);
-
-      if (capacity > 0 && remainingGood > 0) {
-        const take = Math.min(remainingGood, capacity);
-        item.good += take;
-        remainingGood -= take;
-        capacity -= take;
-      }
-      if (capacity > 0 && remainingSemi > 0) {
-        const take = Math.min(remainingSemi, capacity);
-        item.semiDamaged += take;
-        remainingSemi -= take;
-        capacity -= take;
-      }
-      if (capacity > 0 && remainingDamaged > 0) {
-        const take = Math.min(remainingDamaged, capacity);
-        item.damaged += take;
-        remainingDamaged -= take;
-        capacity -= take;
-      }
-    }
-
+    // Allocate any excess to the first item
     const fallback = expectedItems[0];
     fallback.good += remainingGood;
-    fallback.semiDamaged += remainingSemi;
-    fallback.damaged += remainingDamaged;
   }
 
   onGroupedExpectedValuesChange(grouped: GroupedExpectedItem): void {
@@ -487,24 +527,20 @@ export class ReceivingConfirmPage implements OnInit {
     return labels.join(', ') || 'N/A';
   }
 
-  getGroupedTotalReceived(grouped: GroupedExpectedItem): number {
-    return grouped.receivedGood + grouped.receivedSemiDamaged + grouped.receivedDamaged;
-  }
-
   getGroupedDifference(grouped: GroupedExpectedItem): string {
-    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    const diff = grouped.receivedGood - this.getGroupedExpectedTotal(grouped);
     return diff > 0 ? `+${diff}` : `${diff}`;
   }
 
   getGroupedDiffClass(grouped: GroupedExpectedItem): string {
-    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    const diff = grouped.receivedGood - this.getGroupedExpectedTotal(grouped);
     if (diff > 0) return 'diffPositive';
     if (diff < 0) return 'diffNegative';
     return 'diffZero';
   }
 
   getGroupedRowClass(grouped: GroupedExpectedItem): string {
-    const diff = this.getGroupedTotalReceived(grouped) - this.getGroupedExpectedTotal(grouped);
+    const diff = grouped.receivedGood - this.getGroupedExpectedTotal(grouped);
     if (diff < 0) return 'rowShortage';
     if (diff > 0) return 'rowExcess';
     return '';
@@ -567,19 +603,19 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   getDifference(item: EditableOrderItem): string {
-    const diff = item.totalReceived - item.amount;
+    const diff = item.good - item.amount;
     return diff > 0 ? `+${diff}` : `${diff}`;
   }
 
   getDiffClass(item: EditableOrderItem): string {
-    const diff = item.totalReceived - item.amount;
+    const diff = item.good - item.amount;
     if (diff > 0) return 'diffPositive';
     if (diff < 0) return 'diffNegative';
     return 'diffZero';
   }
 
   getRowClass(item: EditableOrderItem): string {
-    const diff = item.totalReceived - item.amount;
+    const diff = item.good - item.amount;
     if (diff < 0) return 'rowShortage';
     if (diff > 0) return 'rowExcess';
     return '';
@@ -587,24 +623,26 @@ export class ReceivingConfirmPage implements OnInit {
 
   recalcTotals(): void {
     this.totals.expected = this.items.reduce((sum, item) => sum + item.amount, 0);
-    this.totals.good = this.items.reduce((sum, item) => sum + item.good, 0);
-    this.totals.damaged = this.items.reduce((sum, item) => sum + item.damaged, 0);
-    this.totals.semiDamaged = this.items.reduce((sum, item) => sum + item.semiDamaged, 0);
-    this.totals.totalReceived = this.totals.good + this.totals.damaged + this.totals.semiDamaged;
+    this.totals.totalReceived = this.items.reduce((sum, item) => sum + item.good, 0);
     this.buildDiscrepancies();
   }
 
   buildDiscrepancies(): void {
     const messages: string[] = [];
 
+    let totalDamaged = 0;
+    let totalSemiDamaged = 0;
+    for (const d of this.draftDiscrepancies) {
+      for (const di of d.items) {
+        totalDamaged += di.damaged || 0;
+        totalSemiDamaged += di.semiDamaged || 0;
+      }
+    }
+
     if (this.isTransferOrder) {
-      // For Transfer Orders, use the grouped expected rows so that the
-      // comparison is total-received vs total-expected (regardless of supply
-      // bucket). Per-bucket discrepancies are already visible in the table.
       for (const grouped of this.groupedExpectedItems) {
         const totalExpected = this.getGroupedExpectedTotal(grouped);
-        const totalReceived = this.getGroupedTotalReceived(grouped);
-        const diff = totalReceived - totalExpected;
+        const diff = grouped.receivedGood - totalExpected;
         const label = `${grouped.productName} ${grouped.variant}`;
         const unit = grouped.unit || 'pcs';
         if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} ${unit} short`);
@@ -612,47 +650,37 @@ export class ReceivingConfirmPage implements OnInit {
       }
 
       for (const item of this.unexpectedItems) {
-        const totalReceived = item.totalReceived;
-        if (totalReceived > 0) {
+        if (item.good > 0) {
           const unit = item.unit || 'pcs';
           messages.push(
-            `${item.productName} ${item.variant} - ${totalReceived} unexpected ${unit} received`
+            `${item.productName} ${item.variant} - ${item.good} unexpected ${unit} received`
           );
         }
       }
 
-      // For Transfer Orders only flag damage that EXCEEDS what was expected
-      // in the damaged / semi-damaged supply buckets.
+      // Check for discrepancies in the damaged / semi-damaged supply buckets
       const expectedDamaged = this.groupedExpectedItems.reduce((s, g) => s + g.expectedDamaged, 0);
       const expectedSemiDamaged = this.groupedExpectedItems.reduce(
         (s, g) => s + g.expectedSemiDamaged,
         0
       );
-      const unexpectedDamaged = Math.max(0, this.totals.damaged - expectedDamaged);
-      const unexpectedSemiDamaged = Math.max(0, this.totals.semiDamaged - expectedSemiDamaged);
+      const unexpectedDamaged = Math.max(0, totalDamaged - expectedDamaged);
+      const unexpectedSemiDamaged = Math.max(0, totalSemiDamaged - expectedSemiDamaged);
       if (unexpectedDamaged > 0) messages.push(`${unexpectedDamaged} unexpected damaged units`);
       if (unexpectedSemiDamaged > 0)
         messages.push(`${unexpectedSemiDamaged} unexpected semi-damaged units`);
     } else {
       // Purchase Orders: compare each raw item against its expected amount.
       this.items.forEach(item => {
-        const diff = item.totalReceived - item.amount;
+        const diff = item.good - item.amount;
         const label = `${item.productName} ${item.variant}`;
         const unit = item.unit || 'pcs';
         if (diff < 0) messages.push(`${label} - ${Math.abs(diff)} ${unit} short`);
         else if (diff > 0) messages.push(`${label} - ${diff} ${unit} above`);
       });
-      // For Purchase Orders any damaged stock is a discrepancy.
-      if (this.totals.good > 0) {
-        const unit = this.items[0]?.unit || 'pcs';
-        if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} ${unit} damaged`);
-        if (this.totals.semiDamaged > 0)
-          messages.push(`${this.totals.semiDamaged} ${unit} semi-damaged`);
-      } else {
-        if (this.totals.damaged > 0) messages.push(`${this.totals.damaged} units damaged`);
-        if (this.totals.semiDamaged > 0)
-          messages.push(`${this.totals.semiDamaged} units semi-damaged`);
-      }
+
+      if (totalDamaged > 0) messages.push(`${totalDamaged} units damaged`);
+      if (totalSemiDamaged > 0) messages.push(`${totalSemiDamaged} units semi-damaged`);
     }
 
     this.discrepancies = messages;
@@ -710,11 +738,6 @@ export class ReceivingConfirmPage implements OnInit {
         supplyType: selectedSupply,
         receivingType: ReceivingType.UNEXPECTED,
         good: 0,
-        damaged: 0,
-        semiDamaged: 0,
-        get totalReceived(): number {
-          return this.good + this.damaged + this.semiDamaged;
-        },
       } as EditableOrderItem);
     });
     this.rebuildGroupedExpectedItems();
@@ -723,13 +746,25 @@ export class ReceivingConfirmPage implements OnInit {
 
   removeUnexpectedItem(item: EditableOrderItem): void {
     this.items = this.items.filter(i => i.id !== item.id);
+
+    // Cascade removal: if this variationId no longer exists in this.items, remove it from all draftDiscrepancies
+    const remainingVariationIds = new Set(this.items.map(i => i.variationId));
+    for (const draft of this.draftDiscrepancies) {
+      draft.items = draft.items.filter(di => remainingVariationIds.has(di.variationId));
+    }
+
     this.rebuildGroupedExpectedItems();
     this.recalcTotals();
   }
 
   onConfirm(): void {
     this.submitted = true;
-    if (!this.isConfirmationValid || !this.order) {
+
+    if (!this.order) {
+      return;
+    }
+
+    if (!this.confirmation.warehouseSupervisor) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Validation Error',
@@ -738,47 +773,127 @@ export class ReceivingConfirmPage implements OnInit {
       return;
     }
 
+    if (this.isReturnOrder && !this.confirmation.warehouseId) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Validation Error',
+        detail: 'Please select a destination warehouse before confirming receipt.',
+      });
+      return;
+    }
+
+    // Validate discrepancy drafts
+    for (let i = 0; i < this.draftDiscrepancies.length; i++) {
+      const d = this.draftDiscrepancies[i];
+      if (!d.reason) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Discrepancy Validation',
+          detail: `Discrepancy Report #${i + 1} is missing a reason. Please select one.`,
+        });
+        d.isCollapsed = false;
+        return;
+      }
+      if (d.items.length === 0) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Discrepancy Validation',
+          detail: `Discrepancy Report #${i + 1} has no items. Add at least one affected item or remove the report.`,
+        });
+        d.isCollapsed = false;
+        return;
+      }
+      const invalidItem = d.items.find(
+        di => (di.semiDamaged || 0) + (di.damaged || 0) <= 0
+      );
+      if (invalidItem) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid Discrepancy Quantities',
+          detail: `Item "${invalidItem.productName}" in Discrepancy Report #${i + 1} has 0 reported quantities. Every listed item must have at least 1 semi-damaged or damaged quantity, or be removed.`,
+        });
+        d.isCollapsed = false;
+        return;
+      }
+    }
+
+    // Check discrepancy quantities do not exceed GOOD received quantity per variation
+    for (const d of this.draftDiscrepancies) {
+      for (const di of d.items) {
+        const goodReceived = this.getTotalGoodReceivedForVariation(di.variationId);
+        const totalDiscrepancy = this.getTotalDiscrepancyQtyForVariation(di.variationId);
+        if (totalDiscrepancy > goodReceived) {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Quantity Exceeds Received',
+            detail: `Total reported quantity for "${di.productName}" across all discrepancy reports is ${totalDiscrepancy} ${di.unit}, but only ${goodReceived} ${di.unit} were received as Good stock. Please reduce the quantities.`,
+          });
+          d.isCollapsed = false;
+          return;
+        }
+      }
+    }
+
     const header = this.isPurchaseOrder
       ? 'Confirm Order Receipt'
       : this.isTransferOrder
         ? 'Confirm Transfer Receipt'
-        : 'Confirm Customer Return';
-
-    const message = this.isPurchaseOrder
-      ? 'Confirm receipt of this purchase order? This will finalize the receiving record.'
-      : this.isTransferOrder
-        ? 'Confirm receipt of this transfer order? This will finalize the receiving record.'
-        : 'Confirm receipt of this customer return? This will finalize the receiving record.';
-
-    const acceptLabel = this.isPurchaseOrder
-      ? 'Confirm Order'
-      : this.isTransferOrder
-        ? 'Confirm Transfer'
-        : 'Confirm Return';
+        : 'Confirm Return Receipt';
 
     this.confirmationService.confirm({
       header,
-      message,
-      icon: 'pi pi-check-circle',
-      acceptLabel,
-      rejectLabel: 'Review Again',
-      acceptButtonStyleClass: 'p-button-primary',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.submitConfirmation(),
+      message: 'Are you sure you want to confirm this receipt? Inventory will be updated.',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Confirm',
+      rejectLabel: 'Cancel',
+      accept: () => {
+        this.submitConfirmation();
+      },
     });
   }
 
-  private submitConfirmation(): void {
-    if (!this.order) {
-      return;
+  getTotalGoodReceivedForVariation(variationId: number): number {
+    return this.items
+      .filter(i => i.variationId === variationId && i.supplyType === SupplyType.GOOD)
+      .reduce((sum, i) => sum + (i.good || 0), 0);
+  }
+
+  getTotalDiscrepancyQtyForVariation(variationId: number): number {
+    let total = 0;
+    for (const draft of this.draftDiscrepancies) {
+      for (const di of draft.items) {
+        if (di.variationId === variationId) {
+          total += (di.semiDamaged || 0) + (di.damaged || 0);
+        }
+      }
     }
+    return total;
+  }
+
+  isDiscrepancyItemExceeded(di: DraftDiscrepancyItem): boolean {
+    return (
+      this.getTotalDiscrepancyQtyForVariation(di.variationId) >
+      this.getTotalGoodReceivedForVariation(di.variationId)
+    );
+  }
+
+  isDiscrepancyItemInvalid(di: DraftDiscrepancyItem): boolean {
+    return this.submitted && (di.semiDamaged || 0) + (di.damaged || 0) <= 0;
+  }
+
+  private submitConfirmation(): void {
+    if (!this.order) return;
 
     this.isLoading = true;
+    const normalizedNote = this.confirmation.notes?.trim() || undefined;
+    const supervisorId = this.confirmation.warehouseSupervisor?.trim() || undefined;
+    const staffIds = supervisorId ? [supervisorId] : [];
+
     const payloadItems: ConfirmInventoryOrderItem[] = this.items.map(item => {
       const base = {
         receivedGood: item.good || null,
-        receivedDamaged: item.damaged || null,
-        receivedSemiDamaged: item.semiDamaged || null,
+        receivedDamaged: null,
+        receivedSemiDamaged: null,
       };
 
       if (item.receivingType === ReceivingType.EXPECTED) {
@@ -796,19 +911,33 @@ export class ReceivingConfirmPage implements OnInit {
       }
     });
 
-    const staffIds = [this.confirmation.warehouseSupervisor].filter(
-      (staffId): staffId is string => staffId.trim().length > 0
-    );
-
-    const normalizedNote = this.confirmation.notes?.trim()
-      ? this.confirmation.notes.trim()
-      : undefined;
-
     const basePayload = {
       note: normalizedNote,
       items: payloadItems,
       staff: staffIds,
-      warehouseId: this.isReturnOrder ? this.confirmation.warehouseId : undefined,
+      receivedPallets: this.confirmation.receivedPallets !== null && this.confirmation.receivedPallets !== undefined
+        ? Number(this.confirmation.receivedPallets)
+        : undefined,
+      warehouseId: this.isReturnOrder ? this.confirmation.warehouseId || undefined : undefined,
+      attachmentIds: this.orderAttachmentIds.filter(id => !!id),
+      discrepancies: this.draftDiscrepancies
+        .filter(d => d.items.some(di => (di.semiDamaged || 0) + (di.damaged || 0) > 0))
+        .map(d => ({
+          pallet: d.pallet !== null && d.pallet !== undefined ? Number(d.pallet) : undefined,
+          reason: d.reason,
+          description: d.description?.trim() || undefined,
+          warehouseSupervisorId: supervisorId || d.warehouseSupervisorId || undefined,
+          attachmentIds: d.attachmentIds.filter(id => !!id),
+          items: d.items
+            .filter(di => (di.semiDamaged || 0) + (di.damaged || 0) > 0)
+            .map(di => ({
+              variationId: di.variationId,
+              semiDamaged: di.semiDamaged || 0,
+              damaged: di.damaged || 0,
+              sourceSupply: di.sourceSupply || 'good',
+              status: 1,
+            })),
+        })),
     };
 
     const request$ = this.isPurchaseOrder
@@ -835,6 +964,247 @@ export class ReceivingConfirmPage implements OnInit {
         this.messageService.add({ severity: 'error', summary: 'Error', detail: errorMessage });
       },
     });
+  }
+
+  populateReasonOptions(): void {
+    this.reasonOptions = Object.values(DiscrepancyReportReason).map(val => ({
+      label: this.getReasonLabel(val),
+      value: val,
+    }));
+  }
+
+  addDraftDiscrepancy(): void {
+    this.draftDiscrepancies.forEach(d => (d.isCollapsed = true));
+
+    this.draftDiscrepancies.push({
+      id: `draft-${Date.now()}`,
+      reason: '',
+      description: '',
+      warehouseSupervisorId: this.confirmation.warehouseSupervisor || '',
+      pallet: null,
+      items: [],
+      isCollapsed: false,
+      attachmentIds: [],
+      attachments: [],
+    });
+    this.recalcTotals();
+  }
+
+  removeDraftDiscrepancy(index: number): void {
+    this.draftDiscrepancies.splice(index, 1);
+    this.recalcTotals();
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  onFileSelectedForDraft(event: Event, draftIndex: number): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const draft = this.draftDiscrepancies[draftIndex];
+    if (!draft) return;
+
+    const files = Array.from(input.files);
+    if (draft.attachments.length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments per discrepancy report.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      const att = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        url: '',
+      };
+
+      draft.attachments.push(att);
+      this.cdr.detectChanges();
+
+      this.discrepancyReportsApi.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          draft.attachmentIds.push(res.fileId);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          draft.attachments = draft.attachments.filter(a => a !== att);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeAttachmentFromDraft(draftIndex: number, fileIndex: number): void {
+    const draft = this.draftDiscrepancies[draftIndex];
+    if (!draft) return;
+
+    const att = draft.attachments[fileIndex];
+    if (att && att.id) {
+      draft.attachmentIds = draft.attachmentIds.filter(id => id !== att.id);
+    }
+    draft.attachments.splice(fileIndex, 1);
+    this.cdr.detectChanges();
+  }
+
+  onOrderFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    if (this.orderAttachments.length + files.length > 8) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Limit Exceeded',
+        detail: 'You can upload a maximum of 8 attachments for this receiving order.',
+      });
+      return;
+    }
+
+    files.forEach(file => {
+      const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
+
+      const att = {
+        id: '',
+        name: file.name,
+        size: sizeStr,
+        uploading: true,
+        url: '',
+      };
+
+      this.orderAttachments.push(att);
+      this.cdr.detectChanges();
+
+      this.inventoryOrderApi.uploadAttachment(file).subscribe({
+        next: res => {
+          att.uploading = false;
+          att.id = res.fileId;
+          att.url = res.url;
+          this.orderAttachmentIds.push(res.fileId);
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          att.uploading = false;
+          this.orderAttachments = this.orderAttachments.filter(a => a !== att);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload "${file.name}": ${err.error?.message || err.message}`,
+          });
+          this.cdr.detectChanges();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeOrderAttachment(event: Event, fileIndex: number): void {
+    event.stopPropagation();
+    const att = this.orderAttachments[fileIndex];
+    if (att && att.id) {
+      this.orderAttachmentIds = this.orderAttachmentIds.filter(id => id !== att.id);
+    }
+    this.orderAttachments.splice(fileIndex, 1);
+    this.cdr.detectChanges();
+  }
+
+  previewAttachment(file: { name: string; url?: string }): void {
+    if (!file.url) return;
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(file.name);
+    this.previewTitle = file.name || 'Attachment Preview';
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
+  }
+
+
+
+  get activeDiscrepancyExistingVariationIds(): number[] {
+    if (this.activeDiscrepancyIndex < 0 || this.activeDiscrepancyIndex >= this.draftDiscrepancies.length) {
+      return [];
+    }
+    return this.draftDiscrepancies[this.activeDiscrepancyIndex].items.map(i => i.variationId);
+  }
+
+  onChooseDiscrepancyItem(index: number): void {
+    this.activeDiscrepancyIndex = index;
+    this.showDiscrepancyItemsModal = true;
+  }
+
+  onDiscrepancyItemsSelected(selected: OrderModalItem[]): void {
+    if (this.activeDiscrepancyIndex < 0 || this.activeDiscrepancyIndex >= this.draftDiscrepancies.length) {
+      return;
+    }
+    const draft = this.draftDiscrepancies[this.activeDiscrepancyIndex];
+    selected.forEach(item => {
+      const exists = draft.items.some(di => di.variationId === item.variationId);
+      if (!exists) {
+        draft.items.push({
+          id: `draft-item-${Date.now()}-${item.variationId}`,
+          variationId: item.variationId,
+          productName: item.productName,
+          variant: item.variant || 'N/A',
+          sku: item.sku,
+          unit: item.unit || 'pcs',
+          semiDamaged: 0,
+          damaged: 0,
+          sourceSupply: 'good',
+        });
+      }
+    });
+    this.recalcTotals();
+  }
+
+  removeDiscrepancyItem(discrepancyIndex: number, itemId: string): void {
+    const draft = this.draftDiscrepancies[discrepancyIndex];
+    draft.items = draft.items.filter(item => item.id !== itemId);
+    this.recalcTotals();
+  }
+
+  getReasonLabel(reason: string | undefined): string {
+    if (!reason) return '';
+    const map: Record<string, string> = {
+      [DiscrepancyReportReason.MISHANDLED]: 'Mishandled',
+      [DiscrepancyReportReason.DAMAGED_IN_TRANSIT]: 'Damaged in Transit',
+      [DiscrepancyReportReason.DAMAGED_DURING_LOADING]: 'Damaged During Loading',
+      [DiscrepancyReportReason.DAMAGED_DURING_UNLOADING]: 'Damaged During Unloading',
+      [DiscrepancyReportReason.DAMAGED_DURING_STORAGE]: 'Damaged During Storage',
+      [DiscrepancyReportReason.FOUND_DAMAGED]: 'Found Damaged',
+      [DiscrepancyReportReason.DEFECTIVE_ON_ARRIVAL]: 'Defective on Arrival',
+      [DiscrepancyReportReason.PACKAGING_FAILURE]: 'Packaging Failure',
+      [DiscrepancyReportReason.WATER_DAMAGE]: 'Water Damage',
+      [DiscrepancyReportReason.PEST_DAMAGE]: 'Pest Damage',
+      [DiscrepancyReportReason.EXPIRED]: 'Expired',
+      [DiscrepancyReportReason.THEFT_OR_LOSS]: 'Theft or Loss',
+      [DiscrepancyReportReason.EQUIPMENT_MALFUNCTION]: 'Equipment Malfunction',
+      [DiscrepancyReportReason.OTHER]: 'Other',
+    };
+    return map[reason] ?? reason;
   }
 
   navigateToReceive(): void {

@@ -15,7 +15,7 @@ import {
   ConfirmReturnPayload,
   ConfirmPayoutPayload,
 } from '../services/refunds-api.service';
-import { RefundRequest, Meta, RefundRequestStatus } from '@pentacore/models';
+import { RefundRequest, Meta, RefundRequestStatus, RefundType } from '@pentacore/models';
 
 type LastAction = 'approve' | 'reject' | 'confirmReturn' | 'confirmPayout' | null;
 
@@ -27,6 +27,9 @@ interface RefundsState {
   error: string | null;
   query: string;
   status: RefundRequestStatus[];
+  type: RefundType | null;
+  from: string | null;
+  to: string | null;
   page: number;
   pageSize: number;
   lastAction: LastAction;
@@ -40,6 +43,9 @@ const initialState: RefundsState = {
   error: null,
   query: '',
   status: [],
+  type: null,
+  from: null,
+  to: null,
   page: 1,
   pageSize: 10,
   lastAction: null,
@@ -53,6 +59,9 @@ export const RefundsStore = signalStore(
       page: store.page(),
       query: store.query() || undefined,
       status: store.status().length > 0 ? store.status() : undefined,
+      type: store.type() || undefined,
+      from: store.from() || undefined,
+      to: store.to() || undefined,
       page_size: store.pageSize(),
     })),
 
@@ -62,20 +71,36 @@ export const RefundsStore = signalStore(
   withMethods((store, api = inject(RefundsApiService)) => ({
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
     setStatus: (status: RefundRequestStatus[]) => patchState(store, { status, page: 1 }),
+    setType: (type: RefundType | null) => patchState(store, { type, page: 1 }),
+    setFrom: (from: string | null) => patchState(store, { from, page: 1 }),
+    setTo: (to: string | null) => patchState(store, { to, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
     clearError: () => patchState(store, { error: null }),
+    clearLastAction: () => patchState(store, { lastAction: null }),
+    clearFilters: () =>
+      patchState(store, {
+        query: '',
+        status: [],
+        type: null,
+        from: null,
+        to: null,
+        page: 1,
+      }),
 
     loadAll: rxMethod<{
       page: number;
       query?: string;
       status?: RefundRequestStatus[];
+      type?: RefundType;
+      from?: string;
+      to?: string;
       page_size: number;
     }>(
       pipe(
         debounceTime(300),
         distinctUntilChanged((prev, curr) => JSON.stringify(prev) === JSON.stringify(curr)),
-        tap(() => patchState(store, { loading: true, error: null })),
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
         switchMap(params =>
           api.getAll(params).pipe(
             tapResponse({
@@ -98,28 +123,34 @@ export const RefundsStore = signalStore(
       )
     ),
 
-    refresh() {
-      patchState(store, { loading: true, error: null });
-      api.getAll(store.apiParams()).subscribe({
-        next: response => {
-          patchState(store, {
-            refunds: response.refunds,
-            meta: response.meta,
-            loading: false,
-          });
-        },
-        error: err => {
-          patchState(store, {
-            loading: false,
-            error: err.message || 'Failed to refresh refund requests',
-          });
-        },
-      });
-    },
+    refresh: rxMethod<void>(
+      pipe(
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
+        switchMap(() =>
+          api.getAll(store.apiParams()).pipe(
+            tapResponse({
+              next: response => {
+                patchState(store, {
+                  refunds: response.refunds,
+                  meta: response.meta,
+                  loading: false,
+                });
+              },
+              error: (err: { message?: string }) => {
+                patchState(store, {
+                  loading: false,
+                  error: err.message || 'Failed to refresh refund requests',
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
 
     loadById: rxMethod<number>(
       pipe(
-        tap(() => patchState(store, { loading: true, error: null })),
+        tap(() => patchState(store, { loading: true, error: null, lastAction: null })),
         switchMap(id =>
           api.get(id).pipe(
             tapResponse({

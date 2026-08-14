@@ -1,3 +1,5 @@
+<p-toast />
+
 <div class="details-container">
   <div class="page-header">
     <p-button [text]="true" [rounded]="true" icon="pi pi-angle-left" (click)="onBack()" />
@@ -15,9 +17,9 @@
     </div>
   } @else if (customer(); as c) {
     @if (authService.hasPermission(PermissionAction.CUSTOMER_READ)) {
-      <div class="details-layout">
-        <!-- LEFT COLUMN -->
-        <div class="left-column">
+      <div class="details-layout grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- LEFT COLUMN: Customer Info & History -->
+        <div class="lg:col-span-2 flex flex-col gap-4">
           <!-- Customer Info Card -->
           <div class="card">
             <div class="customer-header">
@@ -28,11 +30,20 @@
               >
                 {{ c.type }}
               </span>
-            </div>
-
-            <div class="info-block">
-              <span class="info-label">Customer ID:</span>
-              <span class="info-value">{{ c.id }}</span>
+              @if (c.isInactive) {
+                <span
+                  class="badge"
+                  style="background: #fff7ed; color: #9a3412; border: 1px solid #fed7aa"
+                  [title]="'Last order: ' + c.lastOrderAt"
+                >
+                  <i class="pi pi-clock"></i>
+                  {{
+                    c.inactivityReason === 'no_orders_ever'
+                      ? 'No orders yet'
+                      : 'Inactive'
+                  }}
+                </span>
+              }
             </div>
 
             <div class="info-block">
@@ -51,6 +62,16 @@
             </div>
 
             <div class="info-block">
+              <span class="info-label">Last Order:</span>
+              <span class="info-value">{{ c.lastOrderAt }}</span>
+            </div>
+
+            <div class="info-block">
+              <span class="info-label">Date of Registration:</span>
+              <span class="info-value">{{ c.registeredAt }}</span>
+            </div>
+
+            <div class="info-block">
               <span class="info-label">Social Media and Website:</span>
             </div>
             <div class="social-links">
@@ -59,6 +80,124 @@
               <span><i class="pi pi-globe"></i> {{ c.website }}</span>
             </div>
           </div>
+
+          <!-- Customer Special Discount Card -->
+          @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) || c.discount > 0) {
+            <div class="card">
+              <h2 class="card-title flex items-center gap-2">
+                <i class="pi pi-percentage text-primary"></i>
+                <span>Customer Special Discount</span>
+              </h2>
+              @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
+                <p class="text-xs text-slate-500 mb-3">
+                  Assign an automatic percentage discount (0-100%) applied to all orders placed by this customer.
+                </p>
+
+                <div class="flex items-center gap-2 mb-3">
+                  <p-inputNumber
+                    [ngModel]="discountInput()"
+                    (ngModelChange)="discountInput.set($event)"
+                    suffix="%"
+                    [min]="0"
+                    [max]="100"
+                    styleClass="w-full"
+                    class="w-full"
+                    placeholder="0%"
+                  />
+                  <p-button
+                    label="Save"
+                    icon="pi pi-check"
+                    size="small"
+                    severity="primary"
+                    [loading]="savingDiscount()"
+                    (onClick)="saveDiscount()"
+                  />
+                </div>
+
+                @if (c.discount > 0) {
+                  <div class="flex items-center justify-between bg-slate-50 p-2 border border-slate-200 rounded text-xs">
+                    <span class="font-semibold text-slate-700">Active Discount: {{ c.discount }}%</span>
+                    <p-button
+                      label="Clear"
+                      icon="pi pi-trash"
+                      size="small"
+                      severity="danger"
+                      [text]="true"
+                      [loading]="savingDiscount()"
+                      (onClick)="clearDiscount()"
+                    />
+                  </div>
+                }
+              } @else if (c.discount > 0) {
+                <div class="bg-slate-50 p-2 border border-slate-200 rounded text-xs">
+                  <span class="font-semibold text-slate-700">Active Discount: {{ c.discount }}%</span>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- Customer Internal Notes Card -->
+          @if (authService.hasPermission(PermissionAction.CUSTOMER_NOTES_MANAGE) || c.note) {
+            <div class="card">
+              <h2 class="card-title flex items-center gap-2">
+                <i class="pi pi-file-edit text-primary"></i>
+                <span>Notes</span>
+              </h2>
+              @if (authService.hasPermission(PermissionAction.CUSTOMER_NOTES_MANAGE)) {
+                <p class="text-xs text-slate-500 mb-3">
+                  Private notes visible only to store management and support staff.
+                </p>
+
+                <textarea
+                  pTextarea
+                  [ngModel]="noteInput()"
+                  (ngModelChange)="noteInput.set($event)"
+                  rows="4"
+                  placeholder="Add private notes about this customer..."
+                  class="w-full text-sm p-2 border border-slate-300 rounded mb-3 resize-y"
+                ></textarea>
+
+                <div class="flex items-center justify-between">
+                  <div class="flex gap-2">
+                    <p-button
+                      label="Save Note"
+                      icon="pi pi-check"
+                      size="small"
+                      severity="primary"
+                      [loading]="savingNote()"
+                      (onClick)="saveNote()"
+                    />
+                    @if (c.note) {
+                      <p-button
+                        label="Clear Note"
+                        icon="pi pi-trash"
+                        size="small"
+                        severity="danger"
+                        [outlined]="true"
+                        [loading]="savingNote()"
+                        (onClick)="clearNote()"
+                      />
+                    }
+                  </div>
+                </div>
+              } @else if (c.note) {
+                <p class="text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 p-3 border border-slate-200 rounded">
+                  {{ c.note }}
+                </p>
+              }
+
+              @if (c.noteUpdatedAt || c.noteAuthorName) {
+                <div class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100 flex items-center gap-1">
+                  <i class="pi pi-user text-slate-400"></i>
+                  <span>
+                    Last written
+                    @if (c.noteAuthorName) { by <strong>{{ c.noteAuthorName }}</strong> }
+                    @if (c.noteUpdatedAt) { on {{ c.noteUpdatedAt }} }
+                  </span>
+                </div>
+              }
+            </div>
+          }
 
           <!-- Order History Card -->
           <div class="card">
@@ -75,7 +214,7 @@
               </ng-template>
               <ng-template pTemplate="body" let-order>
                 <tr>
-                  <td>{{ order.orderId }}</td>
+                  <td>{{ order.trackingId }}</td>
                   <td>{{ order.orderDate }}</td>
                   <td>₱ {{ order.total | number: '1.2-2' }}</td>
                   <td>{{ order.status }}</td>
@@ -84,7 +223,7 @@
                       <p-button
                         [text]="true"
                         icon="pi pi-info-circle"
-                        (click)="viewOrder(order.orderId)"
+                        (click)="viewOrder(order.id)"
                       />
                     }
                   </td>

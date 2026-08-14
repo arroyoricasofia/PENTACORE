@@ -11,6 +11,7 @@ import {
 } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-two-factor-page',
@@ -24,6 +25,7 @@ export class TwoFactorPage implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   loading = signal(false);
   serverError = signal<string | null>(null);
@@ -45,7 +47,7 @@ export class TwoFactorPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.title.setTitle('Two-Factor Authentication | Pentacore');
+    this.title.setTitle(`Two-Factor Authentication | ${this.brandThemeService.companyName()}`);
   }
 
   toggleMode(): void {

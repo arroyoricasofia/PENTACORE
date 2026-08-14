@@ -1,28 +1,12 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PaymentApprovalStatus, PaymentApprovalType, Meta } from '@pentacore/models';
+import { PaymentApproval, Meta } from '@pentacore/models';
 import {
   PaymentApprovalsDecisionRequest,
   PaymentApprovalsIndexRequest,
 } from '@pentacore/validators';
 import { createParams } from '../../../shared/utils/create-params';
-
-export interface PaymentApprovalRecord {
-  id: string;
-  targetType: PaymentApprovalType;
-  targetId: string;
-  status: PaymentApprovalStatus;
-  requestedByUserId: string | null;
-  decidedByUserId: string | null;
-  decidedAt: string | null;
-  decisionNote: string | null;
-  metadata: Record<string, unknown> | null;
-  createdAt: string;
-  updatedAt: string;
-  requestedBy: { firstName: string; lastName: string } | null;
-  decidedBy: { firstName: string; lastName: string } | null;
-}
 
 @Injectable({
   providedIn: 'root',
@@ -33,13 +17,23 @@ export class PaymentApprovalsApiService {
 
   getAll(
     params?: Partial<PaymentApprovalsIndexRequest>
-  ): Observable<{ data: PaymentApprovalRecord[]; meta: Meta }> {
-    return this.http.get<{ data: PaymentApprovalRecord[]; meta: Meta }>(this.base, {
+  ): Observable<{ data: PaymentApproval[]; meta: Meta }> {
+    return this.http.get<{ data: PaymentApproval[]; meta: Meta }>(this.base, {
       params: createParams(params ?? {}),
     });
   }
 
-  decide(id: string, dto: PaymentApprovalsDecisionRequest): Observable<PaymentApprovalRecord> {
-    return this.http.patch<PaymentApprovalRecord>(`${this.base}/${id}/decision`, dto);
+  get(id: string): Observable<PaymentApproval> {
+    return this.http.get<PaymentApproval>(`${this.base}/${id}`);
+  }
+
+  decide(
+    id: string,
+    dto: PaymentApprovalsDecisionRequest
+  ): Observable<{ message: string; data: PaymentApproval }> {
+    return this.http.patch<{ message: string; data: PaymentApproval }>(
+      `${this.base}/${id}/decision`,
+      dto
+    );
   }
 }

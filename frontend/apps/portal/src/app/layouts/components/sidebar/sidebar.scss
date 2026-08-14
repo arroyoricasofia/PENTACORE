@@ -1,7 +1,7 @@
 $md: 768px;
 
 .sidebar {
-  background-color: var(--p-blue-600);
+  background-color: var(--brand-primary-color, var(--sidebar-bg, #3b82f6));
   color: #ecf0f1;
   height: 100vh;
   width: 200px;

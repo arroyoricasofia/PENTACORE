@@ -1,14 +1,19 @@
 import { PurchaseRequisitionSchema } from '#database/schema'
-import { belongsTo, hasMany, hasOne, beforeCreate } from '@adonisjs/lucid/orm'
+import { belongsTo, hasMany, hasOne, beforeCreate, column } from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
 import User from '#models/user'
 import PurchaseRequisitionItem from '#models/purchase_requisition_item'
 import PurchaseOrder from '#models/purchase_order'
+import Supplier from '#models/supplier'
 import { randomUUID } from 'node:crypto'
+import { PurchaseOrderType } from '@pentacore/models'
 
 export default class PurchaseRequisition extends PurchaseRequisitionSchema {
   static selfAssignPrimaryKey = true
+
+  @column()
+  declare type: PurchaseOrderType
 
   @beforeCreate()
   static assignUuid(requisition: PurchaseRequisition) {
@@ -17,6 +22,9 @@ export default class PurchaseRequisition extends PurchaseRequisitionSchema {
 
   @belongsTo(() => Warehouse)
   declare warehouse: BelongsTo<typeof Warehouse>
+
+  @belongsTo(() => Supplier)
+  declare supplier: BelongsTo<typeof Supplier>
 
   @belongsTo(() => User, { foreignKey: 'createdBy' })
   declare creator: BelongsTo<typeof User>

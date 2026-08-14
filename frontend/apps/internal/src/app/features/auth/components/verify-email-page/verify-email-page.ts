@@ -4,6 +4,7 @@ import { AuthApiService } from '../../services/auth-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ButtonModule } from 'primeng/button';
 import { Title } from '@angular/platform-browser';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-verify-email-page',
@@ -18,12 +19,13 @@ export class VerifyEmailPage implements OnInit {
   private authApi = inject(AuthApiService);
   private authService = inject(AuthService);
   private title = inject(Title);
+  protected brandThemeService = inject(BrandThemeService);
 
   token: string | null = null;
   state = signal<'idle' | 'verifying' | 'success' | 'expired' | 'invalid'>('idle');
 
   ngOnInit(): void {
-    this.title.setTitle('Verify Email │ Pentacore');
+    this.title.setTitle(`Verify Email │ ${this.brandThemeService.companyName()}`);
 
     this.token = this.route.snapshot.queryParamMap.get('token');
 

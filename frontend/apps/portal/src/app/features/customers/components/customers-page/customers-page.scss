@@ -53,7 +53,7 @@ $md: 768px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border: 1px solid var(--p-blue-500); /* As seen in wireframe */
+  border: 1px solid var(--p-primary-500); /* As seen in wireframe */
   border-radius: 8px;
   padding: 1rem;
   cursor: pointer;
@@ -157,6 +157,72 @@ $md: 768px;
     :deep(.p-select) {
       width: 100%;
     }
+  }
+}
+
+.customer-filters {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.sort-select {
+  margin-top: 0.5rem;
+  min-height: 2.5rem;
+
+  @media (max-width: $md) {
+    width: 100%;
+  }
+}
+
+.sort-filter {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+
+  .filter-label {
+    font-size: 1rem;
+    font-weight: 500;
+    color: var(--p-grey-700);
+    white-space: nowrap;
+  }
+}
+
+.order-timeline-filter {
+  margin-top: 0.5rem;
+
+  :deep(.timeline-datepicker) {
+    min-height: 2.5rem;
+
+    input {
+      min-height: 2.5rem;
+      border-radius: 6px;
+      font-size: 0.875rem;
+    }
+  }
+
+  @media (max-width: $md) {
+    width: 100%;
+
+    :deep(.timeline-datepicker) {
+      width: 100%;
+    }
+  }
+}
+
+.customer-card .badge.inactivity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fed7aa;
+
+  &.never-ordered {
+    background: #f3f4f6;
+    color: #4b5563;
+    border-color: #d1d5db;
   }
 }
 

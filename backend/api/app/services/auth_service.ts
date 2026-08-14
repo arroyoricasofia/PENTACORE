@@ -1,7 +1,12 @@
 import { type ChangePasswordRequest, type RegisterRequest } from '@pentacore/validators'
 import User from '#models/user'
 import CustomerProfile from '#models/customer_profile'
-import { UserType, PermissionAction, type AccessContext } from '@pentacore/models'
+import {
+  UserType,
+  PermissionAction,
+  type AccessContext,
+  type TemporaryRoleAssignment,
+} from '@pentacore/models'
 import { DateTime } from 'luxon'
 import logger from '@adonisjs/core/services/logger'
 import hash from '@adonisjs/core/services/hash'
@@ -14,6 +19,8 @@ import { inject } from '@adonisjs/core'
 import cache from '@adonisjs/cache/services/main'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import db from '@adonisjs/lucid/services/db'
+import UserRole from '#models/user_role'
 
 @inject()
 export class AuthService {
@@ -53,68 +60,98 @@ export class AuthService {
       return { roles: [], highestRank: 0, permissions: [], warehouseIds: [] }
     }
 
-    if (userType === UserType.ROOT) {
+    if (userType === UserType.ROOT || userType === UserType.SYSTEM_ADMIN) {
+      const allPermissions = Object.values(PermissionAction)
       return {
-        roles: ['root'],
+        roles: [userType === UserType.ROOT ? 'Root' : 'System Admin'],
         highestRank: 1000,
-        permissions: Object.values(PermissionAction),
+        permissions: allPermissions,
         warehouseIds: [],
+        warehouses: [],
+        temporaryRoles: [],
+        nextAccessChangeAt: null,
       }
     }
 
-    return cache.getOrSet({
-      key: `user:${userId}:access`,
-      ttl: '1h',
-      factory: async () => {
-        logger.info('AccessContext cache miss — hydrating from DB', { userId })
+    const now = DateTime.utc()
+    const activeAssignments = await UserRole.query()
+      .where('userId', userId)
+      .whereNull('revokedAt')
+      .where('startsAt', '<=', now.toSQL()!)
+      .where((q) => q.whereNull('expiresAt').orWhere('expiresAt', '>', now.toSQL()!))
+      .preload('role', (roleQuery) => roleQuery.preload('permissions'))
+      .preload('assigner', (assignerQuery) => assignerQuery.select('id', 'firstName', 'lastName'))
+      .orderBy('createdAt', 'asc')
 
-        const user = await User.query()
-          .where('id', userId)
-          .preload('roles', (rolesQuery) => {
-            rolesQuery.preload('permissions')
-          })
-          .preload('warehouses')
-          .select('id', 'user_type', 'warehouse_scope')
-          .firstOrFail()
+    const permissionSet = new Set<string>()
+    const roles: string[] = []
+    let highestRank = 0
 
-        const roles: string[] = []
-        let highestRank = 0
-        const permissionSet = new Set<string>()
+    for (const assignment of activeAssignments) {
+      if (!roles.includes(assignment.role.roleName)) {
+        roles.push(assignment.role.roleName)
+      }
+      highestRank = Math.max(highestRank, assignment.role.rank)
+      for (const permission of assignment.role.permissions) {
+        permissionSet.add(permission.name)
+      }
+    }
 
-        for (const role of user.roles) {
-          roles.push(role.roleName)
-          if (role.rank > highestRank) {
-            highestRank = role.rank
-          }
-          for (const perm of role.permissions) {
-            permissionSet.add(perm.name)
-          }
-        }
+    const temporaryAssignments = activeAssignments.filter((a) => a.expiresAt !== null)
 
-        let warehouseIds = user.warehouses.map((w) => w.id)
-        let warehouses = user.warehouses.map((w) => ({ id: w.id, name: w.name }))
+    const user = await User.query()
+      .where('id', userId)
+      .select('id', 'warehouse_scope')
+      .firstOrFail()
 
-        if (
-          user.warehouseScope === 'all' ||
-          user.userType === UserType.ROOT ||
-          user.userType === UserType.SYSTEM_ADMIN
-        ) {
-          const warehouseModule = await import('#models/warehouse')
-          const Warehouse = warehouseModule.default
-          const allWarehouses = await Warehouse.query().where('isActive', true).select('id', 'name')
-          warehouseIds = allWarehouses.map((w) => w.id)
-          warehouses = allWarehouses.map((w) => ({ id: w.id, name: w.name }))
-        }
+    let warehouseRows: Array<{
+      id: string
+      name: string
+      is_default?: boolean
+      expires_at?: Date | string | null
+    }>
+    if (user.warehouseScope === 'all') {
+      warehouseRows = await db
+        .from('warehouses')
+        .where('is_active', true)
+        .whereNull('deleted_at')
+        .select('id', 'name', 'is_default')
+    } else {
+      warehouseRows = await db
+        .from('warehouse_scopes as scope')
+        .join('warehouses as warehouse', 'warehouse.id', 'scope.warehouse_id')
+        .where('scope.user_id', userId)
+        .whereNull('scope.revoked_at')
+        .where('warehouse.is_active', true)
+        .whereNull('warehouse.deleted_at')
+        .where((query) => {
+          query.whereNull('scope.expires_at').orWhere('scope.expires_at', '>', now.toSQL()!)
+        })
+        .select('warehouse.id', 'warehouse.name', 'warehouse.is_default', 'scope.expires_at')
+    }
 
-        return {
-          roles,
-          highestRank,
-          permissions: [...permissionSet],
-          warehouseIds,
-          warehouses,
-        }
-      },
-    })
+    const accessBoundaries = [
+      ...temporaryAssignments.map((assignment) => assignment.expiresAt!),
+      ...warehouseRows
+        .filter((warehouse) => warehouse.expires_at)
+        .map((warehouse) => DateTime.fromJSDate(new Date(warehouse.expires_at!)).toUTC()),
+    ].sort((left, right) => left.toMillis() - right.toMillis())
+
+    return {
+      roles,
+      highestRank,
+      permissions: [...permissionSet],
+      warehouseIds: warehouseRows.map((warehouse) => warehouse.id),
+      warehouses: warehouseRows.map((warehouse) => ({
+        id: warehouse.id,
+        name: warehouse.name,
+        isDefault: warehouse.is_default ?? false,
+      })),
+      temporaryRoles: temporaryAssignments.map(
+        (assignment) => assignment.serialize() as unknown as TemporaryRoleAssignment
+      ),
+      nextAccessChangeAt: accessBoundaries[0]?.toUTC().toISO() ?? null,
+    }
   }
 
   static async clearAccessContext(userId: string): Promise<void> {

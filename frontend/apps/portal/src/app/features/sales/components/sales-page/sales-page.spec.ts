@@ -49,14 +49,12 @@ describe('SalesPage', () => {
   let fixture: ComponentFixture<SalesPage>;
 
   const salesApiMock = {
-    getSummary: vi.fn().mockReturnValue(
-      of({ totalSales: 0, averageOrderValue: 0, orderCount: 0, conversionRate: 0 })
-    ),
     getPerformance: vi.fn().mockReturnValue(of([])),
-    getPredictionsStatus: vi.fn().mockReturnValue(of({ latestRun: null })),
-    getForecastVariance: vi.fn().mockReturnValue(of({ overForecasted: [], underForecasted: [] })),
+    getPredictionsStatus: vi.fn().mockReturnValue(of({ isActive: false, latestRun: null })),
+    getChartData: vi.fn().mockReturnValue(of({ historicalDemand: [], forecastDemand: [] })),
     getHistoricalDemand: vi.fn().mockReturnValue(of([])),
     getPredictions: vi.fn().mockReturnValue(of([])),
+    getSkuMetrics: vi.fn().mockReturnValue(of({ skuMae: null, skuRmse: null })),
   };
 
   const productApiMock = {

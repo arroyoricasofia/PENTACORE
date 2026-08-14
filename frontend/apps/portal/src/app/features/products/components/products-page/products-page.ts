@@ -9,6 +9,7 @@ import {
   untracked,
   ViewChild,
   signal,
+  ChangeDetectorRef,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -36,11 +37,17 @@ import {
   Variation,
   ProductType,
   PermissionAction,
+  WarehousePrice,
 } from '@pentacore/models';
+
+/** Minimal warehouse shape compatible with both accessContext.warehouses and the full Warehouse DTO */
+interface WarehouseRef { id: string; name: string; isDefault?: boolean; isActive?: boolean; }
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-products-page',
@@ -73,14 +80,29 @@ export class ProductsPage implements OnInit {
   protected store = inject(ProductsStore);
   protected categoriesStore = inject(CategoriesStore);
   protected authService = inject(AuthService);
+  private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
   protected fallbackImage = 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG';
+
+  defaultWarehouse: WarehouseRef | null = null;
+
+  getDefaultWarehousePrice(variation: Variation | null): number {
+    if (!variation) return 0;
+    if (this.defaultWarehouse) {
+      const customPrice = variation.prices?.find((p: WarehousePrice) => p.warehouseId === this.defaultWarehouse?.id);
+      if (customPrice) {
+        return customPrice.price;
+      }
+    }
+    return variation.srp ?? 0;
+  }
 
   readonly PermissionAction = PermissionAction;
 
   query = input<string>('');
   category = input<string | null>(null);
   sub_category = input<string | null>(null);
-  status = input<ProductStatus[]>([]);
+  status = input<ProductStatus[] | ProductStatus | string | null>([]);
   page = input<number>(1);
   page_size = input<number>(10);
 
@@ -92,7 +114,7 @@ export class ProductsPage implements OnInit {
       const q = this.query() ?? '';
       const cat = this.category() ?? null;
       const sub = this.sub_category() ?? null;
-      const s = this.status() ?? [];
+      const s = this.status();
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10; // ← must be outside untracked() to be tracked
 
@@ -101,8 +123,12 @@ export class ProductsPage implements OnInit {
         this.store.setCategory(cat);
         this.store.setSubCategory(sub);
 
-        const statusArray: ProductStatus[] =
-          typeof s === 'string' ? [s as ProductStatus] : Array.isArray(s) ? s : [];
+        let statusArray: ProductStatus[] = [];
+        if (Array.isArray(s)) {
+          statusArray = s as ProductStatus[];
+        } else if (s && typeof s === 'string' && (s as string).trim().length > 0) {
+          statusArray = [s as ProductStatus];
+        }
         this.store.setStatus(statusArray);
 
         this.store.setPageSize(Number(ps) || 10);
@@ -146,6 +172,7 @@ export class ProductsPage implements OnInit {
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private variationApi = inject(VariationApiService);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   searchQuery = '';
@@ -157,13 +184,26 @@ export class ProductsPage implements OnInit {
     { label: 'All', value: null },
     { label: 'Active', value: ProductStatus.AVAILABLE },
     { label: 'Unavailable', value: ProductStatus.UNAVAILABLE },
+    { label: 'Needs Attention', value: ProductStatus.NEEDS_ATTENTION },
   ];
 
   selectedStatus: string | null = null;
 
+  isVariationUnpriced(variation: Variation | null | undefined): boolean {
+    if (!variation) return true;
+    const hasSrp = (variation.srp ?? 0) > 0;
+    const hasWarehousePrice = variation.prices?.some((p: WarehousePrice) => (p.price ?? 0) > 0) ?? false;
+    return !hasSrp && !hasWarehousePrice;
+  }
+
+  needsAttention(product: Product): boolean {
+    return this.isVariationUnpriced(product.defaultVariation);
+  }
+
   ngOnInit(): void {
-    this.titleService.setTitle('Products | Pentacore');
+    this.titleService.setTitle(`Products | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
+    this.loadDefaultWarehouse();
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created') {
@@ -177,6 +217,51 @@ export class ProductsPage implements OnInit {
       }, 300);
       this.router.navigate([], { replaceUrl: true });
     }
+  }
+
+  loadDefaultWarehouse(): void {
+    const cached = this.authService.currentUser()?.accessContext?.warehouses;
+    if (cached && cached.length > 0) {
+      this.defaultWarehouse = cached[0];
+      const allowed = this.authService.allowedWarehouseIds();
+      const allowedId = allowed && allowed.length > 0 ? allowed[0] : null;
+      if (allowedId) {
+        const match = cached.find(w => w.id === allowedId);
+        if (match) {
+          this.defaultWarehouse = match;
+        }
+      }
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const hasFullAccess = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ);
+    const warehouses$ = hasFullAccess
+      ? this.warehouseApi.getAll({ isActive: true })
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
+      next: (res) => {
+        const filtered = res.filter(w => w.isActive);
+        const allowed = this.authService.allowedWarehouseIds();
+        const allowedId = allowed && allowed.length > 0 ? allowed[0] : null;
+        if (allowedId) {
+          const match = filtered.find(w => w.id === allowedId);
+          if (match) {
+            this.defaultWarehouse = match;
+            this.cdr.markForCheck();
+            return;
+          }
+        }
+        if (filtered.length > 0) {
+          this.defaultWarehouse = filtered[0];
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load warehouses', err);
+      }
+    });
   }
 
   toggleVariants(product: Product): void {

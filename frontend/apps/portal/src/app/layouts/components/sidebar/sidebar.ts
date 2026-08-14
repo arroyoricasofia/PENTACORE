@@ -2,6 +2,7 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth-service';
+import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { PermissionAction, UserType } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -30,6 +31,7 @@ export class Sidebar {
   @Output() sidebarToggle = new EventEmitter<void>();
   isCollapsed = false;
   private auth = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
@@ -49,6 +51,12 @@ export class Sidebar {
           icon: 'pi pi-fw pi-warehouse',
           routerLink: '/inventory',
           permission: PermissionAction.INVENTORY_READ,
+        },
+        {
+          label: 'Discrepancies',
+          icon: 'pi pi-fw pi-exclamation-triangle',
+          routerLink: '/discrepancies',
+          permission: PermissionAction.DISCREPANCIES_READ,
         },
         {
           label: 'Releasing',
@@ -92,6 +100,12 @@ export class Sidebar {
           routerLink: '/warehouses',
           permission: PermissionAction.WAREHOUSE_READ,
         },
+        {
+          label: 'Suppliers',
+          icon: 'pi pi-fw pi-truck',
+          routerLink: '/suppliers',
+          permission: PermissionAction.SUPPLIER_READ,
+        },
       ],
     },
     {
@@ -108,7 +122,6 @@ export class Sidebar {
           label: 'Create Quotation',
           icon: 'pi pi-fw pi-plus-circle',
           routerLink: '/orders/create',
-          queryParams: { openSearch: 'true' },
           permission: PermissionAction.QUOTATION_CREATE,
         },
         {
@@ -120,7 +133,7 @@ export class Sidebar {
         {
           label: 'Orders',
           icon: 'pi pi-fw pi-shopping-bag',
-          routerLink: '/orders',
+          routerLink: '/orders/list',
           exact: true,
           permission: PermissionAction.ORDER_READ,
         },
@@ -137,9 +150,9 @@ export class Sidebar {
           permission: PermissionAction.COUPON_READ,
         },
         {
-          label: 'Sales',
+          label: 'Forecast',
           icon: 'pi pi-fw pi-chart-line',
-          routerLink: '/sales',
+          routerLink: '/forecast',
           permission: PermissionAction.SALES_READ,
         },
       ],
@@ -171,6 +184,12 @@ export class Sidebar {
           icon: 'pi pi-fw pi-clock',
           routerLink: '/audit-logs',
           roles: [UserType.ROOT, UserType.SYSTEM_ADMIN],
+        },
+        {
+          label: 'Brand',
+          icon: 'pi pi-fw pi-at',
+          routerLink: '/brand',
+          permission: PermissionAction.BRAND_READ,
         },
         {
           label: 'Accounts Management',

@@ -1,0 +1,212 @@
+.brandSettingsPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 4rem;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .pageTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .pageSubtitle {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin: 0.25rem 0 0 0;
+  }
+}
+
+.sectionCard {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: #ffffff;
+  overflow: visible;
+
+  .sectionHeader {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid #f1f5f9;
+
+    .sectionTitle {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 0;
+    }
+  }
+}
+
+.infoGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  padding: 1.25rem;
+}
+
+.assetBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.assetLabel {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.assetPreviewCard {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #f8fafc;
+
+  &.loginBannerCard {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.previewContainer {
+  width: 100px;
+  height: 60px;
+  border-radius: 6px;
+  background: #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+
+  &.small {
+    width: 48px;
+    height: 48px;
+  }
+
+  &.loginBannerPreview {
+    width: 150px;
+    height: 220px;
+  }
+
+  .previewImg {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+
+    &.iconOnly {
+      width: 32px;
+      height: 32px;
+    }
+  }
+}
+
+.fullWidthBlock {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+
+.socialsVerticalList {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  width: 100%;
+}
+
+.socialRowCard {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.25rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background-color: #f8fafc;
+  width: 100%;
+  box-sizing: border-box;
+
+  .socialCardHeader {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .socialCardBody {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    width: 100%;
+  }
+
+  .socialFieldGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    width: 100%;
+  }
+}
+
+.colorPickerRow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+
+  input[pInputText],
+  input {
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+  }
+
+  p-colorPicker {
+    display: flex;
+    align-items: center;
+  }
+
+  p-button {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+.bannerTableImg {
+  width: 140px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid #cbd5e1;
+}
+
+.emptyState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5rem;
+  color: #94a3b8;
+  gap: 0.5rem;
+
+  i {
+    font-size: 2rem;
+  }
+
+  p {
+    font-size: 0.875rem;
+    margin: 0;
+  }
+}
+
+::ng-deep .p-colorpicker-panel {
+  z-index: 9999 !important;
+}

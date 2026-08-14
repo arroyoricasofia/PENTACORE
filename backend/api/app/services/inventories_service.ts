@@ -8,7 +8,16 @@ import { inject } from '@adonisjs/core'
 import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
-import { InventoryStatus, ProductType, WarehouseScope } from '@pentacore/models'
+import Supplier from '#models/supplier'
+import SupplierItemCommitment from '#models/supplier_item_commitment'
+import Warehouse from '#models/warehouse'
+import {
+  Inventory,
+  InventoryStatus,
+  ProductType,
+  PurchaseOrderType,
+  WarehouseScope,
+} from '@pentacore/models'
 import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
@@ -48,7 +57,51 @@ export default class InventoriesService {
       requestedWarehouseId,
       isGlobalView,
       page: request.page,
+      supplierId: request.supplierId,
     })
+
+    let isBackorderSupplier = false
+    if (request.supplierId) {
+      const supplier = await Supplier.find(request.supplierId)
+      if (supplier && supplier.purchaseType === PurchaseOrderType.BACKORDER) {
+        isBackorderSupplier = true
+      }
+    }
+
+    if (isBackorderSupplier && request.supplierId) {
+      const commitments = await SupplierItemCommitment.query()
+        .where('supplier_id', request.supplierId)
+        .select('variation_id')
+
+      let targetWhId = !isGlobalView && requestedWarehouseId ? requestedWarehouseId : null
+      if (!targetWhId) {
+        const fallbackWarehouse = await Warehouse.query().first()
+        targetWhId = fallbackWarehouse?.id ?? null
+      }
+
+      if (targetWhId) {
+        for (const commitment of commitments) {
+          const exists = await WarehouseStock.query()
+            .where('warehouse_id', targetWhId)
+            .where('variation_id', commitment.variationId)
+            .first()
+          if (!exists) {
+            await WarehouseStock.create({
+              warehouseId: targetWhId,
+              variationId: commitment.variationId,
+              good: 0,
+              semiDamaged: 0,
+              damaged: 0,
+              reserved: 0,
+              lowStockLevel: 0,
+              criticalLevel: 0,
+              bufferStock: 0,
+              isActive: true,
+            })
+          }
+        }
+      }
+    }
 
     if (!isGlobalView && request.date !== undefined && !isToday(request.date)) {
       logger.info(`Date provided: ${request.date}, fetching inventory snapshot for that date`)
@@ -57,7 +110,11 @@ export default class InventoriesService {
 
     if (isGlobalView) {
       logger.info('No warehouse specified, aggregating inventory across all warehouses')
-      return this.getGlobalInventoryIndex(request, isRestricted ? allowedWarehouses : null)
+      return this.getGlobalInventoryIndex(
+        request,
+        isRestricted ? allowedWarehouses : null,
+        isBackorderSupplier
+      )
     }
 
     logger.info('No date provided, fetching current inventory stocks')
@@ -67,17 +124,27 @@ export default class InventoriesService {
       .preload('batches')
       .preload('variation', (variationQuery) => {
         variationQuery
-          .select('id', 'name', 'sku', 'productId', 'price')
+          .select('id', 'name', 'sku', 'productId')
+          .preload('prices')
           .preload('product', (productQuery) => {
             productQuery.select('id', 'name', 'type', 'categoryId').preload('category')
           })
       })
+
+    if (isBackorderSupplier && request.supplierId) {
+      query.whereHas('variation', (vq: any) => {
+        vq.whereHas('supplierCommitments', (sc: any) => {
+          sc.where('supplier_id', request.supplierId!)
+        })
+      })
+    }
 
     let summary: {
       inStock: number
       inactive: number
       critical: number
       lowStock: number
+      backorder: number
       needsFulfillment: number
       outOfStock: number
       slowMoving: number
@@ -86,6 +153,15 @@ export default class InventoriesService {
       .where('warehouse_stocks.warehouse_id', requestedWarehouseId)
       .join('variations', 'variations.id', 'warehouse_stocks.variation_id')
       .join('products', 'products.id', 'variations.product_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      summaryQueryBuilder.whereExists((sub) => {
+        sub
+          .from('supplier_item_commitments')
+          .whereRaw('supplier_item_commitments.variation_id = variations.id')
+          .where('supplier_item_commitments.supplier_id', request.supplierId!)
+      })
+    }
 
     if (request.category) {
       summaryQueryBuilder.where('products.category_id', request.category)
@@ -104,28 +180,27 @@ export default class InventoriesService {
 
     const avail =
       '(warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved)'
-    const isFastOrNull = `(products.type IS NULL OR products.type != '${ProductType.SLOW}')`
     const isSlow = `products.type = '${ProductType.SLOW}'`
 
     const summaryQuery = await summaryQueryBuilder
       .select([
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} < 0 then 1 end) as needs_fulfillment`
+          `count(case when warehouse_stocks.is_active = true and ${avail} < 0 then 1 end) as backorder`
         ),
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
+          `count(case when warehouse_stocks.is_active = true and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
+          `count(case when warehouse_stocks.is_active = true and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
+          `count(case when warehouse_stocks.is_active = true and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${isFastOrNull} and ${avail} = 0 then 1 end) as out_of_stock`
+          `count(case when warehouse_stocks.is_active = true and ${avail} = 0 then 1 end) as out_of_stock`
         ),
         db.raw('count(case when warehouse_stocks.is_active = false then 1 end) as inactive'),
       ])
@@ -136,7 +211,8 @@ export default class InventoriesService {
       inactive: Number(summaryQuery?.$extras?.inactive || 0),
       critical: Number(summaryQuery?.$extras?.critical || 0),
       lowStock: Number(summaryQuery?.$extras?.low_stock || 0),
-      needsFulfillment: Number(summaryQuery?.$extras?.needs_fulfillment || 0),
+      backorder: Number(summaryQuery?.$extras?.backorder || 0),
+      needsFulfillment: Number(summaryQuery?.$extras?.backorder || 0),
       outOfStock: Number(summaryQuery?.$extras?.out_of_stock || 0),
       slowMoving: Number(summaryQuery?.$extras?.slow_moving || 0),
     }
@@ -160,8 +236,6 @@ export default class InventoriesService {
         }
       })
     } else if (!request.includeAll) {
-      // Default: hide empty & unavailable items.
-      // Show if it has physical stock OR if it is active (e.g. out-of-stock active items needing replenishment).
       query.where((builder) => {
         builder
           .where('warehouse_stocks.is_active', true)
@@ -198,8 +272,6 @@ export default class InventoriesService {
       })
     }
 
-    // Sort: fast-moving danger states first, then slow-moving, unavailable last.
-    // Requires joining variations + products to determine product type.
     query
       .join('variations as sort_v', 'sort_v.id', 'warehouse_stocks.variation_id')
       .join('products as sort_p', 'sort_p.id', 'sort_v.product_id').orderByRaw(`
@@ -217,6 +289,27 @@ export default class InventoriesService {
     logger.info('successfully grabbed inventory data, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize || 20)
 
+    const commitmentQuery = SupplierItemCommitment.query()
+      .select('variation_id')
+      .sum('quantity_promised as total_promised')
+      .groupBy('variation_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      commitmentQuery.where('supplier_id', request.supplierId)
+    }
+
+    const commitments = await commitmentQuery
+
+    const commitmentMap = new Map<number, number>()
+    for (const c of commitments) {
+      commitmentMap.set(c.variationId, Number(c.$extras.total_promised || 0))
+    }
+
+    for (const stock of paginated) {
+      stock.$extras.supplierStocks = commitmentMap.get(stock.variationId) ?? 0
+      stock.$extras.supplier_stocks = commitmentMap.get(stock.variationId) ?? 0
+    }
+
     logger.info('pagination applied, returning response with summary')
     return {
       ...paginated.toJSON(),
@@ -226,11 +319,13 @@ export default class InventoriesService {
 
   private async getGlobalInventoryIndex(
     request: InventoryIndexRequest,
-    allowedWarehouseIds: string[] | null
+    allowedWarehouseIds: string[] | null,
+    isBackorderSupplier: boolean = false
   ) {
     const query = WarehouseStock.query().preload('variation', (variationQuery) => {
       variationQuery
-        .select('id', 'name', 'sku', 'productId', 'price')
+        .select('id', 'name', 'sku', 'productId')
+        .preload('prices')
         .preload('product', (productQuery) => {
           productQuery
             .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
@@ -240,6 +335,14 @@ export default class InventoriesService {
 
     if (allowedWarehouseIds) {
       query.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    if (isBackorderSupplier && request.supplierId) {
+      query.whereHas('variation', (vq: any) => {
+        vq.whereHas('supplierCommitments', (sc: any) => {
+          sc.where('supplier_id', request.supplierId!)
+        })
+      })
     }
 
     const stocks = await query
@@ -257,7 +360,6 @@ export default class InventoriesService {
         seed.isActive = stock.isActive
         seed.variation = stock.variation
 
-        // Initialize numeric fields to 0
         seed.criticalLevel = 0
         seed.lowStockLevel = 0
         seed.reserved = 0
@@ -311,6 +413,7 @@ export default class InventoriesService {
       inactive: 0,
       critical: 0,
       lowStock: 0,
+      backorder: 0,
       needsFulfillment: 0,
       outOfStock: 0,
       slowMoving: 0,
@@ -330,7 +433,8 @@ export default class InventoriesService {
         case InventoryStatus.LOW_STOCK:
           summary.lowStock += 1
           break
-        case InventoryStatus.NEEDS_FULFILLMENT:
+        case InventoryStatus.BACKORDER:
+          summary.backorder += 1
           summary.needsFulfillment += 1
           break
         case InventoryStatus.OUT_OF_STOCK:
@@ -348,8 +452,6 @@ export default class InventoriesService {
         selectedStatuses.has(this.computeInventoryStatus(stock))
       )
     } else if (!request.includeAll) {
-      // Default: hide empty & unavailable items.
-      // Show if it has physical stock OR if it is active.
       aggregated = aggregated.filter(
         (stock) => stock.isActive || stock.good + stock.semiDamaged + stock.damaged > 0
       )
@@ -357,7 +459,7 @@ export default class InventoriesService {
 
     aggregated.sort((a, b) => {
       const statusOrder: Record<InventoryStatus, number> = {
-        [InventoryStatus.NEEDS_FULFILLMENT]: 1,
+        [InventoryStatus.BACKORDER]: 1,
         [InventoryStatus.OUT_OF_STOCK]: 2,
         [InventoryStatus.CRITICAL]: 3,
         [InventoryStatus.LOW_STOCK]: 4,
@@ -378,6 +480,27 @@ export default class InventoriesService {
     const offset = (currentPage - 1) * perPage
     const data = aggregated.slice(offset, offset + perPage)
 
+    const commitmentQuery = SupplierItemCommitment.query()
+      .select('variation_id')
+      .sum('quantity_promised as total_promised')
+      .groupBy('variation_id')
+
+    if (isBackorderSupplier && request.supplierId) {
+      commitmentQuery.where('supplier_id', request.supplierId)
+    }
+
+    const commitments = await commitmentQuery
+
+    const commitmentMap = new Map<number, number>()
+    for (const c of commitments) {
+      commitmentMap.set(c.variationId, Number(c.$extras.total_promised || 0))
+    }
+
+    for (const stock of data) {
+      stock.$extras.supplierStocks = commitmentMap.get(stock.variationId) ?? 0
+      stock.$extras.supplier_stocks = commitmentMap.get(stock.variationId) ?? 0
+    }
+
     return {
       meta: {
         total,
@@ -395,27 +518,78 @@ export default class InventoriesService {
     }
   }
 
-  async getInventory(warehouseId: string | null, variationId: number) {
+  async getInventory(
+    warehouseId: string | null,
+    variationId: number,
+    supplierId?: string | null
+  ): Promise<Inventory | null> {
     logger.info(
       `Fetching inventories for warehouse ID: ${warehouseId ?? 'all'} and variation ID: ${variationId}`
     )
+
+    let supplierStock: number | null = null
+
+    if (supplierId) {
+      const supplier = await Supplier.find(supplierId)
+      if (supplier && supplier.purchaseType === PurchaseOrderType.BACKORDER) {
+        const commitment = await SupplierItemCommitment.query()
+          .where('supplier_id', supplierId)
+          .where('variation_id', variationId)
+          .first()
+
+        supplierStock = commitment?.quantityPromised ?? 0
+      }
+    }
+
     if (warehouseId) {
-      return WarehouseStock.query()
+      const stock = await WarehouseStock.query()
         .where('warehouse_id', warehouseId)
         .where('variation_id', variationId)
         .preload('batches')
+        .preload('variation', (q) => {
+          q.select('id', 'name', 'sku', 'productId').preload('product', (pq) => {
+            pq.select('id', 'name', 'type', 'categoryId')
+          })
+        })
+        .first()
+
+      if (!stock) return null
+
+      const json = stock.toJSON() as Inventory
+      json.supplierStocks = supplierStock
+      return json
     }
 
-    const stocks = await WarehouseStock.query().where('variation_id', variationId)
+    const stocks = await WarehouseStock.query()
+      .where('variation_id', variationId)
+      .preload('variation', (q) => {
+        q.select('id', 'name', 'sku', 'productId').preload('product', (pq) => {
+          pq.select('id', 'name', 'type', 'categoryId')
+        })
+      })
 
     if (stocks.length === 0) return null
 
-    const aggregated = {
+    const variation = stocks[0].variation
+    const aggregated: Inventory = {
+      id: 0,
+      warehouseId: 'all',
       variationId,
+      isActive: stocks.some((s) => s.isActive),
+      criticalLevel: 0,
+      lowStockLevel: 0,
+      bufferStock: 0,
       good: 0,
       semiDamaged: 0,
       damaged: 0,
       reserved: 0,
+      status: null,
+      createdAt: null,
+      updatedAt: null,
+      warehouse: null,
+      variation: variation ? (variation.toJSON() as any) : null,
+      batches: [],
+      supplierStocks: supplierStock,
     }
 
     for (const s of stocks) {
@@ -515,7 +689,11 @@ export default class InventoriesService {
   ) {
     logger.info(
       `Updating threshold for warehouse stock (warehouse: ${warehouseId}, variation: ${variationId})`,
-      { criticalLevel: request.criticalLevel, lowStockLevel: request.lowStockLevel }
+      {
+        criticalLevel: request.criticalLevel,
+        lowStockLevel: request.lowStockLevel,
+        bufferStock: request.bufferStock,
+      }
     )
 
     const stock = await WarehouseStock.query()
@@ -526,6 +704,7 @@ export default class InventoriesService {
 
     stock.criticalLevel = request.criticalLevel
     stock.lowStockLevel = request.lowStockLevel
+    stock.bufferStock = request.bufferStock ?? 0
     await stock.save()
 
     logger.info(`Warehouse stock thresholds updated successfully`, {
@@ -533,6 +712,7 @@ export default class InventoriesService {
       variationId,
       criticalLevel: stock.criticalLevel,
       lowStockLevel: stock.lowStockLevel,
+      bufferStock: stock.bufferStock,
     })
 
     if (actor) {
@@ -550,21 +730,18 @@ export default class InventoriesService {
       message: 'Warehouse stock thresholds updated successfully',
       criticalLevel: stock.criticalLevel,
       lowStockLevel: stock.lowStockLevel,
+      bufferStock: stock.bufferStock,
     }
   }
 
   private applyStatusFilter(query: any, status: InventoryStatus) {
     const availableExpr = '(good + semi_damaged + damaged - reserved)'
-    // Fast-moving or unassigned products only (used for stock-level filters)
-    const fastOnly = `(EXISTS (SELECT 1 FROM variations v JOIN products p ON p.id = v.product_id WHERE v.id = warehouse_stocks.variation_id AND (p.type IS NULL OR p.type != '${ProductType.SLOW}')))`
 
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        // Global — any product type with backorder (stock < 0)
+      case InventoryStatus.BACKORDER:
         query.where('is_active', true).whereRaw(`${availableExpr} < 0`)
         break
       case InventoryStatus.SLOW_MOVING:
-        // Active slow-moving items with no backorder
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} >= 0`)
@@ -575,27 +752,22 @@ export default class InventoriesService {
           })
         break
       case InventoryStatus.OUT_OF_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} = 0`).whereRaw(fastOnly)
+        query.where('is_active', true).whereRaw(`${availableExpr} = 0`)
         break
       case InventoryStatus.CRITICAL:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > 0`)
           .whereRaw(`${availableExpr} <= critical_level`)
-          .whereRaw(fastOnly)
         break
       case InventoryStatus.LOW_STOCK:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > critical_level`)
           .whereRaw(`${availableExpr} <= low_stock_level`)
-          .whereRaw(fastOnly)
         break
       case InventoryStatus.IN_STOCK:
-        query
-          .where('is_active', true)
-          .whereRaw(`${availableExpr} > low_stock_level`)
-          .whereRaw(fastOnly)
+        query.where('is_active', true).whereRaw(`${availableExpr} > low_stock_level`)
         break
       case InventoryStatus.UNAVAILABLE:
         query.where('is_active', false)
@@ -611,11 +783,7 @@ export default class InventoriesService {
     const available = stock.good + stock.semiDamaged + stock.damaged - stock.reserved
 
     if (available < 0) {
-      return InventoryStatus.NEEDS_FULFILLMENT
-    }
-
-    if (stock.variation?.product?.type === ProductType.SLOW) {
-      return InventoryStatus.SLOW_MOVING
+      return InventoryStatus.BACKORDER
     }
 
     if (available === 0) {

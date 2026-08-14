@@ -13,27 +13,16 @@
       ) {
         <div class="flex gap-2">
           <p-button
-            [label]="order.isDirectCheckout ? 'Download Order' : 'Download Quotation'"
+            [label]="isCustomerOrder ? 'Download Order' : 'Download Quotation'"
             icon="pi pi-file-pdf"
             [outlined]="true"
             severity="secondary"
             [loading]="downloadingPdf"
             (click)="downloadPdf()"
             id="btn-download-quotation-pdf"
-            [attr.aria-label]="order.isDirectCheckout ? 'Download order as PDF' : 'Download quotation as PDF'"
+            [attr.aria-label]="isCustomerOrder ? 'Download order as PDF' : 'Download quotation as PDF'"
           />
-          @if (order.isPaymentApproved) {
-            <p-button
-              label="Download Sales Invoice"
-              icon="pi pi-file-pdf"
-              [outlined]="true"
-              severity="success"
-              [loading]="downloadingInvoicePdf"
-              (click)="downloadInvoicePdf()"
-              id="btn-download-invoice-pdf"
-              aria-label="Download sales invoice as PDF"
-            />
-          }
+
         </div>
       }
     </div>
@@ -42,15 +31,10 @@
       <div class="card-header-main">
         <div class="order-title-group">
           <h2>{{ order.trackingId }}</h2>
-          <span class="badge" [ngClass]="getStatusClass(status)">{{ status }}</span>
+          <span class="badge" [ngClass]="getStatusClass(status)">{{ getStatusLabel(status) }}</span>
         </div>
         <div class="order-actions">
-          @if (
-            status !== CustomerOrderStatus.CANCELLED &&
-            status !== CustomerOrderStatus.COMPLETED &&
-            !order.isPaymentApproved &&
-            authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
-          ) {
+          @if (canCancelOrder) {
             <p-button
               label="Cancel Order"
               icon="pi pi-times"
@@ -60,7 +44,7 @@
               (click)="cancelOrder()"
             />
           }
-          @if (canInitiateRefund && !order.isDirectCheckout) {
+          @if (canInitiateRefund && isQuotation) {
             <p-button
               label="Request Return/Refund"
               icon="pi pi-backward"
@@ -75,7 +59,8 @@
             (status === CustomerOrderStatus.PENDING_PAYMENT ||
               status === CustomerOrderStatus.PENDING) &&
             !isPaymentUnderReview &&
-            !order.isDirectCheckout &&
+            !isPaymentForResubmission &&
+            isQuotation &&
             authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
           ) {
             <p-button
@@ -86,10 +71,16 @@
               (click)="showSubmitPaymentProof()"
             />
           }
-          @if (isPaymentUnderReview) {
+          @if (isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+            <p-message
+              severity="warn"
+              text="Payment proof resubmission requested. Waiting for customer to re-upload clear proof."
+              styleClass="p-2 m-0"
+            />
+          } @else if (isPaymentUnderReview) {
             <p-message
               severity="info"
-              [text]="order.isDirectCheckout ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
+              [text]="isCustomerOrder ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
               styleClass="p-2 m-0"
             />
           }
@@ -107,15 +98,15 @@
         </div>
         <div class="meta-item">
           <span class="label">Order Type:</span>
-          <span class="value">{{ order.isDirectCheckout ? 'Store Order' : 'Quotation' }}</span>
+          <span class="value">{{ isCustomerOrder ? 'Store Order' : 'Quotation' }}</span>
         </div>
         <div class="meta-item">
           <span class="label">Warehouse:</span>
           <span class="value">{{ order.warehouse?.name || 'N/A' }}</span>
         </div>
         <div class="meta-item">
-          <span class="label">Sales Manager:</span>
-          <span class="value">{{ order.customer?.firstName }} {{ order.customer?.lastName }}</span>
+          <span class="label">Sales Agent:</span>
+          <span class="value">{{ agentDisplayName }}</span>
         </div>
       </div>
     </div>
@@ -141,6 +132,18 @@
           <span class="label">Address:</span>
           <span class="value">{{ order.shippingAddress || 'N/A' }}</span>
         </div>
+        <div class="info-row">
+          <span class="label">Delivery Method:</span>
+          <span class="value font-semibold">
+            {{ order.shippingMethod === 'PICKUP' ? 'Store Pickup' : 'Company Delivery' }}
+          </span>
+        </div>
+        @if (order.warehouse) {
+          <div class="info-row">
+            <span class="label">Fulfillment Warehouse:</span>
+            <span class="value font-semibold">{{ order.warehouse.name }}</span>
+          </div>
+        }
       </div>
     </div>
 
@@ -164,7 +167,12 @@
         <ng-template pTemplate="body" let-item>
           <tr>
             <td>{{ item.qty }}</td>
-            <td>{{ item.description }}</td>
+            <td>
+              <div>{{ item.description }}</div>
+              @if (item.variation) {
+                <div style="font-size: 0.8rem; color: var(--text-color-secondary); margin-top: 2px;">{{ item.variation }}</div>
+              }
+            </td>
             <td>{{ item.unit }}</td>
             <td>₱ {{ item.unitPrice | number: '1.2-2' }}</td>
             <td>₱ {{ item.discountPrice | number: '1.2-2' }}</td>
@@ -189,7 +197,7 @@
           </div>
           <div class="total-row">
             <span class="total-label">DISCOUNT</span>
-            <span class="total-value">₱ {{ order.discountTotal || 0 | number: '1.2-2' }}</span>
+            <span class="total-value" style="color: #16a34a;">- ₱ {{ order.discountTotal || 0 | number: '1.2-2' }}</span>
           </div>
           <div class="total-row">
             <span class="total-label">VAT</span>
@@ -251,29 +259,149 @@
 </ng-template>
 
 <p-dialog
-  header="Submit Payment Image"
+  header="Submit Payment Proof"
   [(visible)]="submitPaymentProofVisible"
   [modal]="true"
-  [style]="{ width: '400px' }"
+  [style]="{ width: '520px' }"
 >
   <div class="flex flex-col gap-4">
-    <p>Please upload the payment image for this quotation.</p>
-    <div class="field">
-      <span class="font-semibold block mb-2">Payment Image</span>
-      <p-fileupload
-        mode="basic"
-        chooseLabel="Choose Image"
-        chooseIcon="pi pi-image"
-        accept="image/*"
-        [maxFileSize]="5000000"
-        (onSelect)="onFileSelected($event)"
-      />
-      @if (selectedFile) {
-        <div class="mt-2 text-sm text-green-600">
-          <i class="pi pi-check-circle mr-1"></i> {{ selectedFile.name }}
+    <!-- Step 1: Channel -->
+    <div>
+      <span class="font-semibold block mb-2 text-sm">Step 1: Payment Channel <span class="text-red-500">*</span></span>
+      <div class="grid grid-cols-3 gap-2">
+        <button
+          type="button"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
+          [class.border-blue-600]="selectedChannelOption() === 'DIRECT_BANK'"
+          [class.bg-blue-50]="selectedChannelOption() === 'DIRECT_BANK'"
+          (click)="selectedChannelOption.set('DIRECT_BANK')"
+        >
+          <span class="font-bold">Bank to Bank</span>
+          <span class="text-[10px] text-gray-500">Direct transfer</span>
+        </button>
+
+        <button
+          type="button"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
+          [class.border-blue-600]="selectedChannelOption() === 'OTHER_BANK'"
+          [class.bg-blue-50]="selectedChannelOption() === 'OTHER_BANK'"
+          (click)="selectedChannelOption.set('OTHER_BANK')"
+        >
+          <div class="flex items-center justify-between">
+            <span class="font-bold">Other Bank</span>
+            <span
+              class="text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full flex items-center gap-0.5 border"
+              [class.bg-sky-50]="isOtherBankInstapay()"
+              [class.text-sky-700]="isOtherBankInstapay()"
+              [class.border-sky-200]="isOtherBankInstapay()"
+              [class.bg-indigo-50]="!isOtherBankInstapay()"
+              [class.text-indigo-700]="!isOtherBankInstapay()"
+              [class.border-indigo-200]="!isOtherBankInstapay()"
+            >
+              <i class="pi pi-bolt text-[8px]"></i>
+              <span>{{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}</span>
+            </span>
+          </div>
+          <span class="text-[10px] font-medium text-gray-600">
+            {{ isOtherBankInstapay() ? 'Via InstaPay (≤ ₱50k)' : 'Via PESONet (> ₱50k)' }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="p-2 border rounded-lg text-xs text-left flex flex-col justify-between transition-all cursor-pointer"
+          [class.border-blue-600]="selectedChannelOption() === 'CHEQUE'"
+          [class.bg-blue-50]="selectedChannelOption() === 'CHEQUE'"
+          (click)="selectedChannelOption.set('CHEQUE')"
+        >
+          <span class="font-bold">Cheque</span>
+          <span class="text-[10px] text-gray-500">Cheque deposit</span>
+        </button>
+      </div>
+
+      @if (selectedChannelOption() === 'OTHER_BANK') {
+        <div
+          class="p-2.5 rounded-lg border text-xs flex items-start gap-2 mt-2"
+          [class.bg-blue-50]="isOtherBankInstapay()"
+          [class.border-blue-200]="isOtherBankInstapay()"
+          [class.text-blue-900]="isOtherBankInstapay()"
+          [class.bg-purple-50]="!isOtherBankInstapay()"
+          [class.border-purple-200]="!isOtherBankInstapay()"
+          [class.text-purple-900]="!isOtherBankInstapay()"
+        >
+          <i class="pi pi-send font-bold text-sm mt-0.5"></i>
+          <div>
+            <strong>Paying via {{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}</strong>
+            <p class="mb-0 text-[11px] opacity-90">
+              {{ isOtherBankInstapay()
+                ? 'Order total ₱ ' + (orderTotal() | number: '1.2-2') + ' is ₱50,000 or less (instant transfer).'
+                : 'Order total ₱ ' + (orderTotal() | number: '1.2-2') + ' exceeds ₱50,000 (batch clearing transfer).' }}
+            </p>
+          </div>
         </div>
       }
     </div>
+
+    <!-- Step 2: Destination Bank -->
+    @if (selectedChannelOption()) {
+      <div>
+        <span class="font-semibold block mb-2 text-sm">Step 2: Destination Bank <span class="text-red-500">*</span></span>
+        <div class="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all cursor-pointer"
+            [class.border-blue-600]="selectedPaymentDestination() === PaymentDestination.BPI"
+            [class.bg-blue-50]="selectedPaymentDestination() === PaymentDestination.BPI"
+            (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+          >
+            <img src="/assets/BPI.svg" alt="BPI" class="w-6 h-6 object-contain" />
+            <span class="font-bold">BPI</span>
+          </button>
+
+          <button
+            type="button"
+            class="p-2 border rounded-lg text-xs flex items-center gap-2 transition-all cursor-pointer"
+            [class.border-blue-600]="selectedPaymentDestination() === PaymentDestination.BDO"
+            [class.bg-blue-50]="selectedPaymentDestination() === PaymentDestination.BDO"
+            (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
+          >
+            <img src="/assets/BDO.svg" alt="BDO" class="w-6 h-6 object-contain" />
+            <span class="font-bold">BDO</span>
+          </button>
+        </div>
+      </div>
+    }
+
+    <!-- Dynamic Banner -->
+    @if (selectedPaymentDestination()) {
+      <div class="p-2.5 bg-blue-50 border border-blue-200 rounded-lg flex items-start gap-2 text-blue-900 text-xs">
+        <img [src]="destinationLogoUrl()" [alt]="selectedPaymentDestination()" class="w-8 h-8 object-contain mt-0.5" />
+        <div>
+          <strong class="block font-semibold mb-0.5">{{ selectedPaymentDestination() }} Deposit Account</strong>
+          <span>Deposit exact amount <strong>₱ {{ orderTotal() | number: '1.2-2' }}</strong>.</span>
+        </div>
+      </div>
+    }
+
+    <!-- Step 3: Proof Image Upload -->
+    @if (selectedPaymentDestination()) {
+      <div class="field">
+        <span class="font-semibold block mb-2 text-sm">Step 3: Payment Proof Image <span class="text-red-500">*</span></span>
+        <p-fileupload
+          mode="basic"
+          chooseLabel="Choose Image"
+          chooseIcon="pi pi-image"
+          accept="image/*"
+          [maxFileSize]="5000000"
+          (onSelect)="onFileSelected($event)"
+        />
+        @if (selectedFile) {
+          <div class="mt-2 text-sm text-green-600">
+            <i class="pi pi-check-circle mr-1"></i> {{ selectedFile.name }}
+          </div>
+        }
+      </div>
+    }
   </div>
   <ng-template pTemplate="footer">
     <p-button
@@ -286,7 +414,7 @@
       label="Submit"
       icon="pi pi-check"
       [loading]="submittingProof"
-      [disabled]="!selectedFile"
+      [disabled]="!selectedFile || !selectedChannelOption() || !selectedPaymentDestination()"
       (click)="submitPaymentProof()"
     />
   </ng-template>

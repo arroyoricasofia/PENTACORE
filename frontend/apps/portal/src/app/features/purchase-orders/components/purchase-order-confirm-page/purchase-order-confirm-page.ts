@@ -18,8 +18,7 @@ import { PurchaseOrderApiService } from '../../../receiving/services/purchase-or
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
-import type { PurchaseRequisition } from '@pentacore/models';
-import { PurchaseRequisitionStatus, SupplyType, PermissionAction } from '@pentacore/models';
+import { PurchaseRequisitionStatus, SupplyType, PermissionAction, PurchaseOrderType, PurchaseRequisition } from '@pentacore/models';
 import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
@@ -28,6 +27,9 @@ import {
   InventoryItem,
   SelectFromInventoryModal,
 } from '../../../receiving/components/select-from-inventory-modal/select-from-inventory-modal';
+
+import { InventoryOrderApiService } from '../../../receiving/services/inventory-order-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface StockBreakdown {
   good: number;
@@ -44,6 +46,7 @@ interface ConfirmItem {
   readonly sku: string;
   readonly requestedAmount: number;
   amount: number;
+  price: number;
   readonly unit: string;
   destinationStock: StockBreakdown;
 }
@@ -70,6 +73,7 @@ interface ConfirmItem {
 })
 export class PurchaseOrderConfirmPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -80,15 +84,20 @@ export class PurchaseOrderConfirmPage implements OnInit {
   private poApi = inject(PurchaseOrderApiService);
   private inventoryApi = inject(InventoryApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private inventoryOrderApi = inject(InventoryOrderApiService);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly PurchaseOrderType = PurchaseOrderType;
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;
 
   proformaInvoiceNumber = '';
   expectedArrivalDate: Date | null = null;
+  expectedPallets: number | null = null;
+  selectedFile: File | null = null;
+  selectedFileName: string | null = null;
   selectedWarehouseId: string | null = null;
   warehouseOptions: { label: string; value: string }[] = [];
   items: ConfirmItem[] = [];
@@ -100,8 +109,19 @@ export class PurchaseOrderConfirmPage implements OnInit {
   loadError: string | null = null;
   private nextRowId = 1;
 
+  get totalUnits(): number {
+    return this.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  }
+
+  get grandTotal(): number {
+    return this.items.reduce(
+      (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
+      0
+    );
+  }
+
   ngOnInit(): void {
-    this.titleService.setTitle('Confirm Purchase Order | Pentacore');
+    this.titleService.setTitle(`Confirm Purchase Order | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
     this.loadWarehouses();
     if (this.requisitionId) {
@@ -142,6 +162,10 @@ export class PurchaseOrderConfirmPage implements OnInit {
         next: requisition => {
           this.requisition = requisition;
           this.selectedWarehouseId = requisition.warehouseId;
+          this.expectedPallets = requisition.expectedPallets ?? null;
+          this.expectedArrivalDate = requisition.expectedDeliveryDate
+            ? new Date(requisition.expectedDeliveryDate)
+            : null;
 
           if (this.requisition.status !== PurchaseRequisitionStatus.PENDING) {
             this.loadError = 'This requisition has already been processed.';
@@ -177,10 +201,11 @@ export class PurchaseOrderConfirmPage implements OnInit {
       rowId: this.createRowId(),
       variationId: item.variationId,
       productName: item.variation?.product?.name || 'Unknown Product',
-      variant: item.variation?.sku || 'Unknown Variant',
+      variant: item.variation?.name || item.variation?.sku || 'Unknown Variant',
       sku: item.variation?.sku || 'N/A',
       requestedAmount: item.amount,
       amount: item.amount,
+      price: Number(item.price) || 0,
       unit: item.variation?.product?.measurement || 'pcs',
       destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
     }));
@@ -210,6 +235,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         sku: item.sku,
         requestedAmount: 0,
         amount: item.orderAmount ?? item.amount ?? 0,
+        price: 0,
         unit: item.unit,
         destinationStock: {
           good: item.stockGood ?? item.currentStock ?? 0,
@@ -217,6 +243,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
           damaged: item.stockDamaged ?? 0,
           reserved: 0,
         },
+        supplierStocks: item.supplierStock ?? null,
       };
     });
   }
@@ -279,8 +306,10 @@ export class PurchaseOrderConfirmPage implements OnInit {
     }
 
     const warehouseId = this.selectedWarehouseId;
+    const supplierId = this.requisition?.type === PurchaseOrderType.BACKORDER ? this.requisition.supplierId : null;
+
     const requests = this.items.map(item =>
-      this.inventoryApi.get(warehouseId, item.variationId).pipe(
+      this.inventoryApi.get(warehouseId, item.variationId, supplierId).pipe(
         map(inv => ({
           variationId: item.variationId,
           stock: {
@@ -289,18 +318,73 @@ export class PurchaseOrderConfirmPage implements OnInit {
             damaged: inv.damaged,
             reserved: inv.reserved,
           } as StockBreakdown,
+          supplierStocks: inv.supplierStocks ?? null,
         })),
-        catchError(() => of({ variationId: item.variationId, stock: this.emptyStock() }))
+        catchError(() => of({ variationId: item.variationId, stock: this.emptyStock(), supplierStocks: null }))
       )
     );
 
     forkJoin(requests).subscribe(results => {
       this.items = this.items.map(item => {
         const res = results.find(r => r.variationId === item.variationId);
-        return res ? { ...item, destinationStock: res.stock } : item;
+        return res ? { ...item, destinationStock: res.stock, supplierStocks: res.supplierStocks } : item;
       });
       this.cdr.detectChanges();
     });
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input.files && input.files.length > 0) {
+      this.selectedFile = input.files[0];
+      this.selectedFileName = this.selectedFile.name;
+    }
+  }
+
+  removeSelectedFile(): void {
+    this.selectedFile = null;
+    this.selectedFileName = null;
+  }
+
+  getSupplierName(): string {
+    return (
+      this.requisition?.supplier?.name ||
+      this.requisition?.purchaseOrder?.supplier?.name ||
+      'N/A'
+    );
+  }
+
+  getExpectedDeliveryDate(): string {
+    if (!this.requisition?.expectedDeliveryDate) return 'Not Specified';
+    const d = new Date(this.requisition.expectedDeliveryDate);
+    return isNaN(d.getTime())
+      ? this.requisition.expectedDeliveryDate
+      : d.toLocaleDateString('en-US', { month: '2-digit', day: '2-digit', year: 'numeric' });
+  }
+
+  getPoTypeLabel(): string {
+    const raw = this.requisition?.type || '';
+    switch (raw.toUpperCase()) {
+      case 'BACKORDER':
+        return 'Backorder';
+      case 'RESTOCK':
+        return 'Restock';
+      case 'GENERAL':
+        return 'General Purchase';
+      default:
+        return raw ? raw.charAt(0).toUpperCase() + raw.slice(1).toLowerCase() : 'N/A';
+    }
+  }
+
+  getStatusLabel(status: string): string {
+    switch (status) {
+      case PurchaseRequisitionStatus.PENDING:
+        return 'Pending';
+      case PurchaseRequisitionStatus.COMPLETED:
+        return 'Completed';
+      default:
+        return status ? status.charAt(0).toUpperCase() + status.slice(1).toLowerCase() : status;
+    }
   }
 
   // ── Validation ─────────────────────────────────────────────────
@@ -362,34 +446,47 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
     this.isSubmitting = true;
 
-    const payload: PurchaseOrderCreateRequest = {
-      name: this.proformaInvoiceNumber.trim(),
-      warehouseId: this.selectedWarehouseId as string,
-      expectedDeliveryDate: this.expectedArrivalDate,
-      purchaseRequisitionId: this.requisition.id,
-      items: this.items.map(i => ({
-        variationId: i.variationId,
-        amount: i.amount,
-        supply: SupplyType.GOOD,
-      })),
+    const doCreate = (attachmentFileId: string | null) => {
+      const payload: PurchaseOrderCreateRequest = {
+        name: this.proformaInvoiceNumber.trim(),
+        warehouseId: this.selectedWarehouseId as string,
+        expectedDeliveryDate: this.expectedArrivalDate!,
+        purchaseRequisitionId: this.requisition!.id,
+        expectedPallets: this.expectedPallets,
+        attachmentFileId: attachmentFileId ?? undefined,
+        items: this.items.map(i => ({
+          variationId: i.variationId,
+          amount: i.amount,
+          supply: SupplyType.GOOD,
+        })),
+      };
+
+      this.poApi.create(payload).subscribe({
+        next: () => {
+          this.isSubmitting = false;
+          this.router.navigate(['/purchase-orders'], {
+            queryParams: { toast: 'purchase-order-created' },
+          });
+        },
+        error: err => {
+          this.isSubmitting = false;
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err?.error?.message || 'Failed to create purchase order.',
+          });
+        },
+      });
     };
 
-    this.poApi.create(payload).subscribe({
-      next: () => {
-        this.isSubmitting = false;
-        this.router.navigate(['/purchase-orders'], {
-          queryParams: { toast: 'purchase-order-created' },
-        });
-      },
-      error: err => {
-        this.isSubmitting = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: err?.error?.message || 'Failed to create purchase order.',
-        });
-      },
-    });
+    if (this.selectedFile) {
+      this.inventoryOrderApi.uploadAttachment(this.selectedFile).subscribe({
+        next: res => doCreate(res.fileId),
+        error: () => doCreate(null),
+      });
+    } else {
+      doCreate(null);
+    }
   }
 
   // ── Navigation ─────────────────────────────────────────────────

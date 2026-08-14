@@ -1,17 +1,22 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { CustomerOrdersService } from '#services/customer_orders_service'
+import { FilesService } from '#services/files_service'
 import {
   CustomerOrderIndexRequestSchema,
   CustomerOrderCreateRequestSchema,
   CustomerOrderUpdateRequestSchema,
+  SubmitPaymentProofRequestSchema,
 } from '@pentacore/validators'
-import { UserType, PermissionAction } from '@pentacore/models'
+import { UserType, PermissionAction, FileResourceType, FileType } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
 
 @inject()
 export default class CustomerOrdersController {
-  constructor(protected customerOrders: CustomerOrdersService) {}
+  constructor(
+    protected customerOrders: CustomerOrdersService,
+    protected filesService: FilesService
+  ) {}
 
   async index({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace({ qs: request.qs() }, 'Received request to list customer orders')
@@ -136,34 +141,65 @@ export default class CustomerOrdersController {
     }
   }
 
-  async regeneratePaymentCode({ logger, request, response, auth }: HttpContext) {
+  async submitPaymentProof({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
     const userId = auth.user!.id
-    logger.trace('Customer requesting payment code regeneration:', { orderId, userId })
+    logger.trace('Customer submitting payment proof:', { orderId, userId })
+
+    const validateRequest = SubmitPaymentProofRequestSchema.safeParse(request.all())
+    if (!validateRequest.success) {
+      logger.warn('Invalid submit payment proof params:', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const proofFile = request.file('proofImage', {
+      size: '5mb',
+      extnames: ['jpg', 'png', 'jpeg', 'webp'],
+    })
+
+    if (!proofFile) {
+      return response.badRequest({ message: 'Proof image is required' })
+    }
+
+    if (!proofFile.isValid) {
+      return response.badRequest({ message: proofFile.errors })
+    }
 
     try {
-      const order = await this.customerOrders.regeneratePaymentCode(orderId, userId)
-      return response.ok({ data: order, message: 'Payment code regenerated successfully' })
+      await this.filesService.uploadMultipart(proofFile, {
+        resourceType: FileResourceType.CUSTOMER_ORDER,
+        resourceId: orderId,
+        fileType: FileType.PAYMENT_RECEIPT,
+        uploadedBy: userId,
+        folder: 'payment-proofs',
+      })
+
+      const order = await this.customerOrders.submitPaymentProof(
+        orderId,
+        userId,
+        validateRequest.data
+      )
+      return response.ok({ data: order, message: 'Payment proof submitted successfully' })
     } catch (error: any) {
       if (error.name === 'E_ROW_NOT_FOUND') {
         return response.notFound({ message: 'Order not found' })
       }
-      logger.error('Failed to regenerate payment code', error)
-      const status: number = typeof error.status === 'number' ? error.status : 500
-      return response
-        .status(status)
-        .send({ message: error.message || 'Failed to regenerate payment code' })
+      logger.error('Failed to submit payment proof', error)
+      return response.badRequest({ message: error.message || 'Failed to submit payment proof' })
     }
   }
 
   async cancelRequest({ logger, request, response, auth }: HttpContext) {
     const orderId = request.param('id')
-    const userId = auth.user!.id
-    logger.trace('Customer requesting order cancellation:', { orderId, userId })
+    const user = auth.user!
+    const isCustomer =
+      user.userType === UserType.CUSTOMER || user.userType === UserType.GUEST_CUSTOMER
+    const userId = isCustomer ? user.id : undefined
+    logger.trace('User requesting order cancellation:', { orderId, userId: user.id, isCustomer })
 
     try {
-      const order = await this.customerOrders.cancelRequest(orderId, userId)
-      return response.ok({ data: order, message: 'Cancel request submitted successfully' })
+      const order = await this.customerOrders.cancelRequest(orderId, userId, user)
+      return response.ok({ data: order, message: 'Cancel request processed successfully' })
     } catch (error: any) {
       if (error.name === 'E_ROW_NOT_FOUND') {
         return response.notFound({ message: 'Order not found' })

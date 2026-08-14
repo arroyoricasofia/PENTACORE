@@ -4,7 +4,7 @@ import type { User } from '../user/user.dto.js'
 import type { CustomerOrderItem } from './customer-order-item.dto.js'
 import type { ReleaseForm } from './release-form.dto.js'
 import type { WarehouseReleaseQueueDto } from './warehouse-release-queue.dto.js'
-import type { OrderStatusHistory } from './order-status-history.dto.js'
+import type { PaymentApproval } from '../payment-approval/payment-approval.dto.js'
 
 export interface CustomerOrder {
     id: string
@@ -29,9 +29,11 @@ export interface CustomerOrder {
     items: CustomerOrderItem[] | null
     warehouse: Warehouse | null
     customer: User | null
+    agentId?: string | null
+    agent?: User | null
     releaseForms: ReleaseForm[] | null
     queue: WarehouseReleaseQueueDto[] | null
-    paymentApprovals?: { status: string; createdAt: string; metadata?: any }[] | null
+    paymentApprovals?: PaymentApproval[] | { status: string; createdAt: string; metadata?: any }[] | null
     paymentUrl?: string | null
     payment_url?: string | null
     paymentMethodType?: string | null

@@ -2,6 +2,7 @@ import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth-service';
+import {BrandThemeService} from '../../../core/services/brand-theme.service';
 
 interface MenuItem {
   icon: string;
@@ -24,7 +25,7 @@ export class Sidebar {
   isCollapsed = false;
 
   private auth = inject(AuthService);
-
+  protected brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
 
   menuItems: MenuItem[] = [

@@ -14,10 +14,13 @@
   left: 0;
   width: 100%;
   z-index: 1000;
+  background-color: var(--brand-primary-color, #3b82f6);
+  transition: background-color 0.3s ease;
 }
 
 :host ::ng-deep .p-menubar {
-  background-color: var(--p-blue-600);
+  background-color: transparent;
+  transition: background-color 0.3s ease;
   border: none;
   border-radius: 0;
   padding: 0.5rem 1rem;
@@ -162,7 +165,7 @@
   z-index: 1001 !important;
 
   .p-dialog-header {
-    background-color: var(--p-blue-600);
+    background-color: var(--brand-primary-color, var(--p-primary-600));
     color: var(--p-white-50);
     padding: 0.75rem 1.25rem; /* Reduced padding */
     border-top-left-radius: 12px;
@@ -208,7 +211,7 @@
     text-decoration: underline;
     cursor: pointer;
     &:hover {
-      color: var(--p-blue-600);
+      color: var(--p-primary-600);
     }
   }
 
@@ -243,13 +246,13 @@
   }
 
   &.blue-bg {
-    background-color: var(--p-blue-600);
+    background-color: var(--p-primary-600);
   }
   &.telegram-bg {
-    background-color: var(--p-blue-500);
+    background-color: var(--p-primary-500);
   }
   &.facebook-bg {
-    background-color: var(--p-blue-400);
+    background-color: var(--p-primary-400);
   }
   &.viber-bg {
     background-color: var(--p-purple-400);
@@ -305,8 +308,8 @@
 
     &:hover,
     &:active {
-      background-color: var(--p-blue-50);
-      color: var(--p-blue-600);
+      background-color: var(--p-primary-50);
+      color: var(--p-primary-600);
     }
 
     &.profile-link {

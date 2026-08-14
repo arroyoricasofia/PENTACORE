@@ -5,6 +5,19 @@ import { CustomerOrder, Meta } from '@pentacore/models';
 import { CustomerOrderIndexRequestRaw, CustomerOrderUpdateRequest } from '@pentacore/validators';
 import { createParams } from '../../../shared/utils/create-params';
 
+export interface CategoryItemSummary {
+  categoryId: number | null;
+  categoryName: string;
+  totalQuantitySold: number;
+  totalRevenue: number;
+}
+
+export interface CustomerOrderListResponse {
+  data: CustomerOrder[];
+  meta: Meta;
+  itemSummary?: CategoryItemSummary[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -12,9 +25,9 @@ export class CustomerOrdersApiService {
   private http = inject(HttpClient);
   private base = 'customer-orders';
 
-  getAll(params?: CustomerOrderIndexRequestRaw): Observable<{ data: CustomerOrder[]; meta: Meta }> {
+  getAll(params?: CustomerOrderIndexRequestRaw): Observable<CustomerOrderListResponse> {
     const httpParams = createParams(params);
-    return this.http.get<{ data: CustomerOrder[]; meta: Meta }>(this.base, { params: httpParams });
+    return this.http.get<CustomerOrderListResponse>(this.base, { params: httpParams });
   }
 
   get(id: string): Observable<{ data: CustomerOrder }> {

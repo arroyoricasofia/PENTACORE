@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AutoCompleteModule } from 'primeng/autocomplete';
@@ -24,7 +23,6 @@ import { AuthService } from '../../../../../core/services/auth-service';
   styleUrl: './events-layout.scss',
 })
 export class EventsLayout implements OnInit {
-  private titleService = inject(Title);
 
   private router = inject(Router);
   protected authService = inject(AuthService);
@@ -35,7 +33,6 @@ export class EventsLayout implements OnInit {
   suggestions: string[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Events | Pentacore');
     this.setActiveTab(this.router.url);
 
     this.router.events

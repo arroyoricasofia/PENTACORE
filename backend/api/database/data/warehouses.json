@@ -2,6 +2,7 @@
   {
     "name": "Bulacan Warehouse",
     "isActive": true,
+    "isDefault": true,
     "address": {
       "addressLine": "Pentacore Bulacan Warehouse",
       "street": "1789 Linawan Road",
@@ -15,6 +16,7 @@
   {
     "name": "Cavite Warehouse",
     "isActive": true,
+    "isDefault": false,
     "address": {
       "addressLine": "Pentacore Cavite Warehouse",
       "street": null,

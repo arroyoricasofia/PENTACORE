@@ -1,4 +1,3 @@
-// ─── Page ─────────────────────────────────────────────────────────────────────
 .page-wrapper {
   min-height: 100vh;
 }
@@ -16,7 +15,6 @@
   margin: 0;
 }
 
-// ─── Form ─────────────────────────────────────────────────────────────────────
 .coupon-form {
   display: flex;
   flex-direction: column;
@@ -44,9 +42,13 @@
   font-size: 18px;
   font-weight: 600;
   margin: var(--p-margin-md);
+
+  &.required::after {
+    content: ' *';
+    color: var(--p-red-100);
+  }
 }
 
-// ─── Fields ───────────────────────────────────────────────────────────────────
 .form-field {
   display: flex;
   flex-direction: column;
@@ -64,6 +66,18 @@
 .field-label {
   font-size: 16px;
   font-weight: 600;
+
+  &.required::after {
+    content: ' *';
+    color: var(--p-red-100);
+  }
+
+  &.optional::after {
+    content: ' (optional)';
+    font-size: 12px;
+    font-weight: normal;
+    color: var(--p-grey-400);
+  }
 }
 
 .sub-label {
@@ -129,10 +143,10 @@
   }
 }
 
-// ─── Date row ─────────────────────────────────────────────────────────────────
 .date-row {
   display: flex;
   gap: 1.5rem;
+  margin: 0.5rem;
   align-items: flex-start;
 }
 
@@ -142,7 +156,6 @@
   gap: 0.25rem;
 }
 
-// ─── Product Tags ─────────────────────────────────────────────────────────────
 .product-tags {
   display: flex;
   flex-wrap: wrap;
@@ -178,7 +191,6 @@
   }
 }
 
-// ─── Checkbox / Radio rows ────────────────────────────────────────────────────
 .checkbox-row,
 .radio-item {
   display: flex;
@@ -204,7 +216,6 @@
   cursor: pointer;
 }
 
-// ─── Inline field ─────────────────────────────────────────────────────────────
 .inline-field {
   display: flex;
   align-items: center;
@@ -217,7 +228,6 @@
   font-size: 16px;
 }
 
-// ─── Footer ───────────────────────────────────────────────────────────────────
 .form-footer {
   display: flex;
   justify-content: flex-end;
@@ -233,7 +243,6 @@
   z-index: 10;
 }
 
-// ─── Embedded Mode ──────────────────────────────────────────────────────────
 .page-wrapper.embedded-mode {
   min-height: auto;
   padding: 0;

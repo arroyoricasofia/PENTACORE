@@ -24,14 +24,54 @@
     }
   </div>
 
-  <p-selectButton
-    [options]="filterOptions"
-    [(ngModel)]="selectedFilter"
-    (onChange)="onTabChange()"
-    optionLabel="label"
-    optionValue="value"
-    styleClass="filter-select"
-  />
+  <div class="customer-filters">
+    <p-selectButton
+      [options]="filterOptions"
+      [(ngModel)]="selectedFilter"
+      (onChange)="onTabChange()"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select"
+    />
+
+    <p-selectButton
+      [options]="activityOptions"
+      [(ngModel)]="selectedActivity"
+      (onChange)="onActivityChange()"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select activity-filter"
+    />
+
+    <div class="order-timeline-filter">
+      <p-datePicker
+        [(ngModel)]="orderDateRange"
+        selectionMode="range"
+        [readonlyInput]="true"
+        placeholder="Filter by Order Timeline"
+        dateFormat="yy-mm-dd"
+        [showIcon]="true"
+        [showClear]="true"
+        (onSelect)="onOrderTimelineChange()"
+        (onClear)="clearOrderTimeline()"
+        styleClass="timeline-datepicker"
+      />
+    </div>
+
+    <div class="filter-item sort-filter">
+      <label for="sortSelect" class="filter-label">Sort By:</label>
+      <p-select
+        id="sortSelect"
+        [options]="sortOptions"
+        [(ngModel)]="selectedSort"
+        (onChange)="onSortChange()"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Sort by"
+        styleClass="sort-select"
+      />
+    </div>
+  </div>
 
   @if (store.error()) {
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-3" />
@@ -79,6 +119,22 @@
               >
                 {{ customer.type }}
               </span>
+              @if (customer.isInactive) {
+                <span
+                  class="badge inactivity-badge"
+                  [class.never-ordered]="customer.inactivityReason === 'no_orders_ever'"
+                  [title]="
+                    customer.lastOrderAt
+                      ? 'Last order: ' + customer.lastOrderAt
+                      : 'This customer has never placed an order'
+                  "
+                >
+                  <i class="pi pi-clock"></i>
+                  {{
+                    customer.inactivityReason === 'no_orders_ever' ? 'No orders yet' : 'Inactive'
+                  }}
+                </span>
+              }
             </div>
 
             <div class="card-info">
@@ -93,6 +149,7 @@
               <span class="meta-item orders">
                 <i class="pi pi-shopping-cart"></i> {{ customer.orders }} orders
               </span>
+              <span class="meta-item"> Last order: {{ customer.lastOrderAt || 'Never' }} </span>
             </div>
           </div>
           <div class="card-action">

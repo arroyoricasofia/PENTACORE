@@ -4,12 +4,12 @@ import { UserType } from '@pentacore/models'
 import { normalize } from '@pentacore/utils'
 import { DateTime } from 'luxon'
 import User from '#models/user'
-import crypto from 'node:crypto'
 import db from '@adonisjs/lucid/services/db'
 import { Exception } from '@adonisjs/core/exceptions'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import { generateTemporaryPassword } from '#helpers/generate_temporary_password'
 
 @inject()
 export class SystemAdminsService {
@@ -42,7 +42,7 @@ export class SystemAdminsService {
     const trx = await db.transaction()
 
     try {
-      const password = crypto.randomBytes(8).toString('base64url')
+      const password = generateTemporaryPassword()
 
       const user = await User.create(
         {
@@ -90,7 +90,7 @@ export class SystemAdminsService {
       .firstOrFail()
     const oldValues = admin.toJSON()
 
-    const password = crypto.randomBytes(8).toString('base64url')
+    const password = generateTemporaryPassword()
 
     admin.password = password
     await admin.save()

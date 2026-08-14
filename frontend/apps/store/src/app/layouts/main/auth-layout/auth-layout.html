@@ -1,17 +1,17 @@
-<div class="navbar-fixed">
-  <p-menubar [model]="menuItems()">
-    <ng-template pTemplate="start">
-      <button
-        type="button"
-        class="mobile-burger-btn"
-        (click)="mobileMenuVisible.set(true)"
-        aria-label="Open Menu"
-      >
-        <i class="pi pi-bars"></i>
-      </button>
-    </ng-template>
-    <ng-template pTemplate="end">
-      @if (this.auth.isLoggedIn()) {
+<div class="navbar-fixed" [style.background-color]="brandThemeService.primaryColor()">
+  @if (this.auth.isLoggedIn()) {
+    <p-menubar [model]="menuItems()">
+      <ng-template pTemplate="start">
+        <button
+          type="button"
+          class="mobile-burger-btn"
+          (click)="mobileMenuVisible.set(true)"
+          aria-label="Open Menu"
+        >
+          <i class="pi pi-bars"></i>
+        </button>
+      </ng-template>
+      <ng-template pTemplate="end">
         <div class="right-links-desktop">
           @if (this.auth.hasShoppingAccess()) {
             <a routerLink="/account/user" class="user-name" aria-label="Go to your profile">
@@ -21,9 +21,22 @@
             <span class="user-name-text">{{ this.auth.fullName() }}</span>
           }
         </div>
-      }
-    </ng-template>
-  </p-menubar>
+      </ng-template>
+    </p-menubar>
+  } @else {
+    <p-menubar [model]="menuItems()">
+      <ng-template pTemplate="start">
+        <button
+          type="button"
+          class="mobile-burger-btn"
+          (click)="mobileMenuVisible.set(true)"
+          aria-label="Open Menu"
+        >
+          <i class="pi pi-bars"></i>
+        </button>
+      </ng-template>
+    </p-menubar>
+  }
 </div>
 
 <p-drawer [(visible)]="mobileMenuVisible" header="Menu" position="left">
@@ -92,17 +105,35 @@
 
     <div class="contact-item">
       <div class="icon-circle telegram-bg"><i class="pi pi-send"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyTelegramUrl()) {
+        <a [href]="brandThemeService.companyTelegramUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyTelegram() || '092347523' }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyTelegram() || '092347523' }}</span>
+      }
     </div>
 
     <div class="contact-item">
       <div class="icon-circle facebook-bg"><i class="pi pi-facebook"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyFacebookUrl()) {
+        <a [href]="brandThemeService.companyFacebookUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyFacebook() || brandThemeService.companyName() }}</span>
+      }
     </div>
 
     <div class="contact-item">
       <div class="icon-circle viber-bg"><i class="pi pi-phone"></i></div>
-      <span class="phone-number">092347523</span>
+      @if (brandThemeService.companyViberUrl()) {
+        <a [href]="brandThemeService.companyViberUrl()" target="_blank" rel="noopener noreferrer" class="phone-number">
+          {{ brandThemeService.companyViber() || '092347523' }}
+        </a>
+      } @else {
+        <span class="phone-number">{{ brandThemeService.companyViber() || '092347523' }}</span>
+      }
     </div>
   </div>
 </p-dialog>

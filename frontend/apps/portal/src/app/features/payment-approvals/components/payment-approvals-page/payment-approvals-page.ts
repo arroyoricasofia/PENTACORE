@@ -10,13 +10,13 @@ import { PaginatorModule } from 'primeng/paginator';
 import { Title } from '@angular/platform-browser';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
-import { PaymentApprovalStatus, PaymentApprovalType, PermissionAction } from '@pentacore/models';
+import { PaymentApproval, PaymentApprovalStatus, PaymentApprovalType, PaymentChannel, PaymentDestination, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import {
-  PaymentApprovalRecord,
   PaymentApprovalsApiService,
 } from '../../services/payment-approvals.api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-payment-approvals-page',
@@ -37,6 +37,7 @@ import {
 })
 export class PaymentApprovalsPage implements OnInit {
   private readonly title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private readonly api = inject(PaymentApprovalsApiService);
   private readonly router = inject(Router);
   private readonly cdr = inject(ChangeDetectorRef);
@@ -46,7 +47,7 @@ export class PaymentApprovalsPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
 
-  approvals: PaymentApprovalRecord[] = [];
+  approvals: PaymentApproval[] = [];
   loading = false;
   page = 1;
   first = 0;
@@ -56,7 +57,12 @@ export class PaymentApprovalsPage implements OnInit {
 
   selectedType?: PaymentApprovalType;
   selectedStatus?: PaymentApprovalStatus;
+  selectedChannel?: PaymentChannel;
+  selectedDestination?: PaymentDestination;
   readonly PaymentApprovalStatus = PaymentApprovalStatus;
+  readonly PaymentApprovalType = PaymentApprovalType;
+  readonly PaymentChannel = PaymentChannel;
+  readonly PaymentDestination = PaymentDestination;
 
   readonly typeOptions = Object.values(PaymentApprovalType).map(value => ({
     label: this.formatEnum(value),
@@ -68,8 +74,18 @@ export class PaymentApprovalsPage implements OnInit {
     value,
   }));
 
+  readonly channelOptions = Object.values(PaymentChannel).map(value => ({
+    label: this.formatEnum(value),
+    value,
+  }));
+
+  readonly destinationOptions = Object.values(PaymentDestination).map(value => ({
+    label: this.formatEnum(value),
+    value,
+  }));
+
   ngOnInit() {
-    this.title.setTitle('Payment Approvals | Pentacore');
+    this.title.setTitle(`Payment Approvals | ${this.brandThemeService.companyName()}`);
     this.load();
   }
 
@@ -84,6 +100,8 @@ export class PaymentApprovalsPage implements OnInit {
         pageSize: this.rows,
         targetType: this.selectedType,
         status: this.selectedStatus,
+        channel: this.selectedChannel,
+        destination: this.selectedDestination,
       })
       .pipe(
         finalize(() => {
@@ -133,12 +151,14 @@ export class PaymentApprovalsPage implements OnInit {
   clearFilters() {
     this.selectedType = undefined;
     this.selectedStatus = undefined;
+    this.selectedChannel = undefined;
+    this.selectedDestination = undefined;
     this.first = 0;
     this.page = 1;
     this.load();
   }
 
-  approve(item: PaymentApprovalRecord) {
+  approve(item: PaymentApproval) {
     this.confirmationService.confirm({
       message: `Are you sure you want to <b>APPROVE</b> this payment request? This action cannot be undone.`,
       header: 'Confirm Approval',
@@ -151,7 +171,7 @@ export class PaymentApprovalsPage implements OnInit {
     });
   }
 
-  openDetails(item: PaymentApprovalRecord) {
+  openDetails(item: PaymentApproval) {
     this.router.navigate(['/payment-approvals', item.id], {
       state: { approval: item },
     });
@@ -170,7 +190,10 @@ export class PaymentApprovalsPage implements OnInit {
 
   private decide(
     id: string,
-    decision: PaymentApprovalStatus.APPROVED | PaymentApprovalStatus.REJECTED
+    decision:
+      | PaymentApprovalStatus.APPROVED
+      | PaymentApprovalStatus.REJECTED
+      | PaymentApprovalStatus.FOR_RESUBMISSION
   ) {
     this.loading = true;
     this.api

@@ -21,7 +21,7 @@ interface AccountsState {
   error: string | null;
   search: string;
   status: string | null;
-  role: number[];
+  role: string[];
   scope: WarehouseScope | null;
   warehouses: string[];
   page: number;
@@ -51,21 +51,24 @@ export const AccountsStore = signalStore(
   withComputed(store => ({
     apiParams: computed((): InternalGetAccountsRequest & { _t: number } => {
       const page = store.page();
-      const limit = store.pageSize();
+      const pageSize = store.pageSize();
       const search = store.search() || undefined;
       const status = store.status() || undefined;
       const role = store.role().length ? store.role() : undefined;
-      const scope = store.scope();
+      const scope = store.scope() || undefined;
+      const warehouses = store.warehouses().length ? store.warehouses() : undefined;
       const _t = store.refreshTrigger();
 
       return {
         page,
-        limit,
+        pageSize,
+        limit: pageSize,
         search,
         status,
         role,
-        scope: scope || undefined,
-        warehouses: scope === WarehouseScope.SPECIFIC ? store.warehouses() : undefined,
+        scope,
+        warehouses,
+        specificWarehouseOnly: false,
         _t,
       };
     }),
@@ -82,7 +85,7 @@ export const AccountsStore = signalStore(
     return {
       setSearch: (search: string) => patchState(store, { search, page: 1 }),
       setStatus: (status: string | null) => patchState(store, { status, page: 1 }),
-      setRole: (role: number[]) => patchState(store, { role, page: 1 }),
+      setRole: (role: string[]) => patchState(store, { role, page: 1 }),
       setScope: (scope: WarehouseScope | null) => patchState(store, { scope, page: 1 }),
       setWarehouses: (warehouses: string[]) => patchState(store, { warehouses, page: 1 }),
       setPage: (page: number) => patchState(store, { page }),

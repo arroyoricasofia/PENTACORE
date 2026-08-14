@@ -1,5 +1,6 @@
 import Product from '#models/product'
 import Variation from '#models/variation'
+import WarehousePrice from '#models/warehouse_price'
 import Category from '#models/category'
 import SubCategory from '#models/sub_category'
 import Attribute from '#models/attribute'
@@ -184,7 +185,6 @@ export class ProductSeederHelper {
             productId: product.id,
             name: varItem.name,
             sku: varItem.sku,
-            price: varItem.price,
             srp: varItem.srp || varItem.price,
             buyingPrice: varItem.buyingPrice || 0,
             imageId: varItem.imageKey
@@ -251,6 +251,23 @@ export class ProductSeederHelper {
               damaged: 0,
             })
           }
+
+          // Initialize Warehouse Price (Cavite is 50 PHP more expensive than Bulacan/base)
+          let customPrice = varItem.price
+          if (warehouse.name === 'Cavite Warehouse') {
+            customPrice = varItem.price + 50
+          } else if (warehouse.name === 'Bulacan Warehouse') {
+            customPrice = varItem.price
+          }
+
+          await WarehousePrice.updateOrCreate(
+            { warehouseId: warehouse.id, variationId: variation.id },
+            {
+              warehouseId: warehouse.id,
+              variationId: variation.id,
+              price: customPrice,
+            }
+          )
         }
       }
 

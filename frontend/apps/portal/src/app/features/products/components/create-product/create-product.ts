@@ -21,6 +21,7 @@ import { CategoriesApiService } from '../../../categories/services/categories-ap
 import { ProductApiService } from '../../services/product-api';
 import { Category, SubCategory, Attribute, ProductType } from '@pentacore/models';
 import { ProductCreateRequest } from '@pentacore/validators';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface ProductVariation {
   id: number;
@@ -48,6 +49,7 @@ export interface ProductVariation {
 })
 export class CreateProduct implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -97,7 +99,7 @@ export class CreateProduct implements OnInit {
   private originalAttrValues: Record<number, number> = {};
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Product | Pentacore');
+    this.titleService.setTitle(`Create Product | ${this.brandThemeService.companyName()}`);
     this.isEditMode = this.route.snapshot.queryParamMap.get('mode') === 'edit';
     this.productId = this.route.snapshot.queryParamMap.get('id');
 

@@ -17,6 +17,7 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { RolesStore, PermissionGroup } from '../../store/roles.store';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-roles-page',
@@ -42,6 +43,7 @@ export class RolesPage implements OnInit, OnDestroy {
   private readonly confirmationService = inject(ConfirmationService);
   private readonly messageService = inject(MessageService);
   private readonly title = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   protected readonly authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
@@ -67,7 +69,7 @@ export class RolesPage implements OnInit, OnDestroy {
   private searchSub?: Subscription;
 
   ngOnInit(): void {
-    this.title.setTitle('Roles │ Pentacore');
+    this.title.setTitle(`Roles │ ${this.brandThemeService.companyName()}`);
     this.store.loadRoles();
     this.store.loadPermissions();
 

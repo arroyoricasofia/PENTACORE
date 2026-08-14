@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectorRef, signal, computed } from '@angular/core';
+import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
@@ -15,6 +15,8 @@ import {
   CustomerOrder,
   CustomerOrderItem,
   CustomerOrderStatus,
+  PaymentChannel,
+  PaymentDestination,
   PermissionAction,
 } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
@@ -27,6 +29,7 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TextareaModule } from 'primeng/textarea';
 import { InputTextModule } from 'primeng/inputtext';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 interface QuotationDetail extends CustomerOrder {
   id: string;
@@ -51,6 +54,7 @@ interface MappedOrderItem {
   qty: number;
   unit: string;
   description: string;
+  variation: string;
   unitPrice: number;
   discountPrice: number;
   total: number;
@@ -81,10 +85,12 @@ interface MappedOrderItem {
 })
 export class QuotationDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private customerOrdersApi = inject(CustomerOrdersApiService);
   private quotationsApi = inject(QuotationsApiService);
   private refundsApi = inject(RefundsApiService);
 
+  private location = inject(Location);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -99,10 +105,38 @@ export class QuotationDetailsPage implements OnInit {
   order: QuotationDetail | null = null;
   loading = false;
   isPaymentUnderReview = false;
+  isPaymentForResubmission = false;
 
   submitPaymentProofVisible = false;
-  submittingProof = false;
   selectedFile: File | null = null;
+  submittingProof = false;
+
+  selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE' | null>(null);
+  selectedPaymentDestination = signal<PaymentDestination | null>(null);
+
+  readonly PaymentChannel = PaymentChannel;
+  readonly PaymentDestination = PaymentDestination;
+
+  orderTotal = computed(() => Number(this.order?.totalAmount || 0));
+  isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  resolvedPaymentChannel = computed<PaymentChannel | null>(() => {
+    const opt = this.selectedChannelOption();
+    if (!opt) return null;
+    if (opt === 'DIRECT_BANK') return PaymentChannel.DIRECT_BANK;
+    if (opt === 'CHEQUE') return PaymentChannel.CHEQUE;
+    if (opt === 'OTHER_BANK') {
+      return this.isOtherBankInstapay() ? PaymentChannel.INSTAPAY : PaymentChannel.PESONET;
+    }
+    return null;
+  });
+
+  destinationLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    if (dest === PaymentDestination.BDO) return '/assets/BDO.svg';
+    return null;
+  });
 
   submitRefundVisible = false;
   submittingRefund = false;
@@ -124,7 +158,14 @@ export class QuotationDetailsPage implements OnInit {
 
   items: MappedOrderItem[] = [];
   downloadingPdf = false;
-  downloadingInvoicePdf = false;
+
+  get agentDisplayName(): string {
+    if (this.order?.agent) {
+      const name = `${this.order.agent.firstName || ''} ${this.order.agent.lastName || ''}`.trim();
+      return name || 'Office';
+    }
+    return 'Office';
+  }
 
   get canInitiateRefund(): boolean {
     if (!this.order) return false;
@@ -159,29 +200,37 @@ export class QuotationDetailsPage implements OnInit {
     );
   }
 
-  getStatusClass(status: string): string {
-    switch (status) {
-      case CustomerOrderStatus.PENDING:
-      case CustomerOrderStatus.PENDING_PAYMENT:
-      case 'For Payment Review':
-      case 'Payment Under Review':
-        return 'badge-warn';
-      case CustomerOrderStatus.DELIVERED:
-      case CustomerOrderStatus.COMPLETED:
-      case CustomerOrderStatus.FOR_PICKUP:
-      case CustomerOrderStatus.FOR_DELIVERY:
-      case 'Payment Confirmed':
-        return 'badge-success';
-      case CustomerOrderStatus.CANCELLED:
-      case 'Cancelled':
-        return 'badge-danger';
-      default:
-        return 'badge-info';
+  get isCustomerOrder(): boolean {
+    if (!this.order) return false;
+    return !!(
+      this.order.isDirectCheckout ||
+      this.order.paymentMethodType != null
+    );
+  }
+
+  get isQuotation(): boolean {
+    if (!this.order) return false;
+    return !this.isCustomerOrder;
+  }
+
+  get canCancelOrder(): boolean {
+    if (!this.order) return false;
+    // Only agent-generated quotations can be cancelled
+    if (!this.isQuotation) return false;
+
+    if (
+      this.status === CustomerOrderStatus.CANCELLED ||
+      this.status === CustomerOrderStatus.COMPLETED ||
+      this.order.isPaymentApproved
+    ) {
+      return false;
     }
+
+    return this.authService.hasPermission(PermissionAction.QUOTATION_MANAGE);
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Quotation Details | Pentacore');
+    this.titleService.setTitle(`Quotation Details | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('order-id');
 
     if (this.orderId) {
@@ -212,28 +261,42 @@ export class QuotationDetailsPage implements OnInit {
           this.order = orderData as unknown as QuotationDetail;
 
           this.isPaymentUnderReview = false;
+          this.isPaymentForResubmission = false;
           if (this.order.paymentApprovals && this.order.paymentApprovals.length > 0) {
             const latestApproval = this.order.paymentApprovals[0];
-            if (latestApproval.status === 'pending') {
+            if (latestApproval.status === 'for_resubmission') {
+              this.isPaymentForResubmission = true;
+            } else if (latestApproval.status === 'pending') {
               this.isPaymentUnderReview = true;
             }
           }
 
-          this.status = this.isPaymentUnderReview
-            ? 'Payment Under Review'
-            : this.order.status || 'PENDING';
+          if (this.isPaymentForResubmission || this.order.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+            this.status = 'Payment Resubmission';
+          } else if (this.isPaymentUnderReview) {
+            this.status = 'Payment Under Review';
+          } else {
+            this.status = this.order.status || 'PENDING';
+          }
 
           const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
 
-          this.items = orderItems.map(item => ({
-            id: Number(item.id),
-            qty: item.quantity,
-            unit: item.variation?.product?.measurement || 'pcs',
-            description: item.variation?.product?.name || 'N/A',
-            unitPrice: Number(item.unitPrice || 0),
-            discountPrice: Number(item.discountTotal || 0),
-            total: Number(item.totalAmount || 0),
-          }));
+          this.items = orderItems.map(item => {
+            const avs = item.variation?.attributeValues;
+            const variationLabel = avs && avs.length > 0
+              ? avs.map((av: { value: string }) => av.value).join(' ')
+              : (item.variation?.name || item.variation?.sku || '');
+            return {
+              id: Number(item.id),
+              qty: item.quantity,
+              unit: item.variation?.product?.measurement || 'pcs',
+              description: item.variation?.product?.name || 'N/A',
+              variation: variationLabel,
+              unitPrice: Number(item.unitPrice || 0),
+              discountPrice: Number(item.discountTotal || 0),
+              total: Number(item.totalAmount || 0),
+            };
+          });
 
           this.loading = false;
           this.cdr.detectChanges();
@@ -286,37 +349,6 @@ export class QuotationDetailsPage implements OnInit {
     });
   }
 
-  downloadInvoicePdf(): void {
-    if (!this.orderId) return;
-
-    this.downloadingInvoicePdf = true;
-    this.quotationsApi.downloadSalesInvoicePdf(this.orderId).subscribe({
-      next: blob => {
-        const trackingId = this.order?.trackingId || this.orderId || 'invoice';
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `${trackingId}-invoice.pdf`;
-        anchor.setAttribute('aria-hidden', 'true');
-        document.body.appendChild(anchor);
-        anchor.click();
-        document.body.removeChild(anchor);
-        URL.revokeObjectURL(url);
-        this.downloadingInvoicePdf = false;
-        this.cdr.markForCheck();
-      },
-      error: err => {
-        console.error('Failed to download sales invoice PDF', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Download Failed',
-          detail: 'Could not download the sales invoice PDF. Please try again.',
-        });
-        this.downloadingInvoicePdf = false;
-        this.cdr.markForCheck();
-      },
-    });
-  }
 
   cancelOrder(): void {
     this.confirmationService.confirm({
@@ -359,6 +391,8 @@ export class QuotationDetailsPage implements OnInit {
 
   showSubmitPaymentProof() {
     this.selectedFile = null;
+    this.selectedChannelOption.set(null);
+    this.selectedPaymentDestination.set(null);
     this.submitPaymentProofVisible = true;
   }
 
@@ -369,30 +403,44 @@ export class QuotationDetailsPage implements OnInit {
   }
 
   submitPaymentProof() {
-    if (!this.orderId || !this.selectedFile) return;
+    if (
+      !this.orderId ||
+      !this.selectedFile ||
+      !this.resolvedPaymentChannel() ||
+      !this.selectedPaymentDestination()
+    ) {
+      return;
+    }
 
     this.submittingProof = true;
-    this.quotationsApi.confirm(this.orderId, this.selectedFile).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Payment proof submitted successfully. Pending approval.',
-        });
-        this.submittingProof = false;
-        this.submitPaymentProofVisible = false;
-        this.fetchQuotation();
-      },
-      error: err => {
-        console.error('Failed to submit payment proof', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to submit payment proof.',
-        });
-        this.submittingProof = false;
-      },
-    });
+    this.quotationsApi
+      .confirm(
+        this.orderId,
+        this.selectedFile,
+        this.resolvedPaymentChannel()!,
+        this.selectedPaymentDestination()!
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Payment proof submitted successfully. Pending approval.',
+          });
+          this.submittingProof = false;
+          this.submitPaymentProofVisible = false;
+          this.fetchQuotation();
+        },
+        error: err => {
+          console.error('Failed to submit payment proof', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to submit payment proof.',
+          });
+          this.submittingProof = false;
+        },
+      });
   }
 
   showInitiateRefundDialog() {
@@ -490,7 +538,34 @@ export class QuotationDetailsPage implements OnInit {
       rejectLabel: 'Stay',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['orders']),
+      accept: () => this.location.back(),
     });
+  }
+
+  getStatusClass(status: string): string {
+    const s = (status || '').toLowerCase();
+    if (s.includes('resubmission') || s === 'payment_resubmission' || s === 'for_resubmission') {
+      return 'badge-resubmission';
+    }
+    if (s.includes('review') || s.includes('pending') || s === 'pending_payment') {
+      return 'badge-warn';
+    }
+    if (s === 'completed' || s === 'delivered' || s === 'approved') {
+      return 'badge-success';
+    }
+    if (s === 'cancelled' || s === 'rejected' || s === 'failed_transit') {
+      return 'badge-danger';
+    }
+    return 'badge-warn';
+  }
+
+  getStatusLabel(status: string): string {
+    if (status === 'Payment Resubmission' || status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
+      return 'Payment Resubmission';
+    }
+    if (status === 'Payment Under Review') {
+      return 'Payment Under Review';
+    }
+    return (status || '').replace(/_/g, ' ');
   }
 }

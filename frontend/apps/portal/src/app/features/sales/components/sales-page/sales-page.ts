@@ -1,135 +1,164 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, inject, signal, computed } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
-import { ButtonModule } from 'primeng/button';
 import { TableModule } from 'primeng/table';
-import { TagModule } from 'primeng/tag';
-import { ToggleButtonModule } from 'primeng/togglebutton';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
-import { ToggleSwitchModule } from 'primeng/toggleswitch';
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
-import { ChartModule } from 'primeng/chart';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
+import { InputNumberModule } from 'primeng/inputnumber';
+import { ButtonModule } from 'primeng/button';
+import { PopoverModule } from 'primeng/popover';
+import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
+import * as echarts from 'echarts';
 import { SalesApiService } from '../../services/sales-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { ProductApiService } from '../../../products/services/product-api';
 import {
-  SalesSummary,
-  SalesTimeSeries,
-  ProductPerformance,
-  StockoutRisk,
   PermissionAction,
-  ForecastVarianceItem,
+  ProductPerformanceItem,
+  ProductChartData,
 } from '@pentacore/models';
-import { ChartData, ChartOptions } from 'chart.js';
-import { finalize, forkJoin } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import type { EChartsOption } from 'echarts';
 
-interface KpiCard {
-  title: string;
-  value: string;
-  change: number;
-  changeLabel: string;
-  icon?: string;
-  iconColor?: string;
-  iconBg?: string;
+interface EChartsTooltipParam {
+  axisValue?: string;
+  seriesName?: string;
+  value?: number | string | null;
+  color?: string;
 }
 
-type ActiveTab = 'all' | 'over-forecasted' | 'under-forecasted';
-
-interface Tab {
-  label: string;
-  value: ActiveTab;
-}
-
-export type ProductPerformanceWithTrend = ProductPerformance & {
-  mockTrendScore: number;
-  highStockoutRisk?: boolean;
-  type?: string;
-  totalStock?: number;
+export type ProductPerformanceWithTrend = ProductPerformanceItem & {
+  sku: string;
 };
+
+type RiskStatusFilter =
+  | 'All Risk Status'
+  | 'Critical'
+  | 'High Risk'
+  | 'Moderate Risk'
+  | 'Stable'
+  | 'Overstock';
 
 @Component({
   selector: 'app-sales-page',
+  providers: [provideEchartsCore({ echarts })],
   imports: [
     CommonModule,
     FormsModule,
     CardModule,
-    ButtonModule,
     TableModule,
-    TagModule,
-    ToggleButtonModule,
     PaginatorModule,
-    ToggleSwitchModule,
     TooltipModule,
-    ChartModule,
     SelectModule,
     InputTextModule,
+    InputNumberModule,
+    ButtonModule,
+    PopoverModule,
+    NgxEchartsDirective,
   ],
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.scss',
 })
 export class SalesPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private salesApi = inject(SalesApiService);
-  private productApi = inject(ProductApiService);
   private warehouseApi = inject(WarehouseApiService);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly Math = Math;
 
   isLoading = signal(false);
-  showComparison = false;
-  activeTab: ActiveTab = 'all';
 
   warehouses = signal<{ label: string; value: string }[]>([]);
-  selectedWarehouseId = signal<string | undefined>(undefined);
+  // Plain property for two-way ngModel binding; kept in sync via the signal
+  selectedWarehouseId: string | undefined = undefined;
+  private _selectedWarehouseId = signal<string | undefined>(undefined);
 
-  kpiCards = signal<KpiCard[]>([]);
   products = signal<ProductPerformanceWithTrend[]>([]);
   allProducts: ProductPerformanceWithTrend[] = [];
-  overForecasted = signal<ForecastVarianceItem[]>([]);
-  underForecasted = signal<ForecastVarianceItem[]>([]);
-  stockoutRisks = signal<StockoutRisk[]>([]);
 
-  modelRmse = signal<number | null>(null);
-  modelMape = signal<number | null>(null);
-  modelLastRun = signal<string | null>(null);
+  modelWmape = signal<number | null>(null);
+  modelCoverage = signal<number | null>(null);
+  modelPinballLoss = signal<number | null>(null);
+  lastUpdatedLabel = signal<string | null>(null);
 
   isLoadingForecast = signal(false);
   selectedProduct = signal<ProductPerformanceWithTrend | null>(null);
-  selectedProductStock = signal<number | null>(null);
-  selectedSkuAccuracy = signal<number | null>(null);
-  selectedSkuRmse = signal<number | null>(null);
-  selectedSkuMape = signal<number | null>(null);
-  forecastChartData: ChartData | undefined;
-  forecastChartOptions: ChartOptions | undefined;
+  chartData = signal<ProductChartData | null>(null);
+  echartsOption = signal<EChartsOption | null>(null);
 
-  nextWeekForecast = signal<number | null>(null);
+  // ---------------------------------------------------------------------------
+  // Adjust Stock Levels panel state
+  // ---------------------------------------------------------------------------
+  isAdjustmentPanelOpen = signal<boolean>(false);
+  inputCritical = signal<number>(0);
+  inputLow = signal<number>(0);
+  inputBuffer = signal<number>(0);
+  isSavingStockLevels = signal(false);
 
 
 
-  revenueChartData: ChartData | undefined;
-  revenueChartOptions: ChartOptions | undefined;
+  // Timeframe filter for the demand forecast chart
+  timeframeOptions = [
+    { label: 'Past 4 Weeks', value: 4 },
+    { label: 'Past 8 Weeks', value: 8 },
+    { label: 'Past 12 Weeks', value: 12 },
+    { label: 'Past 16 Weeks', value: 16 },
+  ];
+  selectedTimeframeWeeks = 4;
+
+  // Risk status filter for the product performance table
+  riskStatusOptions: { label: string; value: RiskStatusFilter }[] = [
+    { label: 'All Risk Status', value: 'All Risk Status' },
+    { label: 'Critical', value: 'Critical' },
+    { label: 'High Risk', value: 'High Risk' },
+    { label: 'Moderate Risk', value: 'Moderate Risk' },
+    { label: 'Stable', value: 'Stable' },
+    { label: 'Overstock', value: 'Overstock' },
+  ];
+  selectedRiskFilter = signal<RiskStatusFilter>('All Risk Status');
+
+  // Registered movement type filter for the product performance table
+  movementTypeOptions = [
+    { label: 'All Movement Types', value: 'All', icon: 'pi pi-tag' },
+    { label: 'Fast Moving', value: 'fast moving', icon: 'pi pi-bolt' },
+    { label: 'Slow Moving', value: 'slow moving', icon: 'pi pi-clock' },
+  ];
+  selectedMovementFilter = signal<string>('All');
 
   currentPage = signal(0);
   rowsPerPage = 8;
-
   searchQuery = signal('');
 
   filteredProducts = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
-    if (!query) {
-      return this.products();
-    }
-    return this.products().filter(
-      p =>
+    const risk = this.selectedRiskFilter();
+    const movement = this.selectedMovementFilter();
+    return this.products().filter(p => {
+      const matchesSearch =
+        !query ||
         p.sku.toLowerCase().includes(query) ||
-        (p.productName && p.productName.toLowerCase().includes(query))
-    );
+        (p.productName && p.productName.toLowerCase().includes(query)) ||
+        (p.variantName && p.variantName.toLowerCase().includes(query));
+      const matchesRisk = risk === 'All Risk Status' || p.riskStatus === risk;
+      const matchesMovement =
+        movement === 'All' ||
+        (p.movementType && p.movementType.toLowerCase() === movement.toLowerCase());
+      return matchesSearch && matchesRisk && matchesMovement;
+    });
+  });
+
+  activeFilterCount = computed(() => {
+    let count = 0;
+    if (this.selectedMovementFilter() !== 'All') count++;
+    if (this.selectedRiskFilter() !== 'All Risk Status') count++;
+    return count;
   });
 
   paginatedProducts = computed(() => {
@@ -139,27 +168,19 @@ export class SalesPage implements OnInit {
 
   totalRecords = computed(() => this.filteredProducts().length);
 
-  tabs: Tab[] = [
-    { label: 'All Products', value: 'all' },
-    { label: 'Overstock', value: 'over-forecasted' },
-    { label: 'Stockout', value: 'under-forecasted' },
-  ];
-
-  modelAccuracyLabel = computed(() => {
-    const mape = this.modelMape();
-    if (mape === null) return null;
-    return `${(100 - mape).toFixed(1)}%`;
-  });
-
-  modelRmseLabel = computed(() => {
-    const rmse = this.modelRmse();
-    if (rmse === null) return null;
-    return `± ${rmse.toFixed(1)} units`;
+  // Computed: true only when all inputs match the saved DB values
+  hasUnsavedChanges = computed(() => {
+    const product = this.selectedProduct();
+    if (!product) return false;
+    return (
+      this.inputCritical() !== product.activeCriticalLevel ||
+      this.inputLow() !== product.activeLowStockLevel ||
+      this.inputBuffer() !== product.activeBufferStock
+    );
   });
 
   ngOnInit(): void {
-    this.titleService.setTitle('Sales | Pentacore');
-    this.initChartOptions();
+    this.titleService.setTitle(`Forecast | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
   }
 
@@ -172,443 +193,411 @@ export class SalesPage implements OnInit {
       this.warehouses.set(options);
 
       if (options.length > 0) {
-        this.selectedWarehouseId.set(options[0].value);
+        this.selectedWarehouseId = options[0].value;
+        this._selectedWarehouseId.set(options[0].value);
       }
 
-      this.loadDashboardData();
+      this.loadPerformance();
+      this.loadPredictionsStatus();
     });
   }
 
   onWarehouseChange(): void {
-    this.loadDashboardData();
-    this.loadForecastVariance();
+    this._selectedWarehouseId.set(this.selectedWarehouseId);
+    this.selectedProduct.set(null);
+    this.chartData.set(null);
+    this.echartsOption.set(null);
+    this.isAdjustmentPanelOpen.set(false);
+    this.loadPerformance();
   }
 
-  loadDashboardData(): void {
+  loadPerformance(): void {
     this.isLoading.set(true);
-    this.loadModelStatus();
-    this.loadForecastVariance();
-
-    this.salesApi
-      .getSummary({})
-      .pipe(finalize(() => this.isLoading.set(false)))
-      .subscribe(summary => {
-        this.updateKpiCards(summary);
-      });
-
-    this.salesApi
-      .getPerformance({
-        warehouseId: this.selectedWarehouseId(),
-        limit: 1000,
-      })
-      .subscribe(performance => {
-        const productsWithTrend: ProductPerformanceWithTrend[] = performance.map((p, i) => ({
+    const storeId = this._selectedWarehouseId();
+    this.salesApi.getPerformance(storeId ? { warehouseId: storeId } : undefined).subscribe({
+      next: data => {
+        const mapped = data.map(p => ({
           ...p,
-          rank: i + 1,
-          mockTrendScore: 0,
+          sku: p.skuId,
         }));
-        this.allProducts = productsWithTrend;
-        this.setActiveTab(this.tabs[0]);
-      });
+        this.products.set(mapped);
+        this.allProducts = mapped;
+        this.isLoading.set(false);
+
+        // Auto-select first product if available and none selected
+        if (mapped.length > 0 && !this.selectedProduct()) {
+          this.selectedProduct.set(mapped[0]);
+          this._populateStockInputs(mapped[0]);
+          this.loadChartData(mapped[0]);
+        }
+      },
+      error: err => {
+        console.error('Failed to load product performance', err);
+        this.isLoading.set(false);
+      },
+    });
   }
 
-  loadModelStatus(): void {
+  loadPredictionsStatus(): void {
     this.salesApi.getPredictionsStatus().subscribe({
-      next: status => {
-        const run = status.latestRun;
-        if (run) {
-          this.modelRmse.set(run.validationRmse);
-          this.modelMape.set(run.validationMape);
-          this.modelLastRun.set(run.completedAt);
+      next: metrics => {
+        if (metrics && metrics.latestRun) {
+          this.modelWmape.set(metrics.latestRun.validationWmape);
+          this.modelCoverage.set(metrics.latestRun.validationCoverageRate);
+          this.modelPinballLoss.set(metrics.latestRun.validationPinballLoss);
+
+          if (metrics.latestRun.completedAt) {
+            const dt = new Date(metrics.latestRun.completedAt);
+            this.lastUpdatedLabel.set(
+              dt.toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+                hour: 'numeric',
+                minute: '2-digit',
+              })
+            );
+          }
         }
       },
       error: err => console.warn('Could not load model status', err),
     });
   }
 
-  loadForecastVariance(): void {
-    this.salesApi.getForecastVariance({ warehouseId: this.selectedWarehouseId() }).subscribe({
-      next: data => {
-        this.overForecasted.set(data.overForecasted);
-        this.underForecasted.set(data.underForecasted);
-      },
-      error: err => console.warn('Could not load forecast variance', err),
-    });
-  }
-
-  updateKpiCards(summary: SalesSummary): void {
-    this.kpiCards.set([
-      {
-        title: 'Total Revenue',
-        value: `₱${summary.totalSales.toLocaleString()}`,
-        change: 12.4,
-        changeLabel: 'vs last month',
-        icon: 'pi pi-wallet',
-        iconColor: '#3b82f6',
-        iconBg: '#eff6ff',
-      },
-      {
-        title: 'Avg Order Value',
-        value: `₱${summary.averageOrderValue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        change: 4.8,
-        changeLabel: 'vs last month',
-        icon: 'pi pi-shopping-bag',
-        iconColor: '#10b981',
-        iconBg: '#ecfdf5',
-      },
-      {
-        title: 'Total Orders',
-        value: summary.orderCount.toLocaleString(),
-        change: 8.2,
-        changeLabel: 'vs last month',
-        icon: 'pi pi-shopping-cart',
-        iconColor: '#8b5cf6',
-        iconBg: '#f5f3ff',
-      },
-      {
-        title: 'Conversion %',
-        value: `${summary.conversionRate.toFixed(1)}%`,
-        change: -1.5,
-        changeLabel: 'vs last month',
-        icon: 'pi pi-percentage',
-        iconColor: '#f59e0b',
-        iconBg: '#fffbeb',
-      },
-    ]);
-  }
-
-  updateRevenueChart(timeSeries: SalesTimeSeries[]): void {
-    this.revenueChartData = {
-      labels: timeSeries.map(t => t.date),
-      datasets: [
-        {
-          label: 'Revenue',
-          data: timeSeries.map(t => t.revenue),
-          fill: true,
-          borderColor: '#3B82F6',
-          backgroundColor: 'rgba(59, 130, 246, 0.1)',
-          tension: 0.4,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-        },
-      ],
-    };
-  }
-
-  initChartOptions(): void {
-    this.revenueChartOptions = {
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: (context: { dataset: { label?: string }; parsed: { y: number | null } }) => {
-              let label = context.dataset.label || '';
-              if (label) label += ': ';
-              if (context.parsed.y !== null) {
-                label += new Intl.NumberFormat('en-PH', {
-                  style: 'currency',
-                  currency: 'PHP',
-                }).format(context.parsed.y);
-              }
-              return label;
-            },
-          },
-        },
-      },
-      scales: {
-        x: {
-          grid: { display: false },
-          ticks: { color: '#64748b' },
-        },
-        y: {
-          grid: {
-            color: '#f1f5f9',
-          },
-          border: {
-            display: false,
-          },
-          ticks: {
-            color: '#64748b',
-            callback: (value: string | number) => {
-              return new Intl.NumberFormat('en-PH', {
-                style: 'currency',
-                currency: 'PHP',
-                maximumSignificantDigits: 3,
-              }).format(Number(value));
-            },
-          },
-        },
-      },
-      maintainAspectRatio: false,
-      responsive: true,
-    };
-  }
-
-  setActiveTab(tab: Tab): void {
-    this.activeTab = tab.value;
-    this.currentPage.set(0);
-    this.selectedProduct.set(null);
-    this.forecastChartData = undefined;
-
-    if (tab.value === 'all') {
-      this.products.set(this.allProducts);
-    } else if (tab.value === 'over-forecasted') {
-      const mapped = this.overForecasted().map(item => ({
-        rank: 0,
-        sku: item.skuId,
-        productName: item.productName ?? item.skuId,
-        cmRatio: '0',
-        gmroi: 0,
-        revenue: 0,
-        quantitySold: item.actualDemand,
-        mockTrendScore: 0,
-        forecastedDemand: item.forecastedDemand,
-        last4WeeksAvgDemand: item.last4WeeksAvgDemand,
-        totalStock: item.currentStock ?? 0,
-        lastWeekActual: item.actualDemand,
-        lastWeekPredicted: item.predictedDemand,
-        variance: item.variance,
-      }));
-      this.products.set(mapped as unknown as ProductPerformanceWithTrend[]);
-    } else if (tab.value === 'under-forecasted') {
-      const mapped = this.underForecasted().map(item => ({
-        rank: 0,
-        sku: item.skuId,
-        productName: item.productName ?? item.skuId,
-        cmRatio: '0',
-        gmroi: 0,
-        revenue: 0,
-        quantitySold: item.actualDemand,
-        mockTrendScore: 0,
-        forecastedDemand: item.forecastedDemand,
-        last4WeeksAvgDemand: item.last4WeeksAvgDemand,
-        totalStock: item.currentStock ?? 0,
-        lastWeekActual: item.actualDemand,
-        lastWeekPredicted: item.predictedDemand,
-        variance: item.variance,
-      }));
-      this.products.set(mapped as unknown as ProductPerformanceWithTrend[]);
-    }
-  }
-
   onSearchChange(): void {
     this.currentPage.set(0);
   }
 
-  isAnomalous(sku: string): boolean {
-    const inOver = this.overForecasted().some(item => item.skuId === sku);
-    const inUnder = this.underForecasted().some(item => item.skuId === sku);
-    return inOver || inUnder;
+  resetFilters(): void {
+    this.selectedRiskFilter.set('All Risk Status');
+    this.selectedMovementFilter.set('All');
+    this.currentPage.set(0);
   }
 
-  getStockoutRiskLabel(sku: string): 'Stockout' | 'Overstock' | 'Stable' {
-    if (this.overForecasted().some(item => item.skuId === sku)) {
-      return 'Overstock';
+  getMovementIcon(type?: string | null): string {
+    if (type && type.toLowerCase() === 'slow moving') {
+      return 'pi pi-clock';
     }
-    if (this.underForecasted().some(item => item.skuId === sku)) {
-      return 'Stockout';
+    return 'pi pi-bolt';
+  }
+
+  getMovementTooltip(type?: string | null): string {
+    if (type && type.toLowerCase() === 'slow moving') {
+      return 'Slow Moving';
     }
-    return 'Stable';
+    return 'Fast Moving';
   }
 
   onProductSelect(event: { data?: unknown }): void {
     const product = event.data as ProductPerformanceWithTrend | undefined;
     if (product) {
       this.selectedProduct.set(product);
-      this.loadForecastData(product);
+      this._populateStockInputs(product);
+      this.isAdjustmentPanelOpen.set(true);
+      this.loadChartData(product);
     }
   }
 
-  loadForecastData(product: ProductPerformanceWithTrend): void {
-    this.isLoadingForecast.set(true);
-    this.forecastChartData = undefined;
-    this.selectedProductStock.set(null);
-    this.selectedSkuAccuracy.set(null);
-    this.selectedSkuRmse.set(null);
-    this.selectedSkuMape.set(null);
-    this.nextWeekForecast.set(null);
+  onTimeframeChange(): void {
+    const product = this.selectedProduct();
+    if (product) {
+      this.loadChartData(product);
+    }
+  }
 
-    const warehouseId = this.selectedWarehouseId();
 
-    forkJoin([
-      this.salesApi.getHistoricalDemand(product.sku, warehouseId),
-      this.salesApi.getPredictions({ skuId: product.sku, storeId: warehouseId }),
-      this.salesApi.getSkuMetrics(product.sku, warehouseId),
-    ])
-      .pipe(finalize(() => this.isLoadingForecast.set(false)))
+
+  /** Prefill override inputs with the product's current active DB levels. */
+  private _populateStockInputs(product: ProductPerformanceWithTrend): void {
+    this.inputCritical.set(product.activeCriticalLevel);
+    this.inputLow.set(product.activeLowStockLevel);
+    this.inputBuffer.set(product.activeBufferStock);
+  }
+
+  /** Revert all inputs back to the product's currently saved DB levels. */
+  undoManualOverrides(): void {
+    const product = this.selectedProduct();
+    if (product) {
+      this._populateStockInputs(product);
+    }
+  }
+
+  /** Persist the current input values to the backend. */
+  saveManualOverrides(): void {
+    const product = this.selectedProduct();
+    const storeId = this._selectedWarehouseId();
+    if (!product || !storeId) return;
+
+    this.isSavingStockLevels.set(true);
+    this.salesApi
+      .updateStockLevels({
+        skuId: product.skuId,
+        storeId,
+        criticalLevel: this.inputCritical(),
+        lowStockLevel: this.inputLow(),
+        bufferStock: this.inputBuffer(),
+      })
       .subscribe({
-        next: ([historical, predictions, skuMetrics]) => {
-          if (predictions.length > 0 && predictions[0].currentStock !== null) {
-            this.selectedProductStock.set(predictions[0].currentStock);
-          } else {
-            this.selectedProductStock.set(product.totalStock ?? null);
-          }
-
-          this.selectedSkuAccuracy.set(skuMetrics.accuracy);
-          this.selectedSkuRmse.set(skuMetrics.rmse);
-          this.selectedSkuMape.set(skuMetrics.mape);
-          const now = new Date();
-          const day = now.getDay();
-          const diff = now.getDate() - day + (day === 0 ? -6 : 1);
-          const currentMonday = new Date(now.getFullYear(), now.getMonth(), diff);
-          currentMonday.setHours(0, 0, 0, 0);
-          const currentMondayTime = currentMonday.getTime();
-
-          let upcomingPrediction = predictions.find(p => {
-            const pDate = new Date(p.weekStart);
-            const pLocalMidnight = new Date(pDate.getFullYear(), pDate.getMonth(), pDate.getDate());
-            pLocalMidnight.setHours(0, 0, 0, 0);
-            return pLocalMidnight.getTime() === currentMondayTime;
-          });
-
-          if (!upcomingPrediction) {
-            upcomingPrediction = predictions.find(p => {
-              const pDate = new Date(p.weekStart);
-              const pLocalMidnight = new Date(pDate.getFullYear(), pDate.getMonth(), pDate.getDate());
-              pLocalMidnight.setHours(0, 0, 0, 0);
-              return pLocalMidnight.getTime() >= currentMondayTime;
-            });
-          }
-
-          this.nextWeekForecast.set(upcomingPrediction ? upcomingPrediction.predictedDemand : null);
-
-          this.updateForecastChart(product, historical, predictions);
+        next: () => {
+          // Update the local product reference so "Undo" button becomes disabled again
+          const updatedProduct: ProductPerformanceWithTrend = {
+            ...product,
+            activeCriticalLevel: this.inputCritical(),
+            activeLowStockLevel: this.inputLow(),
+            activeBufferStock: this.inputBuffer(),
+          };
+          this.selectedProduct.set(updatedProduct);
+          // Also refresh the main products list
+          this.products.update(list =>
+            list.map(p => (p.skuId === updatedProduct.skuId && p.storeId === updatedProduct.storeId ? updatedProduct : p))
+          );
+          this.isSavingStockLevels.set(false);
         },
-        error: err => console.error('Failed to load forecast data', err),
+        error: err => {
+          console.error('Failed to save stock levels', err);
+          this.isSavingStockLevels.set(false);
+        },
       });
   }
 
-  updateForecastChart(
-    product: ProductPerformanceWithTrend,
-    historical: import('@pentacore/models').HistoricalDemandPoint[],
-    predictions: import('@pentacore/models').ModelPrediction[]
-  ): void {
-    const rmse = this.selectedSkuRmse() ?? this.modelRmse() ?? 0;
+  loadChartData(product: ProductPerformanceWithTrend): void {
+    this.isLoadingForecast.set(true);
+    const storeId = this._selectedWarehouseId();
 
-    const getLocalMidnight = (dateStr: string) => {
-      const d = new Date(dateStr);
-      const midnight = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-      midnight.setHours(0, 0, 0, 0);
-      return midnight.getTime();
-    };
+    this.salesApi
+      .getChartData({ skuId: product.skuId, storeId, historicalWeeks: this.selectedTimeframeWeeks })
+      .subscribe({
+        next: data => {
+          this.chartData.set(data);
+          this.buildEChartsOptions(product, data);
+          this.isLoadingForecast.set(false);
+        },
+        error: err => {
+          console.error('Failed to load chart data', err);
+          this.isLoadingForecast.set(false);
+        },
+      });
+  }
 
-    const aggregatedPredictionsMap = new Map<number, number>();
-    for (const p of predictions) {
-      const time = getLocalMidnight(p.weekStart);
-      aggregatedPredictionsMap.set(
-        time,
-        (aggregatedPredictionsMap.get(time) ?? 0) + p.predictedDemand
-      );
-    }
-
-    const timeMap = new Map<number, { actual: number | null; predicted: number | null }>();
-
-    for (const h of historical) {
-      const time = getLocalMidnight(h.weekStart);
-      timeMap.set(time, { actual: h.actualDemand, predicted: null });
-    }
-
-    for (const [time, predictedValue] of aggregatedPredictionsMap.entries()) {
-      const existing = timeMap.get(time) || { actual: null, predicted: null };
-      existing.predicted = predictedValue;
-      timeMap.set(time, existing);
-    }
-
-    const sortedTimes = Array.from(timeMap.keys()).sort((a, b) => a - b);
-
-    const allLabels = sortedTimes.map(time =>
-      new Date(time).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  buildEChartsOptions(_product: ProductPerformanceWithTrend, data: ProductChartData): void {
+    const historicalDates = data.historicalDemand.map(h =>
+      new Date(h.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
     );
-    const actualData = sortedTimes.map(time => timeMap.get(time)!.actual);
-    const predictedData = sortedTimes.map(time => timeMap.get(time)!.predicted);
+    const forecastDates = data.forecastDemand.map(f =>
+      new Date(f.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    );
 
-    const upperBandData = sortedTimes.map(time => {
-      const p = timeMap.get(time)!.predicted;
-      return p !== null ? p + rmse : null;
-    });
+    const xLabels = [...historicalDates, ...forecastDates];
+    const histLen = data.historicalDemand.length;
+    const totalLen = xLabels.length;
 
-    const lowerBandData = sortedTimes.map(time => {
-      const p = timeMap.get(time)!.predicted;
-      return p !== null ? Math.max(0, p - rmse) : null;
-    });
+    // Historical actual demand (null for forecast weeks)
+    const historicalData: (number | null)[] = [
+      ...data.historicalDemand.map(h => h.actualDemand),
+      ...data.forecastDemand.map(() => null),
+    ];
 
-    this.forecastChartData = {
-      labels: allLabels,
-      datasets: [
-        {
-          label: `Actual Demand`,
-          data: actualData,
-          fill: false,
-          borderColor: '#3B82F6',
-          backgroundColor: '#3B82F6',
-          tension: 0.4,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          spanGaps: false,
+    // P50 forecast series — bridge last historical point into forecast weeks
+    // Also show past P50 predictions for historical weeks where they exist
+    const lastHistVal = histLen > 0 ? data.historicalDemand[histLen - 1].actualDemand : null;
+
+    const p50Data: (number | null)[] = [
+      ...data.historicalDemand.map((h, i) => {
+        // Show past P50 prediction if available; otherwise show bridge at last point
+        if (h.p50 != null) return h.p50;
+        return i === histLen - 1 ? lastHistVal : null;
+      }),
+      ...data.forecastDemand.map(f => f.p50),
+    ];
+
+    // For the stacked confidence band (ECharts stacked area):
+    // Series A (P10 Base): invisible bottom boundary — rendered at P10 value
+    // Series B (P90 Delta Band): visible fill on top — rendered at (P90 - P10)
+    const p10Data: (number | null)[] = [
+      ...data.historicalDemand.map(h => (h.p10 != null ? h.p10 : null)),
+      ...data.forecastDemand.map(f => f.p10),
+    ];
+
+    const p90DeltaData: (number | null)[] = [
+      ...data.historicalDemand.map(h =>
+        h.p10 != null && h.p90 != null ? Math.max(0, h.p90 - h.p10) : null
+      ),
+      ...data.forecastDemand.map(f => Math.max(0, f.p90 - f.p10)),
+    ];
+
+    // Build a raw value lookup for individual P10/P90 tooltip display
+    // For historical weeks: use h.p10 / h.p90 if available
+    // For forecast weeks: use f.p10 / f.p90 directly
+    const rawP10: (number | null)[] = [
+      ...data.historicalDemand.map(h => h.p10 ?? null),
+      ...data.forecastDemand.map(f => f.p10),
+    ];
+    const rawP90: (number | null)[] = [
+      ...data.historicalDemand.map(h => h.p90 ?? null),
+      ...data.forecastDemand.map(f => f.p90),
+    ];
+
+    const option: EChartsOption = {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'line' },
+        formatter: (params: unknown) => {
+          if (!Array.isArray(params) || params.length === 0) return '';
+          const items = params as EChartsTooltipParam[];
+          const axisIndex = xLabels.indexOf(items[0].axisValue ?? '');
+          let res = `<div style="font-weight:600;margin-bottom:4px;">${items[0].axisValue ?? ''}</div>`;
+
+          for (const item of items) {
+            if (!item.seriesName) continue;
+            if (['P10 Base', 'P90 Delta Band'].includes(item.seriesName)) continue;
+            if (item.value === null || item.value === undefined) continue;
+
+            if (item.seriesName === 'Actual Sales') {
+              // Display-only integer formatting: Math.round() applied strictly at this UI layer
+              const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
+              res += `<div><span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? ''};"></span>${item.seriesName}: <strong>${val} units</strong></div>`;
+            } else if (item.seriesName === 'P50 Median Forecast') {
+              const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
+              const p10Val = axisIndex >= 0 && rawP10[axisIndex] != null ? Math.round(rawP10[axisIndex]!).toLocaleString() : null;
+              const p90Val = axisIndex >= 0 && rawP90[axisIndex] != null ? Math.round(rawP90[axisIndex]!).toLocaleString() : null;
+
+              res += `<div><span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? ''};"></span>P50 Median Forecast: <strong>${val} units</strong></div>`;
+              if (p10Val !== null) {
+                res += `<div style="padding-left:14px;color:#8b5cf6;">P10 Lower Bound: <strong>${p10Val} units</strong></div>`;
+              }
+              if (p90Val !== null) {
+                res += `<div style="padding-left:14px;color:#8b5cf6;">P90 Upper Bound: <strong>${p90Val} units</strong></div>`;
+              }
+            }
+          }
+          return res;
         },
-        {
-          label: `Predicted Demand`,
-          data: predictedData,
-          fill: false,
-          borderColor: '#8B5CF6',
-          backgroundColor: '#8B5CF6',
-          borderDash: [6, 3],
-          tension: 0.4,
-          pointRadius: 4,
-          pointHoverRadius: 6,
-          spanGaps: false,
+      },
+      legend: {
+        data: [
+          { name: 'Actual Sales' },
+          { name: 'P50 Median Forecast' },
+          {
+            name: 'Confidence Interval [P10–P90]',
+            itemStyle: { color: 'rgba(139, 92, 246, 0.4)' },
+          },
+        ],
+        bottom: 0,
+        textStyle: { color: '#64748b', fontSize: 12 },
+      },
+      grid: {
+        left: '3%',
+        right: '4%',
+        bottom: '14%',
+        top: '6%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'category',
+        boundaryGap: false,
+        data: xLabels,
+        name: 'Week Start',
+        nameLocation: 'middle',
+        nameGap: 30,
+        nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 'bold' },
+        axisLine: { lineStyle: { color: '#cbd5e1' } },
+        axisLabel: { color: '#64748b', fontSize: 11 },
+      },
+      yAxis: {
+        type: 'value',
+        name: 'Demand (Units)',
+        nameLocation: 'middle',
+        nameGap: 40,
+        nameRotate: 90,
+        nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 'bold' },
+        axisLine: { show: false },
+        splitLine: { lineStyle: { color: '#f1f5f9' } },
+        // Display-only integer formatting: Y-axis labels rounded to whole integers
+        axisLabel: {
+          color: '#64748b',
+          fontSize: 11,
+          formatter: (value: number) => Math.round(value).toLocaleString(),
         },
+        minInterval: 1,
+      },
+      series: [
+        // 1. Historical actual demand — solid blue
         {
-          label: `Upper Bound (+RMSE)`,
-          data: upperBandData,
-          fill: '+1',
-          borderColor: 'transparent',
-          backgroundColor: 'rgba(139, 92, 246, 0.12)',
-          pointRadius: 0,
-          spanGaps: false,
+          name: 'Actual Sales',
+          type: 'line',
+          data: historicalData,
+          symbol: 'circle',
+          symbolSize: 6,
+          itemStyle: { color: '#3b82f6' },
+          lineStyle: { width: 3, color: '#3b82f6' },
+          connectNulls: false,
+          z: 3,
         },
+        // 2. P50 median forecast (+ past P50 overlay for historical weeks) — dashed purple
         {
-          label: `Lower Bound (-RMSE)`,
-          data: lowerBandData,
-          fill: false,
-          borderColor: 'transparent',
-          backgroundColor: 'transparent',
-          pointRadius: 0,
-          spanGaps: false,
+          name: 'P50 Median Forecast',
+          type: 'line',
+          data: p50Data,
+          symbol: 'circle',
+          symbolSize: 5,
+          itemStyle: { color: '#8b5cf6' },
+          lineStyle: { width: 2.5, type: 'dashed', color: '#8b5cf6' },
+          connectNulls: false,
+          z: 3,
+        },
+        // 3. P10 base — invisible bottom boundary of the confidence band
+        {
+          name: 'P10 Base',
+          type: 'line',
+          data: p10Data,
+          lineStyle: { opacity: 0, width: 0 },
+          symbol: 'none',
+          stack: 'confidence-band',
+          areaStyle: { opacity: 0 },
+          connectNulls: false,
+          z: 1,
+        },
+        // 4. P90 delta (P90 - P10) — visible band fill on top of P10 base
+        {
+          name: 'Confidence Interval [P10–P90]',
+          type: 'line',
+          data: p90DeltaData,
+          lineStyle: { opacity: 0, width: 0 },
+          symbol: 'none',
+          stack: 'confidence-band',
+          areaStyle: {
+            // Match legend swatch color to chart fill
+            color: 'rgba(139, 92, 246, 0.4)',
+          },
+          connectNulls: false,
+          z: 1,
         },
       ],
     };
 
-    if (!this.forecastChartOptions) {
-      this.forecastChartOptions = {
-        ...this.revenueChartOptions,
-        plugins: {
-          ...this.revenueChartOptions?.plugins,
-          legend: {
-            display: true,
-            labels: { filter: (item: { text: string }) => !item.text.includes('Bound') },
+    // Mark historical vs forecast boundary with a visual divider line
+    if (histLen > 0 && histLen < totalLen) {
+      option.visualMap = undefined;
+      // Use markLine on Actual Sales series to indicate forecast start
+      if (Array.isArray(option.series) && option.series.length > 0) {
+        const firstSeries = option.series[0] as Record<string, unknown>;
+        firstSeries['markLine'] = {
+          silent: true,
+          symbol: 'none',
+          lineStyle: { type: 'dashed', color: '#cbd5e1', width: 1 },
+          data: [{ xAxis: historicalDates[histLen - 1] }],
+          label: {
+            show: true,
+            position: 'insideEndTop',
+            formatter: 'Forecast →',
+            color: '#94a3b8',
+            fontSize: 10,
           },
-          tooltip: {
-            callbacks: {
-              label: (context: { dataset: { label?: string }; parsed: { y: number | null } }) => {
-                if (context.dataset.label?.includes('Bound')) return '';
-                return `${context.dataset.label}: ${Math.round(context.parsed.y ?? 0)} units`;
-              },
-            },
-          },
-        },
-        scales: {
-          ...this.revenueChartOptions?.scales,
-          y: {
-            ...this.revenueChartOptions?.scales?.['y'],
-            ticks: {
-              color: '#64748b',
-              callback: (value: string | number) => Math.round(Number(value)).toString(),
-            },
-          },
-        },
-      };
+        };
+      }
     }
+
+    this.echartsOption.set(option);
   }
 
   onPageChange(event: PaginatorState): void {

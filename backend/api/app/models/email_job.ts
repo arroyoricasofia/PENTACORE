@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 
 export type EmailJobStatus = 'pending' | 'processing' | 'sent' | 'failed'
 
-export type EmailJobType = 'password_reset' | 'email_verification'
+export type EmailJobType = 'password_reset' | 'email_verification' | 'order_ready_for_pickup'
 
 export default class EmailJob extends BaseModel {
   static selfAssignPrimaryKey = true

@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import {Component, inject} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface ChatMessage {
   type: 'text' | 'image' | 'file';
@@ -22,6 +23,8 @@ export class Chat {
   isChatOpen = false;
   isCalling = false;
   newMessage = '';
+  selectedPreviewImage: string | null = null;
+  protected brandThemeService = inject(BrandThemeService);
 
   messages: ChatMessage[] = [];
 
@@ -35,6 +38,19 @@ export class Chat {
 
   endCall() {
     this.isCalling = false;
+  }
+
+  openPreviewImage(url?: string) {
+    if (url) {
+      this.selectedPreviewImage = url;
+    }
+  }
+
+  closePreviewImage(event?: Event) {
+    if (event && event.target !== event.currentTarget) {
+      return;
+    }
+    this.selectedPreviewImage = null;
   }
 
   sendMessage() {
@@ -53,15 +69,28 @@ export class Chat {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (file) {
-      this.messages.push({
-        type: 'file',
-        fileData: {
-          name: file.name,
-          size: (file.size / 1024).toFixed(1) + ' KB',
-        },
-        sender: 'user',
-        time: new Date(),
-      });
+      if (file.type.startsWith('image/')) {
+        const reader = new FileReader();
+        reader.onload = (e: ProgressEvent<FileReader>) => {
+          this.messages.push({
+            type: 'image',
+            imageUrl: e.target?.result as string,
+            sender: 'user',
+            time: new Date(),
+          });
+        };
+        reader.readAsDataURL(file);
+      } else {
+        this.messages.push({
+          type: 'file',
+          fileData: {
+            name: file.name,
+            size: (file.size / 1024).toFixed(1) + ' KB',
+          },
+          sender: 'user',
+          time: new Date(),
+        });
+      }
     }
     input.value = '';
   }

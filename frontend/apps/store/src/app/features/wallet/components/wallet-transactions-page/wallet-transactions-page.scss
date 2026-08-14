@@ -51,6 +51,7 @@
   width: 38px;
   height: 38px;
   border-radius: 50%;
+  background: var(--p-grey-50);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -103,21 +104,48 @@
   font-weight: 600;
   padding: 0.15rem 0.6rem;
   border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
 
-  &.successful {
+  &.status-successful {
     background: var(--p-green-50);
     color: var(--p-green-100);
   }
 
-  &.failed {
+  &.status-failed {
     background: var(--p-red-50);
     color: var(--p-red-100);
   }
 
-  &.pending {
-    background: var(--p-yellow-50);
-    color: var(--p-yellow-300);
+  &.status-pending {
+    background: #fef3c7;
+    color: #92400e;
   }
+
+  &.status-resubmission {
+    background: #ffedd5;
+    color: #c2410c;
+  }
+}
+
+.pagination-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 1rem;
+
+  .page-indicator {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--p-grey-500, #6b7280);
+  }
+}
+
+.skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 @media (max-width: 640px) {

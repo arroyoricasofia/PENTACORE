@@ -36,6 +36,7 @@ import {
 } from '@pentacore/models';
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-releasing-page',
@@ -72,6 +73,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private ngZone = inject(NgZone);
   protected authService = inject(AuthService);
   private destroy$ = new Subject<void>();
+  protected readonly brandThemeService = inject(BrandThemeService);
   private queueStop$ = new Subject<void>();
 
   readonly PermissionAction = PermissionAction;
@@ -98,7 +100,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   waitingOrders: WarehouseReleaseQueueDto[] = [];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Releasing | Pentacore');
+    this.titleService.setTitle(`Releasing | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.syncStateWithUrl();
   }
@@ -153,37 +155,41 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   loadWarehouses(): void {
     this.ngZone.run(() => {
-      this.warehouseApi
-        .getAll()
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: warehouses => {
-            const isRestricted = this.authService.isWarehouseRestricted();
-            const allowedIds = this.authService.allowedWarehouseIds() || [];
+      const hasFullAccess = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ);
+      const warehouses$ = hasFullAccess
+        ? this.warehouseApi.getAll()
+        : this.warehouseApi.getMyWarehouses();
 
-            const filtered = isRestricted
-              ? warehouses.filter(w => allowedIds.includes(w.id))
-              : warehouses;
+      warehouses$.pipe(takeUntil(this.destroy$)).subscribe({
+        next: warehouses => {
+          // getMyWarehouses() is already scoped server-side; getAll() may still need
+          // client-side filtering for restricted users who somehow hold WAREHOUSE_READ
+          const isRestricted = this.authService.isWarehouseRestricted();
+          const allowedIds = this.authService.allowedWarehouseIds() || [];
 
-            const options = filtered.map(w => ({
-              label: w.name,
-              value: w.id as string,
-            }));
+          const filtered = hasFullAccess && isRestricted
+            ? warehouses.filter(w => allowedIds.includes(w.id))
+            : warehouses;
 
-            if (filtered.length > 1) {
-              this.warehouseOptions = [{ label: 'All Warehouses', value: null }, ...options];
-            } else {
-              this.warehouseOptions = options;
-              if (filtered.length === 1 && !this.selectedWarehouseId) {
-                this.selectedWarehouseId = filtered[0].id;
-                this.startQueueStream();
-                this.loadOrders();
-              }
+          const options = filtered.map(w => ({
+            label: w.name,
+            value: w.id as string,
+          }));
+
+          if (filtered.length > 1) {
+            this.warehouseOptions = [{ label: 'All Warehouses', value: null }, ...options];
+          } else {
+            this.warehouseOptions = options;
+            if (filtered.length === 1 && !this.selectedWarehouseId) {
+              this.selectedWarehouseId = filtered[0].id;
+              this.startQueueStream();
+              this.loadOrders();
             }
-            this.cdr.detectChanges();
-          },
-          error: err => console.error('Error loading warehouses:', err),
-        });
+          }
+          this.cdr.detectChanges();
+        },
+        error: err => console.error('Error loading warehouses:', err),
+      });
     });
   }
 
@@ -386,12 +392,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     this.refreshCurrentOrders();
   }
 
-  onProcessRelease(order: CustomerOrder): void {
-    this.router.navigate(['/releasing', order.id], {
-      queryParams: this.route.snapshot.queryParams,
-    });
-  }
-
   onAddToQueue(trackingId: number): void {
     if (this.selectedWarehouseId) {
       this.apiService
@@ -419,43 +419,6 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           },
         });
     }
-  }
-
-  onBeginProcessing(queueId: number): void {
-    this.apiService
-      .beginProcessing(queueId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Started Processing',
-            detail: 'Order is now being processed.',
-            life: 2000,
-          });
-          this.refreshQueue();
-        },
-        error: err => console.error('Error starting processing:', err),
-      });
-  }
-
-  onCancelQueue(queueId: number): void {
-    this.apiService
-      .cancelQueue(queueId)
-      .pipe(takeUntil(this.destroy$))
-      .subscribe({
-        next: () => {
-          this.messageService.add({
-            severity: 'info',
-            summary: 'Removed from Queue',
-            detail: 'Order has been removed from the queue.',
-            life: 2000,
-          });
-          this.refreshQueue();
-          this.refreshCurrentOrders(); // Re-show in bottom list
-        },
-        error: err => console.error('Error cancelling queue:', err),
-      });
   }
 
   onViewDetails(order: CustomerOrder): void {

@@ -1,0 +1,131 @@
+<p-toast></p-toast>
+<p-confirmdialog></p-confirmdialog>
+
+<div class="editWarehousePage" [formGroup]="form">
+  <div class="pageHeader">
+    <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onBack()" />
+    <h1 class="pageTitle">Edit Warehouse</h1>
+  </div>
+
+  <!-- Basic Information -->
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Basic Information</h2>
+    </div>
+
+    <div class="formGrid">
+      <div class="fieldGroup nameField">
+        <label class="fieldLabel" for="warehouseName"
+          >Warehouse Name <span class="required">*</span></label
+        >
+        <input
+          pInputText
+          id="warehouseName"
+          formControlName="name"
+          placeholder="Enter warehouse name"
+          class="formInput"
+          [class.input-invalid]="isWarehouseNameInvalid"
+        />
+        @if (isWarehouseNameInvalid) {
+          <span class="errorMsg">Warehouse name is required</span>
+        }
+      </div>
+
+      <div class="fieldGroup statusField">
+        <p class="fieldLabel" id="statusLabel">Status <span class="required">*</span></p>
+        <p-select
+          inputId="selectedStatus"
+          [options]="statusOptions"
+          formControlName="status"
+          optionLabel="label"
+          optionValue="value"
+          class="formSelect"
+          ariaLabelledBy="statusLabel"
+        />
+      </div>
+
+      <div class="fieldGroup provinceField">
+        <p class="fieldLabel" id="provinceLabel">Province <span class="required">*</span></p>
+        <p-select
+          inputId="province"
+          formControlName="province"
+          [options]="provinces()"
+          optionLabel="name"
+          placeholder="Select a province"
+          [filter]="true"
+          filterBy="name"
+          [showClear]="true"
+          [loading]="isLoadingProvinces()"
+          class="formSelect"
+          styleClass="w-full"
+          appendTo="body"
+          scrollHeight="220px"
+          (onChange)="onProvinceChange($event.value)"
+          ariaLabelledBy="provinceLabel"
+        />
+        @if (isProvinceInvalid) {
+          <span class="errorMsg">Province is required</span>
+        }
+      </div>
+
+      <div class="fieldGroup cityField">
+        <p class="fieldLabel" id="cityLabel">City</p>
+        <p-select
+          inputId="city"
+          formControlName="cityMunicipality"
+          [options]="cities()"
+          optionLabel="name"
+          placeholder="Select a city"
+          [filter]="true"
+          filterBy="name"
+          [showClear]="true"
+          [loading]="isLoadingCities()"
+          class="formSelect"
+          styleClass="w-full"
+          appendTo="body"
+          scrollHeight="220px"
+          (onChange)="onCityChange($event.value)"
+          ariaLabelledBy="cityLabel"
+        />
+      </div>
+
+      <div class="fieldGroup streetField">
+        <label class="fieldLabel" for="streetAddress"
+          >Street Address <span class="required">*</span></label
+        >
+        <textarea
+          pTextarea
+          id="streetAddress"
+          formControlName="addressLine"
+          placeholder="Enter street address"
+          class="formTextarea"
+          [class.textarea-invalid]="isStreetAddressInvalid"
+          rows="3"
+        ></textarea>
+        @if (isStreetAddressInvalid) {
+          <span class="errorMsg">Street address is required</span>
+        }
+      </div>
+    </div>
+  </div>
+
+  <!-- Access info section -->
+  <div class="sectionCard">
+    <div class="headerContainer">
+      <h2 class="header">Warehouse Access</h2>
+      <p class="subheader">Manage users and temporary access from the warehouse Details page.</p>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footerBar">
+    <p-button
+      label="Cancel"
+      severity="secondary"
+      [outlined]="true"
+      (onClick)="onCancel()"
+      [disabled]="isSubmitting"
+    />
+    <p-button label="Save Changes" severity="primary" (onClick)="onSave()" [loading]="isSubmitting" />
+  </div>
+</div>

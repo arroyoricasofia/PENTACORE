@@ -1,10 +1,17 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, column, belongsTo } from '@adonisjs/lucid/orm'
+import { BaseModel, beforeCreate, column, belongsTo, hasMany, hasOne } from '@adonisjs/lucid/orm'
 import encryption from '@adonisjs/core/services/encryption'
 import { randomUUID } from 'node:crypto'
-import { PaymentApprovalStatus, PaymentApprovalType } from '@pentacore/models'
-import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import {
+  PaymentApprovalStatus,
+  PaymentApprovalType,
+  PaymentChannel,
+  PaymentDestination,
+} from '@pentacore/models'
+import type { BelongsTo, HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import User from '#models/user'
+import PaymentApprovalHistory from '#models/payment_approval_history'
+import CustomerOrder from '#models/customer_order'
 
 export default class PaymentApproval extends BaseModel {
   static tableName = 'payment_approvals'
@@ -23,49 +30,48 @@ export default class PaymentApproval extends BaseModel {
   declare status: PaymentApprovalStatus
 
   @column()
+  declare channel: PaymentChannel
+
+  @column()
+  declare destination: PaymentDestination
+
+  @column()
   declare requestedByUserId: string | null
 
   @column()
-  declare decidedByUserId: string | null
-
-  @column.dateTime()
-  declare decidedAt: DateTime | null
+  declare amount: number | null
 
   @column()
-  declare decisionNote: string | null
+  declare paymentMethod: string | null
+
+  @column()
+  declare source: string | null
 
   @column({
-    prepare: (value) => {
-      if (!value) return null
-      const serialized = JSON.stringify(value)
-      const encrypted = encryption.encrypt(serialized)
-      return JSON.stringify({ encrypted })
-    },
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
     consume: (value) => {
       if (!value) return null
-      let parsed = value
-      if (typeof value === 'string') {
-        try {
-          parsed = JSON.parse(value)
-        } catch {
-          return value
-        }
+      try {
+        return encryption.decrypt<string>(value) ?? value
+      } catch {
+        return value
       }
-      if (parsed && typeof parsed === 'object' && 'encrypted' in parsed) {
-        const encryptedValue = (parsed as any).encrypted
-        if (typeof encryptedValue === 'string') {
-          try {
-            const decrypted = encryption.decrypt<string>(encryptedValue)
-            return decrypted ? JSON.parse(decrypted) : null
-          } catch {
-            return parsed
-          }
-        }
-      }
-      return parsed
     },
   })
-  declare metadata: Record<string, unknown> | null
+  declare xenditPaymentId: string | null
+
+  @column({
+    prepare: (value) => (value ? encryption.encrypt(value) : null),
+    consume: (value) => {
+      if (!value) return null
+      try {
+        return encryption.decrypt<string>(value) ?? value
+      } catch {
+        return value
+      }
+    },
+  })
+  declare xenditReferenceId: string | null
 
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })
   declare createdAt: DateTime
@@ -78,10 +84,17 @@ export default class PaymentApproval extends BaseModel {
   })
   declare requestedBy: BelongsTo<typeof User>
 
-  @belongsTo(() => User, {
-    foreignKey: 'decidedByUserId',
+  @hasMany(() => PaymentApprovalHistory, {
+    foreignKey: 'approvalId',
   })
-  declare decidedBy: BelongsTo<typeof User>
+  declare histories: HasMany<typeof PaymentApprovalHistory>
+
+  @hasOne(() => PaymentApprovalHistory, {
+    foreignKey: 'approvalId',
+  })
+  declare currentStatus: HasOne<typeof PaymentApprovalHistory>
+
+  declare customerOrder?: CustomerOrder | null
 
   @beforeCreate()
   static assignUuid(paymentApproval: PaymentApproval) {

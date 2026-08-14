@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
-import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
-import { DatePipe, NgStyle } from '@angular/common';
+import { Component, effect, inject, input, OnInit, untracked, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
@@ -11,22 +11,20 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { PopoverModule } from 'primeng/popover';
 import { ActivatedRoute, Router } from '@angular/router';
-import { InventoryFilterModal } from '../inventory-filter-modal/inventory-filter-modal';
 import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
-import { DatePickerModule } from 'primeng/datepicker';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-
-interface FilterCategory {
-  key?: string;
-  label?: string;
-}
+import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier-modal';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface InventoryRow {
+  id?: number;
+  warehouseId?: string;
+  variationId?: number;
   isActive: boolean;
   good: number;
   semiDamaged: number;
@@ -34,7 +32,15 @@ interface InventoryRow {
   reserved: number;
   criticalLevel: number;
   lowStockLevel: number;
-  variation?: { product?: { type?: string | null } | null } | null;
+  bufferStock?: number;
+  supplierStocks?: number;
+  supplier_stocks?: number;
+  variation?: {
+    id?: number;
+    name?: string | null;
+    sku?: string | null;
+    product?: { name?: string | null; type?: string | null } | null;
+  } | null;
 }
 
 @Component({
@@ -50,26 +56,29 @@ interface InventoryRow {
     TableModule,
     TagModule,
     PopoverModule,
-    SelectModule,
-    InventoryFilterModal,
     AutoCompleteModule,
     PaginatorModule,
     MessageModule,
     SkeletonModule,
-    DatePickerModule,
-    DatePipe,
     NgStyle,
+    ContactSupplierModal,
   ],
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
 })
-export class InventoryPage implements OnInit {
+export class InventoryPage implements OnInit, AfterViewInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
-  // ── Store ──────────────────────────────────────────────────────────────
   protected store = inject(InventoryStore);
 
-  // ── URL query param inputs (withComponentInputBinding) ─────────────────
+  @ViewChild('topScrollbar') topScrollbarRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('bottomScrollbar') bottomScrollbarRef?: ElementRef<HTMLDivElement>;
+  @ViewChild('tableContainer') tableContainerRef?: ElementRef<HTMLDivElement>;
+
+  topScrollbarWidth = '1450px';
+  private isSyncingScroll = false;
+
   query = input<string>('');
   warehouse_id = input<string | null>(null);
   status = input<InventoryStatus[]>([]);
@@ -81,8 +90,8 @@ export class InventoryPage implements OnInit {
   page_size = input<number>(10);
 
   readonly ProductType = ProductType;
+  readonly InventoryStatus = InventoryStatus;
 
-  // ── Injected services ─────────────────────────────────────────────────
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   protected authService = inject(AuthService);
@@ -90,7 +99,6 @@ export class InventoryPage implements OnInit {
   readonly PermissionAction = PermissionAction;
 
   constructor() {
-    // Sync URL inputs → store whenever any of them change
     effect(() => {
       const q = this.query() ?? '';
       const s = this.status() ?? [];
@@ -106,7 +114,6 @@ export class InventoryPage implements OnInit {
       untracked(() => {
         this.store.patch({
           query: q,
-          // null → backend will default to active-only; explicit statuses pass through unchanged
           status: statusArray.length ? statusArray : null,
           type: movementType,
           category: catId ? Number(catId) : null,
@@ -118,21 +125,74 @@ export class InventoryPage implements OnInit {
 
         this.inventorySearchQuery = q;
         this.selectedMovementType = movementType;
-        this.selectedDate = d ? new Date(d) : null;
         this.selectedStatus =
           statusArray.length === 1 ? statusArray[0] : statusArray.length === 0 ? 'all' : null;
       });
     });
   }
 
-  // ── Status select-button ───────────────────────────────────────────────
+  ngAfterViewInit(): void {
+    const tableWrapper = this.tableContainerRef?.nativeElement?.querySelector(
+      '.p-datatable-table-container, .p-datatable-wrapper'
+    ) as HTMLElement | null;
+
+    if (tableWrapper) {
+      this.syncTopScrollbarWidth(tableWrapper);
+      tableWrapper.addEventListener('scroll', (e: Event) => this.onScrollSource(e.target as HTMLElement));
+      if (typeof ResizeObserver !== 'undefined') {
+        const resizeObserver = new ResizeObserver(() => this.syncTopScrollbarWidth(tableWrapper));
+        resizeObserver.observe(tableWrapper);
+      }
+    }
+  }
+
+  private syncTopScrollbarWidth(tableWrapper: Element): void {
+    if (tableWrapper.scrollWidth) {
+      this.topScrollbarWidth = `${tableWrapper.scrollWidth}px`;
+    }
+  }
+
+  onTopScroll(event: Event): void {
+    this.onScrollSource(event.target as HTMLElement);
+  }
+
+  onBottomScroll(event: Event): void {
+    this.onScrollSource(event.target as HTMLElement);
+  }
+
+  private onScrollSource(source: HTMLElement): void {
+    if (this.isSyncingScroll) return;
+    this.isSyncingScroll = true;
+
+    const scrollLeft = source.scrollLeft;
+    const topDiv = this.topScrollbarRef?.nativeElement;
+    const bottomDiv = this.bottomScrollbarRef?.nativeElement;
+    const tableWrapper = this.tableContainerRef?.nativeElement?.querySelector(
+      '.p-datatable-table-container, .p-datatable-wrapper'
+    ) as HTMLElement | null;
+
+    if (topDiv && topDiv !== source) {
+      topDiv.scrollLeft = scrollLeft;
+    }
+    if (bottomDiv && bottomDiv !== source) {
+      bottomDiv.scrollLeft = scrollLeft;
+    }
+    if (tableWrapper && tableWrapper !== source) {
+      tableWrapper.scrollLeft = scrollLeft;
+    }
+
+    requestAnimationFrame(() => {
+      this.isSyncingScroll = false;
+    });
+  }
+
   get statusOptions() {
     const summary = this.store.summary();
     return [
       { label: 'All', value: 'all' },
       {
-        label: `${summary?.needsFulfillment ?? 0} Needs Fulfillment`,
-        value: InventoryStatus.NEEDS_FULFILLMENT,
+        label: `${summary?.backorder ?? summary?.needsFulfillment ?? 0} Backorder`,
+        value: InventoryStatus.BACKORDER,
         color: '#7c3aed',
       },
       {
@@ -156,11 +216,6 @@ export class InventoryPage implements OnInit {
         color: '#ef4444',
       },
       {
-        label: `${summary?.slowMoving ?? 0} Slow Moving`,
-        value: InventoryStatus.SLOW_MOVING,
-        color: '#d97706',
-      },
-      {
         label: `${summary?.inactive ?? 0} Unavailable`,
         value: InventoryStatus.UNAVAILABLE,
         color: '#64748b',
@@ -170,38 +225,26 @@ export class InventoryPage implements OnInit {
 
   selectedStatus: string | null = 'all';
   selectedMovementType: ProductType | null = null;
-  selectedDate: Date | null = null;
-  today: Date = new Date();
+
+  activeItem: InventoryRow | null = null;
+  showSupplierModal = false;
 
   readonly typeOptions = [
-    { label: 'All Types', value: null },
+    { label: 'All Movement Types', value: null },
     { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
     { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-clock' },
   ];
 
-  // ── Search ─────────────────────────────────────────────────────────────
   inventorySearchQuery = '';
   inventorySearchSuggestions: string[] = [];
 
-  // ── Filter modal ───────────────────────────────────────────────────────
-  showFilterModal = false;
-
   ngOnInit(): void {
-    this.titleService.setTitle('Inventory | Pentacore');
+    this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.loadParams);
   }
 
-  // ── Navigation helpers ─────────────────────────────────────────────────
   applyFilters(overrides: Record<string, unknown> = {}): void {
     const currentParams = this.route.snapshot.queryParams;
-
-    // Format date specifically as YYYY-MM-DD to avoid timezone offset issues in URL
-    let dateStr = null;
-    if (this.selectedDate) {
-      const offset = this.selectedDate.getTimezoneOffset();
-      const localDate = new Date(this.selectedDate.getTime() - offset * 60 * 1000);
-      dateStr = localDate.toISOString().split('T')[0];
-    }
 
     this.router.navigate([], {
       relativeTo: this.route,
@@ -211,17 +254,11 @@ export class InventoryPage implements OnInit {
         sub_category_id: currentParams['sub_category_id'] || null,
         status: this.selectedStatus && this.selectedStatus !== 'all' ? [this.selectedStatus] : null,
         movement_type: this.selectedMovementType || null,
-        date: dateStr,
         page: 1,
         ...overrides,
       },
       queryParamsHandling: 'merge',
     });
-  }
-
-  onDateChange(event: Date | null): void {
-    this.selectedDate = event;
-    this.applyFilters();
   }
 
   onInventorySearch(event: AutoCompleteCompleteEvent): void {
@@ -256,6 +293,80 @@ export class InventoryPage implements OnInit {
     this.applyFilters({ query: null });
   }
 
+  selectActiveItem(item: InventoryRow): void {
+    this.activeItem = item;
+  }
+
+  onContactSupplier(): void {
+    this.showSupplierModal = true;
+  }
+
+  getPoType(item?: InventoryRow | null): 'BACKORDER' | 'GENERAL' | 'RESTOCK' {
+    if (!item) return 'RESTOCK';
+
+    const itemObj = item as unknown as Record<string, unknown>;
+    const status = (itemObj['status'] as string | undefined) || null;
+    const netGood = (item.good ?? 0) - (item.reserved ?? 0);
+
+    if (status === InventoryStatus.BACKORDER || status === 'backorder' || netGood < 0) {
+      return 'BACKORDER';
+    }
+
+    if (status === InventoryStatus.IN_STOCK || status === 'in_stock') {
+      return 'GENERAL';
+    }
+
+    if (!status && netGood > 0 && item.good >= (item.lowStockLevel ?? 10)) {
+      return 'GENERAL';
+    }
+
+    return 'RESTOCK';
+  }
+
+  onIssuePO(item?: InventoryRow): void {
+    const targetItem = item || this.activeItem;
+    if (!targetItem) {
+      this.router.navigate(['/purchase-orders/create']);
+      return;
+    }
+    const itemObj = targetItem as unknown as Record<string, unknown>;
+    const whId = (this.warehouse_id() || itemObj['warehouseId'] || itemObj['warehouse_id'] || (itemObj['warehouse'] as Record<string, unknown>)?.[
+      'id'
+    ]) as string | undefined;
+    const varId = (itemObj['variationId'] || itemObj['variation_id'] || (itemObj['variation'] as Record<string, unknown>)?.[
+      'id'
+    ]) as number | undefined;
+
+    const netStock = (targetItem.good ?? 0) - (targetItem.reserved ?? 0);
+    const targetLevel = (targetItem.lowStockLevel ?? 0) + (targetItem.bufferStock ?? 0);
+    const status = this.computeStatus(targetItem);
+    const isPriorityStatus = [
+      InventoryStatus.OUT_OF_STOCK,
+      InventoryStatus.CRITICAL,
+      InventoryStatus.LOW_STOCK,
+      InventoryStatus.BACKORDER,
+    ].includes(status);
+
+    const recommendedQty = isPriorityStatus
+      ? Math.max(1, targetLevel - netStock)
+      : 1;
+
+    const poType = this.getPoType(targetItem);
+
+    this.router.navigate(['/purchase-orders/create'], {
+      queryParams: {
+        warehouse_id: whId || undefined,
+        variation_id: varId || undefined,
+        shortfall: recommendedQty,
+        po_type: poType,
+      },
+    });
+  }
+
+  onIssueTO(): void {
+    this.router.navigate(['/receiving']);
+  }
+
   onStatusChange(event: { value?: string }): void {
     if (event.value !== undefined) {
       this.applyFilters({ status: event.value !== 'all' ? [event.value] : null });
@@ -283,35 +394,41 @@ export class InventoryPage implements OnInit {
     return items.filter(item => this.computeStatus(item) === this.selectedStatus);
   }
 
-  computeStatus(item: {
-    isActive: boolean;
-    good: number;
-    semiDamaged: number;
-    damaged: number;
-    reserved: number;
-    criticalLevel: number;
-    lowStockLevel: number;
-    variation?: { product?: { type?: string | null } | null } | null;
-  }): InventoryStatus {
-    if (!item.isActive) return InventoryStatus.UNAVAILABLE;
-    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
-    // Needs Fulfillment is global — any product type backordered
-    if (available < 0) return InventoryStatus.NEEDS_FULFILLMENT;
-    // Slow Moving items are exempt from stock-level alerts if stock >= 0
-    if (item.variation?.product?.type === ProductType.SLOW) return InventoryStatus.SLOW_MOVING;
+  computeStatus(item: InventoryRow): InventoryStatus {
+    const raw = item as unknown as Record<string, unknown>;
+    const active = item.isActive ?? (raw['is_active'] as boolean | undefined) ?? true;
+    if (!active) return InventoryStatus.UNAVAILABLE;
+
+    const good = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const semiDamaged = item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0;
+    const damaged = item.damaged ?? (raw['damaged'] as number | undefined) ?? 0;
+    const reserved = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+    const critical = item.criticalLevel ?? (raw['critical_level'] as number | undefined) ?? 0;
+    const lowStock = item.lowStockLevel ?? (raw['low_stock_level'] as number | undefined) ?? 0;
+
+    const available = good + semiDamaged + damaged - reserved;
+    if (available < 0) return InventoryStatus.BACKORDER;
     if (available === 0) return InventoryStatus.OUT_OF_STOCK;
-    if (available <= item.criticalLevel) return InventoryStatus.CRITICAL;
-    if (available <= item.lowStockLevel) return InventoryStatus.LOW_STOCK;
+    if (available <= critical) return InventoryStatus.CRITICAL;
+    if (available <= lowStock) return InventoryStatus.LOW_STOCK;
     return InventoryStatus.IN_STOCK;
   }
 
-  getFulfillmentNeeded(item: {
-    good: number;
-    semiDamaged: number;
-    damaged: number;
-    reserved: number;
-  }): number {
-    const available = item.good + item.semiDamaged + item.damaged - item.reserved;
+  getAvailableGood(item: { good?: number; reserved?: number | null }): number {
+    const raw = item as unknown as Record<string, unknown>;
+    const g = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const r = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+    return Math.max(0, g - r);
+  }
+
+  getFulfillmentNeeded(item: InventoryRow): number {
+    const raw = item as unknown as Record<string, unknown>;
+    const good = item.good ?? (raw['good'] as number | undefined) ?? 0;
+    const semiDamaged = item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0;
+    const damaged = item.damaged ?? (raw['damaged'] as number | undefined) ?? 0;
+    const reserved = item.reserved ?? (raw['reserved'] as number | undefined) ?? 0;
+
+    const available = good + semiDamaged + damaged - reserved;
     return available < 0 ? Math.abs(available) : 0;
   }
 
@@ -319,7 +436,7 @@ export class InventoryPage implements OnInit {
     status: string
   ): 'success' | 'danger' | 'warn' | 'secondary' | 'info' | 'contrast' {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 'info';
       case InventoryStatus.IN_STOCK:
         return 'success';
@@ -343,7 +460,7 @@ export class InventoryPage implements OnInit {
       border: 'none',
     };
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return { ...base, backgroundColor: '#ede9fe', color: '#5b21b6', border: 'none' };
       case InventoryStatus.IN_STOCK:
         return { ...base, backgroundColor: '#cbffde', color: '#15845d', border: 'none' };
@@ -369,8 +486,8 @@ export class InventoryPage implements OnInit {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:
@@ -387,41 +504,7 @@ export class InventoryPage implements OnInit {
     }
   }
 
-  getTypeStyle(type: ProductType | string | null | undefined): Record<string, string> {
-    const base = {
-      border: 'none',
-    };
-    return type === ProductType.SLOW
-      ? { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' }
-      : { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' };
-  }
-
-  getTypeIcon(type: ProductType | string | null | undefined): string {
-    return type === ProductType.SLOW ? 'pi pi-clock' : 'pi pi-bolt';
-  }
-
-  onFilterApplied(filter: {
-    category: FilterCategory | null;
-    statuses: { key: string; name: string }[];
-  }) {
-    const categoryKey = filter.category?.key;
-    const statusKeys = filter.statuses?.map(s => s.key).filter(Boolean) || [];
-
-    let categoryId = null;
-    let subCategoryId = null;
-
-    if (categoryKey) {
-      if (categoryKey.startsWith('cat_')) {
-        categoryId = Number(categoryKey.replace('cat_', ''));
-      } else if (categoryKey.startsWith('sub_')) {
-        subCategoryId = Number(categoryKey.replace('sub_', ''));
-      }
-    }
-
-    this.applyFilters({
-      category_id: categoryId,
-      sub_category_id: subCategoryId,
-      status: statusKeys.length > 0 ? statusKeys : null,
-    });
+  onSupplierCommitmentsUpdated(event: { variationId: number; totalSupplierStocks: number }): void {
+    this.store.updateSupplierStocks(event.variationId, event.totalSupplierStocks);
   }
 }

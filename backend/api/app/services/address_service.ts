@@ -45,7 +45,7 @@ export class AddressService {
       addressLine: request.addressLine,
       province: request.province ?? null,
       provinceCode: request.provinceCode ?? null,
-      cityMunicipality: request.cityMunicipality,
+      cityMunicipality: request.cityMunicipality ?? '',
       cityMunicipalityCode: request.cityMunicipalityCode ?? null,
       barangay: request.barangay,
       barangayCode: request.barangayCode,
@@ -116,6 +116,23 @@ export class AddressService {
         error: error instanceof Error ? error.message : 'unknown error',
       })
       throw new Error('Failed to update address')
+    }
+  }
+
+  async deleteAddress(id: string, actor?: User, ctx?: HttpContext) {
+    const address = await Address.findOrFail(id)
+    const oldValues = address.toJSON()
+    await address.delete()
+    logger.info('address deleted', { addressId: id })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'address.deleted',
+        auditableType: 'Address',
+        auditableId: id,
+        oldValues,
+        ctx,
+      })
     }
   }
 

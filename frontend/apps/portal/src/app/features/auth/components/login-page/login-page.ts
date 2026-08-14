@@ -16,6 +16,7 @@ import { Checkbox } from 'primeng/checkbox';
 import { AuthService } from '../../../../core/services/auth-service';
 import { AuthApiService } from '../../services/auth-api';
 import { HttpErrorResponse } from '@angular/common/http';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-login-page',
@@ -36,9 +37,10 @@ export class LoginPage implements OnInit {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private authApi = inject(AuthApiService);
+  protected brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Login | Pentacore');
+    this.titleService.setTitle(`Login | ${this.brandThemeService.companyName()}`);
   }
 
   loading = signal(false);

@@ -1,5 +1,10 @@
 <div class="returns-container" [formGroup]="returnForm">
-  <h1>{{ isPreReceipt ? 'Cancel Order' : 'Request Refund' }}</h1>
+  <div class="page-header">
+    <button pButton iconOnly [text]="true" rounded (click)="goBack()" aria-label="Back">
+      <i class="pi pi-chevron-left"></i>
+    </button>
+    <h2>{{ isPreReceipt ? 'Cancel Order' : 'Request Refund' }}</h2>
+  </div>
 
   @if (!isPreReceipt && returnPolicies.length > 0) {
     <div class="policy-banner">
@@ -44,38 +49,74 @@
   @if (!loading && order) {
     <div class="layout-grid">
       <main class="form-card">
+        <div class="policy-notice-banner">
+          <i class="pi pi-exclamation-triangle notice-icon"></i>
+          <div class="notice-text">
+            <strong>Single-Opportunity Policy:</strong> Orders are eligible for only 1 refund request. Please select all items and quantities you wish to return before submitting.
+          </div>
+        </div>
+
         <section class="field">
-          <p class="field-label">
-            {{
-              currentType === 'Item Change'
-                ? 'Products to be Changed'
-                : isPreReceipt
-                  ? 'Products to be Cancelled & Refunded'
-                  : 'Products to be Refunded'
-            }}
-          </p>
+          <div class="field-header-row">
+            <p class="field-label mb-0">
+              {{
+                currentType === 'Item Change'
+                  ? 'Products to be Changed'
+                  : isPreReceipt
+                    ? 'Products to be Cancelled & Refunded'
+                    : 'Products to be Refunded'
+              }}
+            </p>
+            <label class="select-all-label">
+              <input
+                type="checkbox"
+                [checked]="isAllSelected"
+                (change)="toggleSelectAll($any($event.target).checked)"
+              />
+              <span>Select All Items</span>
+            </label>
+          </div>
           <div class="product-list-container">
-            @for (item of order.items; track item.id) {
-              <div class="product-box">
+            @for (item of itemSelections; track item.orderItemId) {
+              <div class="product-box" [class.item-deselected]="!item.selected">
+                <div class="item-checkbox-wrapper">
+                  <input
+                    type="checkbox"
+                    [checked]="item.selected"
+                    (change)="toggleItemSelection(item.orderItemId)"
+                  />
+                </div>
                 <img
-                  [src]="
-                    getImageUrl(
-                      item.variation?.image?.url ||
-                        item.variation?.product?.thumbnail?.url ||
-                        item.variation?.product?.images?.[0]?.url
-                    ) || 'https://placehold.co/80x80?text=IMG'
-                  "
+                  [src]="item.imageUrl"
                   alt="product"
                   (error)="$any($event.target).src = 'https://placehold.co/80x80?text=IMG'"
                 />
                 <div class="details">
-                  <p class="p-name">{{ item.variation?.product?.name }}</p>
-                  <p class="p-meta">{{ item.variation?.name }}</p>
-                  <div class="qty-info">
-                    <span>Quantity: {{ item.quantity }}</span>
-                  </div>
+                  <p class="p-name">{{ item.name }}</p>
+                  <p class="p-meta">{{ item.variationName }}</p>
                   <div class="price-info">Php {{ item.unitPrice | number: '1.2-2' }}</div>
                 </div>
+                @if (item.selected) {
+                  <div class="qty-control-box">
+                    <span class="qty-control-label">Qty:</span>
+                    <div class="qty-stepper">
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        [disabled]="item.quantity <= 1"
+                        (click)="decrementQuantity(item.orderItemId)"
+                      >-</button>
+                      <span class="stepper-val">{{ item.quantity }}</span>
+                      <button
+                        type="button"
+                        class="stepper-btn"
+                        [disabled]="item.quantity >= item.maxQuantity"
+                        (click)="incrementQuantity(item.orderItemId)"
+                      >+</button>
+                    </div>
+                    <span class="max-qty-badge">/ {{ item.maxQuantity }}</span>
+                  </div>
+                }
               </div>
             }
           </div>
@@ -87,14 +128,14 @@
             @if (order.paymentMethodType !== 'PENTACORE_WALLET') {
               <label
                 class="method-card"
-                [class.selected]="returnForm.get('refundMethod')?.value === 'xendit'"
+                [class.selected]="returnForm.get('refundMethod')?.value === 'manual' || returnForm.get('refundMethod')?.value === 'xendit'"
               >
-                <input type="radio" formControlName="refundMethod" value="xendit" hidden />
+                <input type="radio" formControlName="refundMethod" value="manual" hidden />
                 <i class="pi pi-credit-card method-icon"></i>
                 <div class="method-info">
-                  <span class="method-title">Original Payment Method</span>
+                  <span class="method-title">{{ originalPaymentMethodTitle }}</span>
                   <span class="method-sub"
-                    >Refunded via your original payment channel (e.g. GCash, Card)</span
+                    >Refunded via your original payment channel ({{ order.channelCode || order.paymentMethodType || 'Bank Transfer / Cash' }})</span
                   >
                 </div>
               </label>
@@ -122,42 +163,71 @@
 
         <section class="field">
           <label for="reason">Reason for Request <span class="required">*</span></label>
-          <select id="reason" formControlName="reason" class="themed-input">
-            <option [ngValue]="null" disabled>Select a reason</option>
-            @for (r of reasonsList; track r.value) {
-              <option [value]="r.value">{{ r.label }}</option>
-            }
-          </select>
+          <p-select
+            id="reason"
+            [options]="reasonsList"
+            optionLabel="label"
+            optionValue="value"
+            formControlName="reason"
+            placeholder="Select a reason"
+          ></p-select>
         </section>
 
         <section class="field">
           <label for="description">Description</label>
           <textarea
             id="description"
+            pTextarea
             formControlName="description"
-            class="themed-input"
+            class="w-full"
             rows="4"
+            [autoResize]="true"
           ></textarea>
         </section>
 
         <section class="field">
-          <p>Images (up to 8)</p>
+          <p class="field-label">
+            Proof Media (Images / Videos)
+            @if (!isPreReceipt) {
+              <span class="required"> * Required</span>
+            }
+          </p>
+          <div class="upload-hint">
+            <i class="pi pi-info-circle hint-icon"></i>
+            <div class="hint-details">
+              @if (!isPreReceipt) {
+                <p class="hint-main">At least <strong>1 image or video</strong> is required to submit a refund request.</p>
+              } @else {
+                <p class="hint-main">Uploading proof is optional for order cancellations.</p>
+              }
+              <p class="hint-sub">
+                <strong>Images:</strong> JPG, PNG, WEBP &mdash; max 5MB each &nbsp;|&nbsp;
+                <strong>Videos:</strong> MP4, MOV, AVI, MKV, WEBM &mdash; max 20MB each &nbsp;|&nbsp;
+                Up to 8 files total.
+              </p>
+            </div>
+          </div>
           <div class="evidence-upload-container">
             <div class="images-preview-grid">
-              @for (img of uploadedImages; track img.fileId; let idx = $index) {
+              @for (file of uploadedFiles; track file.fileId; let idx = $index) {
                 <div class="preview-card">
-                  <img [src]="getImageUrl(img.url)" alt="preview" />
+                  @if (file.isVideo) {
+                    <video [src]="getImageUrl(file.url)" class="preview-video" muted playsinline></video>
+                    <span class="video-badge"><i class="pi pi-play-circle"></i></span>
+                  } @else {
+                    <img [src]="getImageUrl(file.url)" alt="preview" />
+                  }
                   <button
                     type="button"
                     class="btn-remove-img"
-                    (click)="removeImage(idx)"
-                    aria-label="Remove image"
+                    (click)="removeFile(idx)"
+                    aria-label="Remove file"
                   >
                     <i class="pi pi-times"></i>
                   </button>
                 </div>
               }
-              @if (uploadedImages.length < 8) {
+              @if (uploadedFiles.length < 8) {
                 <div
                   class="upload-trigger-box"
                   [class.uploading]="uploading"
@@ -166,13 +236,13 @@
                   (keydown.space)="fileInp.click()"
                   role="button"
                   tabindex="0"
-                  aria-label="Add photo"
+                  aria-label="Add photo or video"
                 >
                   <input
                     type="file"
                     #fileInp
                     (change)="onFilesSelected($event)"
-                    accept="image/*"
+                    accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/x-msvideo,video/x-matroska,video/webm"
                     multiple
                     hidden
                   />
@@ -181,24 +251,30 @@
                     <span class="upload-text">Uploading...</span>
                   } @else {
                     <i class="pi pi-camera upload-icon"></i>
-                    <span class="upload-text">Add Photo</span>
-                    <span class="upload-count">({{ uploadedImages.length }}/8)</span>
+                    <span class="upload-text">Add Photo / Video</span>
+                    <span class="upload-count">({{ uploadedFiles.length }}/8)</span>
                   }
                 </div>
               }
             </div>
           </div>
         </section>
+
       </main>
 
       <aside class="summary-card">
-        <h3>Summary</h3>
+        <h3>Refund Summary</h3>
         <div class="summary-items">
-          @for (item of order.items; track item.id) {
-            <div class="summary-item">
-              <span class="sum-name">{{ item.variation?.product?.name }}</span>
-              <span class="sum-count">x {{ item.quantity }}</span>
-            </div>
+          @for (item of itemSelections; track item.orderItemId) {
+            @if (item.selected) {
+              <div class="summary-item">
+                <span class="sum-name">{{ item.name }}</span>
+                <span class="sum-count">x {{ item.quantity }}</span>
+              </div>
+            }
+          }
+          @if (selectedItemsCount === 0) {
+            <p class="no-selection-msg">No items selected for refund</p>
           }
         </div>
 
@@ -206,17 +282,17 @@
 
         <div>
           <div class="total-row">
-            <span>Total Refund:</span>
-            <span class="price">Php {{ refundAmount | number: '1.2-2' }}</span>
+            <span>Estimated Refund:</span>
+            <span class="price">Php {{ estimatedRefundTotal | number: '1.2-2' }}</span>
           </div>
           <div class="alert-box">
-            Refund will be processed to your original payment method within 5-7 business days.
+            Refund will be processed via {{ returnForm.get('refundMethod')?.value === 'wallet' ? 'Pentacore E-Wallet' : 'Original Payment Method' }} upon approval.
           </div>
         </div>
 
         <p-button
           severity="primary"
-          [disabled]="returnForm.invalid || submitting"
+          [disabled]="isSubmitDisabled"
           (click)="submitRequest()"
           label="{{
             submitting ? 'Submitting...' : isPreReceipt ? 'Submit Cancellation' : 'Submit Request'

@@ -36,15 +36,15 @@ export class ReleasingApiService {
     return this.http.get<CustomerOrder>(`${this.base}/order/${orderId}`);
   }
 
-  store(dto: CreateCustomerOrderReleaseRequest, images: File[] = []): Observable<ReleaseForm> {
+  store(dto: CreateCustomerOrderReleaseRequest, evidence: File[] = []): Observable<ReleaseForm> {
     const formData = new FormData();
     formData.append('customerOrderId', dto.customerOrderId);
     formData.append('warehouseId', dto.warehouseId);
     formData.append('checkedBy', dto.checkedBy);
     formData.append('items', JSON.stringify(dto.items));
 
-    if (images.length > 0) {
-      images.forEach(file => formData.append('images', file));
+    if (evidence.length > 0) {
+      evidence.forEach(file => formData.append('evidence', file));
     }
 
     return this.http.post<ReleaseForm>(this.base, formData);
@@ -52,6 +52,10 @@ export class ReleasingApiService {
 
   downloadPdf(releaseId: string): Observable<Blob> {
     return this.http.get(`${this.base}/${releaseId}/pdf`, { responseType: 'blob' });
+  }
+
+  downloadDeliveryReceiptPdf(releaseId: string): Observable<Blob> {
+    return this.http.get(`${this.base}/${releaseId}/delivery-receipt-pdf`, { responseType: 'blob' });
   }
 
   // Queue Management

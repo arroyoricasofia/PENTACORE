@@ -27,7 +27,8 @@ export interface InventorySummary {
   inactive: number;
   critical: number;
   lowStock: number;
-  needsFulfillment: number;
+  backorder: number;
+  needsFulfillment?: number;
   outOfStock: number;
   slowMoving: number;
 }
@@ -187,6 +188,7 @@ export const InventoryStore = signalStore(
                           ...item,
                           criticalLevel: response.criticalLevel,
                           lowStockLevel: response.lowStockLevel,
+                          bufferStock: response.bufferStock,
                         }
                       : item
                   ),
@@ -232,6 +234,22 @@ export const InventoryStore = signalStore(
         )
       )
     ),
+
+    updateSupplierStocks(variationId: number, totalSupplierStocks: number) {
+      patchState(store, state => ({
+        items: state.items.map(item => {
+          const vId = item.variationId ?? item.variation?.id;
+          if (vId === variationId) {
+            return {
+              ...item,
+              supplierStocks: totalSupplierStocks,
+              supplier_stocks: totalSupplierStocks,
+            };
+          }
+          return item;
+        }),
+      }));
+    },
   })),
 
   withHooks({

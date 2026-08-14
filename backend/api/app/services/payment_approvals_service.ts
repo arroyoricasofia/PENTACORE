@@ -9,9 +9,11 @@ import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import CustomerOrder from '#models/customer_order'
 import CustomerProfile from '#models/customer_profile'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import OrderStatusHistory from '#models/order_status_history'
 import WalletTransaction from '#models/wallet_transaction'
 import FulfillmentService from '#services/fulfillment_service'
+import StocksService from '#services/stocks_service'
 import { NotificationsService } from '#services/notifications_service'
 import AuditService from '#services/audit_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
@@ -21,10 +23,15 @@ import {
   CustomerOrderStatus,
   PaymentApprovalStatus,
   PaymentApprovalType,
-  WalletTransactionType,
-  RefundRequestStatus,
-  RefundReason,
+  PaymentChannel,
+  PaymentDestination,
+  PaymentMethodType,
   PaymentRequestCurrency,
+  RefundReason,
+  RefundRequestStatus,
+  SupplyType,
+  UserType,
+  WalletTransactionType,
 } from '@pentacore/models'
 import RefundRequest from '#models/refund_request'
 import { PaymentsService } from '#services/payments_service'
@@ -34,6 +41,8 @@ import type {
 } from '@pentacore/validators'
 import type { WalletCashInMetadata } from '../../types/payment_approvals.js'
 import { toError } from '#helpers/to_error'
+import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
+
 const paymentLogger = logger.use('payments')
 
 @inject()
@@ -43,16 +52,46 @@ export default class PaymentApprovalsService {
     protected notifications: NotificationsService,
     protected audit: AuditService,
     protected cartItems: CustomerCartItemsService,
-    protected payments: PaymentsService
+    protected payments: PaymentsService,
+    protected stocks: StocksService
   ) {}
-  async index(filters: PaymentApprovalsIndexRequest) {
-    paymentLogger.info({ filters }, 'PaymentApprovalsService index called')
+  async index(filters: PaymentApprovalsIndexRequest, currentUser?: User) {
+    paymentLogger.info({ filters, userId: currentUser?.id }, 'PaymentApprovalsService index called')
+
+    const isCustomer =
+      currentUser &&
+      (currentUser.userType === UserType.CUSTOMER ||
+        currentUser.userType === UserType.GUEST_CUSTOMER)
 
     const query = PaymentApproval.query()
       .preload('requestedBy')
-      .preload('decidedBy')
-      .orderByRaw(`CASE WHEN status = '${PaymentApprovalStatus.PENDING}' THEN 0 ELSE 1 END`)
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('created_at', 'desc'))
+      .orderByRaw(
+        `CASE
+          WHEN status = '${PaymentApprovalStatus.FOR_RESUBMISSION}' THEN 0
+          WHEN status = '${PaymentApprovalStatus.PENDING}' THEN 1
+          ELSE 2
+        END`
+      )
       .orderBy('created_at', 'desc')
+
+    if (isCustomer) {
+      query.where('requested_by_user_id', currentUser.id)
+      query.select(
+        'id',
+        'target_type',
+        'target_id',
+        'status',
+        'channel',
+        'destination',
+        'requested_by_user_id',
+        'amount',
+        'payment_method',
+        'source',
+        'created_at',
+        'updated_at'
+      )
+    }
 
     if (filters.status) {
       query.where('status', filters.status)
@@ -62,13 +101,96 @@ export default class PaymentApprovalsService {
       query.where('target_type', filters.targetType)
     }
 
+    if (filters.channel) {
+      query.where('channel', filters.channel)
+    }
+
+    if (filters.destination) {
+      query.where('destination', filters.destination)
+    }
+
     const approvals = await query.paginate(filters.page, filters.pageSize)
+
+    const orderIds = approvals
+      .all()
+      .filter(
+        (a) =>
+          (a.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+            a.targetType === PaymentApprovalType.QUOTATION_PAYMENT) &&
+          a.targetId
+      )
+      .map((a) => a.targetId)
+
+    if (orderIds.length > 0) {
+      const orders = await CustomerOrder.query()
+        .whereIn('id', orderIds)
+        .select('id', 'trackingIdNumber')
+
+      const orderMap = new Map(orders.map((o) => [o.id, o]))
+      for (const approval of approvals.all()) {
+        if (
+          approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+          approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+        ) {
+          approval.customerOrder = orderMap.get(approval.targetId) ?? null
+        }
+      }
+    }
 
     paymentLogger.info(
       { count: approvals.length, meta: approvals.getMeta() },
       'PaymentApprovalsService index completed'
     )
+
     return approvals
+  }
+
+  async show(id: string, currentUser?: User) {
+    paymentLogger.info({ id, userId: currentUser?.id }, 'PaymentApprovalsService show called')
+
+    const isCustomer =
+      currentUser &&
+      (currentUser.userType === UserType.CUSTOMER ||
+        currentUser.userType === UserType.GUEST_CUSTOMER)
+
+    const query = PaymentApproval.query()
+      .where('id', id)
+      .preload('requestedBy')
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('created_at', 'desc'))
+
+    if (isCustomer) {
+      query.where('requested_by_user_id', currentUser.id)
+      query.select(
+        'id',
+        'target_type',
+        'target_id',
+        'status',
+        'channel',
+        'destination',
+        'requested_by_user_id',
+        'amount',
+        'payment_method',
+        'source',
+        'created_at',
+        'updated_at'
+      )
+    }
+
+    const approval = await query.firstOrFail()
+
+    if (
+      approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+      approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+    ) {
+      const order = await CustomerOrder.query()
+        .where('id', approval.targetId)
+        .select('id', 'trackingIdNumber')
+        .first()
+
+      approval.customerOrder = order ?? null
+    }
+
+    return approval
   }
 
   async createForWalletCashIn(metadata: WalletCashInMetadata, actor?: User, ctx?: HttpContext) {
@@ -77,8 +199,8 @@ export default class PaymentApprovalsService {
       'Creating payment approval for wallet cash-in'
     )
     const existing = await PaymentApproval.query()
-      .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-      .where('targetId', metadata.referenceId)
+      .where('target_type', PaymentApprovalType.WALLET_CASH_IN)
+      .where('target_id', metadata.referenceId)
       .first()
 
     if (existing) {
@@ -94,8 +216,18 @@ export default class PaymentApprovalsService {
         targetType: PaymentApprovalType.WALLET_CASH_IN,
         targetId: metadata.referenceId,
         status: PaymentApprovalStatus.PENDING,
+        channel: (metadata.channel as PaymentChannel) ?? PaymentChannel.DIRECT_BANK,
+        destination: (metadata.destination as PaymentDestination) ?? PaymentDestination.BPI,
         requestedByUserId: metadata.userId,
-        metadata,
+        amount: metadata.amount,
+        source: 'wallet_cash_in',
+        paymentMethod: metadata.paymentMethod ?? PaymentMethodType.DIRECT_BANK,
+      })
+
+      await PaymentApprovalHistory.create({
+        approvalId: approval.id,
+        status: PaymentApprovalStatus.PENDING,
+        proofUrl: metadata.proofUrl ?? null,
       })
       paymentLogger.info(
         { approvalId: approval.id, referenceId: metadata.referenceId },
@@ -120,11 +252,10 @@ export default class PaymentApprovalsService {
           { referenceId: metadata.referenceId },
           'Wallet cash-in approval created concurrently, returning existing'
         )
-        const fallback = await PaymentApproval.query()
-          .where('targetType', PaymentApprovalType.WALLET_CASH_IN)
-          .where('targetId', metadata.referenceId)
+        return await PaymentApproval.query()
+          .where('target_type', PaymentApprovalType.WALLET_CASH_IN)
+          .where('target_id', metadata.referenceId)
           .firstOrFail()
-        return fallback
       }
       throw error
     }
@@ -142,13 +273,15 @@ export default class PaymentApprovalsService {
       'Payment approval decision started'
     )
     const trx = await db.transaction()
+    paymentLogger.info({ approvalId }, 'Database transaction opened for decision')
 
     const approval = await PaymentApproval.query({ client: trx })
       .where('id', approvalId)
-      .preload('requestedBy')
-      .preload('decidedBy')
       .forUpdate()
       .firstOrFail()
+
+    await approval.load('requestedBy')
+    paymentLogger.info({ approvalId }, 'Payment approval row locked for update')
 
     const oldValues = approval.toJSON()
 
@@ -162,12 +295,29 @@ export default class PaymentApprovalsService {
       'Payment approval loaded for decision'
     )
 
-    if (approval.status !== PaymentApprovalStatus.PENDING) {
+    if (
+      approval.status !== PaymentApprovalStatus.PENDING &&
+      approval.status !== PaymentApprovalStatus.FOR_RESUBMISSION
+    ) {
       paymentLogger.warn(
         { approvalId, status: approval.status },
         'Payment approval already decided'
       )
       throw new Exception('This request has already been decided', { status: 409 })
+    }
+
+    if (
+      approval.targetType === PaymentApprovalType.WALLET_CASH_IN &&
+      input.decision === PaymentApprovalStatus.APPROVED &&
+      (input.amount === undefined || input.amount === null)
+    ) {
+      paymentLogger.warn(
+        { approvalId, decidedByUserId },
+        'Wallet cash-in approval missing required amount'
+      )
+      throw new Exception('Amount is required when approving an E-Wallet cash-in request', {
+        status: 400,
+      })
     }
 
     try {
@@ -176,28 +326,114 @@ export default class PaymentApprovalsService {
           { approvalId, targetType: approval.targetType },
           'Applying payment approval'
         )
-        await this.applyApproval(trx, approval)
+        await this.applyApproval(trx, approval, input.amount)
       }
 
-      if (input.decision === PaymentApprovalStatus.REJECTED) {
+      if (
+        input.decision === PaymentApprovalStatus.REJECTED ||
+        input.decision === PaymentApprovalStatus.CANCELLED
+      ) {
+        paymentLogger.info(
+          { approvalId, targetType: approval.targetType, decision: input.decision },
+          'Applying payment rejection or cancellation'
+        )
+        await this.applyRejection(trx, approval, input.note)
+      }
+
+      if (input.decision === PaymentApprovalStatus.FOR_RESUBMISSION) {
         paymentLogger.info(
           { approvalId, targetType: approval.targetType },
-          'Applying payment rejection'
+          'Marking payment approval for resubmission'
         )
-        await this.applyRejection(trx, approval)
+
+        if (
+          approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+          approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+        ) {
+          const order = await CustomerOrder.query({ client: trx })
+            .where('id', approval.targetId)
+            .forUpdate()
+            .first()
+
+          if (order) {
+            await OrderStatusHistory.create(
+              {
+                orderId: order.id,
+                status: CustomerOrderStatus.PAYMENT_RESUBMISSION,
+              },
+              { client: trx }
+            )
+            paymentLogger.info(
+              { orderId: order.id, status: CustomerOrderStatus.PAYMENT_RESUBMISSION },
+              'Customer order status updated to PAYMENT_RESUBMISSION'
+            )
+          }
+        }
+
+        if (approval.requestedByUserId) {
+          const noteText = input.note ? ` Reason: ${input.note}` : ''
+          this.notifications
+            .create({
+              userId: approval.requestedByUserId,
+              title: 'Payment Proof Resubmission Requested',
+              content: `Please upload a clearer proof of payment for your ${approval.targetType.toLowerCase().replace(/_/g, ' ')}.${noteText}`,
+              actionUrl:
+                approval.targetType === PaymentApprovalType.WALLET_CASH_IN
+                  ? '/account/wallet'
+                  : `/account/orders/${approval.targetId}/details`,
+              notificationType: 'PAYMENT_PROOF_RESUBMISSION_REQUESTED',
+            })
+            .catch((err) =>
+              paymentLogger.error({ err }, 'Failed to send payment resubmission notification')
+            )
+        }
+      }
+
+      const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+        .where('approval_id', approval.id)
+        .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
+        .orderBy('created_at', 'desc')
+        .first()
+
+      if (activeHistory) {
+        activeHistory.status = input.decision
+        activeHistory.decidedByUserId = decidedByUserId
+        activeHistory.decidedAt = DateTime.now()
+        activeHistory.decisionNote = input.note ?? null
+        await activeHistory.useTransaction(trx).save()
+      } else {
+        await PaymentApprovalHistory.create(
+          {
+            approvalId: approval.id,
+            status: input.decision,
+            decidedByUserId,
+            decidedAt: DateTime.now(),
+            decisionNote: input.note ?? null,
+          },
+          { client: trx }
+        )
       }
 
       approval.status = input.decision
-      approval.decidedByUserId = decidedByUserId
-      approval.decidedAt = DateTime.now()
-      approval.decisionNote = input.note ?? null
       await approval.useTransaction(trx).save()
 
       await trx.commit()
 
       // Reload to get decimals/relations correctly reflected
-      await approval.load('decidedBy')
       await approval.load('requestedBy')
+      await approval.load('histories', (q) => q.preload('decidedBy').orderBy('created_at', 'desc'))
+
+      if (
+        approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+        approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+      ) {
+        const order = await CustomerOrder.query()
+          .where('id', approval.targetId)
+          .select('id', 'trackingIdNumber')
+          .first()
+
+        approval.customerOrder = order ?? null
+      }
 
       paymentLogger.info(
         { approvalId, finalStatus: approval.status },
@@ -226,7 +462,11 @@ export default class PaymentApprovalsService {
     }
   }
 
-  private async applyApproval(trx: TransactionClientContract, approval: PaymentApproval) {
+  async applyApproval(
+    trx: TransactionClientContract,
+    approval: PaymentApproval,
+    overrideAmount?: number | null
+  ) {
     if (
       approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
       approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
@@ -241,7 +481,7 @@ export default class PaymentApprovalsService {
         .firstOrFail()
 
       order.isPaymentApproved = true
-      await order.save()
+      await order.useTransaction(trx).save()
       paymentLogger.info({ orderId: order.id }, 'Order payment marked as approved')
 
       await emitter.emit('order:payment_approved', order)
@@ -281,8 +521,22 @@ export default class PaymentApprovalsService {
           'Order status set to AWAITING_STOCK after payment approval'
         )
 
-        // Trigger FIFO allocation for every item in the order
+        // Reserve stock now that payment is approved
         await order.load('items')
+        for (const item of order.items) {
+          if (order.warehouseId && item.variationId && item.quantity) {
+            await this.stocks.reserveStock(
+              order.warehouseId,
+              item.variationId,
+              item.quantity,
+              trx,
+              SupplyType.GOOD,
+              true
+            )
+          }
+        }
+
+        // Trigger FIFO allocation for every item in the order
         const variationIds = new Set(
           order.items.map((item) => item.variationId).filter((id): id is number => id !== null)
         )
@@ -310,56 +564,58 @@ export default class PaymentApprovalsService {
 
     if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
       paymentLogger.info(
-        { approvalId: approval.id, targetId: approval.targetId },
+        { approvalId: approval.id, targetId: approval.targetId, overrideAmount },
         'Applying wallet cash-in approval'
       )
-      const metadata = this.getWalletCashInMetadata(approval)
+      const referenceId = approval.targetId
+      const userId = approval.requestedByUserId!
+      const requestedAmount = Number(approval.amount ?? 0)
+      const approvedAmount = overrideAmount ?? requestedAmount
+
+      if (overrideAmount !== undefined && overrideAmount !== null) {
+        approval.amount = approvedAmount
+      }
 
       const existingTx = await WalletTransaction.query({ client: trx })
-        .where('referenceId', metadata.referenceId)
+        .where('reference_id', referenceId)
         .first()
 
       if (existingTx) {
-        paymentLogger.info(
-          { referenceId: metadata.referenceId },
-          'Wallet top-up already applied, skipping duplicate'
-        )
+        paymentLogger.info({ referenceId }, 'Wallet top-up already applied, skipping duplicate')
         return
       }
 
       const profile = await CustomerProfile.query({ client: trx })
-        .where('userId', metadata.userId)
+        .where('user_id', userId)
         .forUpdate()
         .firstOrFail()
 
-      profile.walletBalance = Number(profile.walletBalance) + metadata.amount
-      await profile.save()
+      profile.walletBalance = Number(profile.walletBalance) + approvedAmount
+      await profile.useTransaction(trx).save()
       paymentLogger.info(
-        { userId: metadata.userId, balance: Number(profile.walletBalance) },
+        { userId, balance: Number(profile.walletBalance), approvedAmount },
         'Wallet balance updated'
       )
 
       await WalletTransaction.create(
         {
-          userId: metadata.userId,
+          userId,
           type: WalletTransactionType.TOPUP,
-          amount: metadata.amount,
+          requestedAmount,
+          approvedAmount,
           balanceAfter: Number(profile.walletBalance),
           description: 'E-Wallet Top-up',
-          referenceId: metadata.referenceId,
+          referenceId,
         },
         { client: trx }
       )
-      paymentLogger.info(
-        { userId: metadata.userId, referenceId: metadata.referenceId },
-        'Wallet top-up transaction created'
-      )
+      paymentLogger.info({ userId, referenceId }, 'Wallet top-up transaction created')
 
       this.notifications
         .create({
-          userId: metadata.userId,
+          userId,
           title: 'Top-up Approved',
-          content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} was successful.`,
+          content: `Your E-Wallet top-up of ₱ ${approvedAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} was successful.`,
           actionUrl: '/account/wallet',
           notificationType: 'WALLET_TOPUP_APPROVED',
         })
@@ -398,7 +654,7 @@ export default class PaymentApprovalsService {
           'Non-production environment: immediately completing refund'
         )
         refundRequest.status = RefundRequestStatus.COMPLETED
-        await refundRequest.save()
+        await refundRequest.useTransaction(trx).save()
 
         if (refundRequest.customerId) {
           this.notifications
@@ -425,32 +681,26 @@ export default class PaymentApprovalsService {
     throw new Exception('Unsupported approval target type', { status: 400 })
   }
 
-  private async applyRejection(trx: TransactionClientContract, approval: PaymentApproval) {
+  private async applyRejection(
+    trx: TransactionClientContract,
+    approval: PaymentApproval,
+    note?: string | null
+  ) {
     if (approval.targetType === PaymentApprovalType.WALLET_CASH_IN) {
-      paymentLogger.info(
-        { approvalId: approval.id, targetType: approval.targetType },
-        'No database side effects for wallet cash-in rejection'
-      )
-
-      // Try to parse metadata to get user + amount for the notification
-      try {
-        const metadata = this.getWalletCashInMetadata(approval)
+      const userId = approval.requestedByUserId
+      if (userId) {
         this.notifications
           .create({
-            userId: metadata.userId,
+            userId,
             title: 'Top-up Rejected',
-            content: `Your E-Wallet top-up of ₱ ${metadata.amount.toLocaleString('en-PH', { minimumFractionDigits: 2 })} has been rejected.`,
+            content:
+              'Your E-Wallet top-up request was rejected. Please review your payment details and submit a new request.',
             actionUrl: '/account/wallet',
             notificationType: 'WALLET_TOPUP_REJECTED',
           })
           .catch((err) =>
             paymentLogger.error({ err }, 'Failed to send wallet top-up rejection notification')
           )
-      } catch (err) {
-        paymentLogger.error(
-          { err, approvalId: approval.id },
-          'Could not parse metadata for wallet rejection notification'
-        )
       }
 
       return
@@ -464,7 +714,7 @@ export default class PaymentApprovalsService {
       const refundRequest = await RefundRequest.findOrFail(approval.targetId, { client: trx })
       refundRequest.status = RefundRequestStatus.AWAITING_PAYOUT
 
-      const reasonStr = approval.decisionNote ? `: ${approval.decisionNote}` : ''
+      const reasonStr = note ? `: ${note}` : ''
       refundRequest.notes = `Payout rejected by manager${reasonStr}`.slice(0, 500)
 
       await refundRequest.useTransaction(trx).save()
@@ -493,7 +743,7 @@ export default class PaymentApprovalsService {
       .firstOrFail()
 
     order.isPaymentApproved = false
-    await order.save()
+    await order.useTransaction(trx).save()
     paymentLogger.info({ orderId: order.id }, 'Order payment marked as not approved')
 
     const latestStatus = await OrderStatusHistory.query({ client: trx })
@@ -529,36 +779,104 @@ export default class PaymentApprovalsService {
     }
   }
 
-  private getWalletCashInMetadata(approval: PaymentApproval): WalletCashInMetadata {
-    const metadata = approval.metadata
+  async resubmit(
+    id: string,
+    user: User,
+    data: {
+      proofUrl?: string | null
+      channel?: PaymentChannel | string
+      destination?: PaymentDestination | string
+      amount?: number
+    },
+    actor?: User,
+    ctx?: HttpContext
+  ): Promise<PaymentApproval> {
+    paymentLogger.info({ approvalId: id, userId: user.id }, 'Resubmitting payment approval proof')
 
-    if (!metadata || typeof metadata !== 'object') {
-      paymentLogger.error({ approvalId: approval.id }, 'Wallet cash-in metadata missing')
-      throw new Exception('Missing wallet cash-in metadata', { status: 500 })
-    }
+    const trx = await db.transaction()
 
-    const record = metadata as Record<string, unknown>
-    const userId = typeof record.userId === 'string' ? record.userId : undefined
-    const referenceId = typeof record.referenceId === 'string' ? record.referenceId : undefined
-    const amount = typeof record.amount === 'number' ? record.amount : undefined
-    const paymentMethod =
-      typeof record.paymentMethod === 'string' ? record.paymentMethod : undefined
-    const channel = typeof record.channel === 'string' ? record.channel : undefined
-    const xenditPaymentId =
-      typeof record.xenditPaymentId === 'string' ? record.xenditPaymentId : undefined
+    try {
+      const approval = await PaymentApproval.query({ client: trx })
+        .where('id', id)
+        .forUpdate()
+        .firstOrFail()
 
-    if (!userId || !referenceId || typeof amount !== 'number' || Number.isNaN(amount)) {
-      paymentLogger.error({ approvalId: approval.id, metadata }, 'Wallet cash-in metadata invalid')
-      throw new Exception('Invalid wallet cash-in metadata', { status: 500 })
-    }
+      if (
+        approval.status !== PaymentApprovalStatus.FOR_RESUBMISSION &&
+        approval.status !== PaymentApprovalStatus.PENDING
+      ) {
+        throw new Error(
+          `Cannot resubmit proof for payment approval ${id}: status is ${approval.status}`
+        )
+      }
 
-    return {
-      userId,
-      referenceId,
-      amount,
-      paymentMethod,
-      channel,
-      xenditPaymentId,
+      approval.status = PaymentApprovalStatus.PENDING
+      if (data.channel) {
+        approval.channel = data.channel as PaymentChannel
+      }
+      if (data.destination) {
+        approval.destination = data.destination as PaymentDestination
+      }
+      if (data.amount) {
+        approval.amount = data.amount
+      }
+      approval.paymentMethod = resolvePaymentMethodFromChannel(approval.channel)
+
+      await approval.useTransaction(trx).save()
+
+      await PaymentApprovalHistory.create(
+        {
+          approvalId: approval.id,
+          status: PaymentApprovalStatus.PENDING,
+          proofUrl: data.proofUrl ?? null,
+        },
+        { client: trx }
+      )
+
+      if (
+        approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
+        approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
+      ) {
+        const order = await CustomerOrder.query({ client: trx })
+          .where('id', approval.targetId)
+          .first()
+
+        if (order) {
+          order.paymentMethodType = approval.paymentMethod
+          await order.useTransaction(trx).save()
+
+          await OrderStatusHistory.create(
+            {
+              orderId: order.id,
+              status: CustomerOrderStatus.PENDING_PAYMENT,
+            },
+            { client: trx }
+          )
+        }
+      }
+
+      await trx.commit()
+
+      paymentLogger.info(
+        { approvalId: approval.id, status: approval.status },
+        'Payment approval proof resubmitted successfully'
+      )
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'payment_approval.resubmitted',
+          auditableType: 'PaymentApproval',
+          auditableId: approval.id,
+          newValues: approval.toJSON(),
+          ctx,
+        })
+      }
+
+      return approval
+    } catch (error) {
+      await trx.rollback()
+      paymentLogger.error({ approvalId: id, error }, 'Failed to resubmit payment approval proof')
+      throw error
     }
   }
 }

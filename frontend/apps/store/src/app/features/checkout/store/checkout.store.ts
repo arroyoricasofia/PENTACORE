@@ -1,4 +1,4 @@
-import { computed, inject, PLATFORM_ID } from '@angular/core';
+import { computed, inject } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -16,6 +16,7 @@ import {
   type PickupAvailabilityResult,
 } from '../services/checkout-api';
 import { UserApi } from '../../user/services/user-api/user-api';
+import { CartStore } from '../../cart/store/cart.store';
 import {
   Address,
   CustomerCouponWithDetails,
@@ -29,7 +30,6 @@ import {
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
-import { isPlatformBrowser } from '@angular/common';
 import { MessageService } from 'primeng/api';
 
 export interface CheckoutState {
@@ -85,6 +85,7 @@ const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
       rawProfile['default_billing_address_id'] ||
       null) as string | null,
     walletBalance: Number(rawProfile['walletBalance'] || rawProfile['wallet_balance'] || 0),
+    discount: Number(rawProfile['discount'] || 0),
     shippingAddress: (rawProfile['shippingAddress'] ||
       rawProfile['shipping_address'] ||
       null) as Address | null,
@@ -161,6 +162,20 @@ export const CheckoutStore = signalStore(
   })),
   withComputed(store => ({
     suggestedWarehouse: computed(() => {
+      const pickupAvailability = store.pickupAvailability();
+      if (pickupAvailability.length > 0) {
+        const defaultWh =
+          pickupAvailability.find(p => p.warehouse?.isDefault)?.warehouse ??
+          pickupAvailability[0]?.warehouse;
+        if (defaultWh) return defaultWh;
+      }
+
+      const activeWarehouses = store.allActiveWarehouses();
+      if (activeWarehouses.length > 0) {
+        const defaultWh = activeWarehouses.find(w => w.isDefault);
+        if (defaultWh) return defaultWh;
+      }
+
       const variations = store.variationStocks() || [];
       if (variations.length === 0) return null;
 
@@ -202,7 +217,7 @@ export const CheckoutStore = signalStore(
   withMethods(store => ({
     setFulfillmentMethod: (method: DeliveryMethod) => {
       patchState(store, { fulfillmentMethod: method });
-      if (method === DeliveryMethod.DELIVERY) {
+      if (!store.selectedWarehouse() && store.suggestedWarehouse()) {
         patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
       }
     },
@@ -224,8 +239,8 @@ export const CheckoutStore = signalStore(
       checkoutApi = inject(CheckoutApi),
       userApi = inject(UserApi),
       router = inject(Router),
-      platformId = inject(PLATFORM_ID),
-      messageService = inject(MessageService)
+      messageService = inject(MessageService),
+      cartStore = inject(CartStore)
     ) => ({
       loadAddresses: rxMethod<string>(
         pipe(
@@ -494,20 +509,9 @@ export const CheckoutStore = signalStore(
               tapResponse({
                 next: res => {
                   patchState(store, { isSubmitting: false, error: null });
-                  // If Xendit returned a payment URL, redirect the browser to the payment gateway.
+                  cartStore.loadItems();
                   const order = extractOrderResponse(res);
-                  const paymentUrl = order?.paymentUrl || order?.payment_url;
-                  if (
-                    paymentUrl &&
-                    !paymentUrl.startsWith('CODE:') &&
-                    isPlatformBrowser(platformId)
-                  ) {
-                    window.location.replace(paymentUrl);
-                  } else {
-                    router.navigate(['/checkout'], {
-                      queryParams: { status: 'success', orderId: order.id },
-                    });
-                  }
+                  void router.navigate([`/account/orders/${order.id}/details`]);
                 },
                 error: (err: unknown) => {
                   const detail = getErrorMessage(err, 'Unable to place your order right now.');

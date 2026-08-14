@@ -29,7 +29,6 @@ import {
   PaymentApprovalType,
   PaymentMethodType,
   PaymentRequestCurrency,
-  ReceivingType,
   RefundReason,
   RefundRequestStatus,
   StockMovementReference,
@@ -38,7 +37,6 @@ import {
   UserType,
 } from '@pentacore/models'
 import {
-  ConfirmInventoryOrderItem,
   RefundRequestConfirmPayoutRequest,
   RefundRequestConfirmReturnRequest,
   RefundRequestCreateRequest,
@@ -67,14 +65,20 @@ export class RefundRequestsService {
     // avoiding the bigint-vs-text type mismatch that breaks Lucid's hasMany preload.
     const fileRecords = await this.filesService.listForResource(
       FileResourceType.REFUND_REQUEST,
-      String(model.id),
-      FileType.IMAGE
+      String(model.id)
     )
-    const images = await Promise.all(
-      fileRecords.map(async (f) => ({
-        id: f.id,
-        url: await this.filesService.getUrl(f),
-      }))
+    const images: { id: string; url: string }[] = []
+    const videos: { id: string; url: string }[] = []
+    await Promise.all(
+      fileRecords.map(async (f) => {
+        const url = await this.filesService.getUrl(f)
+        const fileData = { id: f.id, url }
+        if (f.fileType === FileType.VIDEO) {
+          videos.push(fileData)
+        } else {
+          images.push(fileData)
+        }
+      })
     )
 
     // Map order
@@ -120,6 +124,7 @@ export class RefundRequestsService {
             id: Number(item.id),
             refundRequestId: Number(item.refundRequestId),
             orderItemId: Number(item.orderItemId),
+            quantity: item.quantity,
             refundAmount: item.refundAmount,
             condition: item.condition,
             isRestocked: item.isRestocked,
@@ -150,6 +155,7 @@ export class RefundRequestsService {
       createdAt: model.createdAt.toISO() ?? '',
       updatedAt: model.updatedAt.toISO() ?? '',
       images,
+      videos,
       order,
       customer: model.customer ? model.customer.serialize() : undefined,
       reviewer: model.reviewer ? model.reviewer.serialize() : undefined,
@@ -260,7 +266,14 @@ export class RefundRequestsService {
     }
 
     if (request.status) {
-      query.where('status', request.status)
+      const statuses = Array.isArray(request.status) ? request.status : [request.status]
+      if (statuses.length > 0) {
+        query.whereIn('status', statuses)
+      }
+    }
+
+    if (request.type) {
+      query.where('refund_type', request.type)
     }
 
     if (request.from) {
@@ -289,10 +302,12 @@ export class RefundRequestsService {
       .where('targetType', PaymentApprovalType.REFUND)
       .whereIn('targetId', refundIds)
       .where('status', PaymentApprovalStatus.APPROVED)
-      .preload('decidedBy')
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('createdAt', 'desc'))
 
     const pendingIds = new Set(pendingApprovals.map((pa) => Number(pa.targetId)))
-    const approvedMap = new Map(approvedApprovals.map((pa) => [Number(pa.targetId), pa.decidedBy]))
+    const approvedMap = new Map(
+      approvedApprovals.map((pa) => [Number(pa.targetId), pa.histories?.[0]?.decidedBy ?? null])
+    )
 
     json.data = await Promise.all(
       paginated.all().map(async (refundModel: any) => {
@@ -318,13 +333,12 @@ export class RefundRequestsService {
       .where('targetType', PaymentApprovalType.REFUND)
       .where('targetId', String(id))
       .where('status', PaymentApprovalStatus.APPROVED)
-      .preload('decidedBy')
+      .preload('histories', (q) => q.preload('decidedBy').orderBy('createdAt', 'desc'))
       .first()
 
     payload.hasPendingPayoutApproval = !!pendingApproval
-    payload.payoutApprovedByUser = approvedApproval?.decidedBy
-      ? approvedApproval.decidedBy.toJSON()
-      : null
+    const decidedByUser = approvedApproval?.histories?.[0]?.decidedBy
+    payload.payoutApprovedByUser = decidedByUser ? decidedByUser.toJSON() : null
     return payload
   }
 
@@ -377,6 +391,17 @@ export class RefundRequestsService {
       .preload('items')
       .firstOrFail()
 
+    // Single-Opportunity Policy: Prevent multiple refund requests for the same order
+    const existingRefundRequest = await RefundRequest.query({ client: trx })
+      .where('orderId', request.orderId)
+      .first()
+
+    if (existingRefundRequest) {
+      throw new Error(
+        `A refund request (#${existingRefundRequest.id}) has already been submitted for Order ${request.orderId}. Refunds are limited to a single request per order.`
+      )
+    }
+
     const isPreReceipt =
       order.status !== CustomerOrderStatus.DELIVERED &&
       order.status !== CustomerOrderStatus.COMPLETED &&
@@ -411,6 +436,13 @@ export class RefundRequestsService {
             `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
           )
         }
+      }
+
+      // Require at least one evidence file (image or video) for post-receipt refunds
+      if (!request.evidenceFileIds || request.evidenceFileIds.length === 0) {
+        throw new Error(
+          'At least one image or video proof is required for post-receipt refund requests.'
+        )
       }
     }
     let targetCustomerId = customerId
@@ -509,9 +541,9 @@ export class RefundRequestsService {
 
       await trx.commit()
 
-      if (request.imageFileIds && request.imageFileIds.length > 0) {
+      if (request.evidenceFileIds && request.evidenceFileIds.length > 0) {
         await this.filesService.associateFiles(
-          request.imageFileIds,
+          request.evidenceFileIds,
           refundRequest.id.toString(),
           targetCustomerId
         )
@@ -882,6 +914,14 @@ export class RefundRequestsService {
 
       await refundRequest.useTransaction(trx).save()
 
+      if (data.attachmentIds && data.attachmentIds.length > 0 && refundRequest.returnOrderId) {
+        await this.filesService.associateFiles(
+          data.attachmentIds,
+          refundRequest.returnOrderId,
+          employeeId
+        )
+      }
+
       // Map incoming item conditions by orderItemId
       const conditionMap = new Map(data.items.map((i) => [i.orderItemId, i.condition]))
 
@@ -1248,7 +1288,12 @@ export class RefundRequestsService {
 
   async confirmRefundReturn(
     returnOrderId: string,
-    expectedItems: Extract<ConfirmInventoryOrderItem, { receivingType: ReceivingType.EXPECTED }>[],
+    expectedItems: Array<{
+      itemId: number
+      receivedGood: number
+      receivedDamaged: number
+      receivedSemiDamaged: number
+    }>,
     receivedByUserId: string,
     warehouseId: string,
     trx: any
@@ -1272,7 +1317,7 @@ export class RefundRequestsService {
       'Refund request status updated to AWAITING_PAYOUT'
     )
 
-    const confirmedByVariationId = new Map<number, ConfirmInventoryOrderItem>()
+    const confirmedByVariationId = new Map<number, (typeof expectedItems)[number]>()
     for (const item of expectedItems) {
       const orderItem = await InventoryOrderItem.findOrFail(item.itemId, { client: trx })
       confirmedByVariationId.set(orderItem.variationId, item)

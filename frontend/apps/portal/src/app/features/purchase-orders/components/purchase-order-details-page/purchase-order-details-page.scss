@@ -8,7 +8,6 @@
   padding-bottom: 5rem;
 }
 
-// ── Page Title ─────────────────────────────────────────────
 .pageTitle {
   display: flex;
   align-items: center;
@@ -20,39 +19,27 @@
   }
 }
 
-.topSection {
-  display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.requestCard,
-.detailsCard,
+.infoCard,
+.proformaCard,
+.trackingCard,
 .section,
 .itemsSection {
   background: #ffffff;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
+  width: 100%;
 }
 
-.requestCard,
-.detailsCard,
+.infoCard,
+.proformaCard,
+.trackingCard,
 .section {
   padding: 1rem 1.25rem;
 }
 
-.requestCard {
-  flex: 1;
-  min-width: 280px;
-  max-width: 520px;
-  display: flex;
-  flex-direction: column;
-  gap: 0.875rem;
-}
-
-.detailsCard {
-  flex: 1;
-  min-width: 280px;
+.infoCard,
+.proformaCard,
+.trackingCard {
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
@@ -76,13 +63,26 @@
   font-size: 0.875rem;
   font-weight: 500;
   color: #374151;
-  min-width: 170px;
+  min-width: 180px;
 }
 
 .formValue,
 .viewValue {
   font-size: 0.875rem;
   color: #111827;
+}
+
+.attachmentBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 500;
 }
 
 .noteText {
@@ -138,6 +138,11 @@
   color: #1e3a8a;
 }
 
+.statusCancelled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
 .detailsGrid {
   display: flex;
   flex-direction: column;
@@ -159,9 +164,21 @@
   &.w-full {
     width: 100%;
   }
+
+  &.formValueWrap {
+    max-width: 340px;
+    width: 100%;
+  }
 }
 
-// ── Items Section ──────────────────────────────────────────
+.error-msg {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: #dc2626;
+}
+
 .itemsSection {
   overflow: hidden;
 }
@@ -190,7 +207,18 @@
     text-align: left;
 
     &.colAmount,
-    &.colUnit {
+    &.colConfirmed,
+    &.colUnit,
+    &.colUnitPrice {
+      text-align: center;
+    }
+
+    &.colTotalPrice {
+      text-align: right;
+    }
+
+    &.colActions {
+      width: 50px;
       text-align: center;
     }
   }
@@ -203,16 +231,136 @@
     padding: 0.75rem 1rem;
     vertical-align: middle;
     font-size: 0.875rem;
+
+    &.colActions {
+      text-align: center;
+    }
+  }
+
+  &.disabledRow {
+    background: #fef2f2;
+    td {
+      background: #fef2f2;
+    }
+  }
+}
+
+.disabled-warning {
+  display: inline-block;
+  font-size: 0.72rem;
+  color: #dc2626;
+  font-weight: 500;
+  margin-top: 0.25rem;
+
+  i {
+    margin-right: 0.25rem;
+  }
+}
+
+.tableInput {
+  width: 100%;
+  max-width: 140px;
+  margin: 0 auto;
+
+  ::ng-deep {
+    .p-inputnumber {
+      width: 100%;
+      display: inline-flex;
+      align-items: stretch;
+    }
+
+    .p-inputnumber-input {
+      text-align: center;
+      font-size: 0.875rem;
+      padding: 0.4rem 0.5rem;
+      width: 100%;
+    }
+
+    .p-inputnumber-button-group {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .p-inputnumber-button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 50%;
+      padding: 0 0.35rem;
+    }
+  }
+}
+
+.tablePriceInput {
+  max-width: 160px;
+  margin: 0 auto;
+
+  ::ng-deep .p-inputnumber-input {
+    text-align: right;
+  }
+}
+
+.editNoteInput {
+  font-size: 0.875rem;
+  border-radius: 6px;
+}
+
+.totalAmountValue {
+  font-weight: 600;
+  color: #111827;
+  font-size: 0.95rem;
+}
+
+.emptyItemsRow {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: #9ca3af;
+  font-size: 0.875rem;
+}
+
+.emptyItemsContent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 1.5rem;
+
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+    color: #6b7280;
   }
 }
 
 .colProduct {
-  width: 50%;
+  width: 30%;
 }
 
 .colAmount,
+.colConfirmed {
+  width: 14%;
+  text-align: center;
+}
+
 .colUnit {
-  width: 25%;
+  width: 8%;
+  text-align: center;
+}
+
+.colUnitPrice {
+  width: 18%;
+  text-align: right;
+}
+
+.colTotalPrice {
+  width: 18%;
+  text-align: right;
+}
+
+.colActions {
+  width: 50px;
   text-align: center;
 }
 
@@ -236,14 +384,43 @@
   margin: 0;
 }
 
-.emptyItemsRow {
-  text-align: center;
-  padding: 2rem 1rem;
-  color: #9ca3af;
-  font-size: 0.875rem;
+.itemTotalPrice {
+  font-weight: 600;
+  color: #111827;
 }
 
-// ── Footer ─────────────────────────────────────────────────
+// ── Summary Row ─────────────────────────────────────────────
+.summaryRow {
+  background: #f8fafc;
+  border-top: 2px solid #e2e8f0;
+
+  td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+
+  .summaryLabel {
+    font-weight: 700;
+    font-size: 0.925rem;
+    color: #1e293b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .summaryValue {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #475569;
+  }
+
+  .summaryGrandTotal {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+  }
+}
+
 .formFooter {
   display: flex;
   justify-content: space-between;
@@ -279,7 +456,6 @@
   }
 }
 
-// ── Load States ────────────────────────────────────────────
 .loadStateCard {
   display: flex;
   flex-direction: column;

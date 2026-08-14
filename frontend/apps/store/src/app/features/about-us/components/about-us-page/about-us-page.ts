@@ -1,6 +1,7 @@
-import { Component } from '@angular/core';
+import {Component, inject} from '@angular/core';
 import { ButtonModule } from 'primeng/button';
 import { RouterLink } from '@angular/router';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-about-us-page',
@@ -8,4 +9,6 @@ import { RouterLink } from '@angular/router';
   templateUrl: './about-us-page.html',
   styleUrl: './about-us-page.scss',
 })
-export class AboutUsPage {}
+export class AboutUsPage {
+  protected brandThemeService = inject(BrandThemeService);
+}

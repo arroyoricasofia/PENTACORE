@@ -355,6 +355,12 @@ $md: 768px;
     color: #6b7280;
   }
 
+  &.statusReceived {
+    background: #ede9fe;
+    border-color: #622ab9;
+    color: #4c1d95;
+  }
+
   &.statusCancelled {
     background: #fee2e2;
     border-color: #fca5a5;
@@ -376,6 +382,9 @@ $md: 768px;
   }
   &.dotGrey {
     background-color: #9ca3af;
+  }
+  &.dotPurple {
+    background: #7c3aed;
   }
   &.dotRed {
     background-color: #ef4444;

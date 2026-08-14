@@ -1,5 +1,14 @@
-import { computed, inject, Injectable, PLATFORM_ID, signal } from '@angular/core';
-import { catchError, finalize, of, ReplaySubject, switchMap, tap } from 'rxjs';
+import {
+  ApplicationRef,
+  computed,
+  inject,
+  Injectable,
+  makeStateKey,
+  PLATFORM_ID,
+  signal,
+  TransferState,
+} from '@angular/core';
+import { catchError, finalize, of, ReplaySubject, tap } from 'rxjs';
 import { User, UserType } from '@pentacore/models';
 import {
   ChangePasswordRequest,
@@ -12,7 +21,7 @@ import {
   AuthLoginResponse,
   LoginResponse,
 } from '../../features/auth/services/auth-api';
-import { isPlatformBrowser } from '@angular/common';
+import { isPlatformBrowser, isPlatformServer } from '@angular/common';
 import { environment } from '../../../environments/environment';
 
 export enum AuthEventType {
@@ -26,6 +35,9 @@ export enum AuthEventType {
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private platformId = inject(PLATFORM_ID);
+  private appRef = inject(ApplicationRef);
+  private transferState = inject(TransferState);
+  private AUTH_USER_KEY = makeStateKey<User | null>('auth-user-key');
 
   private authApi = inject(AuthApiService);
 
@@ -54,26 +66,64 @@ export class AuthService {
   });
 
   initApp() {
-    if (!isPlatformBrowser(this.platformId)) return of(null);
-    return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()));
+    if (isPlatformBrowser(this.platformId)) {
+      const cachedUser = this.transferState.get(this.AUTH_USER_KEY, null);
+      if (cachedUser) {
+        this.transferState.remove(this.AUTH_USER_KEY);
+        this._currentUser.set(cachedUser);
+        this._initialAppLoaded.set(true);
+        this.authEvents$.next({
+          type: AuthEventType.CHECK_AUTH,
+          user: cachedUser,
+        });
+        setTimeout(() => this.appRef.tick(), 0);
+        return of({ authenticated: true, user: cachedUser });
+      }
+    }
+
+    if (!isPlatformBrowser(this.platformId)) {
+      return of(null);
+    }
+
+    return this.checkAuth().pipe(
+      catchError(() => {
+        this._currentUser.set(null);
+        this._initialAppLoaded.set(true);
+        if (isPlatformBrowser(this.platformId)) {
+          setTimeout(() => this.appRef.tick(), 0);
+        }
+        return of({ authenticated: false, user: null });
+      })
+    );
   }
 
   checkAuth() {
     return this.authApi.status().pipe(
       tap(({ authenticated, user }) => {
-        this._currentUser.set(authenticated ? user : null);
+        const currentUser = authenticated ? user : null;
+        this._currentUser.set(currentUser);
         this._initialAppLoaded.set(true);
+
+        if (isPlatformServer(this.platformId) && currentUser) {
+          this.transferState.set(this.AUTH_USER_KEY, currentUser);
+        }
+
         this.authEvents$.next({
           type: AuthEventType.CHECK_AUTH,
-          user: authenticated ? user : null,
+          user: currentUser,
         });
+
+        if (isPlatformBrowser(this.platformId)) {
+          setTimeout(() => this.appRef.tick(), 0);
+        }
       }),
-      // Handle the case where the server returns 401 (Unauthorized) for the status check
-      // This is common when the user is not logged in, and we should treat it as 'authenticated: false'
       catchError(() => {
         this._currentUser.set(null);
         this._initialAppLoaded.set(true);
         this.authEvents$.next({ type: AuthEventType.CHECK_AUTH, user: null });
+        if (isPlatformBrowser(this.platformId)) {
+          setTimeout(() => this.appRef.tick(), 0);
+        }
         return of({ authenticated: false, user: null });
       })
     );

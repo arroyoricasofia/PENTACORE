@@ -9,6 +9,7 @@ import { Message } from 'primeng/message';
 import { ProgressSpinner } from 'primeng/progressspinner';
 import { FormsModule } from '@angular/forms';
 import { Title } from '@angular/platform-browser';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-reset-password-page',
@@ -31,6 +32,7 @@ export class ResetPasswordPage implements OnInit {
   private messageService = inject(MessageService);
   private titleService = inject(Title);
   private cdr = inject(ChangeDetectorRef);
+  protected brandThemeService = inject(BrandThemeService);
 
   token = '';
   tokenState: 'pending' | 'validating' | 'valid' | 'invalid' | 'expired' = 'pending';
@@ -41,7 +43,7 @@ export class ResetPasswordPage implements OnInit {
   confirmPassword = '';
 
   constructor() {
-    this.titleService.setTitle('Reset Password');
+    this.titleService.setTitle(`Reset Password | ${this.brandThemeService.companyName()}`);
   }
 
   ngOnInit() {

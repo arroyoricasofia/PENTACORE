@@ -1,4 +1,4 @@
-﻿import { definePreset } from '@primeuix/themes';
+import { definePreset } from '@primeuix/themes';
 import Aura from '@primeuix/themes/aura';
 export const PentacoreTheme = definePreset(Aura, {
   primitive: {
@@ -116,17 +116,18 @@ export const PentacoreTheme = definePreset(Aura, {
         },
 
         primary: {
-          background: '{yellow.200}',
-          hoverBackground: '{yellow.100}',
-          color: '{purple.200}',
-          hoverColor: '{purple.200}',
+          background: '{primary.500}',
+          hoverBackground: '{primary.600}',
+          activeBackground: '{primary.700}',
+          color: '{white.50}',
+          hoverColor: '{white.50}',
           fontWeight: '600',
         },
 
         secondary: {
-          background: '{blue.700}',
-          hoverBackground: '{blue.600}',
-          color: '{white.50}',
+          background: '{yellow.200}',
+          hoverBackground: '{yellow.100}',
+          color: '{black.50}',
           hoverColor: '{white.50}',
         },
 
@@ -227,6 +228,19 @@ export const PentacoreTheme = definePreset(Aura, {
           secondary: {
             background: '{grey.50}',
             color: '{grey.700}',
+          },
+        },
+      },
+    },
+
+    checkbox: {
+      colorScheme: {
+        light: {
+          root: {
+            checkedBackground: '{semantic.primary.background}',
+            checkedHoverBackground: '{semantic.primary.hoverBackground}',
+            checkedBorderColor: '{semantic.primary.background}',
+            checkedHoverBorderColor: '{semantic.primary.hoverBackground}',
           },
         },
       },

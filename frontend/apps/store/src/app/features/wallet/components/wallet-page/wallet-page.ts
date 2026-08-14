@@ -7,10 +7,11 @@ import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
 import { WalletCashInPage } from '../wallet-cash-in-page/wallet-cash-in-page';
-import { WalletApiService, WalletTransaction } from '../../services/wallet-api';
-import { WalletTransactionType } from '@pentacore/models';
+import { WalletApiService, WalletTransaction, WalletPendingTopUp } from '../../services/wallet-api';
+import { WalletTransactionType, PaymentApprovalStatus } from '@pentacore/models';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
-export type TransactionStatus = 'Successful' | 'Failed' | 'Pending';
+export type TransactionStatus = 'Successful' | 'Failed' | 'Pending' | 'Requires Resubmission';
 export type TransactionType = 'Top Up' | 'Withdrawal' | 'Payment' | 'Refund';
 
 export interface Transaction {
@@ -19,6 +20,7 @@ export interface Transaction {
   date: string;
   amount: number;
   status: TransactionStatus;
+  approvalId?: string;
 }
 
 @Component({
@@ -34,15 +36,21 @@ export class WalletPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   private platformId = inject(PLATFORM_ID);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
 
   balance = 0;
   balanceAsOf = '';
   loading = true;
   transactions: Transaction[] = [];
+  pendingTopUps: WalletPendingTopUp[] = [];
   showCashIn = false;
 
+  get resubmissionTopUp(): WalletPendingTopUp | null {
+    return this.pendingTopUps.find(p => p.status === PaymentApprovalStatus.FOR_RESUBMISSION) ?? null;
+  }
+
   ngOnInit() {
-    this.titleService.setTitle('Wallet');
+    this.titleService.setTitle(`E-Wallet | ${this.brandThemeService.companyName()}`);
     if (isPlatformBrowser(this.platformId)) {
       this.loadWallet();
     }
@@ -54,15 +62,17 @@ export class WalletPage implements OnInit {
       next: res => {
         try {
           this.balance = res?.balance || 0;
+          this.pendingTopUps = res?.pendingTopUps || [];
           this.balanceAsOf = new Date().toLocaleDateString('en-US', {
             year: 'numeric',
             month: 'long',
             day: 'numeric',
           });
 
-          const pending = (res?.pendingTopUps || []).map(p => ({
+          const pending = (this.pendingTopUps || []).map(p => ({
             _dateVal: new Date(p.createdAt).getTime(),
             id: p.id,
+            approvalId: p.id,
             type: 'Top Up' as TransactionType,
             date: new Date(p.createdAt).toLocaleDateString('en-US', {
               month: 'short',
@@ -71,7 +81,11 @@ export class WalletPage implements OnInit {
               minute: '2-digit',
             }),
             amount: Number(p.amount || 0),
-            status: 'Pending' as TransactionStatus,
+            status: (p.status === PaymentApprovalStatus.FOR_RESUBMISSION
+              ? 'Requires Resubmission'
+              : p.status === PaymentApprovalStatus.REJECTED
+              ? 'Failed'
+              : 'Pending') as TransactionStatus,
           }));
 
           const completed = (res?.transactions?.data || []).map(tx => ({
@@ -124,6 +138,18 @@ export class WalletPage implements OnInit {
     this.router.navigate(['/account/wallet/transactions']);
   }
 
+  openTransactionDetails(approvalId?: string): void {
+    if (approvalId) {
+      this.router.navigate(['/account/transactions', approvalId], {
+        queryParams: { from: '/account/wallet' },
+      });
+    } else {
+      this.router.navigate(['/account/transactions'], {
+        queryParams: { from: '/account/wallet' },
+      });
+    }
+  }
+
   getAmountLabel(amount: number): string {
     return amount < 0 ? `${amount.toFixed(2)}` : `+${amount.toFixed(2)}`;
   }
@@ -138,6 +164,21 @@ export class WalletPage implements OnInit {
     return map[type];
   }
 
+  getStatusClass(status: TransactionStatus): string {
+    switch (status) {
+      case 'Requires Resubmission':
+        return 'status-resubmission';
+      case 'Pending':
+        return 'status-pending';
+      case 'Successful':
+        return 'status-successful';
+      case 'Failed':
+        return 'status-failed';
+      default:
+        return '';
+    }
+  }
+
   private mapTransaction(tx: WalletTransaction): Transaction {
     const typeMap: Record<string, TransactionType> = {
       [WalletTransactionType.TOPUP]: 'Top Up',
@@ -149,6 +190,8 @@ export class WalletPage implements OnInit {
     const isDebit =
       tx.type === WalletTransactionType.WITHDRAWAL || tx.type === WalletTransactionType.PAYMENT;
 
+    const rawAmount = Number(tx.amount ?? tx.approvedAmount ?? tx.requestedAmount ?? 0);
+
     return {
       id: tx.id,
       type: typeMap[tx.type] || 'Payment',
@@ -158,7 +201,7 @@ export class WalletPage implements OnInit {
         hour: '2-digit',
         minute: '2-digit',
       }),
-      amount: isDebit ? -Number(tx.amount) : Number(tx.amount),
+      amount: isDebit ? -rawAmount : rawAmount,
       status: 'Successful',
     };
   }

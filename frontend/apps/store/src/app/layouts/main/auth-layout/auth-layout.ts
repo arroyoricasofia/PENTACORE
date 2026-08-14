@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal, OnInit } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import {
@@ -11,6 +11,7 @@ import {
 import { Dialog } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../../core/services/auth-service';
+import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
 
 @Component({
@@ -19,9 +20,18 @@ import { CustomerChatLauncherService } from '../../../features/customer-chat/ser
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
-export class AuthLayout {
+export class AuthLayout implements OnInit {
   displayContact = false;
   mobileMenuVisible = signal(false);
+  protected brandThemeService = inject(BrandThemeService);
+
+  ngOnInit(): void {
+    this.brandThemeService.loadBrandSettings().subscribe({
+      error: () => {
+        // Fallback gracefully if API is offline
+      },
+    });
+  }
   contactDialogStyle: Record<string, string> = {
     width: '300px',
     top: '60px',
@@ -40,7 +50,7 @@ export class AuthLayout {
     if (isLoggedIn) {
       const hasShopping = this.auth.hasShoppingAccess();
       const items: MenuItem[] = [
-        { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
+        { label: 'STORE', routerLink: '/shop', routerLinkActiveOptions: { exact: true } },
         // { label: 'FEEDBACK', routerLink: '/feedback' },
         { label: 'ABOUT US', routerLink: '/about' },
         { label: 'CONTACT US', command: event => this.showContactDialog(event) },
@@ -53,7 +63,7 @@ export class AuthLayout {
       return items;
     } else {
       return [
-        { label: 'STORE', routerLink: '/', routerLinkActiveOptions: { exact: true } },
+        { label: 'STORE', routerLink: '/shop', routerLinkActiveOptions: { exact: true } },
         { label: 'ABOUT US', routerLink: '/about' },
         { label: 'CONTACT US', command: event => this.showContactDialog(event) },
         { label: 'LOG IN', routerLink: '/auth/login' },
@@ -68,7 +78,7 @@ export class AuthLayout {
       if (target instanceof HTMLElement) {
         const rect = target.getBoundingClientRect();
         const dialogWidth = 300;
-        const dialogHeight = 260;
+        const dialogHeight = 320;
         const padding = 8;
         const minTop = 72;
 
@@ -107,6 +117,7 @@ export class AuthLayout {
       acceptLabel: 'Log Out',
       rejectLabel: 'Stay Signed In',
       acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
         this.auth.logout().subscribe({
           next: () => {

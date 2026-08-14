@@ -2,6 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 export interface CallRecord {
   id: string;
@@ -20,6 +21,7 @@ export interface CallRecord {
 })
 export class CallsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   isOverlayActive = false;
   activeCallName = 'Juan Dela Cruz';
@@ -29,7 +31,7 @@ export class CallsPage implements OnInit {
   recentCalls: CallRecord[] = [];
 
   ngOnInit() {
-    this.titleService.setTitle('Calls | Pentacore');
+    this.titleService.setTitle(`Calls | ${this.brandThemeService.companyName()}`);
     this.loadPlaceholderData();
   }
 

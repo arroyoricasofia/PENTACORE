@@ -1,0 +1,300 @@
+.item-context-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  background-color: var(--p-grey-50, #f9fafb);
+  border: 1px solid var(--p-grey-100, #f3f4f6);
+  border-radius: 8px;
+  padding: 12px 16px;
+  margin-bottom: 1.25rem;
+
+  .item-context-main {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .item-context-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--p-grey-900, #111827);
+  }
+
+  .item-context-sku {
+    font-family: monospace;
+    font-size: 0.775rem;
+    color: #374151;
+    background-color: #f3f4f6;
+    border: 1px solid #e5e7eb;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    display: inline-block;
+    width: fit-content;
+  }
+
+  .item-context-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .item-context-shortfall {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #7c3aed;
+    white-space: nowrap;
+
+    i {
+      font-size: 0.85rem;
+    }
+  }
+
+  .item-context-updated {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.75rem;
+    color: var(--p-text-muted-color, #6b7280);
+    white-space: nowrap;
+
+    i {
+      font-size: 0.75rem;
+    }
+  }
+}
+
+.supplier-table {
+  :deep(.p-datatable-tbody > tr > td) {
+    vertical-align: top;
+    padding: 12px 14px;
+  }
+
+  :deep(.p-datatable-thead > tr > th) {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--p-grey-500, #6b7280);
+    padding: 10px 14px;
+    background-color: var(--p-grey-50, #f9fafb);
+    border-bottom: 1px solid var(--p-grey-100, #f3f4f6);
+  }
+}
+
+.supplier-name {
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: var(--p-grey-900, #111827);
+  line-height: 1.3;
+}
+
+.supplier-address {
+  font-size: 0.775rem;
+  color: var(--p-text-muted-color, #6b7280);
+  margin-top: 3px;
+  line-height: 1.4;
+}
+
+.supplier-email {
+  font-size: 0.775rem;
+  color: var(--p-text-muted-color, #6b7280);
+  margin-top: 2px;
+}
+
+.supplier-phone {
+  font-size: 0.775rem;
+  color: var(--p-text-muted-color, #6b7280);
+  margin-top: 2px;
+}
+
+.status-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 0;
+}
+
+.status-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  cursor: default;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+
+  &:hover {
+    transform: scale(1.3);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2);
+  }
+}
+
+.commitment-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.775rem;
+  color: var(--p-grey-600, #4b5563);
+  background-color: var(--p-grey-50, #f9fafb);
+  border: 1px solid var(--p-grey-100, #e5e7eb);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  white-space: nowrap;
+
+  i {
+    font-size: 0.75rem;
+    color: var(--p-grey-400, #9ca3af);
+  }
+}
+
+.text-muted {
+  color: var(--p-grey-400, #9ca3af);
+  font-size: 0.85rem;
+}
+
+:deep(.qty-input) {
+  .p-inputnumber-input {
+    font-size: 0.875rem;
+    padding: 6px 10px;
+  }
+}
+
+.read-only-qty {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--p-grey-700, #374151);
+  padding: 6px 10px;
+  display: inline-block;
+}
+
+.row-actions-container {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  width: 100%;
+}
+
+.row-primary-action,
+.row-edit-actions-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  width: 180px;
+  justify-content: stretch;
+}
+
+.row-action-btn--full {
+  width: 100%;
+  text-align: center;
+}
+
+.row-action-btn--half {
+  flex: 1;
+  text-align: center;
+  padding: 5px 6px;
+}
+
+.row-action-btn {
+  background: none;
+  border: 1px solid var(--p-grey-200, #e5e7eb);
+  border-radius: 6px;
+  padding: 5px 12px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--p-grey-700, #374151);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    background-color: var(--p-grey-50, #f9fafb);
+    border-color: var(--p-grey-300, #d1d5db);
+    color: var(--p-grey-900, #111827);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  &--primary {
+    background-color: var(--p-primary-50, #eef2ff);
+    border-color: var(--p-primary-200, #c7d2fe);
+    color: var(--p-primary-700, #4338ca);
+
+    &:hover:not(:disabled) {
+      background-color: var(--p-primary-100, #e0e7ff);
+      border-color: var(--p-primary-300, #a5b4fc);
+    }
+  }
+
+  &--save {
+    background-color: var(--p-green-50, #f0fdf4);
+    border-color: var(--p-green-200, #bbf7d0);
+    color: var(--p-green-700, #15803d);
+    font-weight: 600;
+
+    &:hover:not(:disabled) {
+      background-color: #a3e1bf;
+      border-color: var(--p-green-300, #86efac);
+      color: var(--p-green-700, #15803d);
+    }
+  }
+
+  &--cancel {
+    background-color: var(--p-grey-50, #f9fafb);
+    border-color: var(--p-grey-200, #e5e7eb);
+    color: var(--p-grey-700, #374151);
+
+    &:hover:not(:disabled) {
+      background-color: var(--p-grey-100, #f3f4f6);
+      color: var(--p-grey-900, #111827);
+    }
+  }
+
+  &--undo {
+    padding: 5px 8px;
+    color: var(--p-grey-500, #6b7280);
+    border-color: var(--p-grey-200, #e5e7eb);
+
+    &:hover:not(:disabled) {
+      background-color: var(--p-grey-100, #f3f4f6);
+      color: var(--p-grey-900, #111827);
+    }
+  }
+}
+
+.modal-footer-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+
+  .footer-left {
+    display: flex;
+    align-items: center;
+  }
+
+  .footer-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+.footer-timestamp {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.775rem;
+  color: var(--p-text-muted-color, #6b7280);
+
+  i {
+    font-size: 0.75rem;
+  }
+}

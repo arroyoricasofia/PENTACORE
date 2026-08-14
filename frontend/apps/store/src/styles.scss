@@ -1,6 +1,6 @@
 /* Theme-backed store tokens sourced from frontend/libs/styles/theme.ts CSS vars. */
 :root {
-  --store-page-surface: var(--p-blue-50);
+  --store-page-surface: var(--p-primary-50);
   --store-card-surface: var(--p-white-50);
   --store-card-border-color: var(--p-grey-100);
   --store-shell-inline: clamp(0.75rem, 2vw, 1.5rem);
@@ -245,7 +245,7 @@ $breakpoint-xl: 1280px;
       text-align: center;
       transition: background 0.2s;
       &:hover {
-        background: var(--p-blue-50);
+        background: var(--p-primary-50);
       }
     }
   }
@@ -340,3 +340,50 @@ $breakpoint-xl: 1280px;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+// Global PrimeNG Image Preview Modal Overlay Fix
+.p-image-mask {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 1000000 !important;
+  background: rgba(0, 0, 0, 0.88) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.p-image-preview {
+  max-width: 90vw !important;
+  max-height: 85vh !important;
+  object-fit: contain !important;
+  border-radius: 8px !important;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7) !important;
+}
+
+.p-image-toolbar {
+  position: fixed !important;
+  top: 1.25rem !important;
+  right: 1.25rem !important;
+  z-index: 1000001 !important;
+  display: flex !important;
+  gap: 0.5rem !important;
+
+  .p-image-action {
+    color: #ffffff !important;
+    background: rgba(255, 255, 255, 0.2) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    width: 36px !important;
+    height: 36px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease !important;
+
+    &:hover {
+      background: rgba(255, 255, 255, 0.35) !important;
+    }
+  }
+}
+

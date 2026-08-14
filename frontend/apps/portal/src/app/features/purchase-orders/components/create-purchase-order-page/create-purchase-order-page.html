@@ -45,6 +45,54 @@
         </div>
       </div>
 
+      <div class="formRow">
+        <span class="formLabel">Supplier:</span>
+        <div class="field-wrap">
+          <p-select
+            [options]="supplierOptions"
+            [(ngModel)]="selectedSupplier"
+            optionLabel="label"
+            optionValue="value"
+            class="warehouseSelect"
+            [fluid]="true"
+            placeholder="Select supplier..."
+            appendTo="body"
+          />
+        </div>
+      </div>
+
+      <div class="formRow">
+        <span class="formLabel">Purchase Order Type:</span>
+        <div class="field-wrap">
+          <p-select
+            [options]="poTypeOptions"
+            [(ngModel)]="selectedPoType"
+            (ngModelChange)="onPoTypeChange()"
+            optionLabel="label"
+            optionValue="value"
+            class="warehouseSelect"
+            [fluid]="true"
+            placeholder="Select Purchase Order type..."
+            appendTo="body"
+          />
+        </div>
+      </div>
+
+      <div class="formRow">
+        <span class="formLabel">Expected Delivery Date:</span>
+        <div class="field-wrap">
+          <p-datepicker
+            [(ngModel)]="expectedDeliveryDate"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            placeholder="Select date..."
+            appendTo="body"
+            [fluid]="true"
+            styleClass="w-full"
+          />
+        </div>
+      </div>
+
       <div class="formRow twoCol">
         <span class="formLabel">Note:</span>
         <div class="field-wrap w-full">
@@ -63,51 +111,85 @@
   <div class="itemsSection">
     <div class="itemsHeader">
       <span class="itemsTitle">Items</span>
-      <p-button
-        label="Select From Needed Supplies"
-        icon="pi pi-plus"
-        severity="primary"
-        size="small"
-        (onClick)="onSelectFromNeeded()"
-        class="suppliesBtn"
-      />
     </div>
 
     <table class="itemsTable">
       <thead>
         <tr class="tableHeaderRow">
-          <th class="colProduct">Product</th>
+          <th class="colProduct">Item</th>
           <th class="colAmount">Request Amount</th>
+          @if (selectedPoType === PurchaseOrderType.BACKORDER) {
+            <th class="colAmount">Supplier Stock</th>
+          }
           <th class="colUnit">Unit</th>
-          <th class="colCurrentSupply">Current Supply</th>
+          <th class="colUnitPrice">Unit Price</th>
+          <th class="colTotalPrice">Total Price</th>
           <th class="colActions"></th>
         </tr>
       </thead>
       <tbody>
         @for (item of items; track item.rowId) {
-          <tr class="tableRow">
+          <tr class="tableRow" [class.disabledRow]="isItemDisabled(item)">
             <td class="colProduct">
               <p class="itemName">{{ item.productName }}</p>
-              <p class="itemVariant">{{ item.variant }}</p>
+              @if (item.variant) {
+                <p class="itemVariant">{{ item.variant }}</p>
+              }
               <p class="itemSku">{{ item.sku }}</p>
+              @if (selectedPoType === PurchaseOrderType.BACKORDER && isItemDisabled(item)) {
+                <span class="disabled-warning"><i class="pi pi-exclamation-triangle"></i> Not offered by supplier. Add stock in inventory page or remove row.</span>
+              }
             </td>
             <td class="colAmount">
               <div class="amount-field">
                 <p-inputnumber
                   [(ngModel)]="item.amount"
                   [showButtons]="true"
+                  buttonLayout="stacked"
                   [min]="0"
+                  [max]="selectedPoType === PurchaseOrderType.BACKORDER ? (item.supplierStocks ?? 0) : null"
+                  [disabled]="isItemDisabled(item)"
                   size="small"
                   inputStyleClass="amountInput"
                   [invalid]="isAmountInvalid(item)"
                 />
-                @if (isAmountInvalid(item)) {
-                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
+                @if (selectedPoType === PurchaseOrderType.BACKORDER && isItemDisabled(item)) {
+                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> No Supplier Stock Available </span>
+                } @else if (isAmountInvalid(item)) {
+                  @if (!item.amount || item.amount <= 0) {
+                    <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
+                  } @else if (selectedPoType === PurchaseOrderType.BACKORDER && item.amount > (item.supplierStocks ?? 0)) {
+                    <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Exceeds Commitment (Max: {{ item.supplierStocks ?? 0 }}) </span>
+                  }
                 }
               </div>
             </td>
+            @if (selectedPoType === PurchaseOrderType.BACKORDER) {
+              <td class="colAmount">{{ item.supplierStocks !== null ? item.supplierStocks : 0 }}</td>
+            }
             <td class="colUnit">{{ item.unit }}</td>
-            <td class="colCurrentSupply">{{ getDisplayStock(item) }}</td>
+            <td class="colUnitPrice">
+              <div class="price-field">
+                <p-inputnumber
+                  [(ngModel)]="item.price"
+                  mode="decimal"
+                  [minFractionDigits]="2"
+                  [maxFractionDigits]="2"
+                  [min]="0"
+                  [disabled]="isItemDisabled(item)"
+                  prefix="₱ "
+                  size="small"
+                  inputStyleClass="priceInput"
+                  [invalid]="isPriceInvalid(item)"
+                />
+                @if (isPriceInvalid(item)) {
+                  <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Invalid </span>
+                }
+              </div>
+            </td>
+            <td class="colTotalPrice">
+              <span class="rowTotalPrice">₱{{ ((item.amount || 0) * (item.price || 0)) | number: '1.2-2' }}</span>
+            </td>
             <td class="colActions">
               <p-button
                 icon="pi pi-trash"
@@ -121,10 +203,10 @@
         }
 
         <tr class="chooseItemRow">
-          <td colspan="5">
+          <td colspan="6">
             <div class="choose-item-wrap">
               <p-button
-                label="Choose item"
+                label="Add Item"
                 severity="secondary"
                 [outlined]="true"
                 size="small"
@@ -139,12 +221,19 @@
             </div>
           </td>
         </tr>
+
+        @if (items.length > 0) {
+          <tr class="summaryRow">
+            <td class="summaryLabel">Total</td>
+            <td class="summaryValue colAmount">{{ totalQuantity }} units</td>
+            <td class="colUnit"></td>
+            <td class="colUnitPrice"></td>
+            <td class="summaryGrandTotal colTotalPrice">₱{{ grandTotal | number: '1.2-2' }}</td>
+            <td class="colActions"></td>
+          </tr>
+        }
       </tbody>
     </table>
-
-    <div class="totalRow">
-      <span class="totalLabel">Total</span>
-    </div>
   </div>
 
   <div class="formFooter">
@@ -157,6 +246,7 @@
     <p-button
       label="Confirm Order"
       severity="primary"
+      [disabled]="!isFormValid"
       (onClick)="onConfirm()"
       class="confirmBtn"
       [loading]="isSubmitting"
@@ -164,19 +254,13 @@
   </div>
 </div>
 
-<app-select-from-needed-modal
-  [visible]="showSelectFromNeededModal"
-  [warehouseId]="selectedWarehouse"
-  [isTransferOrder]="false"
-  (visibleChange)="showSelectFromNeededModal = $event"
-  (itemsSelected)="onNeededAdded($event)"
-/>
-
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"
   [warehouseId]="selectedWarehouse"
+  [supplierId]="selectedPoType === PurchaseOrderType.BACKORDER ? selectedSupplier : null"
   [isTransferOrder]="false"
   [isPurchaseOrder]="true"
+  [existingVariationIds]="existingVariationIds"
   (visibleChange)="showSelectFromInventoryModal = $event"
   (itemsSelected)="onInventoryAdded($event)"
 />

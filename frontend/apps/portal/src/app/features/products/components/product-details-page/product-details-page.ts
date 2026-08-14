@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, computed, inject, OnInit } from '@angular/core';
+import { Component, computed, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { TagModule } from 'primeng/tag';
@@ -18,9 +18,15 @@ import {
   SubCategory,
   ProductType,
   PermissionAction,
+  WarehousePrice,
 } from '@pentacore/models';
+
+/** Minimal warehouse shape compatible with both accessContext.warehouses and the full Warehouse DTO */
+interface WarehouseRef { id: string; name: string; isDefault?: boolean; isActive?: boolean; }
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface VariantEditDraft {
   // attributeId → selected AttributeValue id
@@ -47,15 +53,72 @@ interface VariantEditDraft {
 })
 export class ProductDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Product Details | Pentacore');
+    this.titleService.setTitle(`Product Details | ${this.brandThemeService.companyName()}`);
+    this.loadDefaultWarehouse();
   }
 
   store = inject(ProductDetailStore);
   location = inject(Location);
   private confirmationService = inject(ConfirmationService);
   protected authService = inject(AuthService);
+  private warehouseApi = inject(WarehouseApiService);
+  private cdr = inject(ChangeDetectorRef);
+
+  defaultWarehouse: WarehouseRef | null = null;
+
+  loadDefaultWarehouse(): void {
+    const cached = this.authService.currentUser()?.accessContext?.warehouses;
+    if (cached && cached.length > 0) {
+      this.defaultWarehouse = cached[0];
+      const allowed = this.authService.allowedWarehouseIds();
+      const allowedId = allowed && allowed.length > 0 ? allowed[0] : null;
+      if (allowedId) {
+        const match = cached.find(w => w.id === allowedId);
+        if (match) {
+          this.defaultWarehouse = match;
+        }
+      }
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const hasFullAccess = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ);
+    const warehouses$ = hasFullAccess
+      ? this.warehouseApi.getAll({ isActive: true })
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
+      next: (res) => {
+        const filtered = res.filter(w => w.isActive);
+        const allowed = this.authService.allowedWarehouseIds();
+        const allowedId = allowed && allowed.length > 0 ? allowed[0] : null;
+        if (allowedId) {
+          const match = filtered.find(w => w.id === allowedId);
+          if (match) {
+            this.defaultWarehouse = match;
+            this.cdr.markForCheck();
+            return;
+          }
+        }
+        if (filtered.length > 0) {
+          this.defaultWarehouse = filtered[0];
+          this.cdr.markForCheck();
+        }
+      },
+      error: (err) => {
+        console.error('Failed to load warehouses', err);
+      }
+    });
+  }
+
+  getDefaultWarehousePrice(variation: Variation | null): number | null {
+    if (!variation || !this.defaultWarehouse) return null;
+    const customPrice = variation.prices?.find((p: WarehousePrice) => p.warehouseId === this.defaultWarehouse?.id);
+    return customPrice ? customPrice.price : null;
+  }
 
   readonly PermissionAction = PermissionAction;
 

@@ -21,6 +21,7 @@ import PurchaseOrder from '#models/purchase_order'
 import PurchaseRequisition from '#models/purchase_requisition'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
+import File from '#models/file'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -79,6 +80,21 @@ export default class PurchaseOrdersService {
         trx
       )
 
+      order.expectedPallets = request.expectedPallets ?? requisition.pallets
+      order.expectedContainers = request.expectedContainers ?? null
+      await order.useTransaction(trx).save()
+
+      // Link uploaded attachment to this inventory order if fileId was provided
+      if (request.attachmentFileId) {
+        await File.query({ client: trx })
+          .where('id', request.attachmentFileId)
+          .update({ resourceId: order.id })
+        logger.info('Attachment linked to inventory order', {
+          fileId: request.attachmentFileId,
+          inventoryOrderId: order.id,
+        })
+      }
+
       logger.info('Linked inventory order created for purchase order', {
         inventoryOrderId: order.id,
         userId,
@@ -88,6 +104,7 @@ export default class PurchaseOrdersService {
         {
           inventoryOrderId: order.id,
           purchaseRequisitionId: request.purchaseRequisitionId,
+          type: requisition.type,
         },
         { client: trx }
       )
@@ -158,24 +175,6 @@ export default class PurchaseOrdersService {
 
     if (inventoryOrder.status !== InventoryOrderStatus.PENDING) {
       throw new Exception('Only pending purchase orders can be updated.', { status: 400 })
-    }
-
-    // Check uniqueness of the proforma invoice number (excluding this order)
-    const existing = await InventoryOrder.query()
-      .where('name', request.name)
-      .whereNot('id', inventoryOrderId)
-      .first()
-
-    if (existing) {
-      logger.error('Purchase order update rejected: duplicate proforma number', {
-        inventoryOrderId,
-        name: request.name,
-        existingOrderId: existing.id,
-      })
-      throw new Exception(
-        `An order with the Proforma Invoice Number '${request.name}' already exists. Please use a unique number.`,
-        { status: 409 }
-      )
     }
 
     inventoryOrder.name = request.name
@@ -323,8 +322,13 @@ export default class PurchaseOrdersService {
         purchaseOrder.id.toString(),
         request.staff,
         request.note,
+        request.receivedPallets,
         undefined,
-        trx
+        trx,
+        undefined,
+        undefined,
+        request.discrepancies,
+        request.attachmentIds
       )
 
       logger.info('Purchase order confirm inventory sync completed', {

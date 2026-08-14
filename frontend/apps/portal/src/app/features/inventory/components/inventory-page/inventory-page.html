@@ -14,21 +14,11 @@
         [showClear]="true"
         placeholder="Search inventory..."
         [fluid]="true"
+        appendTo="body"
       />
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">
-    <p-datepicker
-      [(ngModel)]="selectedDate"
-      (ngModelChange)="onDateChange($event)"
-      [showIcon]="true"
-      dateFormat="yy-mm-dd"
-      placeholder="Select date"
-      [maxDate]="today"
-      styleClass="w-full"
-      [showClear]="true"
-      appendTo="body"
-    />
     <p-select
       [options]="typeOptions"
       [(ngModel)]="selectedMovementType"
@@ -49,7 +39,7 @@
                 option.value === ProductType.SLOW
                   ? 'var(--p-orange-700)'
                   : option.value === ProductType.FAST
-                    ? 'var(--p-blue-700)'
+                    ? 'var(--p-primary-700)'
                     : 'var(--p-grey-500)',
             }"
           ></i>
@@ -57,12 +47,6 @@
         </div>
       </ng-template>
     </p-select>
-    <div class="filterButton">
-      <p-button severity="contrast" (click)="showFilterModal = true">
-        <i class="pi pi-filter" pButtonIcon></i>
-        <span pButtonLabel>Filter</span>
-      </p-button>
-    </div>
   </div>
 </div>
 
@@ -90,7 +74,11 @@
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
   }
 
-  <div class="inventoryTableContainer">
+  <div class="custom-scrollbar-wrapper" #topScrollbar (scroll)="onTopScroll($event)">
+    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+  </div>
+
+  <div class="inventoryTableContainer" #tableContainer>
     <p-table
       [value]="displayItems()"
       [loading]="store.loading() && displayItems().length > 0"
@@ -102,107 +90,51 @@
       [first]="(store.currentPage() - 1) * store.pageSize()"
       [rowsPerPageOptions]="[5, 10, 30, 40]"
       (onPage)="onPageChange($event)"
+      [scrollable]="true"
+      scrollDirection="horizontal"
+      styleClass="inventory-scrollable-table"
     >
       <ng-template #header>
         <tr>
-          <th style="width: 22%">Product</th>
-          <th style="width: 22%">Variation</th>
-          <th style="width: 22%">SKU</th>
-          <th style="width: 10%">
-            <div style="display: flex; justify-content: flex-end; align-items: center; gap: 0.4rem">
-              <span>Good</span>
-              <i class="pi pi-info-circle" style="visibility: hidden; font-size: 0.8rem"></i>
-            </div>
-          </th>
-          <th style="width: 8%; text-align: right">Damaged</th>
-          <th style="width: 8%; text-align: right">Semi-Damaged</th>
-          <th style="width: 8%">Status</th>
+          <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 280px; min-width: 280px;">Item</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">On-Hand Good</th>
+          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Good</th>
+          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Semi-Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Reserved Good</th>
+          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Supplier Stocks</th>
+          <th class="scroll-col status-header" style="width: 150px; min-width: 150px;">Status</th>
+          <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 60px; min-width: 60px;"></th>
         </tr>
       </ng-template>
       <ng-template #body let-item>
         <tr>
-          <td>
-            <div class="product-cell">
-              <span class="product-name-text">{{ item.variation?.product?.name ?? '—' }}</span>
+          <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
+            <div class="item-info-cell">
+              <div class="variation-name">{{ item.variation?.name ?? '—' }}</div>
+              <div class="product-name">{{ item.variation?.product?.name ?? '—' }}</div>
+              <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
             </div>
           </td>
-          <td>{{ item.variation?.name ?? '—' }}</td>
-          <td class="skuCell">{{ item.variation?.sku ?? '—' }}</td>
-          <td>
-            <div class="quantityInfo">
-              <span class="qty-number">{{ item.good }}</span>
-              <i
-                class="pi pi-info-circle qty-icon"
-                (mouseenter)="op.show($event)"
-                (mouseleave)="op.hide()"
-                (click)="op.toggle($event)"
-                (keyup.enter)="op.toggle($event)"
-                tabindex="0"
-                role="button"
-                aria-label="View quantity details"
-              ></i>
-              <p-popover #op>
-                <div class="warehouse-breakdown">
-                  <h4 class="popover-title">Stock Breakdown</h4>
-                  <div class="popover-row">
-                    <span class="popover-label">Good</span>
-                    <span class="popover-value">{{ item.good }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Semi-Damaged</span>
-                    <span class="popover-value">{{ item.semiDamaged }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Damaged</span>
-                    <span class="popover-value">{{ item.damaged }}</span>
-                  </div>
-                  <div class="popover-row">
-                    <span class="popover-label">Reserved</span>
-                    <span class="popover-value">{{ item.reserved }}</span>
-                  </div>
-
-                  @if (item.batches?.length) {
-                    <h4
-                      class="popover-title"
-                      style="
-                        margin-top: 0.5rem;
-                        border-top: 1px solid var(--p-gray-200);
-                        padding-top: 12px;
-                      "
-                    >
-                      Batches
-                    </h4>
-                    @for (batch of item.batches; track batch.id) {
-                      <div
-                        class="popover-row"
-                        style="flex-direction: column; align-items: flex-start; gap: 4px"
-                      >
-                        <div style="font-size: 0.8rem; color: #6b7280; margin-bottom: 2px">
-                          Lot: {{ batch.lotNumber || 'N/A' }} ({{
-                            batch.createdAt | date: 'shortDate'
-                          }})
-                        </div>
-                        <div style="display: flex; gap: 8px; width: 100%; font-size: 0.8rem">
-                          <span title="Good" style="color: #15845d; font-weight: 500"
-                            >G: {{ batch.good }}</span
-                          >
-                          <span title="Semi-Damaged" style="color: #a16207; font-weight: 500"
-                            >S: {{ batch.semiDamaged }}</span
-                          >
-                          <span title="Damaged" style="color: #b91c1c; font-weight: 500"
-                            >D: {{ batch.damaged }}</span
-                          >
-                        </div>
-                      </div>
-                    }
-                  }
-                </div>
-              </p-popover>
-            </div>
+          <td class="scroll-col numericCell">{{ item.good ?? item['good'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ getAvailableGood(item) }}</td>
+          <td class="scroll-col numericCell">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
+          <td class="scroll-col numericCell">
+            @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+              <button
+                type="button"
+                class="supplier-stocks-link"
+                (click)="selectActiveItem(item); onContactSupplier()"
+              >
+                {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
+              </button>
+            } @else {
+              {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
+            }
           </td>
-          <td class="numericCell">{{ item.damaged }}</td>
-          <td class="numericCell">{{ item.semiDamaged }}</td>
-          <td style="text-align: center">
+          <td class="scroll-col status-col">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
                 [value]="getStatusLabel(computeStatus(item))"
@@ -210,12 +142,21 @@
                 [style]="getStatusStyle(computeStatus(item))"
                 class="status-tag"
               ></p-tag>
-              @if (computeStatus(item) === 'needs fulfillment') {
+              @if (computeStatus(item) === InventoryStatus.BACKORDER) {
                 <span style="font-size: 0.7rem; font-weight: 700; color: #5b21b6">
                   {{ getFulfillmentNeeded(item) }} needed
                 </span>
               }
             </div>
+          </td>
+          <td pFrozenColumn alignFrozen="right" class="frozen-right-col">
+            <p-button
+              icon="pi pi-ellipsis-v"
+              variant="text"
+              [rounded]="true"
+              size="small"
+              (click)="actionMenu.toggle($event); selectActiveItem(item)"
+            />
           </td>
         </tr>
       </ng-template>
@@ -223,20 +164,22 @@
         @if (store.loading()) {
           @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
             <tr>
-              <td><p-skeleton width="80%" height="1.2rem" /></td>
-              <td><p-skeleton width="70%" height="1.2rem" /></td>
-              <td><p-skeleton width="60%" height="1.2rem" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td style="text-align: center">
+              <td class="frozen-left-col"><p-skeleton width="80%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="70%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="60%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
+              <td class="scroll-col status-col">
                 <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
               </td>
+              <td class="frozen-right-col"><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="7" style="text-align: center; padding: 2rem">
+            <td colspan="9" style="text-align: center; padding: 2rem">
               No inventory records found.
             </td>
           </tr>
@@ -244,18 +187,36 @@
       </ng-template>
     </p-table>
   </div>
+
+  <div class="custom-scrollbar-wrapper" #bottomScrollbar (scroll)="onBottomScroll($event)">
+    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+  </div>
 </div>
 
-<app-inventory-filter-modal
-  [visible]="showFilterModal"
-  [activeCategory]="
-    store.category()
-      ? 'cat_' + store.category()
-      : store.subCategory()
-        ? 'sub_' + store.subCategory()
-        : null
-  "
-  [activeStatuses]="store.status() || []"
-  (visibleChange)="showFilterModal = $event"
-  (filterApplied)="onFilterApplied($event)"
-/>
+<p-popover #actionMenu>
+  <div class="action-popover-menu">
+    @if (activeItem && authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
+      <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
+        Supplier Stocks
+      </button>
+    }
+    @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+      <button class="action-menu-item" (click)="onIssuePO(); actionMenu.hide()">
+        Create Purchase Order
+      </button>
+      <button class="action-menu-item" (click)="onIssueTO(); actionMenu.hide()">
+        Create Transfer Order
+      </button>
+    }
+  </div>
+</p-popover>
+
+@if (showSupplierModal && activeItem) {
+  <app-contact-supplier-modal
+    [visible]="showSupplierModal"
+    [item]="activeItem"
+    [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
+    (visibleChange)="showSupplierModal = $event"
+    (commitmentsUpdated)="onSupplierCommitmentsUpdated($event)"
+  />
+}

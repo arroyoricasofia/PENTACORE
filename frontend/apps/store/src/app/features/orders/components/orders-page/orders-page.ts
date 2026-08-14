@@ -8,6 +8,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { OrdersApiService, CustomerOrderIndexRequestRaw } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
@@ -36,6 +37,7 @@ export class OrdersPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private ordersApi = inject(OrdersApiService);
   private authService = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
   private cdr = inject(ChangeDetectorRef);
 
   orders: CustomerOrder[] = [];
@@ -51,6 +53,7 @@ export class OrdersPage implements OnInit {
   selectedStatus: CustomerOrderStatus | null = null;
   statusOptions = [
     { label: 'Pending Payment', value: CustomerOrderStatus.PENDING_PAYMENT },
+    { label: 'Payment Resubmission', value: CustomerOrderStatus.PAYMENT_RESUBMISSION },
     { label: 'Pending', value: CustomerOrderStatus.PENDING },
     { label: 'Awaiting Stock', value: CustomerOrderStatus.AWAITING_STOCK },
     { label: 'In Transit', value: CustomerOrderStatus.IN_TRANSIT },
@@ -70,15 +73,13 @@ export class OrdersPage implements OnInit {
       if (this.authService.isLoggedIn()) {
         untracked(() => this.fetchOrders());
       } else if (this.authService.initialAppLoaded() && !this.authService.isLoggedIn()) {
-        // Redirect to login if auth check finishes and we are not logged in.
-        // Although the guard should handle this, this is a safety measure.
         this.router.navigate(['/auth/login']);
       }
     });
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Orders');
+    this.titleService.setTitle(`Order History | ${this.brandThemeService.companyName()}`);
   }
 
   fetchOrders(page = 1) {
@@ -141,7 +142,23 @@ export class OrdersPage implements OnInit {
     const status = order.status;
     if (!status) return 'Ongoing';
 
+    const raw = order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | { status?: string }[]
+      | undefined;
+    const hasRejectedApproval =
+      Array.isArray(paymentApprovals) && paymentApprovals.some(pa => pa.status === 'rejected');
+
+    if (
+      hasRejectedApproval &&
+      (status === CustomerOrderStatus.PENDING_PAYMENT || status === CustomerOrderStatus.CANCELLED)
+    ) {
+      return 'Payment Rejected';
+    }
+
     switch (status) {
+      case CustomerOrderStatus.PAYMENT_RESUBMISSION:
+        return 'Payment Resubmission Required';
       case CustomerOrderStatus.PENDING_PAYMENT:
         return this.isOrderPaymentConfirmed(order) ? 'For Payment Approval' : 'Awaiting Payment';
       case CustomerOrderStatus.PENDING:
@@ -180,8 +197,11 @@ export class OrdersPage implements OnInit {
     const map: Record<string, string> = {
       Received: 'received',
       Delivered: 'received',
-      'For Payment Approval': 'pending-payment',
-      'Awaiting Payment': 'pending-payment',
+      'For Payment Approval': 'pending-approval',
+      'Awaiting Payment': 'awaiting-payment',
+      'Payment Resubmission Required': 'resubmission-required',
+      'Payment Resubmission': 'resubmission-required',
+      'Payment Rejected': 'payment-rejected',
       Pending: 'pending',
       'Awaiting Stock': 'awaiting-stock',
       'Partially Ready (Pickup)': 'partially-ready',

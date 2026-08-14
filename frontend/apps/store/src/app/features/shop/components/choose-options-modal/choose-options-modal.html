@@ -24,10 +24,14 @@
           <p class="base-price">
             Php
             {{
-              (selectedVariation?.price ?? product.defaultVariation?.price ?? 0) * productIncrement
+              getDefaultPrice(selectedVariation ?? product.defaultVariation) * productIncrement
                 | number: '1.2-2'
             }}/{{ product.measurement | formatMeasurement: productIncrement }}
           </p>
+          <div class="default-warehouse-tag">
+            <i class="pi pi-building"></i>
+            Default Warehouse Price
+          </div>
 
           @if (isSlowMoving) {
             <div class="availability-status mto-availability">
@@ -64,13 +68,13 @@
                 <span class="group-label">{{ attrName }}</span>
                 <div class="chip-row">
                   @for (val of getAttributeValues(attrName); track val) {
-                    <button
-                      class="chip"
-                      [class.selected]="isSelectedAttribute(attrName, val)"
+                    <p-button
+                      [label]="val"
+                      [outlined]="!isSelectedAttribute(attrName, val)"
+                      [severity]="isSelectedAttribute(attrName, val) ? 'secondary' : 'primary'"
                       (click)="selectByAttribute(attrName, val)"
-                    >
-                      {{ val }}
-                    </button>
+                      size="small"
+                    />
                   }
                 </div>
               </div>
@@ -110,7 +114,7 @@
         >
         <div class="subtotal-amount">
           <span>₱ {{ subtotal | number: '1.2-2' }}</span>
-          <small>Taxes excluded. Discounts and shipping calculated at checkout.</small>
+          <small>Price based on default warehouse, subject to change</small>
         </div>
       </div>
 
@@ -127,7 +131,7 @@
         @if (mode === 'buy-now') {
           <p-button
             label="Buy Now"
-            severity="primary"
+            severity="secondary"
             (click)="onProceedToCheckout()"
             [disabled]="!authService.hasShoppingAccess()"
           />

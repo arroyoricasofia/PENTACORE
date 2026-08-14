@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CategoriesIndexParamsRaw, CategoryCreateRequest } from '@pentacore/validators';
-import { Category, ProductUnit, SubCategory } from '@pentacore/models';
+import { Category, ProductUnit, SubCategory, Variation } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -48,6 +48,13 @@ export class CategoriesApiService {
 
   getSubCategories(categoryId: number): Observable<SubCategory[]> {
     return this.http.get<SubCategory[]>(`${this.base}/${categoryId}/sub-categories`);
+  }
+
+  getVariations(categoryId: number, subCategoryId?: number | null): Observable<Variation[]> {
+    const params = createParams({
+      sub_category: subCategoryId ?? undefined,
+    });
+    return this.http.get<Variation[]>(`${this.base}/${categoryId}/variations`, { params });
   }
 
   createSubCategory(categoryId: number, name: string): Observable<SubCategory> {

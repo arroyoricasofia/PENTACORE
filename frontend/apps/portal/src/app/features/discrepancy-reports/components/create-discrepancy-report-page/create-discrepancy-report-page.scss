@@ -1,0 +1,467 @@
+// create-discrepancy-report-page.scss
+
+.createReportPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 5rem;
+}
+
+// ── Page Header ────────────────────────────────────────────
+.pageHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pageTitle {
+  font-size: 22px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.sectionCard {
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
+
+  > * {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+.headerContainer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 1.5rem;
+  border-bottom: 1px solid var(--p-grey-50);
+}
+
+.header {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 0;
+  color: #111827;
+}
+
+// ── Form Formats ───────────────────────────────────────────
+.requestForm {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
+}
+
+.formCol {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.formColFull {
+  flex: 1 1 100%;
+}
+
+.fieldGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.fieldLabel {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.formTextarea {
+  width: 100%;
+  font-size: 0.875rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  transition: border-color 0.15s;
+
+  &:focus {
+    border-color: #3b82f6;
+  }
+}
+
+::ng-deep .formSelect {
+  .p-select {
+    border-radius: 6px;
+    font-size: 0.875rem;
+    width: 100%;
+  }
+}
+
+::ng-deep .formInputNumber {
+  .p-inputnumber {
+    width: 100%;
+  }
+  .p-inputtext {
+    width: 100%;
+    border-radius: 6px;
+    font-size: 0.875rem;
+  }
+}
+
+// ── Discrepancy Table ──────────────────────────────────────
+::ng-deep .reportsTable {
+  .p-datatable-thead > tr > th {
+    background: #f8fafc;
+    color: #1e293b;
+    font-size: 0.8rem;
+    font-weight: 700;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .p-datatable-tbody > tr > td {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  .p-datatable-tfoot > tr > td {
+    padding: 0.75rem 1rem;
+    border-color: #e5e7eb;
+    background: #fff;
+  }
+}
+
+.productCell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.productName {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.productMeta {
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.productSku {
+  font-size: 0.75rem;
+  color: #3b82f6;
+  font-family: 'Courier New', monospace;
+}
+
+.colSource {
+  width: 160px;
+}
+
+.colQty {
+  width: 140px;
+}
+
+.colAction {
+  width: 40px;
+  text-align: center;
+}
+
+.unitBadge {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.72rem;
+  color: #9ca3af;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.zeroQtyBadge {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #dc2626;
+  background: #fee2e2;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+  width: fit-content;
+  margin-top: 0.2rem;
+}
+
+::ng-deep tr.invalidRow {
+  background-color: #fff1f2 !important;
+
+  td {
+    border-color: #fecdd3 !important;
+  }
+}
+
+// Qty Input Number overrides — fill the colQty cell
+::ng-deep .qtyInputNumber {
+  width: 100%;
+
+  .p-inputnumber {
+    width: 100%;
+  }
+
+  .p-inputtext {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+.add-item-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+// ── Attachments List ───────────────────────────────────────
+.attachmentsList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  padding-bottom: 1.5rem;
+}
+
+.emptyAttachments {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9ca3af;
+  font-size: 0.82rem;
+  padding: 0.5rem 0;
+
+  i {
+    font-size: 1rem;
+  }
+}
+
+.attachmentCard {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  background: #fff;
+  min-width: 180px;
+  max-width: 240px;
+  position: relative;
+  transition: opacity 0.15s;
+
+  &.isUploading {
+    opacity: 0.7;
+  }
+}
+
+.attachmentIcon {
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+  background: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+
+  i {
+    font-size: 1.1rem;
+    color: #64748b;
+  }
+
+  .pi-video {
+    color: #16a34a; // Green for videos
+  }
+
+  .pi-file-pdf {
+    color: #dc2626; // Red for PDFs
+  }
+}
+
+.thumbnailImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.attachmentInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  flex: 1;
+  min-width: 0;
+}
+
+.attachmentName {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #1f2937;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attachmentMeta {
+  font-size: 0.7rem;
+  color: #9ca3af;
+}
+
+.attachmentRemove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #9ca3af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  border-radius: 4px;
+  transition: all 0.15s;
+  flex-shrink: 0;
+
+  &:hover {
+    color: #dc2626;
+    background: #fee2e2;
+  }
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
+// Native file input hide
+.hidden-upload {
+  display: none !important;
+}
+
+// ── Footer Bar ─────────────────────────────────────────────
+.footerBar {
+  position: fixed;
+  bottom: 0;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.875rem 2rem;
+  background: #fff;
+  border-top: 1px solid var(--p-grey-50);
+  z-index: 100;
+}
+
+.required {
+  color: #ef4444;
+}
+
+.error-msg {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+// ── Attachment Preview Styling ─────────────────────────────
+.clickableCard {
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+  &:hover {
+    border-color: #3b82f6;
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.1);
+  }
+}
+
+::ng-deep .previewDialog {
+  .p-dialog-header {
+    padding: 1rem 1.25rem 0.75rem;
+    border-bottom: 1px solid #e5e7eb;
+
+    .p-dialog-title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #111827;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 80%;
+    }
+  }
+
+  .p-dialog-content {
+    padding: 1rem !important;
+    background: #f8fafc;
+  }
+}
+
+.previewContent {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 200px;
+  max-height: 65vh;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+}
+
+.mediaPreview {
+  max-width: 100%;
+  max-height: 60vh;
+  object-fit: contain;
+  display: block;
+}
+
+.pdfPreview {
+  width: 100%;
+  height: 60vh;
+  border: none;
+}
+
+.otherPreview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 3rem 1.5rem;
+  text-align: center;
+
+  p {
+    font-size: 0.9rem;
+    color: #4b5563;
+    margin: 0 0 1.25rem 0;
+  }
+}
+
+.downloadLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: #3b82f6;
+  color: #fff;
+  padding: 0.5rem 1.25rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 0.15s;
+
+  &:hover {
+    background: #2563eb;
+  }
+}

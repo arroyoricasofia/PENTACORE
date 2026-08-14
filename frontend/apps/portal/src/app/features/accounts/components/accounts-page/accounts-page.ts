@@ -17,12 +17,15 @@ import { FormsModule } from '@angular/forms';
 import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
 import { CreateAccountModal, EmployeeData } from '../create-account-modal/create-account-modal';
 import { Table } from 'primeng/table';
 import { AccountsStore } from '../../store/accounts.store';
 import { User, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
+import { Router } from '@angular/router';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-accounts-page',
@@ -45,6 +48,7 @@ import { AuthService } from '../../../../core/services/auth-service';
     MessageModule,
     ConfirmDialogModule,
     AccountsFilterModal,
+    TooltipModule,
   ],
   providers: [MessageService],
   templateUrl: './accounts-page.html',
@@ -54,6 +58,7 @@ export class AccountsPage implements OnInit {
   @ViewChild(Table) accountsTable!: Table;
 
   private readonly titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   readonly store = inject(AccountsStore);
 
   actionItems: MenuItem[] = [];
@@ -69,11 +74,12 @@ export class AccountsPage implements OnInit {
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   protected authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly PermissionAction = PermissionAction;
 
   ngOnInit() {
-    this.titleService.setTitle('Accounts | Pentacore');
+    this.titleService.setTitle(`Accounts | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.apiParams);
   }
 
@@ -95,11 +101,12 @@ export class AccountsPage implements OnInit {
 
   toggleEmployeeStatus(employee: User): void {
     const isActive = employee.isActive;
-    const action = isActive ? 'deactivate' : 'activate';
     const actionLabel = isActive ? 'Deactivate' : 'Activate';
 
     this.confirmationService.confirm({
-      message: `Are you sure you want to ${action} ${employee.name}?`,
+      message: isActive
+        ? `Are you sure you want to deactivate ${employee.name}? They will no longer be able to log in to the portal.`
+        : `Are you sure you want to activate ${employee.name}?`,
       header: `${actionLabel} Account`,
       icon: isActive ? 'pi pi-user-minus' : 'pi pi-user-plus',
       acceptLabel: 'Yes',
@@ -160,15 +167,7 @@ export class AccountsPage implements OnInit {
   }
 
   editEmployee(employee: User): void {
-    this.dialogMode = 'edit';
-    this.selectedEmployee = {
-      id: employee.id,
-      name: employee.name ?? undefined,
-      email: employee.email ?? undefined,
-      role: employee.roles?.[0]?.roleName ?? undefined,
-      status: employee.isActive ? 'Active' : 'Deactivated',
-    };
-    this.showAddEmployeeDialog = true;
+    this.router.navigate(['/accounts/edit', employee.id]);
   }
 
   onEmployeeCreated(employee: User): void {

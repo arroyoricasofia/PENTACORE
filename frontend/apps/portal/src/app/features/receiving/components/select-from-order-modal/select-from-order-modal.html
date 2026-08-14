@@ -1,0 +1,138 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  header="Select Items from Order"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '720px', maxWidth: '95vw' }"
+  styleClass="selectOrderItemsDialog"
+  appendTo="body"
+>
+  <div class="modalToolbar">
+    <div class="modalSearch">
+      <p-inputgroup class="p-inputtext-sm">
+        <p-inputgroup-addon>
+          <i class="pi pi-search"></i>
+        </p-inputgroup-addon>
+        <input
+          pInputText
+          type="text"
+          [(ngModel)]="searchQuery"
+          (ngModelChange)="onSearch()"
+          placeholder="Search items by product name, variant, or SKU..."
+          class="searchInput"
+        />
+        @if (searchQuery) {
+          <p-inputgroup-addon>
+            <button
+              type="button"
+              class="clearBtn"
+              (click)="onSearchClear()"
+              aria-label="Clear search"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          </p-inputgroup-addon>
+        }
+      </p-inputgroup>
+    </div>
+  </div>
+
+  <div class="tableWrapper">
+    <table class="itemsTable">
+      <thead>
+        <tr class="tableHeader">
+          <th class="checkCol">
+            <p-checkbox
+              [ngModel]="allSelected"
+              [binary]="true"
+              (onChange)="toggleSelectAll($event.checked)"
+            />
+          </th>
+          <th class="colProduct">Product</th>
+          <th class="colQty">Expected Qty</th>
+          @if (isTransferOrder) {
+            <th class="colSupply">Supply Type</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (filteredItems.length === 0) {
+          <tr>
+            <td [attr.colspan]="isTransferOrder ? 4 : 3" class="emptyState">
+              <i class="pi pi-inbox" style="font-size: 1.75rem; color: #9ca3af; margin-bottom: 0.5rem;"></i>
+              <p>No items match your search.</p>
+            </td>
+          </tr>
+        } @else {
+          @for (item of filteredItems; track item.id) {
+            <tr
+              class="tableRow"
+              [class.rowSelected]="item.selected"
+              [class.rowDisabled]="item.isAlreadyAdded"
+              (click)="toggleItem(item)"
+              style="cursor: pointer;"
+            >
+              <td class="checkCol" (click)="$event.stopPropagation()">
+                <p-checkbox
+                  [(ngModel)]="item.selected"
+                  [binary]="true"
+                  [disabled]="!!item.isAlreadyAdded"
+                  (onChange)="onItemSelect()"
+                />
+              </td>
+              <td class="colProduct">
+                <div class="productCell">
+                  @if (item.receivingType === ReceivingType.UNEXPECTED) {
+                    <p-tag
+                      value="UNEXPECTED"
+                      severity="warn"
+                      [style]="{ 'font-size': '10px', 'margin-bottom': '3px' }"
+                    />
+                  }
+                  <p class="itemName">{{ item.productName }}</p>
+                  <p class="itemVariant">{{ item.variant }}</p>
+                  <p class="itemSku">SKU: {{ item.sku }}</p>
+                  @if (item.isAlreadyAdded) {
+                    <span class="alreadyAddedBadge">Already added to this report</span>
+                  }
+                </div>
+              </td>
+              <td class="colQty">
+                <span class="qtyText">{{ item.amount }} {{ item.unit }}</span>
+              </td>
+              @if (isTransferOrder) {
+                <td class="colSupply">
+                  <span class="supplyTypeText">{{ getSupplyTypeLabel(item.supplyType) }}</span>
+                </td>
+              }
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <ng-template #footer>
+    <div class="modalFooter">
+      <span class="selectedCount">
+        {{ selectedCount }} item(s) selected
+      </span>
+      <div class="footerActions">
+        <p-button
+          label="Cancel"
+          severity="secondary"
+          [outlined]="true"
+          (onClick)="onCancel()"
+        />
+        <p-button
+          label="Add Selected Items"
+          severity="primary"
+          [disabled]="selectedCount === 0"
+          (onClick)="onAddSelected()"
+        />
+      </div>
+    </div>
+  </ng-template>
+</p-dialog>

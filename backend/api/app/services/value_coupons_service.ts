@@ -57,6 +57,7 @@ export class ValueCouponsService {
 
     await db.transaction(async (trx) => {
       const baseUpdates: Partial<ModelAttributes<Coupon>> = {}
+      if (request.status !== undefined) baseUpdates.status = request.status
       if (request.validityStart !== undefined)
         baseUpdates.validityStart = DateTime.fromJSDate(request.validityStart)
       if (request.validityEnd !== undefined)
@@ -91,6 +92,14 @@ export class ValueCouponsService {
           await coupon.related('products').sync(request.productIds, undefined, trx)
         } else {
           await coupon.related('products').detach([], trx)
+        }
+      }
+
+      if (request.categoryIds !== undefined) {
+        if (request.categoryIds && request.categoryIds.length > 0) {
+          await coupon.related('categories').sync(request.categoryIds, undefined, trx)
+        } else {
+          await coupon.related('categories').detach([], trx)
         }
       }
 

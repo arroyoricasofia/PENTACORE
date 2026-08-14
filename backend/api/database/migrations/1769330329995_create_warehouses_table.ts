@@ -9,10 +9,17 @@ export default class extends BaseSchema {
       table.string('name').notNullable().unique()
       table.uuid('address_id').references('addresses.id').onDelete('CASCADE')
       table.boolean('is_active').defaultTo(true)
+      table.boolean('is_default').defaultTo(false)
       table.timestamp('created_at')
       table.timestamp('updated_at')
       table.timestamp('deleted_at').nullable()
     })
+
+    this.schema.raw(`
+      CREATE UNIQUE INDEX unique_default_per_table
+      ON ${this.tableName} (is_default)
+      WHERE is_default = true
+`)
   }
 
   async down() {

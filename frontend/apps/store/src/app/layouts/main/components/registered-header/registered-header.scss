@@ -1,7 +1,4 @@
 nav {
-  position: sticky;
-  top: 0;
-  z-index: 100;
   border-bottom: 2px solid var(--p-gray-100);
 
   .search-container {
@@ -27,7 +24,7 @@ nav {
       font-family: var(--main-font);
       font-size: clamp(1.2rem, 4vw, 1.75rem);
       font-weight: 700;
-      color: var(--p-blue-600);
+      color: var(--brand-primary-color, var(--p-primary-600));
       gap: 0.5rem;
       cursor: pointer;
 
@@ -87,13 +84,13 @@ nav {
 
     i {
       font-size: 1.5rem;
-      color: var(--p-blue-600);
+      color: var(--brand-primary-color, var(--p-primary-600));
       padding: 0.5rem;
       border-radius: 50%;
       transition: background 0.2s;
 
       &:hover {
-        background: var(--p-blue-50);
+        background: var(--p-primary-50);
       }
     }
   }

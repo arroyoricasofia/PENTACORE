@@ -104,11 +104,6 @@
             <span class="stat-value">₱{{ coupon.totalSavings || 0 | number: '1.2-2' }}</span>
             <span class="stat-trend">↑ {{ coupon.totalSavingsTrend || '0% vs prev' }}</span>
           </div>
-          <div class="stat-card">
-            <span class="stat-label">Revenue Generated</span>
-            <span class="stat-value">₱{{ coupon.revenueGenerated || 0 | number: '1.2-2' }}</span>
-            <span class="stat-trend">↑ {{ coupon.revenueGeneratedTrend || '0% vs prev' }}</span>
-          </div>
         </div>
       </div>
 
@@ -117,25 +112,23 @@
           <h2 class="header">Rules and Configuration</h2>
         </div>
         <div class="config-grid">
-          <span><strong>Coupon Type:</strong> {{ coupon.couponType }}</span>
+          <span><strong>Coupon Type: </strong>{{ coupon.couponType }}</span>
           <span
-            ><strong>Minimum Purchase Value:</strong> ₱{{
+            ><strong>Minimum Purchase Value: </strong>₱{{
               coupon.minimumPurchaseAmount || 0 | number: '1.2-2'
             }}</span
           >
           <span
-            ><strong>Discount Value:</strong>
+            ><strong>Discount Value: </strong>
             {{
               coupon.percentageCoupon
                 ? coupon.percentageCoupon.percentage * 100 + '%'
                 : '₱' + (coupon.valueCoupon?.value || '0')
             }}
           </span>
-          <span><strong>Points Required:</strong> {{ coupon.pointsRequired || 0 }}</span>
-          <span></span><span></span>
-          <span><strong>Category:</strong> {{ coupon.category || 'All' }}</span>
+          <span><strong>Points Required: </strong>{{ coupon.pointsRequired || 0 }}</span>
           <span>
-            <strong>Validity:</strong>
+            <strong>Validity: </strong>
             @if (coupon.validityStart || coupon.validityEnd) {
               {{ coupon.validityStart | date: 'MM/dd/yyyy' }} -
               {{ coupon.validityEnd | date: 'MM/dd/yyyy' }}
@@ -143,8 +136,14 @@
               <span style="color: #10b981; font-weight: 600">No expiry</span>
             }
           </span>
-          <span><strong>Product:</strong> {{ coupon.product || 'All' }}</span>
-          <span><strong>Visibility:</strong> {{ coupon.isPrivate ? 'Private' : 'Public' }}</span>
+          <span><strong>Visibility: </strong>{{ coupon.isPrivate ? 'Private' : 'Public' }}</span>
+          @if (coupon.categories && coupon.categories.length > 0) {
+            <span class="full-width"><strong>Applicable Categories: </strong>{{ coupon.category }}</span>
+          } @else if (coupon.products && coupon.products.length > 0) {
+            <span class="full-width"><strong>Applicable Products: </strong>{{ coupon.product }}</span>
+          } @else {
+            <span class="full-width"><strong>Applicability: </strong>All Products</span>
+          }
         </div>
       </div>
 
@@ -152,7 +151,16 @@
         <div class="headerContainer">
           <h2 class="header">Users with Active Coupon</h2>
         </div>
-        <p-table [value]="activeUsers">
+        <p-table
+          [value]="activeUsers"
+          [lazy]="true"
+          [paginator]="true"
+          [rows]="5"
+          [totalRecords]="activeUsersTotal"
+          [loading]="activeUsersLoading"
+          [rowsPerPageOptions]="[5, 10, 20]"
+          (onLazyLoad)="loadActiveUsers($event)"
+        >
           <ng-template #header>
             <tr>
               <th>Customer Name</th>
@@ -165,8 +173,14 @@
             <tr>
               <td>{{ user.name }}</td>
               <td>{{ user.email }}</td>
-              <td>{{ user.dateRedeemed }}</td>
-              <td>{{ user.expiryDate }}</td>
+              <td>{{ user.dateRedeemed | date: 'MM/dd/yyyy' }}</td>
+              <td>
+                @if (user.expiryDate && user.expiryDate !== 'No expiry') {
+                  {{ user.expiryDate | date: 'MM/dd/yyyy' }}
+                } @else {
+                  <span style="color: #10b981; font-weight: 600">No expiry</span>
+                }
+              </td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
@@ -181,7 +195,16 @@
         <div class="headerContainer">
           <h2 class="header">Usage History</h2>
         </div>
-        <p-table [value]="usageHistory">
+        <p-table
+          [value]="usageHistory"
+          [lazy]="true"
+          [paginator]="true"
+          [rows]="5"
+          [totalRecords]="usageHistoryTotal"
+          [loading]="usageHistoryLoading"
+          [rowsPerPageOptions]="[5, 10, 20]"
+          (onLazyLoad)="loadUsageHistory($event)"
+        >
           <ng-template #header>
             <tr>
               <th>Order ID</th>
@@ -195,9 +218,9 @@
             <tr>
               <td>{{ history.orderId }}</td>
               <td>{{ history.customerName }}</td>
-              <td>{{ history.orderTotal }}</td>
-              <td>{{ history.discountGiven }}</td>
-              <td>{{ history.dateUsed }}</td>
+              <td>₱{{ history.orderTotal | number: '1.2-2' }}</td>
+              <td>₱{{ history.discountGiven | number: '1.2-2' }}</td>
+              <td>{{ history.dateUsed | date: 'MM/dd/yyyy hh:mm a' }}</td>
             </tr>
           </ng-template>
           <ng-template #emptymessage>
@@ -219,83 +242,51 @@
     <div
       class="error-container"
       style="
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        padding: 4rem;
-        gap: 1rem;
+        padding: 3rem;
+        text-align: center;
+        background: #fef2f2;
+        border-radius: 8px;
+        margin-top: 1rem;
       "
     >
-      <i class="pi pi-exclamation-circle" style="font-size: 3rem; color: var(--p-error-color)"></i>
-      <p style="font-size: 1.2rem; color: var(--p-text-secondary-color)">
-        Unable to load coupon details.
-      </p>
-      <p-button label="Go Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
+      <i class="pi pi-exclamation-triangle" style="font-size: 3rem; color: #ef4444; margin-bottom: 1rem"></i>
+      <p style="font-size: 1.2rem; font-weight: 600; color: #991b1b">Coupon Not Found</p>
+      <p style="color: #b91c1c; margin-bottom: 1.5rem">The coupon you are looking for does not exist or has been removed.</p>
+      <p-button label="Back to Coupons" icon="pi pi-arrow-left" (onClick)="goBack()" />
     </div>
   }
 </div>
 
-<!-- Give to Customer Modal -->
+<!-- Give Coupon Modal -->
 <p-dialog
-  header="Give Coupon to Customer"
   [(visible)]="showGiveModal"
+  header="Give Coupon to Customer"
   [modal]="true"
-  [style]="{ width: '480px' }"
+  [style]="{ width: '450px' }"
   [draggable]="false"
+  [resizable]="false"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0">
-    <div
-      style="
-        background: #f0fdf4;
-        border: 1px solid #bbf7d0;
-        border-radius: 8px;
-        padding: 0.75rem 1rem;
-        display: flex;
-        gap: 0.75rem;
-        align-items: flex-start;
-      "
-    >
-      <i class="pi pi-ticket" style="color: #10b981; margin-top: 2px"></i>
-      <div>
-        <strong style="font-size: 0.85rem">{{ coupon?.code }}</strong>
-        <p style="font-size: 0.8rem; color: #6b7280; margin: 0.2rem 0 0">
-          @if (coupon?.isPrivate) {
-            Private coupon
-          } @else {
-            Public coupon
-          }
-          &nbsp;•&nbsp;
-          @if (coupon?.validityEnd) {
-            Expires {{ coupon?.validityEnd | date: 'MM/dd/yyyy' }}
-          } @else {
-            No expiry
-          }
-        </p>
-      </div>
-    </div>
-
+  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding-top: 0.5rem">
     <div>
       <label
-        for="giveCustomerSearch"
+        for="customerSearch"
         style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem"
       >
-        Customer <span style="color: #ef4444">*</span>
+        Select Customer <span style="color: #ef4444">*</span>
       </label>
       <p-autocomplete
-        inputId="giveCustomerSearch"
+        inputId="customerSearch"
         [(ngModel)]="selectedCustomer"
         [suggestions]="customerSuggestions"
-        (completeMethod)="onCustomerSearch($event)"
-        optionLabel="label"
-        [forceSelection]="true"
-        placeholder="Search by name or email..."
+        (completeMethod)="onSearchCustomer($event)"
+        field="label"
+        placeholder="Search by customer name or email..."
         [style]="{ width: '100%' }"
         [inputStyle]="{ width: '100%' }"
       >
-        <ng-template #item let-customer>
-          <div style="display: flex; flex-direction: column; gap: 2px">
-            <span style="font-weight: 600; font-size: 0.875rem">{{ customer.label }}</span>
+        <ng-template let-customer pTemplate="item">
+          <div style="display: flex; flex-direction: column">
+            <span style="font-weight: 500">{{ customer.label }}</span>
             <span style="font-size: 0.775rem; color: #6b7280">{{ customer.email }}</span>
           </div>
         </ng-template>

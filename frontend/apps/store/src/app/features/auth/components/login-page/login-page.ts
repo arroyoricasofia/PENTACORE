@@ -15,10 +15,11 @@ import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { DialogModule } from 'primeng/dialog';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { MessageService } from 'primeng/api';
 import { Message } from 'primeng/message';
 import { Password } from 'primeng/password';
-import { Title } from '@angular/platform-browser';
+import {Meta, Title} from '@angular/platform-browser';
 
 @Component({
   selector: 'app-login-page',
@@ -43,9 +44,11 @@ export class LoginPage implements OnInit {
   private titleService = inject(Title);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
+  protected brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private messageService = inject(MessageService);
   protected auth = inject(AuthService);
+  private metaService: Meta = inject(Meta);
 
   loading = signal(false);
   serverError = signal<string | null>(null);
@@ -119,7 +122,7 @@ export class LoginPage implements OnInit {
         this.serverError.set(detail);
         this.messageService.add({
           severity: 'error',
-          summary: 'Login Failed',
+          summary: 'Invalid email or password',
           detail,
         });
       },
@@ -127,7 +130,8 @@ export class LoginPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Login');
+    this.titleService.setTitle(`Login | ${this.brandThemeService.companyName()}`);
+    this.metaService.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     if (this.route.snapshot.queryParamMap.get('toast') === 'password-reset') {
       this.messageService.add({
         severity: 'success',

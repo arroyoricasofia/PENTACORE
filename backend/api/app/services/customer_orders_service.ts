@@ -1,10 +1,9 @@
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
-import { Exception } from '@adonisjs/core/exceptions'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
-import CustomerPaymentMethod from '#models/customer_payment_method'
 import PaymentApproval from '#models/payment_approval'
+import PaymentApprovalHistory from '#models/payment_approval_history'
 import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
@@ -14,39 +13,35 @@ import FulfillmentService from '#services/fulfillment_service'
 import PaymentApprovalsService from '#services/payment_approvals_service'
 import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
-import Warehouse from '#models/warehouse'
-import WarehouseStock from '#models/warehouse_stock'
+import { FilesService } from '#services/files_service'
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
 import {
   CustomerOrderStatus,
   CouponType,
-  DeliveryMethod,
-  DirectDebitChannelCode,
-  EWalletChannelCode,
   PaymentApprovalStatus,
   PaymentApprovalType,
-  PaymentMethodReusability,
-  PaymentMethodType,
-  PaymentRequestCurrency,
-  OverTheCounterChannelCode,
   SupplyType,
-  VirtualAccountChannelCode,
   WarehouseScope,
+  FileResourceType,
+  FileType,
   WalletTransactionType,
+  PaymentChannel,
+  PaymentDestination,
 } from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
   CustomerOrderCreateRequest,
   CustomerOrderUpdateRequest,
+  SubmitPaymentProofRequest,
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 const paymentLogger = logger.use('payments')
 import User from '#models/user'
-import env from '#start/env'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { toError } from '#helpers/to_error'
+import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
 
 @inject()
 export class CustomerOrdersService {
@@ -56,7 +51,8 @@ export class CustomerOrdersService {
     protected payments: PaymentsService,
     protected cartItems: CustomerCartItemsService,
     protected audit: AuditService,
-    protected paymentApprovals: PaymentApprovalsService
+    protected paymentApprovals: PaymentApprovalsService,
+    protected filesService: FilesService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
@@ -99,9 +95,13 @@ export class CustomerOrdersService {
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       .preload('warehouse')
       .preload('customerCoupon')
+      .preload('agent')
       .preload('items', (q) => {
         q.preload('variation', (vq) => {
           vq.preload('image', (iq) => iq.select('id', 'url'))
+          vq.preload('attributeValues', (avq) => {
+            avq.preload('attribute')
+          })
           vq.preload('product', (pq) => {
             pq.preload('thumbnail', (tq) => tq.select('id', 'url'))
             pq.preload('category')
@@ -114,6 +114,44 @@ export class CustomerOrdersService {
 
     if (request.userId) {
       query.where('user_id', request.userId)
+    } else {
+      // Employee query — hide PENDING_PAYMENT e-commerce customer orders (isDirectCheckout = true) that have no PaymentApproval record yet.
+      // Quotations (isDirectCheckout = false / null) in PENDING_PAYMENT remain visible to employees.
+      query.whereNot((subQ) => {
+        subQ
+          .where('is_direct_checkout', true)
+          .whereIn('id', (osh) => {
+            osh
+              .select('order_id')
+              .from('order_status_histories as osh1')
+              .where('osh1.status', CustomerOrderStatus.PENDING_PAYMENT)
+              .whereRaw(
+                'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+              )
+          })
+          .whereRaw(
+            `"customer_orders"."id"::text NOT IN (
+              SELECT "target_id" FROM "payment_approvals"
+              WHERE "target_type" IN (?, ?) AND "target_id" IS NOT NULL
+            )`,
+            [PaymentApprovalType.CUSTOMER_ORDER_PAYMENT, PaymentApprovalType.QUOTATION_PAYMENT]
+          )
+      })
+    }
+
+    if (request.agentId) {
+      if (request.agentId === 'office') {
+        query.whereNull('agent_id')
+      } else {
+        query.where('agent_id', request.agentId)
+      }
+
+      if (!request.from && !request.to) {
+        const startOfMonth = DateTime.now().startOf('month').toJSDate()
+        const endOfMonth = DateTime.now().endOf('month').toJSDate()
+        query.where('created_at', '>=', startOfMonth)
+        query.where('created_at', '<=', endOfMonth)
+      }
     }
 
     if (request.from) {
@@ -137,15 +175,31 @@ export class CustomerOrdersService {
     }
 
     if (request.search) {
-      const search = `%${request.search.toLowerCase()}%`
+      const rawSearch = request.search.trim()
+      const search = `%${rawSearch.toLowerCase()}%`
+      const numericSearch = rawSearch.replace(/[^0-9]/g, '')
+
       query.where((q) => {
-        q.whereRaw('id::text ILIKE ?', [search]).orWhereIn('user_id', (subQuery) => {
+        // 1. Search through Customer Names, Email, and Company Name
+        q.whereIn('user_id', (subQuery) => {
           subQuery
             .select('id')
             .from('users')
-            .whereILike('first_name', search)
-            .orWhereILike('last_name', search)
+            .whereILike('users.first_name', search)
+            .orWhereILike('users.last_name', search)
+            .orWhereRaw("LOWER(users.first_name || ' ' || users.last_name) ILIKE ?", [search])
         })
+
+        q.orWhereRaw('id::text ILIKE ?', [search])
+          .orWhereRaw("('ORD-' || LPAD(tracking_id_number::text, 6, '0')) ILIKE ?", [search])
+          .orWhereRaw('tracking_id_number::text ILIKE ?', [search])
+
+        if (numericSearch.length > 0) {
+          const num = Number.parseInt(numericSearch, 10)
+          if (!Number.isNaN(num)) {
+            q.orWhere('tracking_id_number', num)
+          }
+        }
       })
     }
 
@@ -182,21 +236,116 @@ export class CustomerOrdersService {
         )
       }
 
-      return orders
+      let itemSummary: any = null
+      if (request.getItems) {
+        const completedOrderIdsQuery = db
+          .from('customer_orders as co')
+          .select('co.id')
+          .whereIn('co.id', (sub) => {
+            sub
+              .select('osh1.order_id')
+              .from('order_status_histories as osh1')
+              .where('osh1.status', CustomerOrderStatus.COMPLETED)
+              .whereRaw(
+                'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+              )
+          })
+
+        if (isRestricted) {
+          if (request.warehouseId && allowedIds.includes(request.warehouseId)) {
+            completedOrderIdsQuery.where('co.warehouse_id', request.warehouseId)
+          } else {
+            completedOrderIdsQuery.whereIn('co.warehouse_id', allowedIds)
+          }
+        } else if (request.warehouseId) {
+          completedOrderIdsQuery.where('co.warehouse_id', request.warehouseId)
+        }
+
+        if (request.userId) {
+          completedOrderIdsQuery.where('co.user_id', request.userId)
+        }
+
+        if (request.agentId) {
+          if (request.agentId === 'office') {
+            completedOrderIdsQuery.whereNull('co.agent_id')
+          } else {
+            completedOrderIdsQuery.where('co.agent_id', request.agentId)
+          }
+
+          if (!request.from && !request.to) {
+            const startOfMonth = DateTime.now().startOf('month').toJSDate()
+            const endOfMonth = DateTime.now().endOf('month').toJSDate()
+            completedOrderIdsQuery.where('co.created_at', '>=', startOfMonth)
+            completedOrderIdsQuery.where('co.created_at', '<=', endOfMonth)
+          }
+        }
+
+        if (request.from) {
+          completedOrderIdsQuery.where('co.created_at', '>=', request.from)
+        }
+        if (request.to) {
+          completedOrderIdsQuery.where('co.created_at', '<=', request.to)
+        }
+
+        const summaryRows = await db
+          .from('customer_order_items as coi')
+          .innerJoin('variations as v', 'v.id', 'coi.variation_id')
+          .innerJoin('products as p', 'p.id', 'v.product_id')
+          .leftJoin('categories as c', 'c.id', 'p.category_id')
+          .whereIn('coi.order_id', completedOrderIdsQuery)
+          .select('c.id as category_id', 'c.name as category_name')
+          .sum('coi.quantity as total_quantity')
+          .sum('coi.total_amount as total_revenue')
+          .groupBy('c.id', 'c.name')
+
+        itemSummary = summaryRows.map((row) => ({
+          categoryId: row.category_id ? Number(row.category_id) : null,
+          categoryName: row.category_name ?? 'Uncategorized',
+          totalQuantitySold: Number(row.total_quantity || 0),
+          totalRevenue: Number(Number(row.total_revenue || 0).toFixed(2)),
+        }))
+      }
+
+      return itemSummary ? { ...orders.toJSON(), itemSummary } : orders
     } catch (error) {
       logger.error({ error }, 'Error fetching customer orders')
       throw error
     }
   }
 
+  private resolveVariationUnitPrice(variation: Variation, warehouseId?: string | null): number {
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const match = variation.prices.find((p) => p.warehouseId === warehouseId)
+        if (match && match.price !== null) {
+          return Number(match.price)
+        }
+      }
+      const defaultWhPrice =
+        variation.prices.find((p) => p.warehouse?.isDefault) ?? variation.prices[0]
+      if (defaultWhPrice && defaultWhPrice.price !== null) {
+        return Number(defaultWhPrice.price)
+      }
+    }
+    return Number(variation.srp) || Number(variation.price) || 0
+  }
+
   async store(data: CustomerOrderCreateRequest, userId?: string, actor?: User, ctx?: HttpContext) {
     logger.info({ data, userId }, 'Creating customer order')
     const order = await db.transaction(async (trx) => {
-      // 1. Fetch variations to calculate prices reliably
+      const resolvedWarehouseId = data.warehouseId
+      if (!resolvedWarehouseId) {
+        throw new Error('Warehouse selection is required for customer order creation.')
+      }
+
+      // 1. Fetch variations with prices to calculate warehouse-specific prices reliably
       const variationIds = data.items.map((i: { variationId: number }) => i.variationId)
       const variations = await Variation.query({ client: trx })
         .whereIn('id', variationIds)
         .preload('product')
+        .preload('prices', (pq) => {
+          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+        })
 
       let subtotal = 0
       const orderItemsData = data.items.map((item: { variationId: number; quantity: number }) => {
@@ -213,7 +362,19 @@ export class CustomerOrdersService {
           )
         }
 
-        const price = variation.price ?? 0
+        const price = this.resolveVariationUnitPrice(variation, resolvedWarehouseId)
+
+        // Guard: reject checkout if the resolved selling price is zero.
+        // This prevents ₱0 orders from accidental unpriced variations reaching checkout.
+        if (price <= 0) {
+          throw Object.assign(
+            new Error(
+              `Item "${variation.name || variation.sku}" has no valid selling price configured. Please contact support.`
+            ),
+            { status: 422 }
+          )
+        }
+
         const itemSubtotal = price * item.quantity
 
         subtotal += itemSubtotal
@@ -229,18 +390,6 @@ export class CustomerOrdersService {
           releasedQuantity: 0,
         }
       })
-
-      // 1b. Smart Routing: auto-determine warehouse for delivery orders
-      let resolvedWarehouseId = data.warehouseId
-      if (!resolvedWarehouseId && data.shippingMethod === DeliveryMethod.DELIVERY) {
-        resolvedWarehouseId = await this.determineOptimalWarehouse(variationIds, data.items, trx)
-        logger.info({ resolvedWarehouseId }, 'Smart routing assigned warehouse for delivery order')
-      }
-      if (!resolvedWarehouseId) {
-        throw new Error(
-          'Could not determine a warehouse for this order. Please select one manually.'
-        )
-      }
 
       // 2. Coupon logic — calculate discount based on coupon type
       let discountTotal = 0
@@ -260,159 +409,130 @@ export class CustomerOrdersService {
             .preload('products')
             .firstOrFail()
 
-          couponCode = coupon.code
+          const todayStr = DateTime.now().toSQLDate()
+          const isCouponActive =
+            coupon.status === 'ACTIVE' &&
+            (!coupon.validityStart || coupon.validityStart.toSQLDate()! <= todayStr!) &&
+            (!coupon.validityEnd || coupon.validityEnd.toSQLDate()! >= todayStr!)
 
-          // Determine eligible items and their subtotal
-          let eligibleSubtotal = 0
-          const hasProductRestrictions = coupon.products && coupon.products.length > 0
-          const hasCategoryRestrictions = coupon.categories && coupon.categories.length > 0
+          if (isCouponActive) {
+            couponCode = coupon.code
 
-          if (hasProductRestrictions) {
-            const productIds = coupon.products.map((p) => p.id)
+            // Determine eligible items and their subtotal
+            let eligibleSubtotal = 0
+            const hasProductRestrictions = coupon.products && coupon.products.length > 0
+            const hasCategoryRestrictions = coupon.categories && coupon.categories.length > 0
 
-            for (const item of orderItemsData) {
-              const variation = variations.find((v) => v.id === item.variationId)
-              if (!variation) continue
+            if (hasProductRestrictions) {
+              const productIds = coupon.products.map((p) => p.id)
 
-              const isProductMatch = productIds.includes(variation.productId)
+              for (const item of orderItemsData) {
+                const variation = variations.find((v) => v.id === item.variationId)
+                if (!variation) continue
 
-              if (isProductMatch) {
-                eligibleSubtotal += Number.parseFloat(item.subtotal)
+                const isProductMatch = productIds.includes(variation.productId)
+
+                if (isProductMatch) {
+                  eligibleSubtotal += Number.parseFloat(item.subtotal)
+                }
               }
-            }
-          } else if (hasCategoryRestrictions) {
-            const categoryIds = coupon.categories.map((c) => c.id)
+            } else if (hasCategoryRestrictions) {
+              const categoryIds = coupon.categories.map((c) => c.id)
 
-            for (const item of orderItemsData) {
-              const variation = variations.find((v) => v.id === item.variationId)
-              if (!variation || !variation.product) continue
+              for (const item of orderItemsData) {
+                const variation = variations.find((v) => v.id === item.variationId)
+                if (!variation || !variation.product) continue
 
-              const isCategoryMatch = categoryIds.includes(variation.product.categoryId)
+                const isCategoryMatch = categoryIds.includes(variation.product.categoryId)
 
-              if (isCategoryMatch) {
-                eligibleSubtotal += Number.parseFloat(item.subtotal)
+                if (isCategoryMatch) {
+                  eligibleSubtotal += Number.parseFloat(item.subtotal)
+                }
               }
+            } else {
+              // No restrictions - all items are eligible
+              eligibleSubtotal = subtotal
             }
+
+            // Validate minimum purchase amount against eligible subtotal
+            const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
+            if (eligibleSubtotal >= minPurchase && eligibleSubtotal > 0) {
+              if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
+                const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+                discountTotal = eligibleSubtotal * (percentage / 100)
+              } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
+                const couponValue = Number.parseFloat(coupon.valueCoupon.value) || 0
+                // Cap fixed value discount at the value of eligible items
+                discountTotal = Math.min(eligibleSubtotal, couponValue)
+              }
+
+              // Cap discount at maximumDiscount if set
+              if (coupon.maximumDiscount) {
+                const maxDiscount = Number.parseFloat(coupon.maximumDiscount)
+                if (discountTotal > maxDiscount) {
+                  discountTotal = maxDiscount
+                }
+              }
+
+              // Final safety check: discount should not exceed the subtotal of eligible items
+              // (already handled for VALUE, but important for PERCENTAGE caps)
+              if (discountTotal > eligibleSubtotal) {
+                discountTotal = eligibleSubtotal
+              }
+            } else {
+              logger.warn('Eligible subtotal does not meet minimum purchase amount for coupon', {
+                eligibleSubtotal,
+                minPurchase,
+                couponCode: coupon.code,
+              })
+            }
+
+            // Deactivate the customer coupon and record the discount
+            customerCoupon.useTransaction(trx)
+            customerCoupon.isActive = false
+            customerCoupon.discountAmount = discountTotal.toFixed(2)
+            await customerCoupon.save()
           } else {
-            // No restrictions - all items are eligible
-            eligibleSubtotal = subtotal
-          }
-
-          // Validate minimum purchase amount against eligible subtotal
-          const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
-          if (eligibleSubtotal >= minPurchase && eligibleSubtotal > 0) {
-            if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-              const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
-              discountTotal = eligibleSubtotal * (percentage / 100)
-            } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
-              const couponValue = Number.parseFloat(coupon.valueCoupon.value) || 0
-              // Cap fixed value discount at the value of eligible items
-              discountTotal = Math.min(eligibleSubtotal, couponValue)
-            }
-
-            // Cap discount at maximumDiscount if set
-            if (coupon.maximumDiscount) {
-              const maxDiscount = Number.parseFloat(coupon.maximumDiscount)
-              if (discountTotal > maxDiscount) {
-                discountTotal = maxDiscount
-              }
-            }
-
-            // Final safety check: discount should not exceed the subtotal of eligible items
-            // (already handled for VALUE, but important for PERCENTAGE caps)
-            if (discountTotal > eligibleSubtotal) {
-              discountTotal = eligibleSubtotal
-            }
-          } else {
-            logger.warn('Eligible subtotal does not meet minimum purchase amount for coupon', {
-              eligibleSubtotal,
-              minPurchase,
-              couponCode: coupon.code,
+            logger.warn('Attempted to redeem inactive or expired coupon during order placement', {
+              couponId: coupon.id,
+              code: coupon.code,
+              status: coupon.status,
             })
           }
+        }
+      }
 
-          // Deactivate the customer coupon and record the discount
-          customerCoupon.useTransaction(trx)
-          customerCoupon.isActive = false
-          customerCoupon.discountAmount = discountTotal.toFixed(2)
-          await customerCoupon.save()
+      // 2b. Apply customer profile percentage discount if configured
+      if (userId) {
+        const userProfile = await CustomerProfile.query({ client: trx })
+          .where('userId', userId)
+          .first()
+        if (userProfile && userProfile.discount > 0) {
+          const profileDiscountAmount = subtotal * (userProfile.discount / 100)
+          discountTotal = Math.max(discountTotal, profileDiscountAmount)
         }
       }
 
       // 3. Create Order
       let customerEmail = data.customerEmail
       let customerPhone = data.customerPhone
-      let customerDisplayName = 'Customer'
-      let profile: CustomerProfile | null = null
 
       if (userId) {
         const user = await User.query({ client: trx }).where('id', userId).first()
         if (user) {
           customerEmail = customerEmail || user.email
           customerPhone = customerPhone || user.contactNo || undefined
-          customerDisplayName =
-            `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Customer'
-
-          profile = await CustomerProfile.query({ client: trx }).where('userId', userId).first()
-          if (!profile) {
-            profile = await CustomerProfile.create({ userId }, { client: trx })
-          }
-          if (!profile.xenditCustomerId) {
-            const xenditCustomer = await this.payments.createCustomer(user)
-            profile.xenditCustomerId = xenditCustomer.id
-            await profile.save()
-          }
         }
       }
-
-      let savedMethod: CustomerPaymentMethod | null = null
-      let useSavedMethodToken = false
-
-      if (data.customerPaymentMethodId) {
-        if (!userId) {
-          throw new Exception('A logged-in user is required to use a saved payment method.', {
-            status: 400,
-          })
-        }
-        savedMethod = await CustomerPaymentMethod.query({ client: trx })
-          .where('id', data.customerPaymentMethodId)
-          .where('userId', userId)
-          .first()
-
-        if (savedMethod && savedMethod.status === 'ACTIVE') {
-          useSavedMethodToken = true
-        } else {
-          paymentLogger.warn(
-            { customerPaymentMethodId: data.customerPaymentMethodId },
-            'Saved payment method is invalid, inactive, or not found. Falling back to single-use transaction.'
-          )
-        }
-      }
-
-      const paymentMethodType = savedMethod
-        ? (savedMethod.type as PaymentMethodType)
-        : data.paymentMethodType
-      const channelCode = savedMethod ? savedMethod.channelCode : (data.channelCode ?? null)
-
-      const XENDIT_PAYMENT_TYPES = new Set([
-        PaymentMethodType.EWALLET,
-        PaymentMethodType.OVER_THE_COUNTER,
-        PaymentMethodType.VIRTUAL_ACCOUNT,
-        PaymentMethodType.DIRECT_DEBIT,
-        PaymentMethodType.QR_CODE,
-        PaymentMethodType.CARD,
-      ])
-      const isXenditOrderPayment =
-        paymentMethodType !== undefined && XENDIT_PAYMENT_TYPES.has(paymentMethodType)
-      const isWalletPayment = paymentMethodType === PaymentMethodType.PENTACORE_WALLET
 
       const VAT_RATE = 0.12
       const taxableAmount = subtotal - discountTotal
       const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
-      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2)) // + shippingAmount if any
+      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2))
       const createdOrder = await CustomerOrder.create(
         {
           userId,
+          agentId: null,
           warehouseId: resolvedWarehouseId,
           shippingAddress: data.shippingAddress,
           billingAddress: data.billingAddress,
@@ -427,8 +547,8 @@ export class CustomerOrdersService {
           couponCode,
           shippingAmount: '0.00',
           isDirectCheckout: data.isDirectCheckout ?? false,
-          paymentMethodType: paymentMethodType ?? null,
-          channelCode: channelCode ?? null,
+          paymentMethodType: data.paymentMethodType ?? null,
+          channelCode: data.channelCode ?? null,
         },
         { client: trx }
       )
@@ -443,9 +563,74 @@ export class CustomerOrdersService {
       // 4. Create Items
       await createdOrder.useTransaction(trx).related('items').createMany(orderItemsData)
 
-      // 5. Orders start as pending payment and wait for approval.
-      //    Wallet payments skip this entirely — they are auto-approved below.
-      if (!isWalletPayment) {
+      const isWalletPayment =
+        data.paymentMethodType === 'PENTACORE_WALLET' || data.paymentMethodType === 'EWALLET'
+
+      if (isWalletPayment) {
+        if (!userId) {
+          throw new Error('A logged-in user account is required to pay with E-Wallet.')
+        }
+
+        const profile = await CustomerProfile.query({ client: trx })
+          .where('userId', userId)
+          .forUpdate()
+          .firstOrFail()
+
+        if (Number(profile.walletBalance) < totalAmount) {
+          throw new Error(
+            `Insufficient wallet balance. Current: ₱${Number(profile.walletBalance).toFixed(2)}, Required: ₱${totalAmount.toFixed(2)}`
+          )
+        }
+
+        // Deduct wallet balance
+        profile.walletBalance = Number(profile.walletBalance) - totalAmount
+        await profile.useTransaction(trx).save()
+
+        // Create transaction record
+        await WalletTransaction.create(
+          {
+            userId,
+            type: WalletTransactionType.PAYMENT,
+            requestedAmount: totalAmount,
+            approvedAmount: totalAmount,
+            balanceAfter: Number(profile.walletBalance),
+            description: `Order Payment #${createdOrder.id}`,
+            referenceId: createdOrder.id,
+          },
+          { client: trx }
+        )
+
+        // Create approved PaymentApproval
+        const approval = await PaymentApproval.create(
+          {
+            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            targetId: createdOrder.id,
+            status: PaymentApprovalStatus.APPROVED,
+            channel: PaymentChannel.DIRECT_BANK,
+            destination: PaymentDestination.BPI,
+            requestedByUserId: userId,
+            source: 'ewallet',
+            amount: totalAmount,
+            paymentMethod: 'PENTACORE_WALLET',
+          },
+          { client: trx }
+        )
+
+        await PaymentApprovalHistory.create(
+          {
+            approvalId: approval.id,
+            status: PaymentApprovalStatus.APPROVED,
+            decidedByUserId: userId,
+            decidedAt: DateTime.now(),
+            decisionNote: 'Auto-approved via E-Wallet balance',
+          },
+          { client: trx }
+        )
+
+        // Apply approval: marks isPaymentApproved=true, reserves stock, and triggers fulfillment allocations
+        await this.paymentApprovals.applyApproval(trx, approval)
+      } else {
+        // Standard Manual Bank/Cash payment: Order starts as pending payment (customer will upload payment proof)
         await OrderStatusHistory.create(
           {
             orderId: createdOrder.id,
@@ -453,290 +638,13 @@ export class CustomerOrdersService {
           },
           { client: trx }
         )
-
-        // If not using Xendit, add to manual payment approval queue.
-        if (!isXenditOrderPayment) {
-          await PaymentApproval.create(
-            {
-              targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
-              targetId: createdOrder.id,
-              status: PaymentApprovalStatus.PENDING,
-              requestedByUserId: userId ?? null,
-              metadata: null,
-            },
-            { client: trx }
-          )
-        }
       }
 
-      // 6. Reserve stock
-      for (const item of orderItemsData) {
-        await this.stocks.reserveStock(
-          resolvedWarehouseId,
-          item.variationId,
-          item.quantity,
-          trx,
-          SupplyType.GOOD,
-          true
-        )
-      }
-
-      // 7. If a digital payment is requested, create Xendit payment request INSIDE
-      //    the transaction so that any Xendit failure rolls back the entire order.
-      //    This prevents "ghost" orders stuck in PENDING_PAYMENT with no payment link.
-      if (isXenditOrderPayment) {
-        logger.info('Initiating Xendit payment request inside transaction', {
-          orderId: createdOrder.id,
-          paymentMethodType,
-          channelCode,
-          isSavedMethod: Boolean(savedMethod),
-        })
-
-        const frontendUrl = (env.get('FRONTEND_URL') || 'http://localhost:4200').replace(/\/$/, '')
-
-        let paymentMethod: Record<string, unknown> | undefined
-
-        if (!savedMethod) {
-          if (paymentMethodType === PaymentMethodType.EWALLET) {
-            paymentMethod = {
-              type: PaymentMethodType.EWALLET,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              ewallet: {
-                channelCode: channelCode as EWalletChannelCode,
-                channelProperties: {
-                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
-                  cancelReturnUrl: `${frontendUrl}/checkout/callback?status=cancel&orderId=${createdOrder.id}`,
-                },
-              },
-            }
-          } else if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
-            paymentMethod = {
-              type: PaymentMethodType.OVER_THE_COUNTER,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              overTheCounter: {
-                amount: totalAmount,
-                customerName: customerDisplayName,
-                channelCode: channelCode as OverTheCounterChannelCode,
-                channelProperties: {
-                  customerName: customerDisplayName,
-                },
-              },
-            }
-          } else if (paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT) {
-            paymentMethod = {
-              type: PaymentMethodType.VIRTUAL_ACCOUNT,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              virtualAccount: {
-                amount: totalAmount,
-                channelCode: channelCode as VirtualAccountChannelCode,
-                channelProperties: {
-                  customerName: customerDisplayName,
-                },
-              },
-            }
-          } else if (paymentMethodType === PaymentMethodType.DIRECT_DEBIT) {
-            paymentMethod = {
-              type: PaymentMethodType.DIRECT_DEBIT,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              directDebit: {
-                channelCode: channelCode as DirectDebitChannelCode,
-                channelProperties: {
-                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
-                },
-              },
-            }
-          } else if (paymentMethodType === PaymentMethodType.QR_CODE) {
-            paymentMethod = {
-              type: PaymentMethodType.QR_CODE,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              qrCode: {
-                channelCode: channelCode,
-              },
-            }
-          } else if (paymentMethodType === PaymentMethodType.CARD) {
-            paymentMethod = {
-              type: PaymentMethodType.CARD,
-              reusability: PaymentMethodReusability.ONE_TIME_USE,
-              card: {
-                channelProperties: {
-                  successReturnUrl: `${frontendUrl}/checkout/callback?status=success&orderId=${createdOrder.id}`,
-                  failureReturnUrl: `${frontendUrl}/checkout/callback?status=failure&orderId=${createdOrder.id}`,
-                },
-              },
-            }
-          } else {
-            throw new Error(`Unsupported payment method type: ${paymentMethodType}`)
-          }
-        }
-
-        const xenditResult = await this.payments.createPaymentRequest({
-          referenceId: createdOrder.id,
-          amount: totalAmount,
-          currency: PaymentRequestCurrency.PHP,
-          description: `Order ${createdOrder.trackingId}`,
-          metadata: {
-            type: 'CUSTOMER_ORDER',
-            orderId: createdOrder.id,
-            userId,
-            method: paymentMethodType,
-          },
-          ...(useSavedMethodToken && savedMethod
-            ? {
-                paymentMethodId: savedMethod.xenditPaymentMethodId,
-              }
-            : {
-                paymentMethod: paymentMethod as any,
-                ...(profile && profile.xenditCustomerId
-                  ? { customerId: profile.xenditCustomerId }
-                  : {}),
-              }),
-        })
-
-        const xenditAny = xenditResult as any
-
-        logger.info('Raw Xendit response fields for URL extraction', {
-          orderId: createdOrder.id,
-          hasActions: Boolean(xenditAny.actions),
-          actionsCount: xenditAny.actions?.length ?? 0,
-          actions: xenditAny.actions?.map((a: any) => ({
-            action: a.action,
-            urlType: typeof a.url,
-          })),
-          hasCheckoutUrl: Boolean(xenditAny.checkout_url),
-          checkoutUrl: xenditAny.checkout_url ?? null,
-          paymentMethodType,
-        })
-
-        const actions = xenditAny.actions ?? xenditAny.Actions ?? []
-        const actionUrl: string | null =
-          actions.find((a: any) => a.action === 'REDIRECT_CUSTOMER')?.url ??
-          actions.find((a: any) => a.action === 'AUTH')?.url ??
-          actions.find((a: any) => a.action === 'PRESENT_TO_CUSTOMER')?.url ??
-          actions.find((a: any) => typeof a.url === 'string')?.url ??
-          null
-
-        const checkoutUrlRaw = xenditAny.checkoutUrl ?? xenditAny.checkout_url ?? null
-
-        const ewalletDesktopUrl: string | null =
-          xenditAny.paymentMethod?.ewallet?.channelProperties?.desktopWebCheckoutUrl ??
-          xenditAny.payment_method?.ewallet?.channel_properties?.desktop_web_checkout_url ??
-          null
-
-        const otcCode =
-          xenditAny.paymentMethod?.overTheCounter?.channelProperties?.paymentCode ??
-          xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
-          null
-
-        const vaCode =
-          xenditAny.paymentMethod?.virtualAccount?.channelProperties?.virtualAccountNumber ??
-          xenditAny.payment_method?.virtual_account?.channel_properties?.virtual_account_number ??
-          null
-
-        let checkoutUrl = actionUrl ?? checkoutUrlRaw ?? ewalletDesktopUrl ?? null
-
-        if (!checkoutUrl && otcCode) {
-          checkoutUrl = `CODE:${otcCode}`
-        } else if (!checkoutUrl && vaCode) {
-          checkoutUrl = `CODE:${vaCode}`
-        }
-
-        // Update the order with the Xendit payment ID and checkout URL (still inside trx)
-        await createdOrder
-          .useTransaction(trx)
-          .merge({ xenditId: xenditResult.id, paymentUrl: checkoutUrl })
-          .save()
-
-        logger.info('Xendit payment request created for order', {
-          orderId: createdOrder.id,
-          xenditId: xenditResult.id,
-          checkoutUrl,
-        })
-      }
-
-      // 8. PentaCore Wallet payment — instant deduction, auto-approve, trigger fulfillment.
-      if (isWalletPayment && userId) {
-        logger.info('Processing PentaCore Wallet payment', {
-          orderId: createdOrder.id,
-          userId,
-          totalAmount,
-        })
-
-        profile = await CustomerProfile.query({ client: trx })
-          .where('userId', userId)
-          .forUpdate()
-          .firstOrFail()
-
-        const walletBalance = Number(profile.walletBalance)
-        if (walletBalance < totalAmount) {
-          throw new Exception('Insufficient wallet balance', { status: 400 })
-        }
-
-        // Deduct balance
-        profile.walletBalance = walletBalance - totalAmount
-        await profile.save()
-
-        // Record the wallet transaction ledger entry
-        await WalletTransaction.create(
-          {
-            userId,
-            type: WalletTransactionType.PAYMENT,
-            amount: totalAmount,
-            balanceAfter: profile.walletBalance,
-            referenceId: createdOrder.id,
-            description: `Order ${createdOrder.trackingId} — Wallet Payment`,
-          },
-          { client: trx }
-        )
-
-        // Mark payment as approved
-        createdOrder.isPaymentApproved = true
-        createdOrder.useTransaction(trx)
-        await createdOrder.save()
-
-        // Stamp AWAITING_STOCK — fulfillment engine will promote further if stock is available
-        await OrderStatusHistory.create(
-          {
-            orderId: createdOrder.id,
-            status: CustomerOrderStatus.AWAITING_STOCK,
-          },
-          { client: trx }
-        )
-
-        // Trigger FIFO fulfillment allocation for each item variation
-        await createdOrder.load('items')
-        const allocatedVariationIds = new Set(
-          createdOrder.items
-            .map((item) => item.variationId)
-            .filter((id): id is number => id !== null)
-        )
-        for (const variationId of allocatedVariationIds) {
-          await this.fulfillment.processAllocations(resolvedWarehouseId, variationId, trx)
-        }
-
-        // Clear the cart for cart-based wallet orders — payment is instant so we can
-        // remove the items immediately (same as what applyApproval does for Xendit/manual).
-        if (!data.isDirectCheckout) {
-          logger.info('Clearing cart items after wallet payment for user %s', userId)
-          await this.cartItems.removeItemsByVariations(userId, data.items, trx)
-        }
-
-        logger.info('Wallet payment completed and fulfillment triggered', {
-          orderId: createdOrder.id,
-          deducted: totalAmount,
-          newBalance: profile.walletBalance,
-        })
-      }
-
-      // 9. Clear cart immediately for Xendit-based orders so the customer cannot
-      //    accidentally re-order the same items while payment is pending.
-      //    Cart items are *restored* automatically if the order expires or is cancelled.
-      //    For wallet payments the cart is already cleared above (step 8).
-      if (isXenditOrderPayment && userId && !data.isDirectCheckout) {
+      // 6. Clear cart immediately for orders placed by logged-in customers
+      if (userId) {
         logger.info(
           { orderId: createdOrder.id, userId },
-          'Clearing cart immediately after Xendit order creation'
+          'Clearing cart immediately after order creation'
         )
         await this.cartItems.removeItemsByVariations(userId, data.items, trx)
       }
@@ -766,9 +674,15 @@ export class CustomerOrdersService {
       const query = CustomerOrder.query()
         .where('id', orderId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-        .preload('warehouse')
+        .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')
-        .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+        .preload('agent')
+        .preload('paymentApprovals', (q) =>
+          q
+            .orderBy('created_at', 'desc')
+            .limit(1)
+            .preload('histories', (hq) => hq.orderBy('created_at', 'desc'))
+        )
         .preload('customer', (q) => q.preload('customerProfile'))
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
@@ -794,7 +708,12 @@ export class CustomerOrdersService {
       if (order.status === CustomerOrderStatus.PENDING_PAYMENT && order.xenditId) {
         await this.syncWithXendit(order)
         // Reload relations if sync might have added an approval
-        await order.load('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
+        await order.load('paymentApprovals', (q) =>
+          q
+            .orderBy('created_at', 'desc')
+            .limit(1)
+            .preload('histories', (hq) => hq.orderBy('created_at', 'desc'))
+        )
         await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
       }
 
@@ -876,18 +795,47 @@ export class CustomerOrdersService {
             }
 
             // Reject any pending payment approvals
-            await PaymentApproval.query({ client: trx })
+            const pendingApprovals = await PaymentApproval.query({ client: trx })
               .where('targetId', trxOrder.id)
               .whereIn('targetType', [
                 PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
                 PaymentApprovalType.QUOTATION_PAYMENT,
               ])
               .where('status', PaymentApprovalStatus.PENDING)
-              .update({
-                status: PaymentApprovalStatus.REJECTED,
-                decisionNote: 'Cancelled automatically because the order was cancelled',
-                decidedAt: DateTime.now(),
-              })
+
+            for (const pa of pendingApprovals) {
+              pa.status = PaymentApprovalStatus.CANCELLED
+              await pa.useTransaction(trx).save()
+
+              const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+                .where('approval_id', pa.id)
+                .whereIn('status', [
+                  PaymentApprovalStatus.PENDING,
+                  PaymentApprovalStatus.FOR_RESUBMISSION,
+                ])
+                .orderBy('created_at', 'desc')
+                .first()
+
+              if (activeHistory) {
+                activeHistory.status = PaymentApprovalStatus.CANCELLED
+                activeHistory.decisionNote =
+                  'Cancelled automatically because the order was cancelled'
+                activeHistory.decidedAt = DateTime.now()
+                activeHistory.decidedByUserId = actor?.id ?? null
+                await activeHistory.useTransaction(trx).save()
+              } else {
+                await PaymentApprovalHistory.create(
+                  {
+                    approvalId: pa.id,
+                    status: PaymentApprovalStatus.CANCELLED,
+                    decisionNote: 'Cancelled automatically because the order was cancelled',
+                    decidedAt: DateTime.now(),
+                    decidedByUserId: actor?.id ?? null,
+                  },
+                  { client: trx }
+                )
+              }
+            }
 
             // Restore coupon
             if (trxOrder.customerCouponId) {
@@ -955,18 +903,22 @@ export class CustomerOrdersService {
           for (const newItem of data.items) {
             const variation = await Variation.query({ client: trx })
               .where('id', newItem.variationId)
+              .preload('prices', (pq) => {
+                pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+              })
               .firstOrFail()
 
-            const subtotal = variation.price * newItem.quantity
+            const unitPriceVal = this.resolveVariationUnitPrice(variation, trxOrder.warehouseId)
+            const subtotal = unitPriceVal * newItem.quantity
             totalAmount += subtotal
 
             await trxOrder.related('items').create(
               {
                 variationId: newItem.variationId,
                 quantity: newItem.quantity,
-                unitPrice: variation.price.toString(),
-                subtotal: subtotal.toString(),
-                totalAmount: subtotal.toString(), // For now, assume no per-item discount without a coupon recalculation
+                unitPrice: unitPriceVal.toFixed(2),
+                subtotal: subtotal.toFixed(2),
+                totalAmount: subtotal.toFixed(2), // For now, assume no per-item discount without a coupon recalculation
               },
               { client: trx }
             )
@@ -1007,8 +959,8 @@ export class CustomerOrdersService {
     return order
   }
 
-  async cancelRequest(orderId: string, userId: string, actor?: User, ctx?: HttpContext) {
-    logger.info('Customer requesting cancellation for order %s', orderId)
+  async cancelRequest(orderId: string, userId?: string, actor?: User, ctx?: HttpContext) {
+    logger.info('Requesting cancellation for order %s (userId: %s)', orderId, userId)
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
       const trxOrder = await CustomerOrder.query({ client: trx })
@@ -1019,50 +971,75 @@ export class CustomerOrdersService {
 
       oldValues = trxOrder.toJSON()
 
-      if (trxOrder.userId !== userId) {
+      if (userId && trxOrder.userId !== userId) {
         throw new Error('You are not authorized to cancel this order.')
       }
 
       if (
         trxOrder.status !== CustomerOrderStatus.PENDING &&
-        trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT
+        trxOrder.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+        trxOrder.status !== CustomerOrderStatus.PAYMENT_RESUBMISSION
       ) {
-        throw new Error('Only orders with PENDING or PENDING_PAYMENT status can be cancelled.')
+        throw new Error('Only orders in pending or payment verification state can be cancelled.')
       }
 
-      // Reject any pending payment approvals
-      await PaymentApproval.query({ client: trx })
+      // Reject any pending or for-resubmission payment approvals
+      const pendingApprovals = await PaymentApproval.query({ client: trx })
         .where('targetId', trxOrder.id)
         .whereIn('targetType', [
           PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
           PaymentApprovalType.QUOTATION_PAYMENT,
         ])
-        .where('status', PaymentApprovalStatus.PENDING)
-        .update({
-          status: PaymentApprovalStatus.REJECTED,
-          decisionNote: 'Cancelled automatically because the order cancellation was requested',
-          decidedAt: DateTime.now(),
-        })
+        .whereIn('status', [PaymentApprovalStatus.PENDING, PaymentApprovalStatus.FOR_RESUBMISSION])
+
+      for (const pa of pendingApprovals) {
+        pa.status = PaymentApprovalStatus.CANCELLED
+        await pa.useTransaction(trx).save()
+
+        const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+          .where('approval_id', pa.id)
+          .whereIn('status', [
+            PaymentApprovalStatus.PENDING,
+            PaymentApprovalStatus.FOR_RESUBMISSION,
+          ])
+          .orderBy('created_at', 'desc')
+          .first()
+
+        if (activeHistory) {
+          activeHistory.status = PaymentApprovalStatus.CANCELLED
+          activeHistory.decisionNote =
+            'Cancelled automatically because the customer cancelled the order'
+          activeHistory.decidedAt = DateTime.now()
+          activeHistory.decidedByUserId = actor?.id ?? null
+          await activeHistory.useTransaction(trx).save()
+        } else {
+          await PaymentApprovalHistory.create(
+            {
+              approvalId: pa.id,
+              status: PaymentApprovalStatus.CANCELLED,
+              decisionNote: 'Cancelled automatically because the customer cancelled the order',
+              decidedAt: DateTime.now(),
+              decidedByUserId: actor?.id ?? null,
+            },
+            { client: trx }
+          )
+        }
+      }
 
       // For unpaid orders, perform an immediate cancellation so failed/cancelled
       // payment attempts do not continue in fulfillment queues.
-      if (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT && !trxOrder.isPaymentApproved) {
+      if (
+        (trxOrder.status === CustomerOrderStatus.PENDING_PAYMENT ||
+          trxOrder.status === CustomerOrderStatus.PAYMENT_RESUBMISSION) &&
+        !trxOrder.isPaymentApproved
+      ) {
         await OrderStatusHistory.create(
-          { orderId: trxOrder.id, status: CustomerOrderStatus.CANCELLED },
+          {
+            orderId: trxOrder.id,
+            status: CustomerOrderStatus.CANCELLED,
+          },
           { client: trx }
         )
-
-        for (const item of trxOrder.items) {
-          await this.stocks.unreserveStock(
-            trxOrder.warehouseId!,
-            item.variationId!,
-            item.quantity!,
-            trx,
-            { allowPartial: true }
-          )
-        }
-
-        await this.fulfillment.deallocateOrder(trxOrder, trx)
 
         if (trxOrder.customerCouponId) {
           await CustomerCoupon.query({ client: trx })
@@ -1070,24 +1047,14 @@ export class CustomerOrdersService {
             .update({ isActive: true, orderId: null, discountAmount: null })
         }
 
-        // Restore cart items so the customer can retry the order easily
-        if (trxOrder.userId) {
-          const itemsToRestore = trxOrder.items.map((i) => ({
-            variationId: i.variationId!,
-            quantity: i.quantity!,
-          }))
-          await this.cartItems.restoreItemsByVariations(trxOrder.userId, itemsToRestore, trx)
-          logger.info(
-            { orderId: trxOrder.id, userId: trxOrder.userId },
-            'Cart items restored after PENDING_PAYMENT cancellation/expiry'
-          )
-        }
-
         return trxOrder
       }
 
       await OrderStatusHistory.create(
-        { orderId: trxOrder.id, status: CustomerOrderStatus.CANCEL_REQUESTED },
+        {
+          orderId: trxOrder.id,
+          status: CustomerOrderStatus.CANCEL_REQUESTED,
+        },
         { client: trx }
       )
 
@@ -1111,119 +1078,116 @@ export class CustomerOrdersService {
     return order
   }
 
-  /**
-   * Regenerates an OTC or VA payment code for an order that is still PENDING_PAYMENT.
-   */
-  async regeneratePaymentCode(orderId: string, userId: string): Promise<CustomerOrder> {
-    logger.info({ orderId, userId }, 'Regenerating payment code for order')
+  async submitPaymentProof(
+    orderId: string,
+    userId: string,
+    payload?: SubmitPaymentProofRequest
+  ): Promise<CustomerOrder> {
+    logger.info('CustomerOrdersService submitPaymentProof called', { orderId, userId, payload })
+    const trx = await db.transaction()
 
-    const order = await CustomerOrder.query()
-      .where('id', orderId)
-      .where('user_id', userId)
-      .preload('items', (itemsQuery) => {
-        itemsQuery.preload('variation', (variationQuery) => {
-          variationQuery.preload('image')
-          variationQuery.preload('product', (productQuery) => {
-            productQuery.preload('imagesRelation')
-            productQuery.preload('thumbnail')
-            productQuery.preload('category')
-          })
-        })
-      })
-      .preload('statusHistory')
-      .preload('warehouse')
-      .preload('customerCoupon')
-      .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
-      .preload('customer', (q) => q.preload('customerProfile'))
-      .firstOrFail()
+    try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', orderId)
+        .where('user_id', userId)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .firstOrFail()
 
-    if (order.status !== CustomerOrderStatus.PENDING_PAYMENT) {
-      throw new Exception('Payment code can only be regenerated for orders awaiting payment.', {
-        status: 400,
-      })
-    }
+      if (
+        order.status !== CustomerOrderStatus.PENDING_PAYMENT &&
+        order.status !== CustomerOrderStatus.PENDING &&
+        order.status !== CustomerOrderStatus.PAYMENT_RESUBMISSION
+      ) {
+        throw new Error(
+          `Cannot submit payment proof for order ${orderId}: status is ${order.status}`
+        )
+      }
 
-    const paymentMethodType = order.paymentMethodType
-    const isOtcOrVa =
-      paymentMethodType === PaymentMethodType.OVER_THE_COUNTER ||
-      paymentMethodType === PaymentMethodType.VIRTUAL_ACCOUNT
+      const existingApproval = await PaymentApproval.query({ client: trx })
+        .where('targetId', orderId)
+        .first()
 
-    if (!isOtcOrVa || !order.channelCode) {
-      throw new Exception(
-        'Payment code regeneration is only supported for Over-the-Counter and Virtual Account orders.',
-        { status: 400 }
+      const proofFile = await this.filesService.findForResource(
+        FileResourceType.CUSTOMER_ORDER,
+        orderId,
+        FileType.PAYMENT_RECEIPT
       )
-    }
+      const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
 
-    const user = await User.query().where('id', userId).firstOrFail()
-    const customerDisplayName =
-      `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() || 'Customer'
-    const totalAmount = Number(order.totalAmount)
+      let approval: PaymentApproval
+      if (existingApproval) {
+        if (existingApproval.status === PaymentApprovalStatus.PENDING) {
+          throw new Error(`A payment approval request is already pending for order ${orderId}`)
+        }
+        if (existingApproval.status === PaymentApprovalStatus.APPROVED) {
+          throw new Error(`Payment has already been approved for order ${orderId}`)
+        }
 
-    let paymentMethod: Record<string, unknown>
-    if (paymentMethodType === PaymentMethodType.OVER_THE_COUNTER) {
-      paymentMethod = {
-        type: PaymentMethodType.OVER_THE_COUNTER,
-        reusability: PaymentMethodReusability.ONE_TIME_USE,
-        overTheCounter: {
-          amount: totalAmount,
-          customerName: customerDisplayName,
-          channelCode: order.channelCode as OverTheCounterChannelCode,
-          channelProperties: { customerName: customerDisplayName },
-        },
+        const channel = payload?.channel ?? payload?.paymentChannel ?? existingApproval.channel
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? existingApproval.destination
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        existingApproval.status = PaymentApprovalStatus.PENDING
+        existingApproval.channel = channel
+        existingApproval.destination = destination
+        existingApproval.amount = Number(order.totalAmount)
+        existingApproval.paymentMethod = derivedMethod
+        await existingApproval.useTransaction(trx).save()
+        approval = existingApproval
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
+      } else {
+        const channel = payload?.channel ?? payload?.paymentChannel ?? PaymentChannel.DIRECT_BANK
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? PaymentDestination.BPI
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        approval = await PaymentApproval.create(
+          {
+            targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            targetId: order.id,
+            status: PaymentApprovalStatus.PENDING,
+            channel,
+            destination,
+            requestedByUserId: userId,
+            source: 'customer_upload',
+            amount: Number(order.totalAmount),
+            paymentMethod: derivedMethod,
+          },
+          { client: trx }
+        )
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
       }
-    } else {
-      paymentMethod = {
-        type: PaymentMethodType.VIRTUAL_ACCOUNT,
-        reusability: PaymentMethodReusability.ONE_TIME_USE,
-        virtualAccount: {
-          amount: totalAmount,
-          channelCode: order.channelCode as VirtualAccountChannelCode,
-          channelProperties: { customerName: customerDisplayName },
+
+      await PaymentApprovalHistory.create(
+        {
+          approvalId: approval.id,
+          status: PaymentApprovalStatus.PENDING,
+          proofUrl,
         },
-      }
+        { client: trx }
+      )
+
+      await OrderStatusHistory.create(
+        {
+          orderId: order.id,
+          status: CustomerOrderStatus.PENDING_PAYMENT,
+        },
+        { client: trx }
+      )
+
+      await trx.commit()
+      logger.info('Payment proof submitted successfully', { orderId: order.id })
+      await order.load('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+      return order
+    } catch (error) {
+      await trx.rollback()
+      throw error
     }
-
-    const xenditResult = await this.payments.createPaymentRequest({
-      referenceId: `${order.id}-regen-${Date.now()}`,
-      amount: totalAmount,
-      currency: PaymentRequestCurrency.PHP,
-      description: `Order ${order.trackingId} (regenerated)`,
-      metadata: {
-        type: 'CUSTOMER_ORDER',
-        orderId: order.id,
-        userId,
-        method: paymentMethodType,
-      },
-      paymentMethod: paymentMethod as any,
-    })
-
-    const xenditAny = xenditResult as any
-    const otcCode =
-      xenditAny.paymentMethod?.overTheCounter?.channelProperties?.paymentCode ??
-      xenditAny.payment_method?.over_the_counter?.channel_properties?.payment_code ??
-      null
-    const vaCode =
-      xenditAny.paymentMethod?.virtualAccount?.channelProperties?.virtualAccountNumber ??
-      xenditAny.payment_method?.virtual_account?.channel_properties?.virtual_account_number ??
-      null
-
-    const newCode = otcCode ?? vaCode
-    if (!newCode) {
-      throw new Exception('Xendit did not return a payment code for the regenerated request.', {
-        status: 502,
-      })
-    }
-
-    order.xenditId = xenditResult.id
-    order.paymentUrl = `CODE:${newCode}`
-    await order.save()
-
-    logger.info(
-      { orderId: order.id, xenditId: xenditResult.id },
-      'Payment code regenerated successfully'
-    )
-    return order
   }
 
   async approveCancelRequest(orderId: string, actor?: User, ctx?: HttpContext) {
@@ -1250,18 +1214,47 @@ export class CustomerOrdersService {
       )
 
       // Reject any pending payment approvals
-      await PaymentApproval.query({ client: trx })
+      const pendingApprovals = await PaymentApproval.query({ client: trx })
         .where('targetId', trxOrder.id)
         .whereIn('targetType', [
           PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
           PaymentApprovalType.QUOTATION_PAYMENT,
         ])
         .where('status', PaymentApprovalStatus.PENDING)
-        .update({
-          status: PaymentApprovalStatus.REJECTED,
-          decisionNote: 'Cancelled automatically because the order cancellation was approved',
-          decidedAt: DateTime.now(),
-        })
+
+      for (const pa of pendingApprovals) {
+        pa.status = PaymentApprovalStatus.CANCELLED
+        await pa.useTransaction(trx).save()
+
+        const activeHistory = await PaymentApprovalHistory.query({ client: trx })
+          .where('approval_id', pa.id)
+          .whereIn('status', [
+            PaymentApprovalStatus.PENDING,
+            PaymentApprovalStatus.FOR_RESUBMISSION,
+          ])
+          .orderBy('created_at', 'desc')
+          .first()
+
+        if (activeHistory) {
+          activeHistory.status = PaymentApprovalStatus.CANCELLED
+          activeHistory.decisionNote =
+            'Cancelled automatically because the order cancellation was approved'
+          activeHistory.decidedAt = DateTime.now()
+          activeHistory.decidedByUserId = actor?.id ?? null
+          await activeHistory.useTransaction(trx).save()
+        } else {
+          await PaymentApprovalHistory.create(
+            {
+              approvalId: pa.id,
+              status: PaymentApprovalStatus.CANCELLED,
+              decisionNote: 'Cancelled automatically because the order cancellation was approved',
+              decidedAt: DateTime.now(),
+              decidedByUserId: actor?.id ?? null,
+            },
+            { client: trx }
+          )
+        }
+      }
 
       for (const item of trxOrder.items) {
         if (trxOrder.warehouseId) {
@@ -1346,73 +1339,73 @@ export class CustomerOrdersService {
     return order
   }
 
-  private async determineOptimalWarehouse(
-    variationIds: number[],
-    items: Array<{ variationId: number; quantity: number }>,
-    trx: import('@adonisjs/lucid/types/database').TransactionClientContract
-  ): Promise<string> {
-    const warehouses = await Warehouse.query({ client: trx })
-      .withScopes((scopes) => scopes.ignoreDeleted())
-      .where('is_active', true)
-      .orderBy('created_at', 'asc')
-
-    if (warehouses.length === 0) {
-      throw new Error('No active warehouses available for delivery order routing.')
-    }
-
-    // If only one warehouse exists, short-circuit
-    if (warehouses.length === 1) {
-      return warehouses[0].id
-    }
-
-    // Fetch all relevant stock rows across all warehouses for the requested variations
-    const stockRows = await WarehouseStock.query({ client: trx })
-      .whereIn(
-        'warehouse_id',
-        warehouses.map((w) => w.id)
-      )
-      .whereIn('variation_id', variationIds)
-
-    // Score each warehouse
-    const scores = warehouses.map((warehouse) => {
-      let fulfillmentScore = 0
-
-      for (const cartItem of items) {
-        const stock = stockRows.find(
-          (s) => s.warehouseId === warehouse.id && s.variationId === cartItem.variationId
-        )
-        const available = stock ? Math.max(0, stock.good - stock.reserved) : 0
-        // Add the number of units this warehouse can satisfy (capped at requested qty)
-        fulfillmentScore += Math.min(available, cartItem.quantity)
-      }
-
-      // Tie-breaker: total "good" stock volume across all products in this warehouse
-      const totalVolume = stockRows
-        .filter((s) => s.warehouseId === warehouse.id)
-        .reduce((sum, s) => sum + s.good, 0)
-
-      return {
-        warehouseId: warehouse.id,
-        fulfillmentScore,
-        totalVolume,
-      }
-    })
-
-    // Sort: highest fulfillment score first, then highest volume, then first created (already ordered by created_at)
-    scores.sort((a, b) => {
-      if (b.fulfillmentScore !== a.fulfillmentScore) return b.fulfillmentScore - a.fulfillmentScore
-      if (b.totalVolume !== a.totalVolume) return b.totalVolume - a.totalVolume
-      return 0 // preserve original order (earliest created first)
-    })
-
-    const winner = scores[0]
-    logger.info('Smart routing warehouse scores', {
-      scores,
-      winner: winner.warehouseId,
-    })
-
-    return winner.warehouseId
-  }
+  // private async determineOptimalWarehouse(
+  //   variationIds: number[],
+  //   items: Array<{ variationId: number; quantity: number }>,
+  //   trx: import('@adonisjs/lucid/types/database').TransactionClientContract
+  // ): Promise<string> {
+  //   const warehouses = await Warehouse.query({ client: trx })
+  //     .withScopes((scopes) => scopes.ignoreDeleted())
+  //     .where('is_active', true)
+  //     .orderBy('created_at', 'asc')
+  //
+  //   if (warehouses.length === 0) {
+  //     throw new Error('No active warehouses available for delivery order routing.')
+  //   }
+  //
+  //   // If only one warehouse exists, short-circuit
+  //   if (warehouses.length === 1) {
+  //     return warehouses[0].id
+  //   }
+  //
+  //   // Fetch all relevant stock rows across all warehouses for the requested variations
+  //   const stockRows = await WarehouseStock.query({ client: trx })
+  //     .whereIn(
+  //       'warehouse_id',
+  //       warehouses.map((w) => w.id)
+  //     )
+  //     .whereIn('variation_id', variationIds)
+  //
+  //   // Score each warehouse
+  //   const scores = warehouses.map((warehouse) => {
+  //     let fulfillmentScore = 0
+  //
+  //     for (const cartItem of items) {
+  //       const stock = stockRows.find(
+  //         (s) => s.warehouseId === warehouse.id && s.variationId === cartItem.variationId
+  //       )
+  //       const available = stock ? Math.max(0, stock.good - stock.reserved) : 0
+  //       // Add the number of units this warehouse can satisfy (capped at requested qty)
+  //       fulfillmentScore += Math.min(available, cartItem.quantity)
+  //     }
+  //
+  //     // Tie-breaker: total "good" stock volume across all products in this warehouse
+  //     const totalVolume = stockRows
+  //       .filter((s) => s.warehouseId === warehouse.id)
+  //       .reduce((sum, s) => sum + s.good, 0)
+  //
+  //     return {
+  //       warehouseId: warehouse.id,
+  //       fulfillmentScore,
+  //       totalVolume,
+  //     }
+  //   })
+  //
+  //   // Sort: highest fulfillment score first, then highest volume, then first created (already ordered by created_at)
+  //   scores.sort((a, b) => {
+  //     if (b.fulfillmentScore !== a.fulfillmentScore) return b.fulfillmentScore - a.fulfillmentScore
+  //     if (b.totalVolume !== a.totalVolume) return b.totalVolume - a.totalVolume
+  //     return 0 // preserve original order (earliest created first)
+  //   })
+  //
+  //   const winner = scores[0]
+  //   logger.info('Smart routing warehouse scores', {
+  //     scores,
+  //     winner: winner.warehouseId,
+  //   })
+  //
+  //   return winner.warehouseId
+  // }
 
   /**
    * Proactively fetches the latest status from Xendit and updates the order/approvals if needed.
@@ -1443,20 +1436,23 @@ export class CustomerOrdersService {
           'Sync found successful payment, creating approval'
         )
         try {
-          await PaymentApproval.create({
+          const approval = await PaymentApproval.create({
             targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
             targetId: order.id,
             status: PaymentApprovalStatus.PENDING,
+            channel: PaymentChannel.DIRECT_BANK,
+            destination: PaymentDestination.BPI,
             requestedByUserId: order.userId ?? null,
-            metadata: {
-              source: 'xendit_sync',
-              xenditReferenceId: xenditPayment.referenceId,
-              xenditPaymentId: xenditPayment.id,
-              amount: xenditPayment.amount,
-              currency: xenditPayment.currency,
-              paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
-              channel: order.channelCode ?? null,
-            },
+            source: 'xendit_sync',
+            xenditReferenceId: xenditPayment.referenceId,
+            xenditPaymentId: xenditPayment.id,
+            amount: xenditPayment.amount,
+            paymentMethod: order.paymentMethodType ?? 'UNKNOWN',
+          })
+
+          await PaymentApprovalHistory.create({
+            approvalId: approval.id,
+            status: PaymentApprovalStatus.PENDING,
           })
         } catch (error: unknown) {
           const parsedError = toError(error) as Error & { code?: string }

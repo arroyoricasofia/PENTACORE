@@ -1,0 +1,355 @@
+import {Injectable, inject, signal, TransferState, makeStateKey, PLATFORM_ID} from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import {Meta, Title} from '@angular/platform-browser';
+import {of, tap} from 'rxjs';
+import { getImageUrl } from './get-image-url';
+import { StoreBannerItem } from '@pentacore/validators';
+import {DOCUMENT, isPlatformServer} from '@angular/common';
+
+const CACHE_KEY = 'pentacore_brand_config';
+
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
+  const r = parseInt(hex.slice(1, 3), 16) / 255;
+  const g = parseInt(hex.slice(3, 5), 16) / 255;
+  const b = parseInt(hex.slice(5, 7), 16) / 255;
+
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  let h = 0;
+  let s = 0;
+  const l = (max + min) / 2;
+
+  if (max !== min) {
+    const d = max - min;
+    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    switch (max) {
+      case r:
+        h = (g - b) / d + (g < b ? 6 : 0);
+        break;
+      case g:
+        h = (b - r) / d + 2;
+        break;
+      case b:
+        h = (r - g) / d + 4;
+        break;
+    }
+    h /= 6;
+  }
+
+  return { h: Math.round(h * 360), s: Math.round(s * 100), l: Math.round(l * 100) };
+}
+
+function hslToHex(h: number, s: number, l: number): string {
+  s /= 100;
+  l /= 100;
+
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  let r = 0, g = 0, b = 0;
+
+  if (h >= 0 && h < 60) {
+    r = c; g = x; b = 0;
+  } else if (h >= 60 && h < 120) {
+    r = x; g = c; b = 0;
+  } else if (h >= 120 && h < 180) {
+    r = 0; g = c; b = x;
+  } else if (h >= 180 && h < 240) {
+    r = 0; g = x; b = c;
+  } else if (h >= 240 && h < 300) {
+    r = x; g = 0; b = c;
+  } else if (h >= 300 && h < 360) {
+    r = c; g = 0; b = x;
+  }
+
+  const rHex = Math.round((r + m) * 255).toString(16).padStart(2, '0');
+  const gHex = Math.round((g + m) * 255).toString(16).padStart(2, '0');
+  const bHex = Math.round((b + m) * 255).toString(16).padStart(2, '0');
+
+  return `#${rHex}${gHex}${bHex}`;
+}
+
+export function generateThemeShades(baseHex: string) {
+  let hex = (baseHex || '#0d47a1').trim();
+  if (!hex.startsWith('#')) hex = `#${hex}`;
+  if (hex.length === 4) {
+    hex = `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}`;
+  }
+  if (!/^#[0-9A-Fa-f]{6}$/.test(hex)) hex = '#0d47a1';
+
+  const { h, s, l } = hexToHsl(hex);
+
+  // We want to scale lightness towards 97% for light shades, and 12% for dark shades
+  const getLightShade = (factor: number, satFactor: number) => {
+    const targetL = l + (97 - l) * factor;
+    const targetS = Math.max(s * satFactor, 15);
+    return hslToHex(h, targetS, targetL);
+  };
+
+  const getDarkShade = (factor: number, satFactor: number) => {
+    const targetL = l - (l - 12) * factor;
+    const targetS = Math.min(s * satFactor, 100);
+    return hslToHex(h, targetS, targetL);
+  };
+
+  return {
+    50: getLightShade(0.95, 0.9),
+    100: getLightShade(0.8, 0.92),
+    200: getLightShade(0.6, 0.95),
+    300: getLightShade(0.4, 0.98),
+    400: getLightShade(0.2, 1.0),
+    500: hex,
+    600: getDarkShade(0.2, 1.0),
+    700: getDarkShade(0.45, 1.05),
+    800: getDarkShade(0.7, 1.1),
+    900: getDarkShade(0.85, 1.15),
+  };
+}
+
+export interface BrandConfig {
+  company_name?: string;
+  company_email?: string;
+  company_location?: string;
+  company_phone?: string;
+  company_viber?: string;
+  company_viber_url?: string;
+  company_facebook?: string;
+  company_facebook_url?: string;
+  company_telegram?: string;
+  company_telegram_url?: string;
+  store_description?: string;
+  portal_logo?: { url: string };
+  store_logo?: { url: string };
+  logo?: { url: string };
+  portal_favicon?: { url: string };
+  store_favicon?: { url: string };
+  favicon?: { url: string };
+  login_banner?: { url: string };
+  store_banners?: StoreBannerItem[];
+  primary_color?: string;
+}
+
+@Injectable({
+  providedIn: 'root',
+})
+export class BrandThemeService {
+  private http = inject(HttpClient);
+  private meta = inject(Meta);
+  private document = inject(DOCUMENT);
+  private transferState = inject(TransferState);
+  private BRAND_KEY = makeStateKey<BrandConfig>('brand-config');
+  private titleService = inject(Title);
+  private platformId = inject(PLATFORM_ID);
+
+  logoUrl = signal<string | null>(null);
+  faviconUrl = signal<string | null>(null);
+  companyName = signal<string>('Pentacore');
+  companyEmail = signal<string>('support@pentacore.ph');
+  companyLocation = signal<string>('Mandaluyong City, Metro Manila, Philippines');
+  companyPhone = signal<string>('092347523');
+  companyViber = signal<string>('092347523');
+  companyViberUrl = signal<string>('viber://chat?number=092347523');
+  companyFacebook = signal<string>('PENTACORE');
+  companyFacebookUrl = signal<string>('https://facebook.com/pentacore');
+  companyTelegram = signal<string>('092347523');
+  companyTelegramUrl = signal<string>('https://t.me/pentacore');
+  storeDescription = signal<string>('');
+  primaryColor = signal<string>('#0d47a1');
+  loginBannerUrl = signal<string | null>(null);
+  storeBanners = signal<StoreBannerItem[]>([]);
+
+  constructor() {
+    this.applyCachedSettings();
+  }
+
+  private applyCachedSettings(): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      const cached = localStorage.getItem(CACHE_KEY);
+      if (cached) {
+        const config = JSON.parse(cached) as BrandConfig;
+        this.applyConfig(config);
+      }
+    } catch {
+      // Ignore cache load failure on boot
+    }
+  }
+
+  loadBrandSettings() {
+    const cached = this.transferState.get(this.BRAND_KEY, null);
+    if (cached) {
+      this.transferState.remove(this.BRAND_KEY);
+      this.applyConfig(cached);
+      if (typeof window !== 'undefined' && window.localStorage) {
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch {
+          // catch
+        }
+      }
+      return of(cached);
+    }
+
+    return this.http
+      .get<BrandConfig>('brand', {
+        headers: { 'Cache-Control': 'no-store' },
+      })
+      .pipe(
+        tap((config) => {
+          if (isPlatformServer(this.platformId)) {
+            this.transferState.set(this.BRAND_KEY, config);
+          }
+          if (typeof window !== 'undefined' && window.localStorage) {
+            try {
+              localStorage.setItem(CACHE_KEY, JSON.stringify(config));
+            } catch {
+              // Ignore cache write failure
+            }
+          }
+          this.applyConfig(config);
+        })
+      );
+  }
+
+  private applyConfig(config: BrandConfig): void {
+    const rawName = config.company_name?.trim();
+    const effectiveName = rawName && rawName !== 'No company name' ? rawName : 'Pentacore';
+    this.companyName.set(effectiveName);
+    this.titleService.setTitle(`${effectiveName} | Shop Products`);
+    this.meta.updateTag({ property: 'og:title', content: `${effectiveName} | Shop Products` });
+
+    if (config.company_email) {
+      this.companyEmail.set(config.company_email);
+    }
+
+    if (config.company_location) {
+      this.companyLocation.set(config.company_location);
+    }
+
+    if (config.company_phone) {
+      this.companyPhone.set(config.company_phone);
+    }
+
+    if (config.company_viber) {
+      this.companyViber.set(config.company_viber);
+    }
+
+    if (config.company_viber_url) {
+      this.companyViberUrl.set(config.company_viber_url);
+    }
+
+    if (config.company_facebook) {
+      this.companyFacebook.set(config.company_facebook);
+    }
+
+    if (config.company_facebook_url) {
+      this.companyFacebookUrl.set(config.company_facebook_url);
+    }
+
+    if (config.company_telegram) {
+      this.companyTelegram.set(config.company_telegram);
+    }
+
+    if (config.company_telegram_url) {
+      this.companyTelegramUrl.set(config.company_telegram_url);
+    }
+
+    if (config.store_description) {
+      this.storeDescription.set(config.store_description);
+      this.updateMetaDescription(config.store_description);
+    }
+
+    const storeLogo = config.store_logo || config.logo;
+    if (storeLogo?.url) {
+      const url = getImageUrl(storeLogo.url);
+      this.logoUrl.set(url);
+      this.meta.updateTag({ property: 'og:image', content: url });
+    }
+
+    const storeFavicon = config.store_favicon || config.favicon;
+    if (storeFavicon?.url) {
+      const fullFaviconUrl = getImageUrl(storeFavicon.url);
+      this.faviconUrl.set(fullFaviconUrl);
+      this.updateFavicon(fullFaviconUrl);
+    }
+
+    if (config.login_banner?.url) {
+      this.loginBannerUrl.set(getImageUrl(config.login_banner.url));
+    }
+
+    if (Array.isArray(config.store_banners)) {
+      const banners = config.store_banners.map((b: StoreBannerItem) => ({
+        ...b,
+        fullUrl: getImageUrl(b.url),
+      }));
+      this.storeBanners.set(banners);
+    }
+
+    const effectivePrimary = config.primary_color || '#0d47a1';
+    this.primaryColor.set(effectivePrimary);
+    this.applyPrimaryColor(effectivePrimary);
+  }
+
+  private applyPrimaryColor(color: string): void {
+    const root = this.document.documentElement;
+    const shades = generateThemeShades(color);
+
+    root.style.setProperty('--brand-primary-color', color);
+    root.style.setProperty('--sidebar-bg', color);
+    root.style.setProperty('--navbar-bg', color);
+
+    // Set PrimeNG primary theme variables
+    root.style.setProperty('--p-primary-50', shades[50]);
+    root.style.setProperty('--p-primary-100', shades[100]);
+    root.style.setProperty('--p-primary-200', shades[200]);
+    root.style.setProperty('--p-primary-300', shades[300]);
+    root.style.setProperty('--p-primary-400', shades[400]);
+    root.style.setProperty('--p-primary-500', shades[500]);
+    root.style.setProperty('--p-primary-600', shades[600]);
+    root.style.setProperty('--p-primary-700', shades[700]);
+    root.style.setProperty('--p-primary-800', shades[800]);
+    root.style.setProperty('--p-primary-900', shades[900]);
+
+    root.style.setProperty('--p-primary-color', shades[500]);
+    root.style.setProperty('--p-primary-contrast-color', '#ffffff');
+    root.style.setProperty('--p-primary-hover-color', '#ffffff');
+    root.style.setProperty('--p-primary-active-color', '#ffffff');
+    root.style.setProperty('--p-primary-background', shades[500]);
+    root.style.setProperty('--p-primary-hover-background', shades[600]);
+    root.style.setProperty('--p-primary-active-background', shades[700]);
+    root.style.setProperty('--p-primary-border-color', shades[500]);
+
+    // Enforce white text on all p-button primary components
+    root.style.setProperty('--p-button-primary-color', '#ffffff');
+    root.style.setProperty('--p-button-primary-hover-color', '#ffffff');
+    root.style.setProperty('--p-button-primary-active-color', '#ffffff');
+
+    // Set PrimeNG Checkbox theme variables
+    root.style.setProperty('--p-checkbox-checked-background', shades[500]);
+    root.style.setProperty('--p-checkbox-checked-hover-background', shades[600]);
+    root.style.setProperty('--p-checkbox-checked-border-color', shades[500]);
+    root.style.setProperty('--p-checkbox-checked-hover-border-color', shades[600]);
+
+    // Set PrimeNG RadioButton theme variables
+    root.style.setProperty('--p-radiobutton-checked-background', shades[500]);
+    root.style.setProperty('--p-radiobutton-checked-hover-background', shades[600]);
+    root.style.setProperty('--p-radiobutton-checked-border-color', shades[500]);
+    root.style.setProperty('--p-radiobutton-checked-hover-border-color', shades[600]);
+  }
+
+  private updateMetaDescription(description: string): void {
+    this.meta.updateTag({ name: 'description', content: description });
+    this.meta.updateTag({ property: 'og:description', content: description });
+  }
+
+  private updateFavicon(iconUrl: string): void {
+    const links = this.document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']");
+    if (links.length > 0) {
+      links.forEach((link) => (link.href = iconUrl));
+    } else {
+      const link = this.document.createElement('link');
+      link.type = 'image/x-icon';
+      link.rel = 'shortcut icon';
+      link.href = iconUrl;
+      this.document.getElementsByTagName('head')[0].appendChild(link);
+    }
+  }
+}

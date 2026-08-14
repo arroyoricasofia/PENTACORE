@@ -18,13 +18,16 @@
   }
 }
 
-.topSection {
+.mainSection {
   display: flex;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 100%;
 }
 
 .infoCard,
+.proformaCard,
+.trackingCard,
 .detailsCard,
 .section {
   background: #ffffff;
@@ -34,17 +37,8 @@
   display: flex;
   flex-direction: column;
   gap: 0.875rem;
-}
-
-.infoCard {
-  flex: 1;
-  min-width: 280px;
-  max-width: 520px;
-}
-
-.detailsCard {
-  flex: 1;
-  min-width: 280px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .cardTitle {
@@ -68,7 +62,7 @@
   font-weight: 500;
   color: #374151;
   white-space: nowrap;
-  min-width: 120px;
+  min-width: 160px;
 }
 
 .formValue {
@@ -102,17 +96,67 @@
   font-weight: 500;
   color: #374151;
   white-space: nowrap;
-  min-width: 160px;
+  min-width: 180px;
+}
+
+.detailValue {
+  font-size: 0.875rem;
+  color: #111827;
 }
 
 .field-wrap {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+
+  &.attachmentWrap {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+
+.fileBadge {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1d4ed8;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.82rem;
+
+  .fileName {
+    font-weight: 500;
+  }
+}
+
+.statusBadge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: #e5e7eb;
+  color: #374151;
+
+  &.pending {
+    background: #fef3c7;
+    color: #92400e;
+  }
+  &.completed {
+    background: #d1fae5;
+    color: #065f46;
+  }
+  &.cancelled {
+    background: #fee2e2;
+    color: #991b1b;
+  }
 }
 
 .proformaInput {
-  min-width: 250px;
+  min-width: 280px;
   font-size: 0.875rem;
 }
 
@@ -122,6 +166,7 @@
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   overflow: hidden;
+  width: 100%;
 }
 
 .itemsHeader {
@@ -176,9 +221,13 @@
     &.colRequested,
     &.colAmount,
     &.colUnit,
-    &.colCurrentSupply,
     &.colActions {
       text-align: center;
+    }
+
+    &.colUnitPrice,
+    &.colTotalPrice {
+      text-align: right;
     }
   }
 }
@@ -198,26 +247,30 @@
 }
 
 .colProduct {
-  width: 30%;
+  width: 28%;
 }
 .colRequested {
   width: 12%;
   text-align: center;
 }
 .colAmount {
-  width: 22%;
+  width: 15%;
   text-align: center;
 }
 .colUnit {
-  width: 12%;
+  width: 8%;
   text-align: center;
 }
-.colCurrentSupply {
-  width: 12%;
-  text-align: center;
+.colUnitPrice {
+  width: 15%;
+  text-align: right;
+}
+.colTotalPrice {
+  width: 15%;
+  text-align: right;
 }
 .colActions {
-  width: 8%;
+  width: 7%;
   text-align: center;
 }
 
@@ -241,6 +294,11 @@
   margin: 0;
 }
 
+.itemTotalPrice {
+  font-weight: 600;
+  color: #111827;
+}
+
 .requestedBadge {
   display: inline-block;
   background: #f3f4f6;
@@ -252,7 +310,7 @@
 }
 
 ::ng-deep .amountInput {
-  width: 150px !important;
+  width: 130px !important;
 }
 
 .amount-field {
@@ -260,6 +318,38 @@
   flex-direction: column;
   align-items: center;
   gap: 0.25rem;
+}
+
+// ── Summary Row ─────────────────────────────────────────────
+.summaryRow {
+  background: #f8fafc;
+  border-top: 2px solid #e2e8f0;
+
+  td {
+    padding: 0.85rem 1rem;
+    vertical-align: middle;
+  }
+
+  .summaryLabel {
+    font-weight: 700;
+    font-size: 0.925rem;
+    color: #1e293b;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .summaryValue {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: #475569;
+  }
+
+  .summaryGrandTotal {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #0f172a;
+    text-align: right;
+  }
 }
 
 .emptyItemsRow {
@@ -338,6 +428,18 @@
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+::ng-deep .palletsInput {
+  .p-inputnumber {
+    width: 100%;
+    min-width: 280px;
+  }
+  .p-inputtext {
+    width: 100%;
+    min-width: 280px;
+    font-size: 0.875rem;
+  }
 }
 
 @media (max-width: 1024px) {

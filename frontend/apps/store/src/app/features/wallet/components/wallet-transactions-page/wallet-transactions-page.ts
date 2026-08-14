@@ -5,17 +5,20 @@ import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
-import { Transaction, TransactionType } from '../wallet-page/wallet-page';
+import { Transaction, TransactionType, TransactionStatus } from '../wallet-page/wallet-page';
 import {
   TransactionDetailsModal,
   TransactionDetail,
 } from '../transaction-details-modal/transaction-details-modal';
 import { WalletApiService, WalletTransaction } from '../../services/wallet-api';
-import { WalletTransactionType } from '@pentacore/models';
+import { WalletTransactionType, PaymentApprovalStatus } from '@pentacore/models';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import {DialogModule} from 'primeng/dialog';
 
 @Component({
   selector: 'app-wallet-transactions-page',
-  imports: [CommonModule, ButtonModule, SkeletonModule, TransactionDetailsModal],
+  standalone: true,
+  imports: [CommonModule, ButtonModule, SkeletonModule, TransactionDetailsModal, DialogModule],
   templateUrl: './wallet-transactions-page.html',
   styleUrl: './wallet-transactions-page.scss',
 })
@@ -26,6 +29,7 @@ export class WalletTransactionsPage implements OnInit {
   private platformId = inject(PLATFORM_ID);
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
+  protected brandThemeService = inject(BrandThemeService);
 
   showTxDetail = false;
   selectedTx: TransactionDetail | null = null;
@@ -35,7 +39,7 @@ export class WalletTransactionsPage implements OnInit {
   totalPages = 1;
 
   ngOnInit() {
-    this.titleService.setTitle('Wallet Transactions');
+    this.titleService.setTitle(`Wallet Transactions | ${this.brandThemeService.companyName()}`);
     if (isPlatformBrowser(this.platformId)) {
       this.loadTransactions();
     }
@@ -45,8 +49,38 @@ export class WalletTransactionsPage implements OnInit {
     this.loading = true;
     this.walletApi.getWallet(this.currentPage, 20).subscribe({
       next: res => {
-        this.transactions = res.transactions.data.map(tx => this.mapTransaction(tx));
-        this.totalPages = res.transactions.meta.lastPage;
+        const pending = (res.pendingTopUps || []).map(p => ({
+          _dateVal: new Date(p.createdAt).getTime(),
+          id: p.id,
+          approvalId: p.id,
+          type: 'Top Up' as TransactionType,
+          date: new Date(p.createdAt).toLocaleDateString('en-US', {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          }),
+          amount: Number(p.amount || 0),
+          status: (p.status === PaymentApprovalStatus.FOR_RESUBMISSION
+            ? 'Requires Resubmission'
+            : p.status === PaymentApprovalStatus.REJECTED
+            ? 'Failed'
+            : 'Pending') as TransactionStatus,
+        }));
+
+        const completed = (res.transactions?.data || []).map(tx => ({
+          _dateVal: new Date(tx.createdAt).getTime(),
+          ...this.mapTransaction(tx),
+        }));
+
+        this.transactions = [...pending, ...completed]
+          .sort((a, b) => b._dateVal - a._dateVal)
+          .map(t => {
+            const { _dateVal, ...rest } = t;
+            return rest;
+          });
+
+        this.totalPages = res.transactions?.meta?.lastPage || 1;
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -67,6 +101,13 @@ export class WalletTransactionsPage implements OnInit {
   }
 
   onViewTransaction(tx: Transaction): void {
+    if (tx.approvalId || tx.type === 'Top Up') {
+      this.router.navigate(['/account/transactions', tx.approvalId || tx.id], {
+        queryParams: { from: '/account/wallet/transactions' },
+      });
+      return;
+    }
+
     this.selectedTx = {
       ...tx,
       productName: '',
@@ -94,6 +135,21 @@ export class WalletTransactionsPage implements OnInit {
     return map[type];
   }
 
+  getStatusClass(status: TransactionStatus): string {
+    switch (status) {
+      case 'Requires Resubmission':
+        return 'status-resubmission';
+      case 'Pending':
+        return 'status-pending';
+      case 'Successful':
+        return 'status-successful';
+      case 'Failed':
+        return 'status-failed';
+      default:
+        return '';
+    }
+  }
+
   onNextPage(): void {
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
@@ -119,6 +175,8 @@ export class WalletTransactionsPage implements OnInit {
     const isDebit =
       tx.type === WalletTransactionType.WITHDRAWAL || tx.type === WalletTransactionType.PAYMENT;
 
+    const rawAmount = Number(tx.amount ?? tx.approvedAmount ?? tx.requestedAmount ?? 0);
+
     return {
       id: tx.id,
       type: typeMap[tx.type] || 'Payment',
@@ -128,7 +186,7 @@ export class WalletTransactionsPage implements OnInit {
         hour: '2-digit',
         minute: '2-digit',
       }),
-      amount: isDebit ? -Number(tx.amount) : Number(tx.amount),
+      amount: isDebit ? -rawAmount : rawAmount,
       status: 'Successful',
     };
   }

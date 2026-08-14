@@ -7,7 +7,6 @@ import {
   ChangeDetectorRef,
   ViewChild,
   ElementRef,
-  AfterViewChecked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -35,6 +34,7 @@ import { PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { TransmitService } from '../../../../shared/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface TransmitMessagePayload extends MessageDto {
   type?: string;
@@ -46,7 +46,15 @@ interface ReadReceiptPayload {
   readAt: string;
 }
 
-type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
+interface TypingPayload {
+  type: 'typing';
+  conversationId: string;
+  userId: string;
+  name: string;
+  isTyping: boolean;
+}
+
+type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload | TypingPayload;
 
 @Component({
   selector: 'app-chat-page',
@@ -69,8 +77,9 @@ type TransmitPayload = TransmitMessagePayload | ReadReceiptPayload;
   templateUrl: './chat-page.html',
   styleUrl: './chat-page.scss',
 })
-export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
+export class ChatPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private chatApi = inject(ChatApiService);
   private transmitService = inject(TransmitService);
   private messageService = inject(MessageService);
@@ -80,6 +89,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   readonly PermissionAction = PermissionAction;
 
   @ViewChild('messageContainer') messageContainer!: ElementRef<HTMLDivElement>;
+  @ViewChild('messageInput') messageInput?: ElementRef<HTMLInputElement>;
+
+  private focusInput(): void {
+    setTimeout(() => {
+      this.messageInput?.nativeElement?.focus();
+    }, 100);
+  }
 
   // State
   conversations: ConversationDto[] = [];
@@ -96,15 +112,31 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   searchQuery = '';
   selectedFiles: File[] = [];
 
+  // Sender names cache and UI states
+  senderNames: Record<string, string> = {};
+  loadingSenderNames: Record<string, boolean> = {};
+  showSenderNames: Record<string, boolean> = {};
+
+  // Typing indicators state
+  typingUsers: string[] = [];
+  private typingTimeouts = new Map<string, ReturnType<typeof setTimeout>>();
+  private lastTypingSent: number | null = null;
+  private stopTypingTimeout: ReturnType<typeof setTimeout> | null = null;
+
   private transmitSub: Subscription | null = null;
   private globalSub: Subscription | null = null;
   private activeChannel: string | null = null;
   private readonly GLOBAL_CHANNEL = 'admin/conversations/events';
-  private shouldScrollToBottom = false;
-  /** ID of the oldest message currently in the view — used as the cursor for "load more". */
   private oldestMessageId: string | undefined = undefined;
   hasMore = false;
   isLoadingOlderMessages = false;
+
+  /** Returns true when the message list is scrolled within 100px of the bottom. */
+  private isNearBottom(): boolean {
+    const el = this.messageContainer?.nativeElement;
+    if (!el) return true;
+    return el.scrollHeight - el.scrollTop - el.clientHeight < 100;
+  }
 
   readonly ConversationChannel = ConversationChannel;
   readonly MessageDirection = MessageDirection;
@@ -121,16 +153,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   >();
 
   ngOnInit(): void {
-    this.titleService.setTitle('Chat | Pentacore');
+    this.titleService.setTitle(`Chat | ${this.brandThemeService.companyName()}`);
     this.loadConversations();
     this.subscribeToGlobalChannel();
-  }
-
-  ngAfterViewChecked(): void {
-    if (this.shouldScrollToBottom) {
-      this.scrollToBottom();
-      this.shouldScrollToBottom = false;
-    }
   }
 
   ngOnDestroy(): void {
@@ -181,6 +206,16 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     // Optimistic unread reset
     conversation.unreadCount = 0;
 
+    // Clear typing indicators
+    this.typingUsers = [];
+    this.typingTimeouts.forEach(t => clearTimeout(t));
+    this.typingTimeouts.clear();
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+      this.stopTypingTimeout = null;
+    }
+    this.lastTypingSent = null;
+
     this.selectedConversation = conversation;
 
     if (this.messagesCache.has(conversation.id)) {
@@ -189,7 +224,8 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       this.messages = cached.messages;
       this.hasMore = cached.hasMore;
       this.oldestMessageId = cached.oldestId;
-      this.shouldScrollToBottom = true;
+      this.cdr.detectChanges();
+      this.scrollToBottomDeferred();
       this.loadMessages(conversation.id, undefined, true); // Silent background fetch
     } else {
       // First time loading - show skeletons
@@ -201,6 +237,7 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
     this.subscribeToChannel(conversation.id);
     this.markAsRead(conversation.id);
+    this.focusInput();
   }
 
   getConversationName(conversation: ConversationDto): string {
@@ -249,20 +286,30 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
 
               if (newMessages.length > 0) {
                 this.messages = [...this.messages, ...newMessages];
-                this.shouldScrollToBottom = true;
+                this.cdr.detectChanges();
+                this.scrollToBottomDeferred();
+              } else {
+                this.cdr.detectChanges();
               }
             } else {
-              // Fresh load — replace the list and scroll to the bottom
+              // Fresh load — replace the list and scroll to bottom after render
               this.messages = res.messages;
               this.hasMore = res.hasMore;
               this.oldestMessageId = res.messages[0]?.id;
-              this.shouldScrollToBottom = true;
+              if (!silent) {
+                this.isLoadingMessages = false;
+              }
+              this.cdr.detectChanges();
+              // Scroll after detectChanges has flushed the messages into the DOM
+              this.scrollToBottomDeferred();
+              return;
             }
+          } else {
+            this.cdr.detectChanges();
           }
           if (!silent) {
             this.isLoadingMessages = false;
           }
-          this.cdr.detectChanges();
         } else {
           // User switched away — update cache
           if (!before) {
@@ -351,7 +398,9 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
           this.newMessage = '';
           this.selectedFiles = [];
           this.isSending = false;
+          this.sendStopTyping();
           this.cdr.detectChanges();
+          this.focusInput();
         },
         error: err => {
           console.error('Failed to send message', err);
@@ -404,6 +453,13 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
     return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 
+  getFileName(url: string | undefined): string {
+    if (!url) return 'Attachment';
+    const cleanUrl = url.split('?')[0];
+    const filename = cleanUrl.split('/').pop();
+    return filename ? decodeURIComponent(filename) : 'Attachment';
+  }
+
   // ── Transmit SSE ───────────────────────────────────────────
 
   private subscribeToChannel(conversationId: string): void {
@@ -439,20 +495,35 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
       return;
     }
 
+    if ('type' in payload && payload.type === 'typing') {
+      this.handleTypingEvent(payload as TypingPayload);
+      return;
+    }
+
     // New message
     const message = payload as MessageDto;
     if (message.conversationId === this.selectedConversation?.id) {
       const exists = this.messages.some(m => m.id === message.id);
       if (!exists) {
+        // For inbound (customer) messages, only auto-scroll if already at the bottom
+        const wasNearBottom = message.direction === MessageDirection.INBOUND
+          ? this.isNearBottom()
+          : true; // always scroll for own outbound messages
+
         this.messages.push(message);
-        this.shouldScrollToBottom = true;
+        this.cdr.detectChanges();
+
+        if (wasNearBottom) {
+          this.scrollToBottomDeferred();
+        }
 
         if (message.direction === MessageDirection.INBOUND) {
           this.markAsRead(message.conversationId);
         }
       }
+    } else {
+      this.cdr.detectChanges();
     }
-    this.cdr.detectChanges();
   }
 
   private handleReadReceipt(payload: ReadReceiptPayload): void {
@@ -468,10 +539,22 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
   }
 
   private scrollToBottom(): void {
-    if (this.messageContainer?.nativeElement) {
-      const container = this.messageContainer.nativeElement;
-      container.scrollTop = container.scrollHeight;
+    const el = this.messageContainer?.nativeElement;
+    if (el) {
+      el.scrollTop = el.scrollHeight;
     }
+  }
+
+  /**
+   * Defers the scroll-to-bottom until after the browser has completed layout
+   * and painted the new message bubble. Using setTimeout(0) here is intentional
+   * — ngAfterViewChecked fires before the browser paint, so scrollHeight may
+   * not yet include the newly rendered message row.
+   */
+  private scrollToBottomDeferred(): void {
+    setTimeout(() => {
+      this.scrollToBottom();
+    }, 0);
   }
 
   // ── Global SSE ─────────────────────────────────────────────
@@ -598,5 +681,96 @@ export class ChatPage implements OnInit, OnDestroy, AfterViewChecked {
         this.cdr.detectChanges();
       },
     });
+  }
+
+  toggleSenderName(messageId: string): void {
+    this.showSenderNames[messageId] = !this.showSenderNames[messageId];
+    if (this.showSenderNames[messageId] && !this.senderNames[messageId]) {
+      this.fetchSenderName(messageId);
+    }
+  }
+
+  fetchSenderName(messageId: string): void {
+    if (!this.selectedConversation) return;
+    this.loadingSenderNames[messageId] = true;
+    this.cdr.markForCheck();
+
+    this.chatApi.getSenderName(this.selectedConversation.id, messageId).subscribe({
+      next: name => {
+        this.senderNames[messageId] = name;
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      },
+      error: err => {
+        console.error('Error getting sender name:', err);
+        this.loadingSenderNames[messageId] = false;
+        this.cdr.markForCheck();
+      }
+    });
+  }
+
+  onInputChange(): void {
+    if (!this.selectedConversation) return;
+
+    const now = Date.now();
+    if (!this.lastTypingSent || now - this.lastTypingSent > 2500) {
+      this.lastTypingSent = now;
+      this.chatApi.sendTypingStatus(this.selectedConversation.id, true).subscribe({
+        error: err => console.error('Failed to send typing status', err)
+      });
+    }
+
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+    }
+    this.stopTypingTimeout = setTimeout(() => {
+      this.sendStopTyping();
+    }, 3000);
+  }
+
+  private sendStopTyping(): void {
+    if (!this.selectedConversation) return;
+    this.lastTypingSent = null;
+    if (this.stopTypingTimeout) {
+      clearTimeout(this.stopTypingTimeout);
+      this.stopTypingTimeout = null;
+    }
+    this.chatApi.sendTypingStatus(this.selectedConversation.id, false).subscribe({
+      error: err => console.error('Failed to send typing status', err)
+    });
+  }
+
+  private handleTypingEvent(payload: TypingPayload): void {
+    if (payload.conversationId !== this.selectedConversation?.id) return;
+    if (payload.userId === this.authService.currentUser()?.id) return;
+
+    const existingTimeout = this.typingTimeouts.get(payload.userId);
+    if (existingTimeout) {
+      clearTimeout(existingTimeout);
+      this.typingTimeouts.delete(payload.userId);
+    }
+
+    if (payload.isTyping) {
+      if (!this.typingUsers.includes(payload.name)) {
+        this.typingUsers.push(payload.name);
+      }
+      const timeoutId = setTimeout(() => {
+        this.removeTypingUser(payload.userId, payload.name);
+      }, 5000);
+      this.typingTimeouts.set(payload.userId, timeoutId);
+    } else {
+      this.removeTypingUser(payload.userId, payload.name);
+    }
+    this.cdr.detectChanges();
+  }
+
+  private removeTypingUser(userId: string, name: string): void {
+    this.typingUsers = this.typingUsers.filter(n => n !== name);
+    const timeoutId = this.typingTimeouts.get(userId);
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      this.typingTimeouts.delete(userId);
+    }
+    this.cdr.detectChanges();
   }
 }

@@ -1,0 +1,214 @@
+<div class="agents-orders-container">
+  @if (error()) {
+    <div class="mb-4">
+      <p-message severity="error" [text]="error() || ''" styleClass="w-full" />
+    </div>
+  }
+
+  <div class="summary-section">
+    <div class="section-header">
+      <h2 class="summary-title">
+        <i class="pi pi-chart-bar text-blue-500"></i>
+        <span>Category Sales Summary</span>
+      </h2>
+      @if (itemSummary().length > 0) {
+        <div class="overall-badge">
+          <span class="badge-item"
+            >Total Sold: <strong>{{ overallQuantitySold() | number }}</strong> items</span
+          >
+          <span class="divider">&bull;</span>
+          <span class="badge-item"
+            >Total Sales: <strong>₱{{ overallRevenue() | number: '1.2-2' }}</strong></span
+          >
+        </div>
+      }
+    </div>
+
+    <div class="category-cards-grid">
+      @for (summary of itemSummary(); track summary.categoryId || summary.categoryName) {
+        <div class="category-card">
+          <div class="card-top">
+            <div class="cat-icon">
+              <i class="pi pi-box"></i>
+            </div>
+            <div class="cat-info">
+              <span class="cat-name">{{ summary.categoryName }}</span>
+              <span class="cat-qty">{{ summary.totalQuantitySold | number }} items sold</span>
+            </div>
+          </div>
+          <div class="card-bottom">
+            <span class="rev-label">Revenue</span>
+            <span class="rev-value">₱{{ summary.totalRevenue | number: '1.2-2' }}</span>
+          </div>
+        </div>
+      } @empty {
+        <div class="empty-summary-card">
+          <i class="pi pi-inbox text-2xl text-slate-300"></i>
+          <span>No completed sales recorded for this selection.</span>
+        </div>
+      }
+    </div>
+  </div>
+
+  <div class="ordersToolbar">
+    <div class="filtersGroup">
+      <div class="filter-item">
+        <label for="agentSelect" class="filter-label">Filter Agent:</label>
+        <p-select
+          id="agentSelect"
+          [options]="agentOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedAgentId()"
+          (ngModelChange)="onAgentChange($event)"
+          styleClass="w-full sm:w-64"
+          placeholder="Select Agent"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label for="categorySelect" class="filter-label">Category:</label>
+        <p-select
+          id="categorySelect"
+          [options]="categoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedCategoryId()"
+          (ngModelChange)="onCategoryChange($event)"
+          styleClass="w-full sm:w-56"
+          placeholder="Select Category"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label for="subCategorySelect" class="filter-label">Subcategory:</label>
+        <p-select
+          id="subCategorySelect"
+          [options]="subCategoryOptions()"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="selectedSubCategoryId()"
+          (ngModelChange)="onSubCategoryChange($event)"
+          [disabled]="!selectedCategoryId()"
+          styleClass="w-full sm:w-56"
+          placeholder="Select Subcategory"
+        />
+      </div>
+
+      <div class="filter-item">
+        <label for="variationSelect" class="filter-label">Variation:</label>
+        <p-multiSelect
+          id="variationSelect"
+          [options]="variationOptionGroups()"
+          [(ngModel)]="selectedVariationValues"
+          (ngModelChange)="onVariationValuesChange($event)"
+          optionLabel="label"
+          optionValue="value"
+          optionGroupLabel="label"
+          optionGroupChildren="items"
+          [group]="true"
+          [disabled]="!selectedCategoryId()"
+          placeholder="Select Variation"
+          display="chip"
+          [showClear]="true"
+          [filter]="true"
+          filterPlaceholder="Search variations..."
+          styleClass="w-full sm:w-56"
+          appendTo="body"
+        />
+      </div>
+
+      <div class="searchContainer">
+        <p-iconField iconPosition="left" class="w-full">
+          <p-inputIcon class="pi pi-search" />
+          <input
+            pInputText
+            type="text"
+            [(ngModel)]="searchValue"
+            (keyup.enter)="onSearch()"
+            placeholder="Search customer or order ID..."
+            class="w-full"
+          />
+        </p-iconField>
+      </div>
+    </div>
+
+    <div class="ordersActions">
+      <p-button
+        [outlined]="true"
+        icon="pi pi-refresh"
+        (click)="loadOrders()"
+        [loading]="loading()"
+        pTooltip="Refresh List"
+      />
+    </div>
+  </div>
+
+  <p-table
+    [value]="orders()"
+    [loading]="loading()"
+    [lazy]="true"
+    (onLazyLoad)="onPageChange($event)"
+    [paginator]="true"
+    [rows]="pageSize()"
+    [totalRecords]="totalRecords()"
+    [tableStyle]="{ 'min-width': '60rem' }"
+  >
+    <ng-template pTemplate="header">
+      <tr>
+        <th>Order Number</th>
+        <th>Date</th>
+        <th>Customer</th>
+        <th>Agent</th>
+        <th>Total Amount</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-order>
+      <tr>
+        <td>
+          <span class="font-semibold text-slate-800">{{ order.trackingId }}</span>
+        </td>
+        <td>{{ order.createdAt | date: 'short' }}</td>
+        <td>{{ order.customer?.firstName }} {{ order.customer?.lastName }}</td>
+        <td>
+          @if (order.agent) {
+            <span class="agent-tag agent">
+              <i class="pi pi-user"></i>
+              <span>{{ getAgentDisplayName(order) }}</span>
+            </span>
+          } @else {
+            <span class="agent-tag office">
+              <i class="pi pi-building"></i>
+              <span>Office</span>
+            </span>
+          }
+        </td>
+        <td>₱{{ order.totalAmount || '0' | number: '1.2-2' }}</td>
+        <td>
+          <span class="status-tag" [ngClass]="getStatusSeverity(order)">
+            {{ order.status || 'PENDING' | uppercase }}
+          </span>
+        </td>
+        <td>
+          @if (
+            authService.hasPermission(PermissionAction.ORDER_READ) ||
+            authService.hasPermission(PermissionAction.QUOTATION_READ)
+          ) {
+            <p-button [text]="true" icon="pi pi-eye" (click)="onViewOrder(order.id)" />
+          }
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+      <tr>
+        <td colspan="7" class="text-center p-6 text-slate-500">
+          No agent orders found for the selected criteria.
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</div>

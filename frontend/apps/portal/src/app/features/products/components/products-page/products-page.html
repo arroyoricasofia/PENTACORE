@@ -114,7 +114,7 @@
                 {{ product.subCategory?.name || '' }}
               </p>
               <p class="product-price">
-                {{ formatPrice(product.defaultVariation?.price) }}
+                {{ formatPrice(getDefaultWarehousePrice(product.defaultVariation)) }}
               </p>
               <div class="product-meta">
                 <p-tag
@@ -129,6 +129,16 @@
                   [ngStyle]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
                   class="status-tag"
                 />
+                @if (needsAttention(product)) {
+                  <p-tag
+                    value="Needs Attention"
+                    icon="pi pi-exclamation-triangle"
+                    [ngStyle]="{ 'background-color': '#fef3c7', 'color': '#92400e', 'font-size': '0.725rem', 'font-weight': '600', 'padding': '0.25rem 0.75rem', 'border-radius': '1rem', 'border': 'none' }"
+                    class="status-tag"
+                    pTooltip="This product has no selling price set. It is hidden from customers in the store."
+                    tooltipPosition="top"
+                  />
+                }
               </div>
             </div>
 
@@ -200,13 +210,22 @@
                         }
                       </div>
                       <span class="variant-sku">{{ variation.sku }}</span>
-                      <span class="variant-price">{{ formatPrice(variation.price) }}</span>
+                      <span class="variant-price">{{ formatPrice(getDefaultWarehousePrice(variation)) }}</span>
                       <div class="variant-meta">
                         <p-tag
                           [value]="variation.isAvailable ? 'Active' : 'Inactive'"
                           [style]="getStatusStyle(variation.isAvailable ? 'Active' : 'Inactive')"
                           class="status-tag"
                         />
+                        @if (isVariationUnpriced(variation)) {
+                          <p-tag
+                            value="Needs Price"
+                            icon="pi pi-exclamation-triangle"
+                            [ngStyle]="{ 'background-color': '#fef3c7', 'color': '#92400e', 'font-size': '0.725rem', 'font-weight': '600', 'padding': '0.25rem 0.5rem', 'border-radius': '1rem', 'border': 'none' }"
+                            pTooltip="No selling price set"
+                            tooltipPosition="top"
+                          />
+                        }
                       </div>
                     </div>
                   </div>

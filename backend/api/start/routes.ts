@@ -73,6 +73,10 @@ router
   .where('id', /^[0-9]+$/)
   .use(throttle)
 router
+  .get('categories/:id/variations', [controllers.Categories, 'variations'])
+  .where('id', /^[0-9]+$/)
+  .use(throttle)
+router
   .get('categories/:slug', [controllers.Categories, 'showBySlug'])
   .where('slug', /^[a-z0-9-]+$/)
   .use(throttle)
@@ -98,6 +102,9 @@ router.get('variations/stock', [controllers.Variations, 'getStocks']).use(thrott
 router
   .post('variations/pickup-availability', [controllers.Variations, 'pickupAvailability'])
   .use(throttle)
+
+// Brand Settings (public)
+router.get('brand', [controllers.BrandSettings, 'index'])
 
 // Auth (requires session)
 router
@@ -128,6 +135,7 @@ router
     router.get('customers/:id/addresses', [controllers.Customers, 'showAddresses'])
     router.post('customers/:id/addresses', [controllers.Customers, 'storeAddress'])
     router.patch('customers/:id/addresses/:address_id', [controllers.Customers, 'updateAddress'])
+    router.delete('customers/:id/addresses/:address_id', [controllers.Customers, 'destroyAddress'])
     router.patch('customers/:id/set-shipping-address/:address_id', [
       controllers.Customers,
       'setShippingAddress',
@@ -136,6 +144,18 @@ router
       controllers.Customers,
       'setBillingAddress',
     ])
+
+    // Customer Discounts
+    router
+      .resource('customer-discounts', controllers.CustomerDiscounts)
+      .apiOnly()
+      .only(['update', 'destroy'])
+
+    // Customer Discounts
+    router
+      .resource('customer-notes', controllers.CustomerNotes)
+      .apiOnly()
+      .only(['update', 'destroy'])
 
     // Guest Customers
     router.resource('guest-customers', controllers.GuestCustomers).apiOnly()
@@ -146,25 +166,40 @@ router
     router.patch('customer-socials/:id', [controllers.CustomerSocials, 'update'])
     router.delete('customer-socials/:id', [controllers.CustomerSocials, 'destroy'])
 
+    // Warehouse Prices
+    router
+      .resource('warehouse.prices', controllers.WarehousePrices)
+      .apiOnly()
+      .only(['update', 'show'])
+
     // Quotations
     router.resource('quotations', controllers.Quotations).apiOnly().except(['index', 'show'])
     router.patch('quotations/:id/confirm', [controllers.Quotations, 'confirm'])
     router.get('quotations/:id/pdf', [controllers.Quotations, 'downloadPdf'])
-    router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadSalesInvoicePdf'])
+    router.get('quotations/:id/invoice/pdf', [controllers.Quotations, 'downloadDeliveryReceiptPdf'])
 
     // Quotation Items
-    router
-      .resource('quotations.items', controllers.QuotationItems)
-      .apiOnly()
-      .except(['index', 'show'])
+    router.resource('quotations.items', controllers.QuotationItems).apiOnly().except(['index'])
 
     // Employees
     router.get('employees/names', [controllers.Employees, 'indexNames'])
     router.resource('employees', controllers.Employees).apiOnly()
     router.patch('employees/:id/update-role/:role_id', [controllers.Employees, 'updateRole'])
-    router.patch('employees/:id/update-warehouse-permission', [
+    router.get('employees/:id/temporary-role-assignments', [
       controllers.Employees,
-      'updateWarehousePermission',
+      'temporaryRoles',
+    ])
+    router.post('employees/:id/temporary-role-assignments', [
+      controllers.Employees,
+      'assignTemporaryRole',
+    ])
+    router.patch('employees/:id/temporary-role-assignments/:assignment_id', [
+      controllers.Employees,
+      'updateTemporaryRole',
+    ])
+    router.post('employees/:id/temporary-role-assignments/:assignment_id/revoke', [
+      controllers.Employees,
+      'revokeTemporaryRole',
     ])
     router.patch('employees/:id/reset-password', [controllers.Employees, 'resetPassword'])
     router.patch('employees/:id/set-active', [controllers.Employees, 'setActive'])
@@ -172,10 +207,12 @@ router
 
     // Warehouses
     router.get('warehouses/for-fulfillment', [controllers.Warehouses, 'forFulfillment'])
+    router.get('warehouses/mine', [controllers.Warehouses, 'myWarehouses'])
     router.resource('warehouses', controllers.Warehouses).apiOnly()
     router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
     router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
     router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
+    router.patch('warehouses/:id/default', [controllers.Warehouses, 'setDefault'])
 
     // Categories
     router.resource('categories', controllers.Categories).apiOnly().only(['store', 'destroy'])
@@ -253,8 +290,12 @@ router
     ])
 
     // Inventory
+    const SupplierCommitmentsController = () =>
+      import('#controllers/supplier_commitments_controller')
     router.get('inventory', [controllers.Inventories, 'index'])
     router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
+    router.get('inventory/items/:variationId/suppliers', [SupplierCommitmentsController, 'index'])
+    router.put('inventory/items/:variationId/suppliers', [SupplierCommitmentsController, 'update'])
     router.get('inventory/:id', [controllers.Inventories, 'showGlobal'])
     router
       .resource('warehouse.inventory', controllers.Inventories)
@@ -274,6 +315,7 @@ router
       .resource('inventory-orders', controllers.InventoryOrders)
       .apiOnly()
       .only(['index', 'show', 'destroy'])
+    router.post('inventory-orders/upload', [controllers.InventoryOrders, 'uploadAttachment'])
 
     // Inventory order items
     router
@@ -303,12 +345,14 @@ router
       .only(['store', 'update'])
     router.post('transfer-orders/:id/confirm', [controllers.TransferOrders, 'confirm'])
     router.post('return-orders/:id/confirm', [controllers.InventoryOrders, 'confirm'])
+    router.post('receiving/:id/finalize', [controllers.InventoryOrders, 'finalize'])
     router.patch('transfer-orders/:id/items', [controllers.TransferOrders, 'updateItems'])
 
     // Adjustments
     router.resource('adjustments', controllers.Adjustments).apiOnly()
     router.patch('adjustments/:id/approve', [controllers.Adjustments, 'approve'])
     router.patch('adjustments/:id/reject', [controllers.Adjustments, 'reject'])
+    router.post('adjustments/upload', [controllers.Adjustments, 'uploadAttachment'])
 
     // Customer Orders
     router
@@ -328,9 +372,9 @@ router
       controllers.CustomerOrders,
       'confirmCancelRequest',
     ])
-    router.post('customer-orders/:id/regenerate-payment-code', [
+    router.post('customer-orders/:id/submit-payment-proof', [
       controllers.CustomerOrders,
-      'regeneratePaymentCode',
+      'submitPaymentProof',
     ])
 
     // Customer Coupons
@@ -351,6 +395,10 @@ router
       .only(['index', 'store'])
     router.get('releasing/order/:id', [controllers.CustomerOrderReleases, 'getOrderReleases'])
     router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
+    router.get('releasing/:id/delivery-receipt-pdf', [
+      controllers.CustomerOrderReleases,
+      'getDeliveryReceipt',
+    ])
 
     // Warehouse Release Queue
     router.post('releasing/queue/:id/add/:warehouse_id', [
@@ -392,6 +440,15 @@ router
       .apiOnly()
       .except(['index', 'show'])
 
+    // Discrepancy Reports
+    router
+      .resource('discrepancy-reports', controllers.DiscrepancyReports)
+      .apiOnly()
+      .only(['index', 'show', 'store', 'update', 'destroy'])
+    router.post('discrepancy-reports/upload', [controllers.DiscrepancyReports, 'uploadAttachment'])
+    router.patch('discrepancy-reports/:id/approve', [controllers.DiscrepancyReports, 'approve'])
+    router.patch('discrepancy-reports/:id/reject', [controllers.DiscrepancyReports, 'reject'])
+
     // Audit Logs
     router.resource('audit-logs', controllers.AuditLogs).apiOnly().except(['store', 'update'])
 
@@ -422,8 +479,9 @@ router
     ])
 
     // Payment approvals
-    router.get('payment-approvals', [controllers.PaymentApprovals, 'index'])
+    router.resource('payment-approvals', controllers.PaymentApprovals).only(['index', 'show'])
     router.patch('payment-approvals/:id/decision', [controllers.PaymentApprovals, 'decide'])
+    router.post('payment-approvals/:id/resubmit', [controllers.PaymentApprovals, 'resubmit'])
 
     // Supplier
     router.resource('suppliers', controllers.Suppliers).apiOnly()
@@ -436,6 +494,8 @@ router
     ])
 
     // Coupons
+    router.get('coupons/:id/active-users', [controllers.Coupons, 'activeUsers'])
+    router.get('coupons/:id/usage-history', [controllers.Coupons, 'usageHistory'])
     router.resource('coupons', controllers.Coupons).apiOnly().except(['update'])
     router.post('coupons/:id/give', [controllers.Coupons, 'give'])
     router.resource('value-coupons', controllers.ValueCoupons).apiOnly().only(['update', 'show'])
@@ -452,6 +512,10 @@ router
     // Point Settings
     router.resource('point-settings', controllers.PointSettings).apiOnly()
     router.patch('point-settings/:id/toggle-status', [controllers.PointSettings, 'toggleStatus'])
+
+    // Brand Settings (admin)
+    router.put('brand', [controllers.BrandSettings, 'update'])
+    router.post('brand/upload', [controllers.BrandSettings, 'uploadAsset'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])
@@ -471,6 +535,11 @@ router
     // Messages
     router.get('/conversations/:conversation_id/messages', [controllers.Messages, 'index'])
     router.post('/conversations/:conversation_id/messages', [controllers.Messages, 'store'])
+    router.get('/conversations/:conversation_id/get-sender/:message_id', [
+      controllers.Messages,
+      'getSenderName',
+    ])
+    router.post('/conversations/:conversation_id/typing', [controllers.Messages, 'typing'])
     router.patch('/conversations/:conversation_id/messages/read', [
       controllers.Messages,
       'markAsRead',
@@ -482,18 +551,14 @@ router
     // Facebook Pages Management
     router.resource('facebook-pages', controllers.FacebookPages).apiOnly()
 
-    // Sales
-    router.get('/sales', [controllers.Sales, 'index'])
-    router.get('/sales/summary', [controllers.Sales, 'summary'])
-    router.get('/sales/time-series', [controllers.Sales, 'timeSeries'])
-    router.get('/sales/performance', [controllers.Sales, 'performance'])
-    router.get('/sales/stockout-risk', [controllers.Sales, 'stockoutRisk'])
-    router.post('/sales/forecast', [controllers.Sales, 'forecast'])
-    router.get('/sales/predictions', [controllers.Sales, 'getPredictions'])
-    router.get('/sales/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
-    router.get('/sales/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
-    router.get('/sales/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
-    router.get('/sales/forecast-variance', [controllers.Sales, 'getForecastVariance']).use([])
+    // Forecast (Demand Forecasting)
+    router.get('/forecast/performance', [controllers.Sales, 'performance'])
+    router.get('/forecast/chart-data', [controllers.Sales, 'chartData'])
+    router.get('/forecast/predictions', [controllers.Sales, 'getPredictions'])
+    router.get('/forecast/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
+    router.get('/forecast/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
+    router.get('/forecast/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
+    router.put('/forecast/stock-levels', [controllers.Sales, 'updateStockLevels'])
 
     // Health Checks
     router.get('/health/live', [controllers.HealthChecks, 'live'])

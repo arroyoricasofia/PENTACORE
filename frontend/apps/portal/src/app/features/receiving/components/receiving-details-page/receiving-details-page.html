@@ -152,6 +152,24 @@
               </div>
             </div>
 
+            @if (order.expectedPallets !== null && order.expectedPallets !== undefined) {
+              <div class="detailRow">
+                <span class="detailLabel">Expected Pallets:</span>
+                <div class="field-wrap w-full">
+                  <span class="viewValue">{{ order.expectedPallets }}</span>
+                </div>
+              </div>
+            }
+
+            @if (order.receivedPallets !== null && order.receivedPallets !== undefined) {
+              <div class="detailRow">
+                <span class="detailLabel">Received Pallets:</span>
+                <div class="field-wrap w-full">
+                  <span class="viewValue">{{ order.receivedPallets }}</span>
+                </div>
+              </div>
+            }
+
             <div class="detailRow">
               <span class="detailLabel">Note:</span>
               <div class="field-wrap w-full">
@@ -168,6 +186,47 @@
                   ></textarea>
                 } @else {
                   <p class="viewValue noteText">{{ editableNote || 'No notes provided.' }}</p>
+                }
+              </div>
+            </div>
+
+            <div class="detailRow">
+              <span class="detailLabel">Attachments:</span>
+              <div class="field-wrap w-full">
+                @if (orderAttachments.length === 0) {
+                  <span class="viewValue">No attachments uploaded.</span>
+                } @else {
+                  <div class="attachmentsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.5rem; margin-top: 0.25rem;">
+                    @for (file of orderAttachments; track file.id) {
+                      <div
+                        class="attachmentCard"
+                        role="button"
+                        tabindex="0"
+                        (click)="previewAttachment(file)"
+                        (keydown.enter)="previewAttachment(file)"
+                        (keydown.space)="previewAttachment(file)"
+                        style="display: flex; align-items: center; gap: 0.5rem; padding: 0.4rem 0.6rem; border: 1px solid #e2e8f0; border-radius: 6px; background: #f8fafc; cursor: pointer;"
+                      >
+                        <div class="attachmentIcon" style="width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; background: #e2e8f0; flex-shrink: 0;">
+                          @if (getFileType(file.originalFilename || '') === 'image' && file.url) {
+                            <img [src]="getImageUrl(file.url)" style="width: 100%; height: 100%; object-fit: cover;" alt="Preview" />
+                          } @else if (getFileType(file.originalFilename || '') === 'image') {
+                            <i class="pi pi-image" style="color: #3b82f6; font-size: 0.85rem;"></i>
+                          } @else if (getFileType(file.originalFilename || '') === 'video') {
+                            <i class="pi pi-video" style="color: #8b5cf6; font-size: 0.85rem;"></i>
+                          } @else if (getFileType(file.originalFilename || '') === 'pdf') {
+                            <i class="pi pi-file-pdf" style="color: #ef4444; font-size: 0.85rem;"></i>
+                          } @else {
+                            <i class="pi pi-file" style="color: #64748b; font-size: 0.85rem;"></i>
+                          }
+                        </div>
+                        <div style="min-width: 0; line-height: 1.2;">
+                          <span style="display: block; font-size: 0.75rem; font-weight: 500; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" [title]="file.originalFilename">{{ file.originalFilename }}</span>
+                          <span style="font-size: 0.65rem; color: #64748b;">{{ (file.size ? (file.size / (1024 * 1024)).toFixed(2) : 0) }} MB</span>
+                        </div>
+                      </div>
+                    }
+                  </div>
                 }
               </div>
             </div>
@@ -203,6 +262,9 @@
                       : 'Transfer Quantity'
                 }}
               </th>
+              @if (order && order.status !== 'pending') {
+                <th style="padding: 0.75rem 1rem; text-align: left; font-size: 0.78rem; font-weight: 600; color: #475569; text-transform: uppercase;">Received Quantity</th>
+              }
               <th class="colSupply">Supply</th>
               <th class="colUnit">Unit</th>
               <th class="colActions"></th>
@@ -237,6 +299,19 @@
                     }
                   </div>
                 </td>
+                @if (order && order.status !== 'pending') {
+                  <td style="padding: 0.75rem 1rem; vertical-align: middle;">
+                    <div style="display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; line-height: 1.25;">
+                      <span style="font-weight: 600; color: #16a34a;">Good: {{ item.received || 0 }}</span>
+                      @if (item.receivedSemiDamaged) {
+                        <span style="font-weight: 500; color: #ea580c;">Semi-Damaged: {{ item.receivedSemiDamaged }}</span>
+                      }
+                      @if (item.receivedDamaged) {
+                        <span style="font-weight: 500; color: #dc2626;">Damaged: {{ item.receivedDamaged }}</span>
+                      }
+                    </div>
+                  </td>
+                }
                 <td class="colSupply">
                   @if (isEditing) {
                     <p-select
@@ -283,6 +358,147 @@
         </table>
       </div>
 
+      <!-- ── Discrepancy Reports Section ─────────────────────────────── -->
+      @if (linkedDiscrepancies.length > 0) {
+        <div class="itemsSection" style="margin-top: 1.5rem;">
+          <div class="itemsHeader">
+            <span class="itemsTitle">Discrepancies</span>
+          </div>
+
+          <div class="discrepancyList" style="display: flex; flex-direction: column; gap: 1rem;">
+            @for (dr of linkedDiscrepancies; track dr.id; let idx = $index) {
+              <div class="discrepancyDetailsCard" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 1.25rem; background: #fafafa;">
+                <div class="cardHeaderRow" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <i class="pi pi-exclamation-triangle" style="color: #f59e0b; font-size: 1.2rem;"></i>
+                    <strong style="font-size: 0.95rem; color: #1e293b;">Report #{{ idx + 1 }}</strong>
+                    <span class="statusChip" [ngClass]="getDiscrepancyStatusClass(dr.status)">
+                      {{ getDiscrepancyStatusLabel(dr.status) }}
+                    </span>
+                  </div>
+                  <div>
+                    <p-button
+                      label="View Details"
+                      icon="pi pi-external-link"
+                      severity="secondary"
+                      size="small"
+                      [outlined]="true"
+                      (onClick)="onViewDiscrepancy(dr.id)"
+                    />
+                  </div>
+                </div>
+
+                <div class="detailsGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1rem; font-size: 0.85rem; color: #475569;">
+                  <div>
+                    <strong>Reason:</strong> {{ getDiscrepancyReasonLabel(dr.reason) }}
+                  </div>
+                  <div>
+                    <strong>Supervisor:</strong> {{ dr.supervisor ? (dr.supervisor.name || (dr.supervisor.firstName + ' ' + dr.supervisor.lastName)) : (dr.warehouseSupervisor || 'N/A') }}
+                  </div>
+                  <div>
+                    <strong>Pallet Number:</strong> {{ dr.pallet !== null ? dr.pallet : 'N/A' }}
+                  </div>
+                </div>
+
+                @if (dr.description) {
+                  <div style="font-size: 0.85rem; margin-bottom: 1rem; padding: 0.5rem; background: #f1f5f9; border-radius: 4px; color: #334155;">
+                    <strong>Remarks:</strong> {{ dr.description }}
+                  </div>
+                }
+
+                <div class="discrepancyItemsTableWrapper" style="margin-bottom: 1rem;">
+                  <table class="itemsTable" style="background: #ffffff; border-radius: 6px;">
+                    <thead>
+                      <tr class="tableHeaderRow" style="font-size: 0.75rem;">
+                        <th>Product</th>
+                        <th>Source Stock</th>
+                        <th style="text-align: center;">Semi-Damaged Qty</th>
+                        <th style="text-align: center;">Damaged Qty</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      @for (di of dr.items; track di.id) {
+                        <tr class="tableRow" style="font-size: 0.8rem;">
+                          <td>
+                            <div class="productCell">
+                              <span class="itemName" style="font-size: 0.8rem;">{{ di.variation?.product?.name || 'Unknown Product' }}</span>
+                              <span class="itemVariant" style="font-size: 0.72rem;">{{ di.variation?.name || 'N/A' }}</span>
+                              <span class="itemSku" style="font-size: 0.68rem;">{{ di.variation?.sku || 'N/A' }}</span>
+                            </div>
+                          </td>
+                          <td>
+                            {{ di.sourceSupply === 'semi_damaged' ? 'Semi-Damaged' : 'Good' }}
+                          </td>
+                          <td style="text-align: center; font-weight: 600; color: #d97706;">
+                            {{ di.sourceSupply === 'semi_damaged' ? '-' : di.semiDamaged }}
+                          </td>
+                          <td style="text-align: center; font-weight: 600; color: #dc2626;">
+                            {{ di.damaged }}
+                          </td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                </div>
+
+                @if (dr.attachments && dr.attachments.length > 0) {
+                  <div style="font-size: 0.82rem; margin-top: 1rem;">
+                    <strong style="display: block; margin-bottom: 0.5rem;">Attachments ({{ dr.attachments.length }}):</strong>
+                    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+                      @for (file of dr.attachments; track file.id) {
+                        <div
+                          class="attachmentBadge"
+                          role="button"
+                          tabindex="0"
+                          (click)="previewAttachment(file)"
+                          (keydown.enter)="previewAttachment(file)"
+                          (keydown.space)="previewAttachment(file)"
+                          style="display: inline-flex; align-items: center; gap: 0.5rem; background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.35rem 0.6rem; font-size: 0.75rem; color: #334155; box-shadow: 0 1px 2px rgba(0,0,0,0.05); cursor: pointer;"
+                        >
+                          <div style="width: 20px; height: 20px; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 3px; background: #f1f5f9; flex-shrink: 0;">
+                            @if (file.url && (file.originalFilename ?? file.key ?? '').match('\\.(jpg|jpeg|png|gif|webp|svg)$')) {
+                              <img [src]="getImageUrl(file.url)" style="width: 100%; height: 100%; object-fit: cover;" alt="Preview" />
+                            } @else {
+                              <i class="pi pi-paperclip" style="font-size: 0.75rem; color: #64748b;"></i>
+                            }
+                          </div>
+                          <span style="font-weight: 500;">{{ file.originalFilename || file.key }}</span>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      @if (canFinalizeOrder) {
+        <div class="section finalizePanel">
+          <div class="finalizePanelHeader">
+            <div class="finalizePanelIcon">
+              <i class="pi pi-check-circle"></i>
+            </div>
+            <div class="finalizePanelText">
+              <p class="finalizePanelTitle">Ready for Finalization</p>
+              <p class="finalizePanelDesc">
+                The receiver has confirmed this shipment. Review the received quantities and any
+                attached discrepancy reports below, then finalize the order to apply all stock
+                changes to inventory.
+              </p>
+            </div>
+          </div>
+          <p-button
+            label="Finalize Order"
+            icon="pi pi-check-circle"
+            severity="success"
+            [loading]="isFinalizing"
+            (onClick)="onFinalize()"
+          />
+        </div>
+      }
+
       <div class="formFooter">
         <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onCancel()" />
 
@@ -323,12 +539,22 @@
           />
         }
 
-        @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_MANAGE)) {
+        @if (canConfirmOrder && authService.hasPermission(PermissionAction.RECEIVING_CONFIRM)) {
           <p-button
             label="Confirm Receipt"
             severity="primary"
             (onClick)="navigateToConfirm()"
             class="confirmBtn"
+          />
+        }
+
+        @if (canFinalizeOrder) {
+          <p-button
+            label="Finalize Order"
+            icon="pi pi-check-circle"
+            severity="success"
+            [loading]="isFinalizing"
+            (onClick)="onFinalize()"
           />
         }
       </div>
@@ -385,3 +611,65 @@
 }
 
 <p-toast />
+<p-confirmDialog />
+
+<!-- Attachment Preview Dialog -->
+<p-dialog
+  [(visible)]="showPreviewModal"
+  [header]="previewTitle"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '700px', maxWidth: '96vw' }"
+  styleClass="previewDialog"
+  appendTo="body"
+>
+  <div class="previewContent" style="display: flex; justify-content: center; align-items: center; min-height: 200px; background: #000000; border-radius: 6px; padding: 1rem; position: relative; overflow: hidden;">
+    @if (previewType === 'image') {
+      <img [src]="safePreviewUrl" alt="Preview" style="max-width: 100%; max-height: 70vh; object-fit: contain;" />
+    } @else if (previewType === 'video') {
+      <video [src]="safePreviewUrl" controls autoplay style="max-width: 100%; max-height: 70vh; object-fit: contain;"></video>
+    } @else if (previewType === 'pdf') {
+      <iframe [src]="safePreviewUrl" style="width: 100%; height: 70vh; border: none; background: #ffffff;"></iframe>
+    } @else {
+      <div class="otherPreview" style="text-align: center; color: #ffffff; padding: 2rem;">
+        <i class="pi pi-file" style="font-size: 3rem; color: #a1a1aa; margin-bottom: 1rem"></i>
+        <p style="margin-bottom: 1.5rem;">Preview not available for this file type.</p>
+        <a [href]="previewUrl" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #3b82f6; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 500;">
+          <i class="pi pi-download"></i> Download File
+        </a>
+      </div>
+    }
+  </div>
+</p-dialog>
+
+<!-- Attachment Preview Dialog -->
+<p-dialog
+  [(visible)]="showPreviewModal"
+  [header]="previewTitle"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '700px', maxWidth: '96vw' }"
+  styleClass="previewDialog"
+  appendTo="body"
+>
+  <div class="previewContent" style="display: flex; justify-content: center; align-items: center; min-height: 200px; background: #000000; border-radius: 6px; padding: 1rem; position: relative; overflow: hidden;">
+    @if (previewType === 'image') {
+      <img [src]="safePreviewUrl" alt="Preview" style="max-width: 100%; max-height: 70vh; object-fit: contain;" />
+    } @else if (previewType === 'video') {
+      <video [src]="safePreviewUrl" controls autoplay style="max-width: 100%; max-height: 70vh; object-fit: contain;"></video>
+    } @else if (previewType === 'pdf') {
+      <iframe [src]="safePreviewUrl" style="width: 100%; height: 70vh; border: none; background: #ffffff;"></iframe>
+    } @else {
+      <div class="otherPreview" style="text-align: center; color: #ffffff; padding: 2rem;">
+        <i class="pi pi-file" style="font-size: 3rem; color: #a1a1aa; margin-bottom: 1rem"></i>
+        <p style="margin-bottom: 1.5rem;">Preview not available for this file type.</p>
+        <a [href]="previewUrl" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #3b82f6; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 500;">
+          <i class="pi pi-download"></i> Download File
+        </a>
+      </div>
+    }
+  </div>
+</p-dialog>
+

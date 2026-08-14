@@ -14,13 +14,10 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { CheckboxModule } from 'primeng/checkbox';
-import { RadioButtonModule } from 'primeng/radiobutton';
 import { DividerModule } from 'primeng/divider';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
-import { WarehouseScope, User, Warehouse } from '@pentacore/models';
-import { HttpClient } from '@angular/common/http';
+import { User } from '@pentacore/models';
 import { forkJoin } from 'rxjs';
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
@@ -45,8 +42,6 @@ export interface EmployeeData {
     ButtonModule,
     InputTextModule,
     SelectModule,
-    CheckboxModule,
-    RadioButtonModule,
     DividerModule,
     MessageModule,
     SkeletonModule,
@@ -70,7 +65,6 @@ export class CreateAccountModal implements OnChanges {
   isCreated = signal(false);
 
   roleOptions = signal<{ label: string; value: number }[]>([]);
-  warehouseOptions = signal<{ label: string; value: string }[]>([]);
 
   get isEditMode(): boolean {
     return this.mode() === 'edit';
@@ -101,12 +95,7 @@ export class CreateAccountModal implements OnChanges {
     return this.form.get('assignedRole');
   }
 
-  get warehouseScope() {
-    return this.form.get('warehouseScope');
-  }
-
   private readonly fb = inject(FormBuilder);
-  private readonly http = inject(HttpClient);
   private readonly accountsApi = inject(AccountsApiService);
   private readonly rolesApi = inject(RolesApiService);
 
@@ -134,11 +123,8 @@ export class CreateAccountModal implements OnChanges {
     this.form = this.buildForm();
     this.loading.set(true);
 
-    forkJoin({
-      roles: this.rolesApi.getAll(),
-      warehouses: this.http.get<Warehouse[]>('warehouses'),
-    }).subscribe({
-      next: ({ roles, warehouses }) => {
+    this.rolesApi.getAll().subscribe({
+      next: roles => {
         this.loading.set(false);
         // Filter out the "Owner" role — portal users must not be assigned Owner
         this.roleOptions.set(
@@ -146,8 +132,6 @@ export class CreateAccountModal implements OnChanges {
             .filter(r => r.roleName?.toLowerCase() !== 'owner')
             .map(r => ({ label: r.roleName, value: r.id }))
         );
-
-        this.warehouseOptions.set(warehouses.map(wh => ({ label: wh.name, value: wh.id })));
 
         const data = this.employeeData();
         if (this.isEditMode && data !== null) {
@@ -157,7 +141,6 @@ export class CreateAccountModal implements OnChanges {
       error: () => {
         this.loading.set(false);
         this.roleOptions.set([]);
-        this.warehouseOptions.set([]);
       },
     });
   }
@@ -219,24 +202,12 @@ export class CreateAccountModal implements OnChanges {
 
   private handleCreate(): void {
     const formVal = this.form.value;
-    const isSpecific = formVal.warehouseScope === 'specific';
-
-    const dto = isSpecific
-      ? {
-          firstName: formVal.firstName,
-          lastName: formVal.lastName,
-          email: formVal.email,
-          role: formVal.assignedRole,
-          scope: WarehouseScope.SPECIFIC as const,
-          warehouses: (formVal.warehouseAccess ?? []) as string[],
-        }
-      : {
-          firstName: formVal.firstName,
-          lastName: formVal.lastName,
-          email: formVal.email,
-          role: formVal.assignedRole,
-          scope: WarehouseScope.ALL as const,
-        };
+    const dto = {
+      firstName: formVal.firstName,
+      lastName: formVal.lastName,
+      email: formVal.email,
+      role: formVal.assignedRole,
+    };
 
     this.accountsApi.create(dto).subscribe({
       next: (response: User & { password?: string }) => {
@@ -267,21 +238,15 @@ export class CreateAccountModal implements OnChanges {
     });
 
     const roleId = formVal.assignedRole;
-    const scope =
-      formVal.warehouseScope === 'specific' ? WarehouseScope.SPECIFIC : WarehouseScope.ALL;
-    const warehouses = formVal.warehouseScope === 'specific' ? (formVal.warehouseAccess ?? []) : [];
-
     const role$ = this.accountsApi.updateRole(data.id, roleId);
-    const warehouse$ = this.accountsApi.updateWarehousePermission(data.id, { scope, warehouses });
 
-    forkJoin([basicInfo$, role$, warehouse$]).subscribe({
-      next: ([basicRes, roleRes, warehouseRes]) => {
+    forkJoin([basicInfo$, role$]).subscribe({
+      next: ([basicRes, roleRes]) => {
         this.submitting.set(false);
         // Merge results to get the most complete user state
         const updatedEmployee = {
           ...basicRes,
           roles: roleRes.roles,
-          warehouseAccess: warehouseRes.warehouseAccess,
         };
         this.employeeUpdated.emit(updatedEmployee);
         this.visible.set(false);
@@ -294,8 +259,6 @@ export class CreateAccountModal implements OnChanges {
   }
 
   private patchForm(employee: EmployeeData): void {
-    const hasSpecificWarehouses = employee.warehouseAccess && employee.warehouseAccess.length > 0;
-
     let roleId = employee.role;
     if (typeof employee.role === 'string') {
       const found = this.roleOptions().find(opt => opt.label === employee.role);
@@ -308,8 +271,6 @@ export class CreateAccountModal implements OnChanges {
         employee.lastName ?? (employee.name ? employee.name.split(' ').slice(1).join(' ') : ''),
       email: employee.email ?? '',
       assignedRole: roleId ? Number(roleId) : null,
-      warehouseScope: hasSpecificWarehouses ? 'specific' : 'all',
-      warehouseAccess: employee.warehouseAccess ?? [],
     });
 
     if (this.isEditMode) {
@@ -336,8 +297,6 @@ export class CreateAccountModal implements OnChanges {
         ],
       ],
       assignedRole: [null, Validators.required],
-      warehouseScope: ['all', Validators.required],
-      warehouseAccess: [[]],
     });
   }
 }

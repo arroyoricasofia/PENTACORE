@@ -112,7 +112,7 @@
               <div class="col-content">
                 <div class="info-header">
                   <h3>{{ item.name }}</h3>
-                  <span class="price-ea">Php {{ item.price | number: '1.2-2' }}</span>
+                  <span class="price-ea">Php {{ getItemPrice(item) | number: '1.2-2' }}</span>
                 </div>
 
                 <div class="specs-grid">
@@ -153,6 +153,25 @@
     <aside class="summary-aside">
       <div class="summary-card">
         <h2 class="summary-title">Order Summary</h2>
+
+        @if (store.warehouseOptions().length > 0) {
+          <div class="summary-warehouse-field">
+            <label for="cart-warehouse-select" class="summary-field-label">
+              <i class="pi pi-building"></i> Fulfillment Location
+            </label>
+            <p-select
+              inputId="cart-warehouse-select"
+              [options]="store.warehouseOptions()"
+              [ngModel]="store.selectedWarehouseId()"
+              (ngModelChange)="store.setSelectedWarehouse($event)"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="Select Warehouse"
+              styleClass="w-full cart-warehouse-dropdown"
+            />
+          </div>
+        }
+
         <div class="summary-row">
           @if (store.loading()) {
             <p-skeleton width="140px" height="1rem"></p-skeleton>

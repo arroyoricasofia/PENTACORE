@@ -28,6 +28,26 @@
         (ngModelChange)="applyFilters()"
       ></p-select>
 
+      <p-select
+        [options]="channelOptions"
+        [(ngModel)]="selectedChannel"
+        placeholder="Filter by channel"
+        [showClear]="true"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+      ></p-select>
+
+      <p-select
+        [options]="destinationOptions"
+        [(ngModel)]="selectedDestination"
+        placeholder="Filter by destination"
+        [showClear]="true"
+        optionLabel="label"
+        optionValue="value"
+        (ngModelChange)="applyFilters()"
+      ></p-select>
+
       <p-button
         icon="pi pi-refresh"
         [outlined]="true"
@@ -59,7 +79,7 @@
       [rowsPerPageOptions]="[5, 10, 20]"
       [showCurrentPageReport]="true"
       currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
-      styleClass="p-datatable-sm"
+      class="p-datatable-sm"
       [tableStyle]="{ 'min-width': '1000px' }"
     >
       <ng-template pTemplate="header">
@@ -90,23 +110,25 @@
             }
           </td>
           <td>
-            @if ($any(item.metadata)?.amount !== null) {
+            @if (item.amount !== null && item.amount !== undefined) {
               <span class="font-bold text-primary"
-                >₱ {{ $any(item.metadata).amount | number: '1.2-2' }}</span
+                >₱ {{ item.amount | number: '1.2-2' }}</span
               >
             } @else {
               <span class="text-muted-foreground">-</span>
             }
           </td>
           <td>
-            @if ($any(item.metadata)?.paymentMethod) {
+            @if (item.paymentMethod || item.channel) {
               <div class="flex flex-col" style="gap: 2px">
-                <span class="font-medium text-xs">{{
-                  formatEnum($any(item.metadata).paymentMethod)
-                }}</span>
-                @if ($any(item.metadata).channel) {
+                @if (item.paymentMethod) {
+                  <span class="font-medium text-xs">{{
+                    formatEnum(item.paymentMethod)
+                  }}</span>
+                }
+                @if (item.channel) {
                   <span class="text-xs text-muted-foreground">{{
-                    $any(item.metadata).channel
+                    item.channel
                   }}</span>
                 }
               </div>
@@ -116,7 +138,7 @@
           </td>
           <td>
             <span class="status-tag" [ngClass]="item.status.toLowerCase()">
-              {{ item.status }}
+              {{ item.status === PaymentApprovalStatus.FOR_RESUBMISSION ? 'For Resubmission' : (item.status === PaymentApprovalStatus.CANCELLED ? 'Cancelled' : formatEnum(item.status)) }}
             </span>
           </td>
           <td>
@@ -127,7 +149,8 @@
               </button>
 
               @if (
-                item.status === PaymentApprovalStatus.PENDING &&
+                (item.status === PaymentApprovalStatus.PENDING ||
+                  item.status === PaymentApprovalStatus.FOR_RESUBMISSION) &&
                 authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)
               ) {
                 <button pButton size="small" severity="success" (click)="approve(item)">

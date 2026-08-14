@@ -3,14 +3,18 @@ import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { InputTextModule } from 'primeng/inputtext';
 import { TableModule, TableLazyLoadEvent } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
+import { DatePickerModule } from 'primeng/datepicker';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { Router } from '@angular/router';
 import { RefundsStore } from '../../../store/refunds.store';
 import { RefundRequestStatus, RefundType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-refunds-page',
@@ -19,9 +23,12 @@ import { AuthService } from '../../../../../core/services/auth-service';
     CommonModule,
     InputGroupModule,
     InputGroupAddonModule,
-    AutoCompleteModule,
+    InputTextModule,
     TableModule,
     ButtonModule,
+    SelectModule,
+    MultiSelectModule,
+    DatePickerModule,
     FormsModule,
   ],
   templateUrl: './refunds-page.html',
@@ -29,32 +36,81 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class RefundsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
-  private route = inject(ActivatedRoute);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
-
   readonly store = inject(RefundsStore);
 
   searchValue = '';
-  filteredSuggestions: string[] = [];
+  dateFrom: Date | null = null;
+  dateTo: Date | null = null;
+  selectedType: RefundType | null = null;
+  selectedStatuses: RefundRequestStatus[] = [];
+
+  readonly typeOptions = [
+    { label: 'Full Refund', value: RefundType.FULL },
+    { label: 'Partial Refund', value: RefundType.PARTIAL },
+  ];
+
+  readonly statusOptions = [
+    { label: 'Pending', value: RefundRequestStatus.PENDING },
+    { label: 'Under Review', value: RefundRequestStatus.UNDER_REVIEW },
+    { label: 'Approved', value: RefundRequestStatus.APPROVED },
+    { label: 'Awaiting Return', value: RefundRequestStatus.AWAITING_RETURN },
+    { label: 'Awaiting Payout', value: RefundRequestStatus.AWAITING_PAYOUT },
+    { label: 'Completed', value: RefundRequestStatus.COMPLETED },
+    { label: 'Rejected', value: RefundRequestStatus.REJECTED },
+  ];
 
   ngOnInit() {
-    this.titleService.setTitle('Refunds | Pentacore');
-    this.store.refresh();
+    this.titleService.setTitle(`Refunds | ${this.brandThemeService.companyName()}`);
+    // Note: no store.refresh() here — withHooks.onInit already triggers the initial load
   }
 
-  onSearch() {
+  onSearchInput(): void {
     this.store.setQuery(this.searchValue);
   }
 
-  onSearchComplete(event: AutoCompleteCompleteEvent) {
-    // This could ideally call a lightweight search API, but for now we filter locally or just use the current data
-    this.filteredSuggestions = this.store
-      .refunds()
-      .map(r => r.order?.trackingId)
-      .filter((o): o is string => !!o && o.toLowerCase().includes(event.query.toLowerCase()));
+  onSearchClear(): void {
+    this.searchValue = '';
+    this.store.setQuery('');
+  }
+
+  onTypeChange(): void {
+    this.store.setType(this.selectedType);
+  }
+
+  onStatusChange(): void {
+    this.store.setStatus(this.selectedStatuses);
+  }
+
+  onDateFromChange(): void {
+    this.store.setFrom(this.dateFrom ? this.dateFrom.toISOString() : null);
+  }
+
+  onDateToChange(): void {
+    this.store.setTo(this.dateTo ? this.dateTo.toISOString() : null);
+  }
+
+  hasActiveFilters(): boolean {
+    return !!(
+      this.searchValue ||
+      this.dateFrom ||
+      this.dateTo ||
+      this.selectedType ||
+      this.selectedStatuses.length
+    );
+  }
+
+  clearFilters(): void {
+    this.searchValue = '';
+    this.dateFrom = null;
+    this.dateTo = null;
+    this.selectedType = null;
+    this.selectedStatuses = [];
+    this.store.clearFilters();
   }
 
   onLazyLoad(event: TableLazyLoadEvent) {
@@ -63,10 +119,6 @@ export class RefundsPage implements OnInit {
     if (event.rows) {
       this.store.setPageSize(event.rows);
     }
-  }
-
-  onFilter() {
-    alert('Filter panel opening...');
   }
 
   viewDetails(requestId: string) {

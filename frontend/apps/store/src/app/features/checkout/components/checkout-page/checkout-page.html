@@ -10,7 +10,7 @@
           (keydown.space)="navigateToPreviousPage()"
           variant="text"
           [rounded]="true"
-          aria-label="Go back to cart"
+        aria-label="Go back to cart"
         />
         <h1>Checkout</h1>
       </div>
@@ -42,7 +42,7 @@
               <div class="input-group mb-4">
                 <label for="address">Selected Shipping Address</label>
                 <div class="readonly-display-field">
-                  <i class="pi pi-map-marker mr-2 text-primary"></i>
+                  <i class="pi pi-map-marker mr-2 text-secondary"></i>
                   <span class="address-text">{{
                     userAddress() || 'Select or add a shipping address'
                   }}</span>
@@ -80,8 +80,9 @@
                 @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
                   <p-button
                     [text]="true"
+                    severity="secondary"
                     size="small"
-                    styleClass="p-0 mt-2 font-semibold text-primary"
+                    styleClass="p-0 mt-2 font-semibold text-secondary"
                     icon="pi pi-check-circle"
                     label="Set selected as default"
                     [loading]="checkoutStore.isSettingDefaultAddress()"
@@ -93,7 +94,7 @@
 
               @if (!showNewAddressForm()) {
                 <p-button
-                  severity="primary"
+                  severity="secondary"
                   icon="pi pi-plus"
                   (click)="openNewAddressForm()"
                   styleClass="w-full mb-4"
@@ -200,12 +201,12 @@
                   <div class="form-actions">
                     <p-button
                       [outlined]="true"
-                      severity="secondary"
                       (click)="closeNewAddressForm()"
                       styleClass="w-full"
                       label="Cancel"
                     />
                     <p-button
+                      severity="secondary"
                       [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
                       [loading]="checkoutStore.isSavingAddress()"
                       (click)="saveNewAddress()"
@@ -245,58 +246,47 @@
               </div>
 
               <div class="nested-sections">
-                <div class="nested-box mb-3">
+                <div class="nested-box delivery-method-box mb-3">
                   <div class="box-header">
-                    <span class="box-label">Delivery Method</span>
+                    <span class="box-label flex align-items-center gap-2">
+                      <i class="pi pi-truck text-primary font-bold text-xl"></i>
+                      Delivery Method
+                    </span>
                     <p-button
                       [outlined]="true"
-                      severity="secondary"
+                      severity="primary"
                       (click)="onChangeFulfillment()"
                       label="Change"
                     />
                   </div>
                   <div class="box-content">
-                    <div class="box-detail flex align-items-center gap-2">
-                      {{ fulfillment().method }}
-                      @if (
-                        checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
-                        checkoutStore.selectedWarehouse()
-                      ) {
-                        <span class="status-pill" [class]="fulfillmentStatusClass()">
+                    <div class="box-detail flex align-items-center gap-2 font-semibold">
+                      <span>{{ fulfillment().method }}</span>
+                    </div>
+                    @if (checkoutStore.selectedWarehouse()) {
+                      <div class="box-detail font-bold mt-2 flex align-items-center">
+                        <i class="pi pi-building text-primary mr-1_5"></i>
+                        {{ checkoutStore.selectedWarehouse()?.name }}
+                        <span class="status-pill ml-2" [class]="fulfillmentStatusClass()">
                           {{ fulfillmentStatusLabel() }}
                         </span>
-                      }
-                    </div>
-                    @if (
-                      checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
-                      checkoutStore.selectedWarehouse()
-                    ) {
-                      <div class="box-detail font-bold mt-2">
-                        <i class="pi pi-building mr-1"></i>
-                        {{ checkoutStore.selectedWarehouse()?.name }}
                       </div>
                       <div class="box-subtext">
                         {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }},
                         {{ checkoutStore.selectedWarehouse()?.address?.province }}
                       </div>
                     } @else {
-                      <div class="box-subtext">
-                        Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
+                      <div class="box-subtext text-red-500 font-medium mt-2 flex align-items-center gap-1">
+                        <i class="pi pi-exclamation-circle"></i>
+                        No warehouse location selected. Click "Change" to choose a location.
+                      </div>
+                    }
+                    @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.DELIVERY) {
+                      <div class="box-subtext mt-1">
+                        Delivery Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
                       </div>
                     }
                   </div>
-                </div>
-
-                <div class="nested-box">
-                  <div class="box-header">
-                    <span class="box-label">Payment Method</span>
-                  </div>
-                  <app-payment-method-select
-                    [total]="total()"
-                    [(selectedPaymentType)]="selectedPaymentType"
-                    [(selectedChannel)]="selectedChannel"
-                    [(selectedSavedMethod)]="selectedSavedMethod"
-                  />
                 </div>
               </div>
             </div>
@@ -317,7 +307,7 @@
                 <div class="product-details">
                   <div class="details-header">
                     <span class="product-name">{{ item.name }}</span>
-                    <span class="product-price">Php {{ item.price | number: '1.2-2' }}</span>
+                    <span class="product-price">Php {{ (item.price * item.qty) | number: '1.2-2' }}</span>
                   </div>
 
                   <div class="specs-container">
@@ -340,7 +330,8 @@
 
                   @if (item.warning) {
                     <div class="alert-box">
-                      <i class="pi pi-info-circle"></i> {{ item.warning }}
+                      <i class="pi pi-exclamation-triangle alert-icon"></i>
+                      <span>{{ item.warning }}</span>
                     </div>
                   }
                 </div>
@@ -374,7 +365,7 @@
             </div>
           } @else {
             <p-button
-              severity="primary"
+              severity="secondary"
               icon="pi pi-ticket"
               label="Select a Coupon"
               (click)="onChangePromo()"
@@ -391,10 +382,17 @@
                 <span>Subtotal ({{ items().length }} items)</span>
                 <span class="val">₱ {{ subtotal() | number: '1.2-2' }}</span>
               </div>
-              <div class="summary-row">
-                <span>Discount</span>
-                <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
-              </div>
+              @if (customerDiscountAmount() > 0 && customerDiscountAmount() >= couponDiscountAmount()) {
+                <div class="summary-row">
+                  <span class="text-primary font-medium">Customer Discount ({{ customerDiscountPercentage() }}%)</span>
+                  <span class="val text-green-600">- ₱ {{ customerDiscountAmount() | number: '1.2-2' }}</span>
+                </div>
+              } @else if (discountAmount() > 0) {
+                <div class="summary-row">
+                  <span>Discount</span>
+                  <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
+                </div>
+              }
               <div class="summary-row">
                 <span>VAT (12%)</span>
                 <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
@@ -412,7 +410,7 @@
               </div>
 
               <p-button
-                severity="primary"
+                severity="secondary"
                 [rounded]="true"
                 (click)="onProceed()"
                 [loading]="checkoutStore.isSubmitting()"
@@ -426,6 +424,11 @@
                   {{ validationMessage() }}
                 </div>
               }
+
+              <div class="payment-notice-subtext text-500 text-center text-xs mt-3 flex align-items-center justify-content-center">
+                <i class="pi pi-info-circle mr-1 text-secondary"></i>
+                <span>Payment details & instructions will be laid out after order confirmation.</span>
+              </div>
             </div>
           </div>
         </div>
@@ -465,3 +468,9 @@
 
 <!-- Select Coupon Modal -->
 <app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />
+
+<!-- Wallet Cash In Modal -->
+<app-wallet-cash-in-page
+  [(visible)]="showCashInModal"
+  (cashInCompleted)="onCashInCompleted()"
+/>

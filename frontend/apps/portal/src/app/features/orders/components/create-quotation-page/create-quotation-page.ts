@@ -1,5 +1,6 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, signal, DestroyRef, ChangeDetectorRef } from '@angular/core';
+import { Component, inject, OnInit, signal, effect, DestroyRef, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
@@ -17,6 +18,7 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { CreateCustomer } from '../../../customers/components/create-customer/create-customer';
 import { SelectedItem, SelectItems } from '../select-items/select-items';
+import { CheckboxModule } from 'primeng/checkbox';
 import { FormArray } from '@angular/forms';
 import { SearchGuestCustomerModal } from '../../../customers/components/search-guest-customer-modal/search-guest-customer-modal';
 import {
@@ -25,19 +27,22 @@ import {
 } from '../fulfillment-method-modal/fulfillment-method-modal';
 import {
   GuestCustomerIndexResponse,
-  Warehouse,
+
   SupplyType,
   DeliveryMethod,
   Psgc,
   PsgcCityMunicipality,
   SocialPlatform,
 } from '@pentacore/models';
+import { GuestCustomersApiService } from '../../../customers/services/guest-customers-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 interface SocialFormValue {
   platform: string;
@@ -53,6 +58,7 @@ interface QuotationItem {
   discountPrice: number | null;
   supply: SupplyType;
 }
+
 
 @Component({
   selector: 'app-create-quotation-page',
@@ -71,6 +77,7 @@ interface QuotationItem {
     TableModule,
     ConfirmDialogModule,
     ToastModule,
+    CheckboxModule,
     CreateCustomer,
     SelectItems,
     SearchGuestCustomerModal,
@@ -82,18 +89,47 @@ interface QuotationItem {
 })
 export class CreateQuotationPage implements OnInit {
   private titleService = inject(Title);
-  private warehouseApi = inject(WarehouseApiService);
+  protected readonly brandThemeService = inject(BrandThemeService);
+
   private quotationsApi = inject(QuotationsApiService);
+  private warehouseApi = inject(WarehouseApiService);
   private addressApi = inject(AddressApiService);
+  private guestCustomersApi = inject(GuestCustomersApiService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
+  private auth = inject(AuthService);
 
-  warehouses = signal<Warehouse[]>([]);
+  warehouses = signal<{ id: string; name: string }[]>([]);
   provinces = signal<Psgc[]>([]);
   cities = signal<PsgcCityMunicipality[]>([]);
   isLoadingProvinces = signal(false);
   isLoadingCities = signal(false);
+  selectedCustomer = signal<GuestCustomerIndexResponse | null>(null);
+
+  constructor() {
+    effect(() => {
+      const user = this.auth.currentUser();
+      const userWarehouses = user?.accessContext?.warehouses ?? [];
+      if (userWarehouses.length > 0) {
+        this.warehouses.set(userWarehouses);
+        if (!this.form.get('warehouseId')?.value && userWarehouses.length === 1) {
+          this.form.patchValue({ warehouseId: userWarehouses[0].id });
+        }
+      } else if (user) {
+        this.warehouseApi.getForFulfillment().subscribe({
+          next: list => {
+            const mapped = list.map(w => ({ id: w.id, name: w.name }));
+            this.warehouses.set(mapped);
+            if (!this.form.get('warehouseId')?.value && mapped.length === 1) {
+              this.form.patchValue({ warehouseId: mapped[0].id });
+            }
+          },
+          error: err => console.error('Failed to load warehouses', err),
+        });
+      }
+    });
+  }
 
   socialPlatformOptions = Object.values(SocialPlatform).map(val => ({
     label: val.charAt(0).toUpperCase() + val.slice(1),
@@ -105,6 +141,10 @@ export class CreateQuotationPage implements OnInit {
     switch (platform) {
       case SocialPlatform.FACEBOOK:
         return 'pi-facebook';
+      case SocialPlatform.INSTAGRAM:
+        return 'pi-instagram';
+      case SocialPlatform.TWITTER:
+        return 'pi-twitter';
       case SocialPlatform.LINKEDIN:
         return 'pi-linkedin';
       case SocialPlatform.WHATSAPP:
@@ -112,9 +152,7 @@ export class CreateQuotationPage implements OnInit {
       case SocialPlatform.TELEGRAM:
         return 'pi-telegram';
       case SocialPlatform.VIBER:
-        return 'pi-viber';
-      case SocialPlatform.INSTAGRAM:
-        return 'pi-instagram';
+        return 'pi-phone';
       case SocialPlatform.WEBSITE:
         return 'pi-globe';
       default:
@@ -123,15 +161,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Create Quotation | Pentacore');
-
-    // Load warehouses on init
-    this.warehouseApi
-      .getAll()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe(res => {
-        this.warehouses.set(res);
-      });
+    this.titleService.setTitle(`Create Quotation | ${this.brandThemeService.companyName()}`);
 
     // Load all provinces on init (same pattern as store checkout)
     this.isLoadingProvinces.set(true);
@@ -165,37 +195,32 @@ export class CreateQuotationPage implements OnInit {
         },
         error: () => this.isLoadingCities.set(false),
       });
-
-    // Check for auto-open query param
-    const openSearch = this.route.snapshot.queryParamMap.get('openSearch');
-    if (openSearch === 'true') {
-      setTimeout(() => this.showSearchModal.set(true), 0);
-    }
   }
 
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
-  private auth = inject(AuthService);
 
   showCreateCustomerDialog = false;
   showItemsDialog = signal(false);
   showSearchModal = signal(false);
   showFulfillmentModal = signal(false);
+  isSubmitting = signal(false);
 
   form: FormGroup = this.fb.group({
-    customerProfile: ['', Validators.required],
+    customerProfile: [''],
     warehouseId: ['', Validators.required],
     clientName: ['', Validators.required],
     companyName: [''],
     contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
-    customerEmail: ['', [Validators.email]],
+    customerEmail: ['', [Validators.required, Validators.email]],
     addressLine: ['', Validators.required],
     cityMunicipality: [null as PsgcCityMunicipality | null, Validators.required],
     province: [null as Psgc | null],
     deliveryCharge: [null, [Validators.required, Validators.min(0)]],
     shippingMethod: [DeliveryMethod.DELIVERY],
+    vat: [true],
     socials: this.fb.array([]),
   });
 
@@ -271,6 +296,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCustomerSelected(customer: GuestCustomerIndexResponse) {
+    this.selectedCustomer.set(customer);
     this.form.patchValue({
       customerProfile: customer.id,
       clientName: `${customer.firstName} ${customer.lastName}`.trim(),
@@ -363,6 +389,10 @@ export class CreateQuotationPage implements OnInit {
       this.form.get('deliveryCharge')?.setValue(0);
       this.form.get('deliveryCharge')?.updateValueAndValidity();
     } else {
+      const currentWh = this.form.get('warehouseId')?.value;
+      if (!currentWh && this.warehouses().length > 0) {
+        this.form.patchValue({ warehouseId: this.warehouses()[0].id });
+      }
       this.form.patchValue({
         shippingMethod: DeliveryMethod.DELIVERY,
       });
@@ -472,7 +502,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   get vat(): number {
-    return this.subtotal * 0.12;
+    return this.form.get('vat')?.value ? this.subtotal * 0.12 : 0;
   }
 
   get grandTotal(): number {
@@ -556,6 +586,7 @@ export class CreateQuotationPage implements OnInit {
   }
 
   private submitQuotation(): void {
+    this.isSubmitting.set(true);
     const rawVal = this.form.getRawValue();
     const selectedCity = rawVal.cityMunicipality as PsgcCityMunicipality | null;
     const selectedProvince = rawVal.province as Psgc | null;
@@ -587,6 +618,7 @@ export class CreateQuotationPage implements OnInit {
       customerPhone: normalizedVal.contactNo,
       shippingMethod: normalizedVal.shippingMethod,
       deliveryCharge: normalizedVal.deliveryCharge ?? 0,
+      vat: normalizedVal.vat ?? true,
       socials: (normalizedVal.socials as SocialFormValue[])
         .map((s: SocialFormValue) => ({
           platform: s.platform as SocialPlatform,
@@ -601,27 +633,67 @@ export class CreateQuotationPage implements OnInit {
       })),
     };
 
-    this.quotationsApi.store(req).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Quotation Created',
-          detail: 'The quotation has been created successfully.',
-          life: 4000,
-        });
-        setTimeout(() => {
-          this.router.navigate(['orders']);
-        }, 1500);
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Creation Failed',
-          detail: 'Failed to create quotation. Please try again.',
-          life: 4000,
-        });
-      },
-    });
+    const doStoreQuotation = (customerId: string) => {
+      req.customerId = customerId;
+      this.quotationsApi.store(req).subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Quotation Created',
+            detail: 'The quotation has been created successfully.',
+            life: 4000,
+          });
+          setTimeout(() => {
+            this.router.navigate(['orders']);
+          }, 1500);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSubmitting.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Creation Failed',
+            detail: err?.error?.message || 'Failed to create quotation. Please try again.',
+            life: 4000,
+          });
+        },
+      });
+    };
+
+    if (!normalizedVal.customerProfile) {
+      const nameParts = (normalizedVal.clientName || '').trim().split(' ');
+      const firstName = nameParts[0] || 'Guest';
+      const lastName = nameParts.slice(1).join(' ') || 'Customer';
+
+      const guestDto = {
+        firstName,
+        lastName,
+        email: normalizedVal.customerEmail || undefined,
+        contactNo: normalizedVal.contactNo || undefined,
+        companyName: normalizedVal.companyName || undefined,
+        addressLine: addressLine,
+        cityMunicipality: cityName,
+        province: provinceName,
+        socials: req.socials,
+      };
+
+      this.guestCustomersApi.create(guestDto).subscribe({
+        next: (createdUser: { id: string }) => {
+          this.form.patchValue({ customerProfile: createdUser.id });
+          doStoreQuotation(createdUser.id);
+        },
+        error: (err: HttpErrorResponse) => {
+          this.isSubmitting.set(false);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Guest Customer Creation Failed',
+            detail: err?.error?.message || 'Failed to create guest customer profile.',
+            life: 4000,
+          });
+        },
+      });
+    } else {
+      doStoreQuotation(normalizedVal.customerProfile);
+    }
   }
 
   private _normalizePlatform(platform: string): SocialPlatform {

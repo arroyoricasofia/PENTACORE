@@ -14,6 +14,8 @@ import Variation from '#models/variation'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
+import { AuthService } from '#services/auth_service'
 
 @inject()
 export default class WarehousesService {
@@ -34,8 +36,8 @@ export default class WarehousesService {
       warehouses.whereILike('name', `%${params.query}%`)
     }
 
-    if (params?.status) {
-      warehouses.whereIn('status', params.status)
+    if (params?.isActive) {
+      warehouses.where('isActive', params.isActive)
     }
 
     const columns: string[] = ['id', 'name', 'is_active']
@@ -163,10 +165,26 @@ export default class WarehousesService {
     const specificStaff = await warehouse
       .related('users')
       .query()
-      .withScopes((scopes) => scopes.ignoreDeleted)
+      .withScopes((scopes) => {
+        scopes.ignoreDeleted()
+        scopes.ignoreInactive()
+      })
       .where('user_type', UserType.EMPLOYEE)
-      .select('id', 'firstName', 'lastName', 'email', 'userType')
+      .whereNull('warehouse_scopes.revoked_at')
+      .where((query) => {
+        query
+          .whereNull('warehouse_scopes.expires_at')
+          .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
+      })
+      .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
       .preload('roles')
+      .preload('warehouseScopes', (q) => {
+        q.where('warehouse_id', id)
+          .whereNull('revoked_at')
+          .where((exp) =>
+            exp.whereNull('expires_at').orWhere('expires_at', '>', DateTime.utc().toSQL()!)
+          )
+      })
 
     let combinedStaff = specificStaff
 
@@ -174,12 +192,23 @@ export default class WarehousesService {
       const specificIds = specificStaff.map((s) => s.id)
 
       const allScopeQuery = User.query()
-        .withScopes((scopes) => scopes.ignoreDeleted)
+        .withScopes((scopes) => {
+          scopes.ignoreDeleted()
+          scopes.ignoreInactive()
+        })
         .where('user_type', UserType.EMPLOYEE)
         .where('warehouse_scope', WarehouseScope.ALL)
+        .where('isActive', true)
         .whereNotIn('user_type', [UserType.ROOT, UserType.SYSTEM_ADMIN])
-        .select('id', 'firstName', 'lastName', 'email', 'userType')
+        .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
         .preload('roles')
+        .preload('warehouseScopes', (q) => {
+          q.where('warehouse_id', id)
+            .whereNull('revoked_at')
+            .where((exp) =>
+              exp.whereNull('expires_at').orWhere('expires_at', '>', DateTime.utc().toSQL()!)
+            )
+        })
 
       if (specificIds.length > 0) {
         allScopeQuery.whereNotIn('id', specificIds)
@@ -270,6 +299,34 @@ export default class WarehousesService {
     return warehouse.serialize()
   }
 
+  async setDefault(id: string, actor?: User) {
+    logger.info('WarehousesService set default called', { id })
+    const warehouse = await Warehouse.findOrFail(id)
+
+    if (warehouse.isDefault) {
+      logger.warn('warehouse is already the default', { warehouse })
+      return warehouse.serialize()
+    }
+
+    await db.transaction(async (trx) => {
+      await Warehouse.query({ client: trx }).where('isDefault', true).update({ isDefault: false })
+
+      warehouse.useTransaction(trx)
+      warehouse.isDefault = true
+      await warehouse.save()
+    })
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'warehouse.default',
+        auditableType: 'Warehouse',
+        auditableId: warehouse.id,
+      })
+
+      return true
+    }
+  }
+
   async restoreWarehouse(id: string, actor?: User, ctx?: HttpContext) {
     logger.info('WarehousesService restoreWarehouse called', { id })
     const warehouse = await Warehouse.findOrFail(id)
@@ -322,7 +379,7 @@ export default class WarehousesService {
   async assignStaffToWarehouse(
     warehouseId: string,
     staff: WarehouseStaffRequest,
-    actor?: User,
+    actor: User,
     ctx?: HttpContext
   ) {
     console.log('Assign staff payload:', JSON.stringify(staff, null, 2))
@@ -340,52 +397,153 @@ export default class WarehousesService {
 
     const userMap = new Map(users.map((u) => [u.id, u]))
     const trx = await db.transaction()
+    const affectedUserIds = new Set<string>()
 
     try {
       for (const member of staff) {
         const user = userMap.get(member.id)!
 
-        if (user.userType !== UserType.EMPLOYEE && user.userType !== UserType.ROOT) {
-          logger.warn(
-            `Skipping warehouse assignment: User with ID ${member.id} is not a staff member`,
-            {
-              userType: user.userType,
-            }
+        if (user.userType !== UserType.EMPLOYEE) {
+          throw new Exception(`User ${member.id} is not an employee`, { status: 422 })
+        }
+
+        if (user.warehouseScope === WarehouseScope.ALL) {
+          const now = DateTime.utc()
+          await trx.rawQuery(
+            `
+              INSERT INTO warehouse_scopes (
+                user_id, warehouse_id, role, expires_at, revoked_at,
+                assigned_by, revoked_by, created_at, updated_at
+              )
+              SELECT ?, warehouse.id, NULL, NULL, NULL, ?, NULL, ?, ?
+              FROM warehouses AS warehouse
+              WHERE warehouse.is_active = TRUE AND warehouse.deleted_at IS NULL
+              ON CONFLICT (user_id, warehouse_id) DO NOTHING
+            `,
+            [user.id, actor.id, now.toJSDate(), now.toJSDate()]
           )
-          continue
+
+          await trx
+            .from('users')
+            .where('id', user.id)
+            .update({ warehouse_scope: WarehouseScope.SPECIFIC })
+          user.warehouseScope = WarehouseScope.SPECIFIC
+          affectedUserIds.add(user.id)
         }
 
         if (member.action === 'add') {
-          // Check if already attached to avoid unique constraint violations
-          const exists = await warehouse
-            .useTransaction(trx)
-            .related('users')
-            .query()
+          const now = DateTime.utc()
+          const expiresAt = member.durationMinutes
+            ? now.plus({ minutes: member.durationMinutes })
+            : member.expiresAt
+              ? DateTime.fromISO(member.expiresAt, { setZone: true }).toUTC()
+              : null
+
+          if (expiresAt && (!expiresAt.isValid || expiresAt <= now.plus({ minutes: 4 }))) {
+            throw new Exception('Expiration must be at least 5 minutes in the future', {
+              status: 422,
+            })
+          }
+          if (expiresAt && expiresAt > now.plus({ days: 30 })) {
+            throw new Exception('Temporary warehouse access cannot exceed 30 days', {
+              status: 422,
+            })
+          }
+
+          // Check for an existing ACTIVE scope (not revoked, not expired)
+          const activeScope = await trx
+            .from('warehouse_scopes')
             .where('user_id', member.id)
+            .where('warehouse_id', warehouseId)
+            .whereNull('revoked_at')
+            .where((q) => {
+              q.whereNull('expires_at').orWhere('expires_at', '>', now.toJSDate())
+            })
             .first()
 
-          if (!exists) {
-            await warehouse
-              .useTransaction(trx)
-              .related('users')
-              .attach({
-                [member.id]: {
-                  role: member.role || null,
-                },
-              })
-            logger.info('Staff member added to warehouse', { warehouseId, staffId: member.id })
+          if (activeScope && !member.force) {
+            // Rollback and throw a 409 so the frontend can prompt for confirmation
+            await trx.rollback()
+            throw new Exception(
+              'User already has an active scope for this warehouse. Confirming will replace it immediately.',
+              { status: 409, code: 'E_SCOPE_CONFLICT' }
+            )
           }
+
+          if (activeScope && member.force) {
+            // Expire the existing active scope immediately
+            await trx
+              .from('warehouse_scopes')
+              .where('user_id', member.id)
+              .where('warehouse_id', warehouseId)
+              .whereNull('revoked_at')
+              .where((q) => {
+                q.whereNull('expires_at').orWhere('expires_at', '>', now.toJSDate())
+              })
+              .update({
+                expires_at: now.toJSDate(),
+                updated_at: now.toJSDate(),
+              })
+          }
+
+          // Check for any existing row (possibly expired/revoked) to decide insert vs update
+          const anyExisting = await trx
+            .from('warehouse_scopes')
+            .where('user_id', member.id)
+            .where('warehouse_id', warehouseId)
+            .first()
+
+          const values = {
+            role: member.role || null,
+            expires_at: expiresAt?.toJSDate() ?? null,
+            revoked_at: null,
+            assigned_by: actor?.id ?? null,
+            revoked_by: null,
+            updated_at: now.toJSDate(),
+            expiring_notification_sent_at: null,
+            expired_notification_sent_at: null,
+          }
+
+          if (anyExisting) {
+            await trx
+              .from('warehouse_scopes')
+              .where('user_id', member.id)
+              .where('warehouse_id', warehouseId)
+              .update(values)
+          } else {
+            await trx.table('warehouse_scopes').insert({
+              user_id: member.id,
+              warehouse_id: warehouseId,
+              created_at: now.toJSDate(),
+              ...values,
+            })
+          }
+          affectedUserIds.add(member.id)
+          logger.info('Staff member added to warehouse', { warehouseId, staffId: member.id })
         } else if (member.action === 'remove') {
-          await warehouse.useTransaction(trx).related('users').detach([member.id])
+          await trx
+            .from('warehouse_scopes')
+            .where('user_id', member.id)
+            .where('warehouse_id', warehouseId)
+            .update({
+              revoked_at: DateTime.utc().toJSDate(),
+              revoked_by: actor?.id ?? null,
+              updated_at: DateTime.utc().toJSDate(),
+            })
+          affectedUserIds.add(member.id)
           logger.info('Staff member removed from warehouse', { warehouseId, staffId: member.id })
         }
       }
 
       await trx.commit()
 
+      await Promise.all(
+        [...affectedUserIds].map((userId) => AuthService.clearAccessContext(userId))
+      )
+
       if (actor) {
         await this.audit.log(actor, {
-          event: 'warehouse.staff_updated',
+          event: 'warehouse.access_updated',
           auditableType: 'Warehouse',
           auditableId: warehouse.id,
           newValues: { staff },
@@ -402,5 +560,28 @@ export default class WarehousesService {
       })
       throw error
     }
+  }
+
+  async getWarehousesForStaffUser(userId: string) {
+    logger.info('WarehousesService getWarehousesForStaffUser called', { userId })
+
+    const user = await User.query()
+      .where('id', userId)
+      .preload('warehouses', (query) => {
+        query.withScopes((scopes) => scopes.ignoreDeleted)
+      })
+      .firstOrFail()
+
+    logger.info('staff warehouses retrieved', { count: user.warehouses.length })
+    return user.warehouses.map((w) => w.serialize())
+  }
+
+  async isUserAssignedToWarehouse(warehouseId: string, userId: string): Promise<boolean> {
+    const exists = await db
+      .from('warehouse_scopes')
+      .where('warehouse_id', warehouseId)
+      .where('user_id', userId)
+      .first()
+    return !!exists
   }
 }

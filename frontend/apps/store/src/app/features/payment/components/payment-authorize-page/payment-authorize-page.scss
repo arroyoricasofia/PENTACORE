@@ -15,7 +15,7 @@
   width: 100%;
   max-width: 440px;
   background: var(--p-white-50);
-  border: 1.5px solid var(--p-blue-100);
+  border: 1.5px solid var(--p-primary-100);
   border-radius: var(--p-border-radius-xl);
   padding: 2rem;
   display: flex;
@@ -32,13 +32,13 @@
   gap: 0.35rem;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--p-blue-500);
+  color: var(--p-primary-500);
   text-decoration: none;
   margin-bottom: 1.5rem;
   transition: color 0.15s;
 
   &:hover {
-    color: var(--p-blue-700, #1d4ed8);
+    color: var(--p-primary-700, #1d4ed8);
   }
 }
 
@@ -46,7 +46,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--p-blue-100), var(--p-blue-200));
+  background: linear-gradient(135deg, var(--p-primary-100), var(--p-primary-200));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -54,7 +54,7 @@
 
   i {
     font-size: 1.75rem;
-    color: var(--p-blue-600, #2563eb);
+    color: var(--p-primary-600, #2563eb);
   }
 }
 
@@ -96,7 +96,7 @@
   font-weight: 700;
   letter-spacing: 0.25em;
   text-align: center;
-  border: 2px solid var(--p-blue-300);
+  border: 2px solid var(--p-primary-300);
   border-radius: var(--p-border-radius-lg);
   outline: none;
   background: var(--p-white-50);
@@ -107,7 +107,7 @@
     box-shadow 0.15s;
 
   &:focus {
-    border-color: var(--p-blue-500);
+    border-color: var(--p-primary-500);
     box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
   }
 

@@ -9,7 +9,7 @@
   <div class="companyNameContainer">
     <img src="/pentacore-icon-white-hq.png" alt="pentacore-logo-white" />
     <div class="companyName">
-      <p class="brandName">PENTACORE</p>
+      <p class="brandName">{{ brandThemeService.companyName().toUpperCase() }}</p>
       <p class="portalName">EMPLOYEE PORTAL</p>
     </div>
   </div>
@@ -66,7 +66,7 @@
 
         <p-button
           label="Login"
-          severity="primary"
+          severity="secondary"
           [rounded]="true"
           type="submit"
           [loading]="loading()"

@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, computed, signal } from '@angular/core';
+import { Component, inject, OnInit, computed, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -8,10 +8,13 @@ import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { EditPasswordModal } from '../edit-password-modal/edit-password-modal';
 import { EditProfileModal } from '../edit-profile-modal/edit-profile-modal';
 import { AuthService } from '../../../../core/services/auth-service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { AuthApiService } from '../../../auth/services/auth-api';
 import { MessageService } from 'primeng/api';
 import { finalize } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
+
+import { RouterLink } from '@angular/router';
 
 export interface UserProfile {
   fullName: string;
@@ -28,6 +31,7 @@ export interface UserProfile {
   selector: 'app-user-page',
   imports: [
     CommonModule,
+    RouterLink,
     ButtonModule,
     InputTextModule,
     MessageModule,
@@ -41,10 +45,20 @@ export interface UserProfile {
 export class UserPage implements OnInit {
   private titleService = inject(Title);
   protected authService = inject(AuthService);
+  protected brandThemeService = inject(BrandThemeService);
   private authApi = inject(AuthApiService);
   private messageService = inject(MessageService);
 
   user = this.authService.currentUser;
+
+  constructor() {
+    effect(() => {
+      const u = this.user();
+      const brand = this.brandThemeService.companyName();
+      const userName = u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : '';
+      this.titleService.setTitle(`${userName || 'User Profile'} | ${brand}`);
+    });
+  }
 
   profile = computed<UserProfile | null>(() => {
     const u = this.user();
@@ -237,6 +251,9 @@ export class UserPage implements OnInit {
   }
 
   ngOnInit() {
-    this.titleService.setTitle('User Profile');
+    const u = this.user();
+    const brand = this.brandThemeService.companyName();
+    const userName = u ? `${u.firstName || ''} ${u.lastName || ''}`.trim() : '';
+    this.titleService.setTitle(`${userName || 'User Profile'} | ${brand}`);
   }
 }

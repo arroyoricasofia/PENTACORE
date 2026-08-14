@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -22,7 +21,7 @@ import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
-import { Inventory, SupplyType, InventoryReportTime } from '@pentacore/models';
+import { Inventory, SupplyType, InventoryReportTime, Variation } from '@pentacore/models';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
@@ -60,7 +59,6 @@ export interface SelectedItem {
   styleUrl: './select-items.scss',
 })
 export class SelectItems implements OnInit {
-  private titleService = inject(Title);
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
 
@@ -157,11 +155,35 @@ export class SelectItems implements OnInit {
   selectSupply(type: SupplyType) {
     this.selectedSupply = type;
     if (type === SupplyType.GOOD && this.selectedInventory?.variation) {
-      this.price = this.selectedInventory.variation.price;
+      this.price = this.getVariationPrice(this.selectedInventory.variation, this.warehouseId);
     } else {
       this.price = null;
     }
     this.calculateTotal();
+  }
+
+  getVariationPrice(variation: Variation | null | undefined, warehouseId: string | null): number {
+    if (!variation) return 0;
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const customPrice = variation.prices.find(
+          (p: { warehouseId?: string | null; warehouse_id?: string | null; price?: number | string | null }) =>
+            p.warehouseId === warehouseId || p.warehouse_id === warehouseId
+        );
+        if (customPrice && customPrice.price !== null && customPrice.price !== undefined) {
+          return Number(customPrice.price);
+        }
+      }
+      const defaultPrice =
+        variation.prices.find(
+          (p: { warehouse?: { isDefault?: boolean; is_default?: boolean } | null; price?: number | string | null }) =>
+            p.warehouse?.isDefault || p.warehouse?.is_default
+        ) ?? variation.prices[0];
+      if (defaultPrice && defaultPrice.price !== null && defaultPrice.price !== undefined) {
+        return Number(defaultPrice.price);
+      }
+    }
+    return 0;
   }
 
   calculateTotal() {

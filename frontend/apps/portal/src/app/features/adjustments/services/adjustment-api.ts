@@ -53,4 +53,10 @@ export class AdjustmentApiService {
   reject(id: string): Observable<Adjustment> {
     return this.http.patch<Adjustment>(`${this.base}/${id}/reject`, {});
   }
+
+  uploadAttachment(file: File): Observable<{ url: string; fileId: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ url: string; fileId: string }>(`${this.base}/upload`, formData);
+  }
 }

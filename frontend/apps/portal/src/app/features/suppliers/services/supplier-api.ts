@@ -5,7 +5,7 @@ import {
   SuppliersIndexRequestRaw,
   UpdateSupplierRequest,
 } from '@pentacore/validators';
-import { Supplier, Meta } from '@pentacore/models';
+import { Supplier, Meta, PurchaseOrderType } from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -28,8 +28,9 @@ export class SupplierApiService {
       .pipe(map(res => ({ suppliers: res.data, meta: res.meta })));
   }
 
-  getNames(): Observable<{ data: { id: string; name: string }[] }> {
-    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`);
+  getNames(type?: PurchaseOrderType): Observable<{ data: { id: string; name: string }[] }> {
+    const httpParams = createParams({ type });
+    return this.http.get<{ data: { id: string; name: string }[] }>(`${this.base}/names`, { params: httpParams });
   }
 
   get(id: string): Observable<Supplier> {
@@ -46,5 +47,45 @@ export class SupplierApiService {
 
   delete(id: string): Observable<void> {
     return this.http.delete<void>(`${this.base}/${id}`);
+  }
+
+  getSupplierCommitments(
+    variationId: number
+  ): Observable<{
+    commitments: {
+      supplier: Supplier;
+      status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
+      quantityPromised: number | null;
+      updatedAt?: string | null;
+    }[];
+    lastUpdated: string | null;
+    lastUpdatedBy: string | null;
+  }> {
+    return this.http.get<{
+      commitments: {
+        supplier: Supplier;
+        status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
+        quantityPromised: number | null;
+        updatedAt?: string | null;
+      }[];
+      lastUpdated: string | null;
+      lastUpdatedBy: string | null;
+    }>(`inventory/items/${variationId}/suppliers`);
+  }
+
+  saveSupplierCommitments(
+    variationId: number,
+    payload: {
+      commitments: {
+        supplier_id: string;
+        status: string;
+        quantity_promised: number | null;
+      }[];
+    }
+  ): Observable<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }> {
+    return this.http.put<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }>(
+      `inventory/items/${variationId}/suppliers`,
+      payload
+    );
   }
 }

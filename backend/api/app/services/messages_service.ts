@@ -408,4 +408,32 @@ export default class MessagesService {
     if (audioExts.includes(ext)) return 'audio'
     return 'file'
   }
+
+  public async getSenderName(id: string): Promise<string> {
+    logger.info('getting sender name', id)
+
+    const message = await Message.findOrFail(id)
+
+    await message.load('sender', (q) => {
+      q.select('firstName', 'lastName')
+    })
+
+    if (message.direction !== MessageDirection.OUTBOUND) {
+      logger.error('only outbound messages are allowed')
+      throw new Error('Only employee messages are allowed')
+    }
+
+    return message.sender.firstName + ' ' + message.sender.lastName
+  }
+
+  public async broadcastTyping(conversationId: string, user: User, isTyping: boolean) {
+    const payload = {
+      type: 'typing' as const,
+      conversationId,
+      userId: user.id,
+      name: user.firstName + ' ' + user.lastName,
+      isTyping,
+    }
+    transmit.broadcast(`conversations/${conversationId}/messages`, payload)
+  }
 }

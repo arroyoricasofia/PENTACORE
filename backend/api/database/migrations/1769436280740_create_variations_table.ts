@@ -10,7 +10,6 @@ export default class extends BaseSchema {
       table.string('name').notNullable().unique()
       table.string('sku').notNullable().unique()
       table.boolean('is_available').defaultTo(false)
-      table.decimal('price', 10, 2).unsigned().defaultTo(0).notNullable()
       table.decimal('srp', 10, 2).unsigned().nullable()
       table.uuid('image_id').references('files.id').onDelete('SET NULL').nullable()
       table.boolean('for_review').defaultTo(false)

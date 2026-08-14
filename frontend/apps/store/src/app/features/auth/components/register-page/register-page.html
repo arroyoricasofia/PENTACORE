@@ -1,10 +1,14 @@
 <div class="login-layout">
-  <div class="brand-section">
+  <div
+    class="brand-section"
+    [style.background-image]="brandThemeService.loginBannerUrl() ? 'url(' + brandThemeService.loginBannerUrl() + ')' : null"
+    [style.background-size]="'cover'"
+    [style.background-position]="'center'"
+  >
     <div class="brand-content">
-      <img src="pentacore-icon-blue-3x.png" alt="PentaCore Logo" class="main-logo" />
+      <img [src]="brandThemeService.logoUrl() || 'pentacore-icon-blue-3x.png'" [alt]="brandThemeService.companyName() + ' Logo'" class="main-logo" />
       <h1>
-        PENTACORE IS A DIRECT IMPORTER AND SUPPLIER OF PREMIUM LAMINATED PLYWOOD AND OTHER
-        INDUSTRIAL SUPPLIES.
+        {{ brandThemeService.storeDescription().toUpperCase() }}
       </h1>
     </div>
   </div>
@@ -12,7 +16,7 @@
   <div class="form-section">
     <div class="login-card">
       <div class="card-header">
-        <i class="pi pi-box" style="font-size: 1.2rem; color: #0d47a1; margin-right: 0.5rem"></i>
+        <i class="pi pi-box" style="font-size: 1.25rem; color: var(--brand-primary-color, #0d47a1); margin-right: 0.5rem"></i>
         <span>Welcome to Pentacore</span>
       </div>
 
@@ -259,13 +263,8 @@
                 }
 
                 <div class="rememberMeRow" style="margin-top: 1rem">
-                  <p-checkbox
-                    inputId="agreeToTerms"
-                    formControlName="agreeToTerms"
-                    [binary]="true"
-                  ></p-checkbox>
-                  <label for="agreeToTerms">
-                    I agree to the
+                  <p>
+                    By creating an account, you agree to the
                     <a routerLink="/terms" style="font-weight: bold; text-decoration: underline"
                       >Terms and Conditions</a
                     >
@@ -273,16 +272,8 @@
                     <a routerLink="/privacy" style="font-weight: bold; text-decoration: underline"
                       >Privacy Policy</a
                     >
-                  </label>
+                  </p>
                 </div>
-                @if (agreeToTermsControl.touched && agreeToTermsControl.invalid) {
-                  <p-message
-                    severity="error"
-                    size="small"
-                    variant="simple"
-                    content="You must agree to the terms and conditions"
-                  />
-                }
               </div>
 
               @if (serverError()) {

@@ -1,4 +1,4 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -13,11 +13,11 @@ import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TextareaModule } from 'primeng/textarea';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { DialogModule } from 'primeng/dialog';
 import { AuthService } from '../../../../core/services/auth-service';
 
+
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
-import { PurchaseOrderApiService } from '../../services/purchase-order-api';
-import { TransferOrderApiService } from '../../services/transfer-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import {
   InventoryItem,
@@ -34,8 +34,11 @@ import {
   TransferOrder,
   Variation,
   PermissionAction,
+  DiscrepancyReport, User, FileDto,
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
+import { getImageUrl } from '../../../../core/services/get-image-url';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 type OrderMode = 'PO' | 'TO';
 
@@ -44,15 +47,24 @@ interface SelectOption {
   value: string;
 }
 
+interface ExtendedDiscrepancyReport extends Omit<DiscrepancyReport, 'supervisor'> {
+  attachments?: FileDto[] | null;
+  supervisor?: User;
+}
+
 interface OrderInfo {
   id: string;
   mode: OrderMode;
+  name?: string;
   type: InventoryOrderType;
   source: string;
   warehouseId: string;
   warehouseName?: string;
   status: InventoryOrderStatus;
   receivingStatus: ReceivingStatus | null;
+  expectedPallets?: number | null;
+  receivedPallets?: number | null;
+  discrepancyReports?: ExtendedDiscrepancyReport[];
 }
 
 interface EditableOrderItem {
@@ -65,6 +77,9 @@ interface EditableOrderItem {
   readonly unit: string;
   amount: number;
   supplyType: SupplyType;
+  received?: number;
+  receivedDamaged?: number;
+  receivedSemiDamaged?: number;
 }
 
 interface InitialData {
@@ -95,33 +110,40 @@ interface Totals {
     TextareaModule,
     SelectFromInventoryModal,
     ConfirmDialogModule,
+    DialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-details-page.html',
   styleUrl: './receiving-details-page.scss',
 })
 export class ReceivingDetailsPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
   private messageService = inject(MessageService);
   private confirmationService = inject(ConfirmationService);
 
   private inventoryOrderApi = inject(InventoryOrderApiService);
-  private purchaseOrderApi = inject(PurchaseOrderApiService);
-  private transferOrderApi = inject(TransferOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
   protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
 
-  readonly PermissionAction = PermissionAction;
 
-  readonly OrderStatus = InventoryOrderStatus;
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewUrl = '';
+  previewType = '';
+  previewTitle = '';
+  showPreviewModal = false;
+
+
 
   orderId: string | null = null;
   isViewOnly = false;
   isLoading = false;
   isSavingEdits = false;
+  isFinalizing = false;
   loadError: string | null = null;
   editSubmitted = false;
   isCancellingOrder = false;
@@ -133,6 +155,11 @@ export class ReceivingDetailsPage implements OnInit {
 
   order: OrderInfo | null = null;
   items: EditableOrderItem[] = [];
+  linkedDiscrepancies: ExtendedDiscrepancyReport[] = [];
+  orderAttachments: FileDto[] = [];
+  protected getImageUrl = getImageUrl;
+  readonly PermissionAction = PermissionAction;
+  readonly OrderStatus = InventoryOrderStatus;
 
   editableOrderName = '';
   editableSourceWarehouseId = '';
@@ -163,6 +190,14 @@ export class ReceivingDetailsPage implements OnInit {
       !this.isLoading &&
       !this.isSavingEdits &&
       this.isEditing
+    );
+  }
+
+  get canFinalizeOrder(): boolean {
+    return (
+      !this.isEditing &&
+      this.order?.status === InventoryOrderStatus.RECEIVED &&
+      this.authService.hasPermission(PermissionAction.RECEIVING_CONFIRM)
     );
   }
 
@@ -220,7 +255,7 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle('Receiving Details | Pentacore');
+    this.titleService.setTitle(`Receiving Details | ${this.brandThemeService.companyName()}`);
     this.orderId =
       this.route.snapshot.paramMap.get('id') || this.route.snapshot.queryParamMap.get('id');
     this.isViewOnly = this.route.snapshot.queryParamMap.get('view') === 'true';
@@ -302,7 +337,12 @@ export class ReceivingDetailsPage implements OnInit {
       warehouseName: order.warehouse?.name,
       status: order.status,
       receivingStatus: order.receivingStatus ?? null,
+      expectedPallets: order.expectedPallets,
+      receivedPallets: order.receivedPallets,
     };
+
+    this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
+    this.orderAttachments = (order as { attachments?: FileDto[] }).attachments || [];
 
     this.editableOrderName = order.name || '';
     this.editableExpectedArrival = order.expectedDeliveryDate
@@ -322,6 +362,9 @@ export class ReceivingDetailsPage implements OnInit {
       unit: (item.variation?.product as { measurement?: string } | undefined)?.measurement || 'pcs',
       amount: item.expectedAmount || 0,
       supplyType: item.supply,
+      received: item.received ?? 0,
+      receivedDamaged: item.receivedDamaged ?? 0,
+      receivedSemiDamaged: item.receivedSemiDamaged ?? 0,
     }));
 
     // Capture initial data for change detection
@@ -371,6 +414,8 @@ export class ReceivingDetailsPage implements OnInit {
         return 'statusPending';
       case InventoryOrderStatus.SHIPPED:
         return 'statusForArrival';
+      case InventoryOrderStatus.RECEIVED:
+        return 'statusReceived';
       case InventoryOrderStatus.COMPLETED:
         return 'statusCompleted';
       case InventoryOrderStatus.CANCELLED:
@@ -386,6 +431,8 @@ export class ReceivingDetailsPage implements OnInit {
         return 'Pending';
       case InventoryOrderStatus.SHIPPED:
         return 'For Arrival';
+      case InventoryOrderStatus.RECEIVED:
+        return 'Received (Pending Finalization)';
       case InventoryOrderStatus.COMPLETED:
         return 'Completed';
       case InventoryOrderStatus.CANCELLED:
@@ -759,4 +806,111 @@ export class ReceivingDetailsPage implements OnInit {
       },
     });
   }
+
+  onFinalize(): void {
+    if (!this.order || !this.orderId) return;
+
+    this.confirmationService.confirm({
+      header: 'Finalize Inventory Order',
+      message:
+        'This will apply all received stock and approve attached discrepancy reports. This action cannot be undone. Proceed?',
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Yes, Finalize',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.isFinalizing = true;
+        this.inventoryOrderApi
+          .finalize(this.orderId!)
+          .pipe(finalize(() => (this.isFinalizing = false)))
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Finalized',
+                detail: 'The inventory order has been finalized and stock has been updated.',
+              });
+              if (this.orderId) this.loadOrder(this.orderId);
+            },
+            error: err => {
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: err?.error?.message || 'Failed to finalize the order.',
+              });
+            },
+          });
+      },
+    });
+  }
+
+  onViewDiscrepancy(id: string): void {
+    this.router.navigate(['/discrepancies', id]);
+  }
+
+  getDiscrepancyStatusClass(status: string): string {
+    switch (status) {
+      case 'pending':
+      case 'pending_receipt':
+        return 'statusPending';
+      case 'approved':
+        return 'statusCompleted';
+      case 'rejected':
+        return 'statusCancelled';
+      default:
+        return 'statusPending';
+    }
+  }
+
+  getDiscrepancyStatusLabel(status: string): string {
+    switch (status) {
+      case 'pending':
+        return 'Pending Review';
+      case 'pending_receipt':
+        return 'Awaiting Order Finalization';
+      case 'approved':
+        return 'Approved';
+      case 'rejected':
+        return 'Rejected';
+      default:
+        return status;
+    }
+  }
+
+  getDiscrepancyReasonLabel(reason: string): string {
+    switch (reason) {
+      case 'damage':
+        return 'Damaged Goods';
+      case 'shortage':
+        return 'Shortage / Missing';
+      case 'overage':
+        return 'Overage / Excess';
+      case 'other':
+        return 'Other';
+      default:
+        return reason;
+    }
+  }
+
+  protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  previewAttachment(file: FileDto): void {
+    if (!file.url) return;
+    const name = file.originalFilename ?? file.key ?? 'Attachment Preview';
+    this.previewUrl = getImageUrl(file.url);
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(this.previewUrl);
+    this.previewType = this.getFileType(name);
+    this.previewTitle = name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
+  }
 }
+
+

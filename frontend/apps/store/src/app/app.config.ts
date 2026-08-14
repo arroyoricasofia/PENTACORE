@@ -9,12 +9,14 @@ import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { PentacoreTheme } from '@pentacore/theme';
+import { BrandThemeService } from './core/services/brand-theme.service';
 import {
   provideHttpClient,
   withFetch,
   withInterceptors,
   withXsrfConfiguration,
 } from '@angular/common/http';
+import { catchError, of, switchMap } from 'rxjs';
 import { apiInterceptor } from './core/interceptors/api-interceptor';
 import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
 import { AuthService } from './core/services/auth-service';
@@ -46,8 +48,14 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideAppInitializer(() => {
+      const brandThemeService = inject(BrandThemeService);
       const authService = inject(AuthService);
-      return authService.initApp();
+
+      return brandThemeService.loadBrandSettings().pipe(
+        catchError(() => of(null)),
+        switchMap(() => authService.initApp()),
+        catchError(() => of(null))
+      );
     }),
     MessageService,
     ConfirmationService,

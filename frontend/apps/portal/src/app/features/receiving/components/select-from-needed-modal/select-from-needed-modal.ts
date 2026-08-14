@@ -1,4 +1,3 @@
-import { Title } from '@angular/platform-browser';
 import {
   Component,
   EventEmitter,
@@ -6,7 +5,6 @@ import {
   Output,
   OnChanges,
   inject,
-  OnInit,
   SimpleChanges,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -65,13 +63,7 @@ export interface SupplyItem {
   templateUrl: './select-from-needed-modal.html',
   styleUrl: './select-from-needed-modal.scss',
 })
-export class SelectFromNeededModal implements OnChanges, OnInit {
-  private titleService = inject(Title);
-
-  ngOnInit(): void {
-    this.titleService.setTitle('Select From Needed Supplies | Pentacore');
-  }
-
+export class SelectFromNeededModal implements OnChanges {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;
@@ -104,10 +96,10 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
     InventoryStatus.CRITICAL,
     InventoryStatus.LOW_STOCK,
     InventoryStatus.OUT_OF_STOCK,
-    InventoryStatus.NEEDS_FULFILLMENT,
+    InventoryStatus.BACKORDER,
   ]);
   private readonly neededStatuses = new Set<InventoryStatus>([
-    InventoryStatus.NEEDS_FULFILLMENT,
+    InventoryStatus.BACKORDER,
     InventoryStatus.OUT_OF_STOCK,
     InventoryStatus.LOW_STOCK,
     InventoryStatus.CRITICAL,
@@ -116,7 +108,7 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
   get statusTabs() {
     return [
       { label: 'All', value: 'all' },
-      { label: 'Needs Fulfillment', value: InventoryStatus.NEEDS_FULFILLMENT },
+      { label: 'Backorder', value: InventoryStatus.BACKORDER },
       { label: 'Out of Stock', value: InventoryStatus.OUT_OF_STOCK },
       { label: 'Low Stock', value: InventoryStatus.LOW_STOCK },
       { label: 'Critical', value: InventoryStatus.CRITICAL },
@@ -250,6 +242,11 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
     this.updateCount();
   }
 
+  toggleItem(item: SupplyItem): void {
+    item.selected = !item.selected;
+    this.onItemSelect();
+  }
+
   onItemSelect(): void {
     this.updateCount();
     this.updateSelectAll();
@@ -295,7 +292,7 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
 
   getRowClass(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 'rowNeedsFulfillment';
       case InventoryStatus.OUT_OF_STOCK:
         return 'rowOutOfStock';
@@ -310,7 +307,7 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
 
   getStatusClass(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
       case InventoryStatus.CRITICAL:
       case InventoryStatus.OUT_OF_STOCK:
         return 'statusCritical';
@@ -323,14 +320,12 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
 
   getStatusLabel(status: InventoryStatus): string {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
-        return 'Needs Fulfillment';
+      case InventoryStatus.BACKORDER:
+        return 'Backorder';
       case InventoryStatus.OUT_OF_STOCK:
         return 'Out of Stock';
       case InventoryStatus.LOW_STOCK:
         return 'Low Stock';
-      case InventoryStatus.SLOW_MOVING:
-        return 'Slow Moving';
       case InventoryStatus.UNAVAILABLE:
         return 'Unavailable';
       case InventoryStatus.IN_STOCK:
@@ -341,21 +336,6 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
     }
   }
 
-  private getEffectiveStatus(
-    status: InventoryStatus,
-    productType: ProductType | null
-  ): InventoryStatus {
-    if (productType !== ProductType.SLOW) {
-      return status;
-    }
-
-    if (status === InventoryStatus.NEEDS_FULFILLMENT) {
-      return status;
-    }
-
-    return InventoryStatus.SLOW_MOVING;
-  }
-
   private getDefaultOrderAmount(input: {
     status: InventoryStatus;
     productType: ProductType | null;
@@ -364,7 +344,7 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
     shortageAmount: number;
   }): number {
     if (input.productType === ProductType.SLOW) {
-      if (input.status === InventoryStatus.NEEDS_FULFILLMENT) {
+      if (input.status === InventoryStatus.BACKORDER) {
         return Math.max(input.shortageAmount, 0);
       }
       return 0;
@@ -394,7 +374,7 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
 
   private getStatusPriority(status: InventoryStatus): number {
     switch (status) {
-      case InventoryStatus.NEEDS_FULFILLMENT:
+      case InventoryStatus.BACKORDER:
         return 0;
       case InventoryStatus.OUT_OF_STOCK:
         return 1;
@@ -406,10 +386,8 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
         return 4;
       case InventoryStatus.UNAVAILABLE:
         return 5;
-      case InventoryStatus.SLOW_MOVING:
-        return 6;
       default:
-        return 7;
+        return 6;
     }
   }
 
@@ -471,9 +449,8 @@ export class SelectFromNeededModal implements OnChanges, OnInit {
 
   private toSupplyItem(inv: Inventory): SupplyItem {
     const available = inv.good + inv.semiDamaged + inv.damaged - inv.reserved;
-    const rawStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.LOW_STOCK;
+    const itemStatus: InventoryStatus = (inv.status as InventoryStatus) || InventoryStatus.LOW_STOCK;
     const productType = inv.variation?.product?.type ?? null;
-    const itemStatus = this.getEffectiveStatus(rawStatus, productType);
     const shortageAmount = available < 0 ? Math.abs(available) : 0;
 
     return {

@@ -1,19 +1,98 @@
 @if (authService.hasPermission(PermissionAction.REFUND_READ)) {
   <div class="page-container">
     <div class="refundsToolbar">
-      <div class="searchContainer">
-        <p-inputGroup class="search-wrapper">
-          <p-inputGroupAddon>
-            <i class="pi pi-search"></i>
-          </p-inputGroupAddon>
-          <p-autoComplete
-            [(ngModel)]="searchValue"
-            [suggestions]="filteredSuggestions"
-            (completeMethod)="onSearchComplete($event)"
-            placeholder="Search..."
+      <div class="filtersRow">
+        <div class="searchContainer">
+          <p-inputGroup class="search-wrapper">
+            <p-inputGroupAddon>
+              <i class="pi pi-search"></i>
+            </p-inputGroupAddon>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="searchValue"
+              (ngModelChange)="onSearchInput()"
+              placeholder="Search..."
+              class="w-full"
+            />
+            @if (searchValue) {
+              <p-inputGroupAddon>
+                <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" />
+              </p-inputGroupAddon>
+            }
+          </p-inputGroup>
+        </div>
+
+        <div class="filter-item">
+          <label class="filter-label" for="fromDateFilter">From:</label>
+          <p-datepicker
+            inputId="fromDateFilter"
+            [(ngModel)]="dateFrom"
+            (ngModelChange)="onDateFromChange()"
+            placeholder="From"
+            [showIcon]="true"
+            dateFormat="M d, yy"
+            [maxDate]="dateTo || undefined"
+            appendTo="body"
             styleClass="w-full"
           />
-        </p-inputGroup>
+        </div>
+
+        <div class="filter-item">
+          <label class="filter-label" for="toDateFilter">To:</label>
+          <p-datepicker
+            inputId="toDateFilter"
+            [(ngModel)]="dateTo"
+            (ngModelChange)="onDateToChange()"
+            placeholder="To"
+            [showIcon]="true"
+            dateFormat="M d, yy"
+            [minDate]="dateFrom || undefined"
+            appendTo="body"
+            styleClass="w-full"
+          />
+        </div>
+
+        <div class="filter-item">
+          <label class="filter-label" for="typeFilter">Type:</label>
+          <p-select
+            inputId="typeFilter"
+            [options]="typeOptions"
+            [(ngModel)]="selectedType"
+            (ngModelChange)="onTypeChange()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Refund Type"
+            [showClear]="true"
+            appendTo="body"
+            styleClass="w-full"
+          />
+        </div>
+
+        <div class="filter-item">
+          <label class="filter-label" for="statusFilter">Status:</label>
+          <p-multiSelect
+            inputId="statusFilter"
+            [options]="statusOptions"
+            [(ngModel)]="selectedStatuses"
+            (ngModelChange)="onStatusChange()"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Status"
+            [showClear]="true"
+            appendTo="body"
+            styleClass="w-full"
+          />
+        </div>
+
+        @if (hasActiveFilters()) {
+          <p-button
+            [text]="true"
+            icon="pi pi-filter-slash"
+            label="Clear filters"
+            (click)="clearFilters()"
+          />
+        }
       </div>
 
       <div class="refundsActions">
@@ -23,7 +102,6 @@
           (click)="store.refresh()"
           [loading]="store.loading()"
         />
-        <p-button [outlined]="true" icon="pi pi-filter" label="Filter" (click)="onFilter()" />
       </div>
     </div>
 
@@ -99,7 +177,9 @@
 
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="6" class="text-center">No records found.</td>
+          <td colspan="6" class="text-center">
+            No refund requests found for the selected criteria.
+          </td>
         </tr>
       </ng-template>
     </p-table>

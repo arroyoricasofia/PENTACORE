@@ -1,1 +1,348 @@
-<p>shop-page works!</p>
+<div class="page-container">
+  @if (store.loading() && !store.initialized()) {
+    <div class="skeleton-state">
+      <main class="main-layout" style="margin-top: 1.5rem">
+        <aside class="sidebar">
+          <div class="sidebar-header">
+            <p-skeleton width="8rem" height="1.5rem" />
+          </div>
+          <div
+            class="category-menu"
+            style="padding: 0.5rem; display: flex; flex-direction: column; gap: 0.5rem"
+          >
+            @for (_ of skeletonItems; track $index) {
+              <p-skeleton width="100%" height="2.5rem" borderRadius="4px" />
+            }
+          </div>
+        </aside>
+
+        <div class="product-grid">
+          @for (_ of skeletonItems; track $index) {
+            <div class="product-card skeleton-card">
+              <p-skeleton width="200px" height="200px" borderRadius="8px" />
+              <div class="product-details">
+                <p-skeleton width="60%" height="1.5rem" class="mb-2 skel-row" />
+                <p-skeleton width="30%" height="1rem" class="skel-row" />
+                <p-skeleton width="40%" height="1rem" class="skel-row" />
+                <p-skeleton width="20%" height="1rem" class="skel-row" />
+                <p-skeleton width="8rem" height="2rem" borderRadius="6px" class="skel-row" />
+              </div>
+            </div>
+          }
+        </div>
+      </main>
+    </div>
+  } @else if (store.error()) {
+    <div class="error-container">
+      <p-message severity="error">{{ store.error() }}</p-message>
+      <p-button
+        label="Retry"
+        icon="pi pi-refresh"
+        (click)="store.load(store.loadTrigger)"
+        [rounded]="true"
+      />
+    </div>
+  } @else {
+    <div class="content-fade-in" style="padding-top: 1.5rem">
+      <main class="main-layout">
+        <aside class="sidebar">
+          <div class="sidebar-header desktop-header">
+            <h3>Categories</h3>
+            <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
+          </div>
+          <div
+            class="mobile-category-toggle"
+            (click)="toggleCategoryDropdown()"
+            (keydown.enter)="toggleCategoryDropdown()"
+            tabindex="0"
+            role="button"
+            [attr.aria-expanded]="isCategoryDropdownOpen"
+          >
+            <h3>Categories</h3>
+            <i class="pi pi-chevron-down toggle-icon" [class.rotated]="isCategoryDropdownOpen"></i>
+          </div>
+
+          @if (isCategoryDropdownOpen) {
+            <div class="mobile-reset-btn">
+              <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
+            </div>
+          }
+
+          <div class="category-menu" [class.mobile-open]="isCategoryDropdownOpen">
+            @for (cat of categories(); track cat.id) {
+              <div class="menu-item">
+                <div
+                  class="menu-header"
+                  [class.active]="store.category() === cat.slug"
+                  (click)="onCategorySelect(cat)"
+                  (keydown.enter)="onCategorySelect(cat)"
+                  tabindex="0"
+                  role="button"
+                >
+                  <span>{{ cat.name }}</span>
+                  @if (cat.subCategories && cat.subCategories.length > 0) {
+                    <i
+                      class="pi"
+                      [class.pi-angle-down]="store.category() === cat.slug"
+                      [class.pi-angle-right]="store.category() !== cat.slug"
+                    ></i>
+                  }
+                </div>
+
+                @if (
+                  store.category() === cat.slug && cat.subCategories && cat.subCategories.length > 0
+                ) {
+                  <div class="submenu">
+                    @for (sub of cat.subCategories; track sub.id) {
+                      <div
+                        class="submenu-item"
+                        [class.selected]="store.subCategory() === sub.slug"
+                        (click)="onSubCategorySelect(sub); $event.stopPropagation()"
+                        (keydown.enter)="onSubCategorySelect(sub); $event.stopPropagation()"
+                        tabindex="0"
+                        role="button"
+                      >
+                        {{ sub.name }}
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </aside>
+
+        <div class="product-grid">
+          @if (store.query() || store.category()) {
+            <div class="search-results-info">
+              <div class="results-text">
+                @if (store.query()) {
+                  <span>Results for <strong>"{{ store.query() }}"</strong></span>
+                }
+                @if (store.category()) {
+                  <span> in category <strong>"{{ store.category() }}"</strong></span>
+                }
+                <span class="results-count">({{ store.totalRecords() }} {{ store.totalRecords() === 1 ? 'product' : 'products' }} found)</span>
+              </div>
+              <p-button
+                label="Clear Filters"
+                icon="pi pi-times"
+                [text]="true"
+                size="small"
+                severity="secondary"
+                (click)="store.resetFilters()"
+              />
+            </div>
+          }
+
+          @for (product of store.fastProducts(); track product.id) {
+            <div
+              class="product-card"
+              (click)="viewProduct(product)"
+              (keydown.enter)="viewProduct(product)"
+              tabindex="0"
+              role="button"
+            >
+              <div class="product-image">
+                @if (product.thumbnail?.url) {
+                  <img
+                    [src]="getImageUrl(product.thumbnail?.url)"
+                    [alt]="product.name"
+                    loading="lazy"
+                  />
+                } @else {
+                  <div class="no-image-placeholder">
+                    <i class="pi pi-image"></i>
+                    <span>No image available</span>
+                  </div>
+                }
+              </div>
+
+              <div class="product-details">
+                <h2>{{ product.name }}</h2>
+
+                <div class="pricing">
+                  @if (product.defaultVariation?.srp) {
+                    <span class="srp"
+                      >SRP:
+                      <s
+                        >Php
+                        {{
+                          (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
+                            | number: '1.2-2'
+                        }}</s
+                      ></span
+                    >
+                  }
+                  <span class="price"
+                    >Php
+                    {{
+                    getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
+                        | number: '1.2-2'
+                    }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
+                  >
+                </div>
+
+                <div
+                  class="stock-display"
+                  [class.out-of-stock]="(product.activeVariations ?? 0) === 0"
+                >
+                  <i
+                    class="pi"
+                    [class.pi-check-circle]="(product.activeVariations ?? 0) > 0"
+                    [class.pi-times-circle]="(product.activeVariations ?? 0) === 0"
+                  ></i>
+
+                  @if ((product.activeVariations ?? 0) > 0) {
+                    <span>In Stock</span>
+                  } @else {
+                    <span>Out of Stock</span>
+                  }
+                </div>
+
+                <div class="card-actions">
+                  <p-button
+                    label="Add to Cart"
+                    [outlined]="true"
+                    size="small"
+                    severity="contrast"
+                    icon="pi pi-shopping-cart"
+                    (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                    [disabled]="!authService.hasShoppingAccess()"
+                  />
+                  <p-button
+                    label="Buy Now"
+                    severity="secondary"
+                    size="small"
+                    icon="pi pi-bolt"
+                    (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                    [disabled]="!authService.hasShoppingAccess()"
+                  />
+                </div>
+              </div>
+            </div>
+          } @empty {
+            @if (store.products().length === 0) {
+              <div class="no-products">
+                <i class="pi pi-search" style="font-size: 2rem"></i>
+                <p>No products found matching your criteria.</p>
+                <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
+              </div>
+            }
+          }
+
+          @if (store.slowProducts().length > 0) {
+            <div class="mto-section-header">
+              <div class="mto-header-line">
+                <i class="pi pi-calendar-clock mto-icon"></i>
+                <div class="mto-header-text">
+                  <h3>Available to Order</h3>
+                  <p>
+                    These items are made or sourced upon request. Place an order and we'll have it
+                    ready for you.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            @for (product of store.slowProducts(); track product.id) {
+              <div
+                class="product-card mto-card"
+                (click)="viewProduct(product)"
+                (keydown.enter)="viewProduct(product)"
+                tabindex="0"
+                role="button"
+              >
+                <div class="product-image">
+                  @if (product.thumbnail?.url) {
+                    <img
+                      [src]="getImageUrl(product.thumbnail?.url)"
+                      [alt]="product.name"
+                      loading="lazy"
+                    />
+                  } @else {
+                    <div class="no-image-placeholder">
+                      <i class="pi pi-image"></i>
+                      <span>No image available</span>
+                    </div>
+                  }
+                </div>
+
+                <div class="product-details">
+                  <h2>{{ product.name }}</h2>
+
+                  <div class="pricing">
+                    @if (product.defaultVariation?.srp) {
+                      <span class="srp"
+                        >SRP:
+                        <s
+                          >Php
+                          {{
+                            (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
+                              | number: '1.2-2'
+                          }}</s
+                        ></span
+                      >
+                    }
+                    <span class="price"
+                      >Php
+                      {{
+                        getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
+                          | number: '1.2-2'
+                      }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
+                    >
+                  </div>
+
+                  <div class="stock-display mto-order-badge">
+                    <i class="pi pi-inbox"></i>
+                    <span>Available for order</span>
+                  </div>
+
+                  <div class="card-actions">
+                    <p-button
+                      label="Add to Cart"
+                      [outlined]="true"
+                      size="small"
+                      icon="pi pi-shopping-cart"
+                      (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                      [disabled]="!authService.hasShoppingAccess()"
+                    />
+                    <p-button
+                      label="Buy Now"
+                      severity="primary"
+                      size="small"
+                      icon="pi pi-bolt"
+                      (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                      [disabled]="!authService.hasShoppingAccess()"
+                    />
+                  </div>
+                </div>
+              </div>
+            }
+          }
+
+          @if (store.totalRecords() > 0) {
+            <div class="pagination-wrapper">
+              <p-paginator
+                [rows]="store.pageSize()"
+                [totalRecords]="store.totalRecords()"
+                [first]="(store.page() - 1) * store.pageSize()"
+                (onPageChange)="onPageChange($event)"
+              />
+            </div>
+          }
+        </div>
+      </main>
+
+      <app-shop-footer />
+
+      <app-choose-options-modal
+        [visible]="isModalVisible()"
+        (visibleChange)="isModalVisible.set($event)"
+        (proceedToCheckout)="proceedToCheckout()"
+        [product]="selectedProduct()"
+        [mode]="modalMode()"
+      />
+    </div>
+  }
+</div>

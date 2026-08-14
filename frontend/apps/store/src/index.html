@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <!-- Google tag (gtag.js) -->
+    <base href="/" />
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-05F8Q74T1Y"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -11,25 +11,23 @@
 
       gtag('config', 'G-05F8Q74T1Y');
     </script>
-
-    <title>Pentacore Philippines | Marine Plywood & Industrial Supplies</title>
-    <base href="/" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-    <meta name="description" content="Pentacore Supplies Construction Corporation is a Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.">
-
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon64x64.png">
-    <link rel="icon" type="image/png" href="/pentacore-icon-blue-3x.png" />
-
-    <meta property="og:site_name" content="PentaCore">
-    <meta property="og:title" content="PentaCore">
-    <meta property="og:description" content="Direct Importer of Premium Quality Laminated Marine Plywood and other Industrial Supplies.">
-    <meta property="og:image" content="https://pentacore.app/og-image.png">
-    <meta property="og:url" content="https://pentacore.app">
-    <meta property="og:type" content="website">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <title> Pentacore | Shop Products</title>
   </head>
   <body>
+  <script>
+    try {
+      var cached = localStorage.getItem('pentacore_brand_config');
+      if (cached) {
+        var cfg = JSON.parse(cached);
+        if (cfg && cfg.primary_color) {
+          document.documentElement.style.setProperty('--brand-primary-color', cfg.primary_color);
+        }
+      }
+    } catch(e) {}
+  </script>
     <app-root></app-root>
   </body>
 </html>

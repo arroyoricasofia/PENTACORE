@@ -1,8 +1,8 @@
 import { Title } from '@angular/platform-browser';
-import { Component, OnInit, OnDestroy, inject, effect, ChangeDetectorRef } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { SelectModule } from 'primeng/select';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -23,6 +23,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../../core/services/get-image-url';
 import { TransmitService } from '../../../../../shared/services/transmit.service';
 import { Subscription } from 'rxjs';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-request-details-page',
@@ -30,6 +31,7 @@ import { Subscription } from 'rxjs';
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     ButtonModule,
     SelectModule,
     ConfirmDialogModule,
@@ -49,12 +51,12 @@ import { Subscription } from 'rxjs';
 })
 export class RequestDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
-  private cdr = inject(ChangeDetectorRef);
   private transmitService = inject(TransmitService);
 
   readonly PermissionAction = PermissionAction;
@@ -101,6 +103,8 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
   constructor() {
     effect(() => {
       const action = this.store.lastAction();
+      if (!action) return;
+
       if (action === 'approve') {
         this.messageService.add({
           severity: 'success',
@@ -129,6 +133,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
           });
         }
       }
+      this.store.clearLastAction();
     });
 
     effect(() => {
@@ -140,6 +145,7 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
           detail: err,
           life: 6000,
         });
+        this.store.clearError();
       }
     });
 
@@ -150,17 +156,13 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
         if (refund.status === RefundRequestStatus.PENDING) {
           this.store.markAsUnderReview(Number(refund.id));
         }
-        if (refund.status === RefundRequestStatus.AWAITING_PAYOUT && refund.payoutConfirmedBy) {
-          this.awaitingXenditConfirmation = true;
-        } else {
-          this.awaitingXenditConfirmation = false;
-        }
+        this.awaitingXenditConfirmation = !!(refund.status === RefundRequestStatus.AWAITING_PAYOUT && refund.payoutConfirmedBy);
       }
     });
   }
 
   ngOnInit() {
-    this.titleService.setTitle('Request Details | Pentacore');
+    this.titleService.setTitle(`Request Details | ${this.brandThemeService.companyName()}`);
     const idParam = this.route.snapshot.paramMap.get('request_id');
     if (idParam) {
       this.requestId = Number(idParam);
@@ -209,10 +211,6 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
 
   get request() {
     return this.store.selectedRefund();
-  }
-
-  get isQuotation(): boolean {
-    return this.request?.refundMethod === 'manual';
   }
 
   /** True only when the current status allows employee action. */
@@ -329,28 +327,45 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     this.showRejectDialog = true;
   }
 
-  onConfirmPayout() {
-    const paymentMethodType = this.request?.order?.paymentMethodType;
-    const preferredMethod = this.request?.refundMethod as
-      | 'wallet'
-      | 'xendit'
-      | 'manual'
-      | null
-      | undefined;
-    const hasXenditId = !!this.request?.order?.xenditId;
+  get orderPaymentChannelLabel(): string {
+    const order = this.request?.order;
+    const channel = order?.channelCode;
+    const methodType = order?.paymentMethodType;
 
-    if (paymentMethodType === 'PENTACORE_WALLET') {
+    if (channel) return channel;
+    if (methodType && methodType !== 'MANUAL') return methodType.replace(/_/g, ' ');
+    if (this.request?.notes?.includes('Saved Payment Method:')) {
+      return this.request.notes.replace('Saved Payment Method: ', '');
+    }
+    return 'Bank Transfer / Cash';
+  }
+
+  get originalPaymentMethodLabel(): string {
+    const order = this.request?.order;
+    const channel = order?.channelCode;
+    const methodType = order?.paymentMethodType;
+
+    if (channel) {
+      return `Manual Payment (${channel})`;
+    }
+    if (methodType && methodType !== 'MANUAL') {
+      const formatted = methodType.replace(/_/g, ' ');
+      return `Manual Payment (${formatted})`;
+    }
+    if (this.request?.refundMethod === 'saved_payment_method' && this.request?.notes) {
+      const cleanNotes = this.request.notes.replace('Saved Payment Method: ', '');
+      return `Manual Payment (${cleanNotes})`;
+    }
+    return 'Manual Payment (Original Payment Method)';
+  }
+
+  onConfirmPayout() {
+    const preferredMethod = this.request?.refundMethod;
+
+    if (preferredMethod === 'wallet') {
       this.payoutMethod = 'wallet';
-    } else if (!hasXenditId) {
-      this.payoutMethod = 'manual';
-    } else if (
-      preferredMethod === 'wallet' ||
-      preferredMethod === 'xendit' ||
-      preferredMethod === 'manual'
-    ) {
-      this.payoutMethod = preferredMethod;
     } else {
-      this.payoutMethod = 'xendit';
+      this.payoutMethod = 'manual';
     }
 
     this.payoutNote = '';

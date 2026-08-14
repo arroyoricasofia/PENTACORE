@@ -22,7 +22,7 @@
   border-radius: 12px;
 
   &:hover {
-    background: color-mix(in srgb, var(--p-blue-50) 35%, transparent);
+    background: color-mix(in srgb, var(--p-primary-50) 35%, transparent);
   }
 }
 
@@ -37,17 +37,17 @@
   0% {
     box-shadow:
       0 0 0 0 rgba(13, 71, 161, 0.25),
-      0 0 0 1px var(--p-blue-600);
+      0 0 0 1px var(--p-primary-600);
   }
   70% {
     box-shadow:
       0 0 0 8px rgba(13, 71, 161, 0),
-      0 0 0 1px var(--p-blue-600);
+      0 0 0 1px var(--p-primary-600);
   }
   100% {
     box-shadow:
       0 0 0 0 rgba(13, 71, 161, 0),
-      0 0 0 1px var(--p-blue-600);
+      0 0 0 1px var(--p-primary-600);
   }
 }
 
@@ -71,15 +71,15 @@
     transform: scale(1.1);
   }
   &.completed {
-    background: var(--p-blue-600);
+    background: var(--p-primary-600);
     color: var(--p-white-50);
-    border: 2px solid var(--p-blue-600);
+    border: 2px solid var(--p-primary-600);
   }
 
   &.active {
-    background: var(--p-blue-600);
+    background: var(--p-primary-600);
     color: var(--p-white-50);
-    border: 2px solid var(--p-blue-600);
+    border: 2px solid var(--p-primary-600);
     animation: activePulse 2s infinite ease-in-out;
   }
 
@@ -99,7 +99,7 @@
   transition: background-color 0.3s ease;
 
   &.completed {
-    background: var(--p-blue-600);
+    background: var(--p-primary-600);
   }
 
   &.active,
@@ -126,7 +126,7 @@
   }
 
   &.active {
-    color: var(--p-blue-700);
+    color: var(--p-primary-700);
     font-weight: 700;
   }
 
@@ -144,7 +144,7 @@
   }
 
   &.active {
-    color: var(--p-blue-600);
+    color: var(--p-primary-600);
     font-weight: 500;
   }
 

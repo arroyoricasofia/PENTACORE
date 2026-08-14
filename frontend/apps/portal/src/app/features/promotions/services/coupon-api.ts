@@ -7,7 +7,7 @@ import {
   UpdatePercentageCouponRequest,
   UpdateValueCouponRequest,
 } from '@pentacore/validators';
-import { Meta, Coupon } from '@pentacore/models';
+import { Meta, Coupon, CouponType } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -30,7 +30,13 @@ export class CouponApiService {
   private base = 'coupons';
 
   // --- Base Coupons ---
-  getAll(params?: PageRequest): Observable<{ coupons: Coupon[]; meta: Meta }> {
+  getAll(
+    params?: PageRequest & {
+      type?: CouponType;
+      status?: ('ACTIVE' | 'INACTIVE')[];
+      isPrivate?: boolean;
+    }
+  ): Observable<{ coupons: Coupon[]; meta: Meta }> {
     const httpParams = createParams(params);
 
     return this.http
@@ -40,6 +46,32 @@ export class CouponApiService {
 
   get(id: string | number): Observable<Coupon> {
     return this.http.get<Coupon>(`${this.base}/${id}`);
+  }
+
+  getActiveUsers(
+    id: string | number,
+    params?: Partial<PageRequest>
+  ): Observable<{ meta: Meta; data: Record<string, unknown>[] }> {
+    const httpParams = createParams(params);
+    return this.http.get<{ meta: Meta; data: Record<string, unknown>[] }>(
+      `${this.base}/${id}/active-users`,
+      {
+        params: httpParams,
+      }
+    );
+  }
+
+  getUsageHistory(
+    id: string | number,
+    params?: Partial<PageRequest>
+  ): Observable<{ meta: Meta; data: Record<string, unknown>[] }> {
+    const httpParams = createParams(params);
+    return this.http.get<{ meta: Meta; data: Record<string, unknown>[] }>(
+      `${this.base}/${id}/usage-history`,
+      {
+        params: httpParams,
+      }
+    );
   }
 
   create(dto: CreateCouponRequest): Observable<Coupon> {

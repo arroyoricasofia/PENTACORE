@@ -37,7 +37,7 @@ export default class PurchaseRequisitionsService {
     const query = PurchaseRequisition.query()
       .preload('creator')
       .preload('warehouse')
-      .orderByRaw("CASE WHEN status = 'pending' THEN 0 ELSE 1 END")
+      .orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'completed' THEN 1 ELSE 2 END")
       .orderBy('createdAt', 'desc')
 
     if (request.warehouseId) {
@@ -112,8 +112,13 @@ export default class PurchaseRequisitionsService {
       })
       .preload('creator')
       .preload('warehouse')
+      .preload('supplier')
       .preload('purchaseOrder', (poQuery) => {
-        poQuery.preload('inventoryOrder')
+        poQuery.preload('inventoryOrder', (ioQuery) => {
+          ioQuery.preload('items')
+          ioQuery.preload('creator')
+          ioQuery.preload('attachments')
+        })
       })
       .firstOrFail()
 
@@ -144,6 +149,11 @@ export default class PurchaseRequisitionsService {
       name: generatedName,
     })
 
+    const totalAmount = data.items.reduce(
+      (sum, item) => sum + item.amount * (Number(item.price) || 0),
+      0
+    )
+
     const trx = await db.transaction()
     logger.info('Purchase requisition create transaction opened', {
       userId,
@@ -155,9 +165,15 @@ export default class PurchaseRequisitionsService {
         {
           name: generatedName,
           warehouseId: data.warehouseId ?? undefined,
+          supplierId: data.supplierId ?? undefined,
+          type: data.type,
+          expectedDeliveryDate: data.expectedDeliveryDate
+            ? DateTime.fromJSDate(new Date(data.expectedDeliveryDate))
+            : undefined,
           createdBy: userId,
           note: data.note ?? null,
           status: PurchaseRequisitionStatus.PENDING,
+          totalAmount: totalAmount.toString(),
         },
         { client: trx }
       )
@@ -177,6 +193,7 @@ export default class PurchaseRequisitionsService {
           {
             variationId: item.variationId,
             amount: item.amount,
+            price: (Number(item.price) || 0).toString(),
           },
           { client: trx }
         )
@@ -248,6 +265,11 @@ export default class PurchaseRequisitionsService {
       throw new Exception('Only pending requisitions can be updated.', { status: 400 })
     }
 
+    const totalAmount = data.items.reduce(
+      (sum, item) => sum + item.amount * (Number(item.price) || 0),
+      0
+    )
+
     const trx = await db.transaction()
     logger.info('Purchase requisition update transaction opened', {
       id,
@@ -255,6 +277,16 @@ export default class PurchaseRequisitionsService {
     })
 
     try {
+      requisition.totalAmount = totalAmount.toString()
+      if (data.warehouseId !== undefined) {
+        requisition.warehouseId = data.warehouseId ?? null
+      }
+      if (data.supplierId !== undefined) {
+        requisition.supplierId = data.supplierId ?? null
+      }
+      if (data.expectedPallets !== undefined) {
+        requisition.pallets = data.expectedPallets ?? null
+      }
       if (data.note !== undefined) {
         requisition.note = data.note ?? null
         logger.info('Purchase requisition note updated in memory', {
@@ -288,6 +320,7 @@ export default class PurchaseRequisitionsService {
           {
             variationId: item.variationId,
             amount: item.amount,
+            price: (Number(item.price) || 0).toString(),
           },
           { client: trx }
         )
@@ -358,21 +391,22 @@ export default class PurchaseRequisitionsService {
       throw new Exception('Only pending requisitions can be cancelled.', { status: 400 })
     }
 
-    // Items cascade via FK ON DELETE CASCADE
     const oldValues = requisition.toJSON()
-    await requisition.delete()
+    requisition.status = PurchaseRequisitionStatus.CANCELLED
+    await requisition.save()
 
-    logger.info('Purchase requisition deleted', {
+    logger.info('Purchase requisition cancelled', {
       id,
       durationMs: Date.now() - startedAt,
     })
 
     if (actor) {
       await this.audit.log(actor, {
-        event: 'purchase_requisition.deleted',
+        event: 'purchase_requisition.cancelled',
         auditableType: 'PurchaseRequisition',
         auditableId: requisition.id.toString(),
         oldValues,
+        newValues: requisition.toJSON(),
         ctx,
       })
     }

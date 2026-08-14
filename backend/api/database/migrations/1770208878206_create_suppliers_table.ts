@@ -1,4 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import { PurchaseOrderType } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'suppliers'
@@ -9,6 +10,7 @@ export default class extends BaseSchema {
       table.string('name').notNullable()
       table.string('email').nullable()
       table.string('phone_number').nullable()
+      table.enum('purchase_type', Object.values(PurchaseOrderType)).notNullable()
       table.uuid('address_id').references('addresses.id').onDelete('SET NULL')
       table.timestamp('created_at')
       table.timestamp('updated_at')

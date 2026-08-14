@@ -12,6 +12,7 @@ import { PointsSettingsApiService } from '../../../services/points-settings-api'
 import { PromotionStatus, PermissionAction } from '@pentacore/models';
 import { CreatePointSettingRequest } from '@pentacore/validators';
 import { AuthService } from '../../../../../core/services/auth-service';
+import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-point-earnings-config-page',
@@ -29,6 +30,7 @@ import { AuthService } from '../../../../../core/services/auth-service';
 })
 export class PointEarningsConfigPage implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
   private fb = inject(FormBuilder);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
@@ -50,7 +52,7 @@ export class PointEarningsConfigPage implements OnInit {
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle('Point Earnings Config | Pentacore');
+    this.titleService.setTitle(`Point Earnings Config | ${this.brandThemeService.companyName()}`);
     this.mode =
       (this.route.snapshot.queryParamMap.get('mode') as 'create' | 'edit' | 'view') ?? 'create';
     const id = this.route.snapshot.queryParamMap.get('id');

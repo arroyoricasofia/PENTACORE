@@ -16,6 +16,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 interface ExpenseForm {
   date: Date | null;
   name: string;
@@ -44,9 +45,10 @@ interface ExpenseForm {
 })
 export class RecordExpenseModal implements OnInit {
   private titleService = inject(Title);
+  protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
-    this.titleService.setTitle('Record Expense | Pentacore');
+    this.titleService.setTitle(`Record Expense | ${this.brandThemeService.companyName()}`);
   }
 
   @Input() visible = false;
