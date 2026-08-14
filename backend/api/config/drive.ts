@@ -2,6 +2,12 @@ import env from '#start/env'
 import app from '@adonisjs/core/services/app'
 import { defineConfig, services } from '@adonisjs/drive'
 
+const spacesEndpoint = env.get('SPACES_ENDPOINT')
+const spacesBucket = env.get('SPACES_BUCKET')
+const cleanEndpoint = spacesEndpoint ? spacesEndpoint.replace(/^https?:\/\//, '') : ''
+const spacesCdnUrl =
+  spacesBucket && cleanEndpoint ? `https://${spacesBucket}.${cleanEndpoint}` : undefined
+
 const driveConfig = defineConfig({
   default: env.get('DRIVE_DISK'),
 
@@ -18,6 +24,7 @@ const driveConfig = defineConfig({
       region: env.get('SPACES_REGION'),
       bucket: env.get('SPACES_BUCKET'),
       endpoint: env.get('SPACES_ENDPOINT'),
+      cdnUrl: spacesCdnUrl,
       visibility: 'private', // default; product images and message attachments override to 'public' per-upload
     }),
 

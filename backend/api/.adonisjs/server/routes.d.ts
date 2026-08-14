@@ -21,6 +21,8 @@ export type ScannedRoutes = {
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
     'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
     'auth.reset_password': { paramsTuple?: []; params?: {} }
+    'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'seo.robots': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive': { paramsTuple?: []; params?: {} }
     'xendit_webhooks.receive_payment_method': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
@@ -297,6 +299,7 @@ export type ScannedRoutes = {
     'point_settings.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'brand_settings.update': { paramsTuple?: []; params?: {} }
     'brand_settings.upload_asset': { paramsTuple?: []; params?: {} }
+    'brand_settings.upload_favicon': { paramsTuple?: []; params?: {} }
     'permissions.index': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
@@ -339,6 +342,8 @@ export type ScannedRoutes = {
     'auth.verify_email': { paramsTuple?: []; params?: {} }
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
     'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
+    'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'seo.robots': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -458,6 +463,8 @@ export type ScannedRoutes = {
     'auth.verify_email': { paramsTuple?: []; params?: {} }
     'auth.send_reset_password_email': { paramsTuple: [ParamValue]; params: {'email': ParamValue} }
     'auth.validate_reset_token': { paramsTuple?: []; params?: {} }
+    'seo.sitemap': { paramsTuple?: []; params?: {} }
+    'seo.robots': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.verify': { paramsTuple?: []; params?: {} }
     'auth.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'auth.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
@@ -640,6 +647,7 @@ export type ScannedRoutes = {
     'events.store': { paramsTuple?: []; params?: {} }
     'point_settings.store': { paramsTuple?: []; params?: {} }
     'brand_settings.upload_asset': { paramsTuple?: []; params?: {} }
+    'brand_settings.upload_favicon': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }

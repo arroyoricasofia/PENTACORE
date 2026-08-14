@@ -1,5 +1,12 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import BrandSetting from '#models/brand_setting'
+import { BrandFaviconService } from '#services/brand_favicon_service'
+import { FilesService } from '#services/files_service'
+import app from '@adonisjs/core/services/app'
+import logger from '@adonisjs/core/services/logger'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 export default class BrandSettingSeeder extends BaseSeeder {
   async run() {
@@ -54,24 +61,12 @@ export default class BrandSettingSeeder extends BaseSeeder {
         value: '#0d47a1',
       },
       {
-        key: 'store_favicon',
-        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
-      },
-      {
         key: 'store_logo',
         value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
       },
       {
-        key: 'portal_favicon',
-        value: { url: '/uploads/brand/pentacore-icon-white-3x.png' },
-      },
-      {
         key: 'portal_logo',
         value: { url: '/uploads/brand/pentacore-icon-white-3x.png' },
-      },
-      {
-        key: 'favicon',
-        value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' },
       },
       {
         key: 'logo',
@@ -86,5 +81,79 @@ export default class BrandSettingSeeder extends BaseSeeder {
     for (const setting of defaultSettings) {
       await BrandSetting.updateOrCreate({ key: setting.key }, { value: setting.value })
     }
+
+    // -----------------------------------------------------------------
+    // Generate multi-size platform favicons using BrandFaviconService
+    // -----------------------------------------------------------------
+    const filesService = new FilesService()
+    const faviconService = new BrandFaviconService(filesService)
+
+    // 1. Generate Store Favicons
+    await this.seedStoreFavicons(faviconService)
+
+    // 2. Generate Portal Favicons
+    await this.seedPortalFavicons(faviconService)
+  }
+
+  private async seedStoreFavicons(faviconService: BrandFaviconService): Promise<void> {
+    const rootPath = fileURLToPath(app.appRoot)
+    const candidatePaths = [
+      path.resolve(rootPath, '../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+      path.resolve(process.cwd(), 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+      path.resolve(process.cwd(), '../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+      app.makePath('../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+    ]
+
+    const storeIconPath = candidatePaths.find((p) => fs.existsSync(p))
+
+    if (storeIconPath) {
+      try {
+        const storeBuffer = await fs.promises.readFile(storeIconPath)
+        await faviconService.generateFromBuffer(storeBuffer, 'store')
+        logger.info('Seeded store multi-size favicons successfully from %s', storeIconPath)
+        return
+      } catch (err) {
+        logger.error('Failed to generate store favicons during seeding: %O', err)
+      }
+    }
+
+    // Fallback if source image file not found on disk
+    await BrandSetting.updateOrCreate(
+      { key: 'store_favicon' },
+      { value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' } }
+    )
+    await BrandSetting.updateOrCreate(
+      { key: 'favicon' },
+      { value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' } }
+    )
+  }
+
+  private async seedPortalFavicons(faviconService: BrandFaviconService): Promise<void> {
+    const rootPath = fileURLToPath(app.appRoot)
+    const candidatePaths = [
+      path.resolve(rootPath, '../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
+      path.resolve(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-3x.png'),
+      path.resolve(process.cwd(), '../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
+      app.makePath('../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
+    ]
+
+    const portalIconPath = candidatePaths.find((p) => fs.existsSync(p))
+
+    if (portalIconPath) {
+      try {
+        const portalBuffer = await fs.promises.readFile(portalIconPath)
+        await faviconService.generateFromBuffer(portalBuffer, 'portal')
+        logger.info('Seeded portal multi-size favicons successfully from %s', portalIconPath)
+        return
+      } catch (err) {
+        logger.error('Failed to generate portal favicons during seeding: %O', err)
+      }
+    }
+
+    // Fallback if source image file not found on disk
+    await BrandSetting.updateOrCreate(
+      { key: 'portal_favicon' },
+      { value: { url: '/uploads/brand/pentacore-icon-white-3x.png' } }
+    )
   }
 }

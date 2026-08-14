@@ -48,6 +48,10 @@ router
 router.get('/auth/validate-reset-token', [controllers.Auth, 'validateResetToken']).use(throttle)
 router.patch('/auth/reset-password', [controllers.Auth, 'resetPassword']).use(authThrottle)
 
+// SEO & Search Engines (public)
+router.get('/sitemap.xml', [controllers.Seo, 'sitemap'])
+router.get('/robots.txt', [controllers.Seo, 'robots'])
+
 // Webhooks (public)
 
 router
@@ -516,6 +520,7 @@ router
     // Brand Settings (admin)
     router.put('brand', [controllers.BrandSettings, 'update'])
     router.post('brand/upload', [controllers.BrandSettings, 'uploadAsset'])
+    router.post('brand/favicon', [controllers.BrandSettings, 'uploadFavicon'])
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])

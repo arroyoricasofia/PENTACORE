@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
+import { GeneratedFaviconSet } from '@pentacore/validators';
 
 @Injectable({
   providedIn: 'root',
@@ -30,5 +31,13 @@ export class BrandSettingsApiService {
       `${this.base}/upload`,
       formData
     );
+  }
+
+  /** Upload a master image to automatically generate multi-size platform favicons */
+  uploadFavicon(file: File, target: 'store' | 'portal'): Observable<GeneratedFaviconSet> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('target', target);
+    return this.http.post<GeneratedFaviconSet>(`${this.base}/favicon`, formData);
   }
 }

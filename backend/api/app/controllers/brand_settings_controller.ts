@@ -1,14 +1,18 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import { FilesService } from '#services/files_service'
+import { BrandFaviconService } from '#services/brand_favicon_service'
 import BrandSetting from '#models/brand_setting'
 import { FileResourceType, FileType, PermissionAction } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
-import { BrandSettingUpdateSchema } from '@pentacore/validators'
+import { BrandSettingUpdateSchema, FaviconUploadTargetSchema } from '@pentacore/validators'
 
 @inject()
 export default class BrandSettingsController {
-  constructor(protected filesService: FilesService) {}
+  constructor(
+    protected filesService: FilesService,
+    protected faviconService: BrandFaviconService
+  ) {}
 
   /** Get all brand settings as a public key-value map */
   async index({ response }: HttpContext) {
@@ -100,5 +104,38 @@ export default class BrandSettingsController {
     })
 
     return response.created({ data: file })
+  }
+
+  /** Upload single master image to automatically generate multi-size platform favicons */
+  async uploadFavicon({ request, auth, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BRAND_MANAGE)
+
+    const targetParam = request.input('target', 'store')
+    const targetValidation = FaviconUploadTargetSchema.safeParse(targetParam)
+
+    if (!targetValidation.success) {
+      return response.badRequest({ errors: 'Target must be either "store" or "portal"' })
+    }
+
+    const fileUpload = request.file('file', {
+      size: '10mb',
+      extnames: ['jpg', 'png', 'jpeg', 'svg', 'webp', 'gif'],
+    })
+
+    if (!fileUpload || !fileUpload.isValid) {
+      return response.badRequest({ errors: fileUpload ? fileUpload.errors : 'File is required' })
+    }
+
+    const faviconSet = await this.faviconService.generateAndSaveFavicons(
+      fileUpload,
+      targetValidation.data,
+      auth.user
+    )
+
+    return response.ok({
+      message: 'Favicon suite generated and updated successfully',
+      target: targetValidation.data,
+      data: faviconSet,
+    })
   }
 }
