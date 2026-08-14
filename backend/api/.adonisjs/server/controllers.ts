@@ -11,7 +11,6 @@ export const controllers = {
   Attributes: () => import('#controllers/attributes_controller'),
   AuditLogs: () => import('#controllers/audit_logs_controller'),
   Auth: () => import('#controllers/auth_controller'),
-  BrandSettings: () => import('#controllers/brand_settings_controller'),
   Budgetings: () => import('#controllers/budgetings_controller'),
   Categories: () => import('#controllers/categories_controller'),
   Conversations: () => import('#controllers/conversations_controller'),
@@ -65,4 +64,6 @@ export const controllers = {
   WarehousePrices: () => import('#controllers/warehouse_prices_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
   XenditWebhooks: () => import('#controllers/xendit_webhooks_controller'),
+  BrandSettings: () => import('#controllers/brand_settings_controller'),
+  Seo: () => import('#controllers/seo_controller'),
 }

@@ -1,9 +1,9 @@
-import {Injectable, inject, signal, TransferState, makeStateKey, PLATFORM_ID} from '@angular/core';
+import { Injectable, inject, signal, TransferState, makeStateKey, PLATFORM_ID } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import {Meta, Title} from '@angular/platform-browser';
-import {of, tap} from 'rxjs';
+import { Meta, Title } from '@angular/platform-browser';
+import { of, tap } from 'rxjs';
 import { getImageUrl } from './get-image-url';
-import { StoreBannerItem } from '@pentacore/validators';
+import { StoreBannerItem, GeneratedFaviconSet } from '@pentacore/validators';
 import {DOCUMENT, isPlatformServer} from '@angular/common';
 
 const CACHE_KEY = 'pentacore_brand_config';
@@ -265,10 +265,13 @@ export class BrandThemeService {
     }
 
     const storeFavicon = config.store_favicon || config.favicon;
-    if (storeFavicon?.url) {
-      const fullFaviconUrl = getImageUrl(storeFavicon.url);
-      this.faviconUrl.set(fullFaviconUrl);
-      this.updateFavicon(fullFaviconUrl);
+    if (storeFavicon) {
+      const url = typeof storeFavicon === 'string' ? storeFavicon : storeFavicon.url;
+      if (url) {
+        const fullFaviconUrl = getImageUrl(url);
+        this.faviconUrl.set(fullFaviconUrl);
+      }
+      this.updateFavicon(storeFavicon);
     }
 
     if (config.login_banner?.url) {
@@ -340,16 +343,56 @@ export class BrandThemeService {
     this.meta.updateTag({ property: 'og:description', content: description });
   }
 
-  private updateFavicon(iconUrl: string): void {
-    const links = this.document.querySelectorAll<HTMLLinkElement>("link[rel*='icon']");
-    if (links.length > 0) {
-      links.forEach((link) => (link.href = iconUrl));
-    } else {
-      const link = this.document.createElement('link');
-      link.type = 'image/x-icon';
-      link.rel = 'shortcut icon';
-      link.href = iconUrl;
-      this.document.getElementsByTagName('head')[0].appendChild(link);
+  private updateFavicon(
+    faviconData: string | Partial<GeneratedFaviconSet> | null | undefined
+  ): void {
+    if (!faviconData) return;
+
+    if (typeof faviconData === 'string') {
+      const fullUrl = getImageUrl(faviconData);
+      this.setLinkTag('shortcut icon', 'image/x-icon', fullUrl);
+      return;
     }
+
+    // 1. Root / ICO fallback
+    if (faviconData.ico?.url) {
+      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.ico.url));
+    } else if (faviconData.url) {
+      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.url));
+    }
+
+    // 2. PNG sizes
+    if (faviconData.png16?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png16.url), '16x16');
+    }
+    if (faviconData.png32?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png32.url), '32x32');
+    }
+    if (faviconData.png48?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png48.url), '48x48');
+    }
+
+    // 3. Apple Touch Icon
+    if (faviconData.appleTouchIcon?.url) {
+      this.setLinkTag('apple-touch-icon', 'image/png', getImageUrl(faviconData.appleTouchIcon.url), '180x180');
+    }
+  }
+
+  private setLinkTag(rel: string, type: string, href: string, sizes?: string): void {
+    let selector = `link[rel='${rel}']`;
+    if (sizes) {
+      selector += `[sizes='${sizes}']`;
+    }
+    let link = this.document.querySelector<HTMLLinkElement>(selector);
+    if (!link) {
+      link = this.document.createElement('link');
+      link.rel = rel;
+      link.type = type;
+      if (sizes) {
+        link.setAttribute('sizes', sizes);
+      }
+      this.document.getElementsByTagName('head')[0]?.appendChild(link);
+    }
+    link.href = href;
   }
 }

@@ -73,6 +73,11 @@ testem.log
 /typings
 Writerside/*
 
+# Testing Artifacts
+playwright-report/
+blob-report/
+test-results/
+
 # System files
 .DS_Store
 Thumbs.db

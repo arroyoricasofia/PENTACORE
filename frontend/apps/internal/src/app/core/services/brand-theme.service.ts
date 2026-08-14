@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { tap } from 'rxjs';
 import { getImageUrl } from './get-image-url';
+import { GeneratedFaviconSet } from '@pentacore/validators';
 
 const CACHE_KEY = 'pentacore_brand_config';
 
@@ -226,10 +227,13 @@ export class BrandThemeService {
     }
 
     const portalFavicon = config.portal_favicon || config.favicon;
-    if (portalFavicon?.url) {
-      const fullFaviconUrl = getImageUrl(portalFavicon.url);
-      this.faviconUrl.set(fullFaviconUrl);
-      this.updateFavicon(fullFaviconUrl);
+    if (portalFavicon) {
+      const url = typeof portalFavicon === 'string' ? portalFavicon : portalFavicon.url;
+      if (url) {
+        const fullFaviconUrl = getImageUrl(url);
+        this.faviconUrl.set(fullFaviconUrl);
+      }
+      this.updateFavicon(portalFavicon);
     }
 
     const effectivePrimary = config.primary_color || '#0d47a1';
@@ -286,18 +290,57 @@ export class BrandThemeService {
     }
   }
 
-  private updateFavicon(iconUrl: string): void {
-    if (typeof document !== 'undefined') {
-      const links: NodeListOf<HTMLLinkElement> = document.querySelectorAll("link[rel*='icon']");
-      if (links.length > 0) {
-        links.forEach((link) => (link.href = iconUrl));
-      } else {
-        const link = document.createElement('link');
-        link.type = 'image/x-icon';
-        link.rel = 'shortcut icon';
-        link.href = iconUrl;
-        document.getElementsByTagName('head')[0].appendChild(link);
-      }
+  private updateFavicon(
+    faviconData: string | Partial<GeneratedFaviconSet> | null | undefined
+  ): void {
+    if (typeof document === 'undefined' || !faviconData) return;
+
+    if (typeof faviconData === 'string') {
+      const fullUrl = getImageUrl(faviconData);
+      this.setLinkTag('shortcut icon', 'image/x-icon', fullUrl);
+      return;
     }
+
+    // 1. Root / ICO fallback
+    if (faviconData.ico?.url) {
+      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.ico.url));
+    } else if (faviconData.url) {
+      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.url));
+    }
+
+    // 2. PNG sizes
+    if (faviconData.png16?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png16.url), '16x16');
+    }
+    if (faviconData.png32?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png32.url), '32x32');
+    }
+    if (faviconData.png48?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png48.url), '48x48');
+    }
+
+    // 3. Apple Touch Icon
+    if (faviconData.appleTouchIcon?.url) {
+      this.setLinkTag('apple-touch-icon', 'image/png', getImageUrl(faviconData.appleTouchIcon.url), '180x180');
+    }
+  }
+
+  private setLinkTag(rel: string, type: string, href: string, sizes?: string): void {
+    if (typeof document === 'undefined') return;
+    let selector = `link[rel='${rel}']`;
+    if (sizes) {
+      selector += `[sizes='${sizes}']`;
+    }
+    let link = document.querySelector<HTMLLinkElement>(selector);
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = rel;
+      link.type = type;
+      if (sizes) {
+        link.setAttribute('sizes', sizes);
+      }
+      document.getElementsByTagName('head')[0]?.appendChild(link);
+    }
+    link.href = href;
   }
 }

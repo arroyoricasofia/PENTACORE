@@ -3,6 +3,10 @@ node_modules
 build
 tmp
 
+playwright-report/
+blob-report/
+test-results/
+
 # Secrets
 .env
 .env.test
