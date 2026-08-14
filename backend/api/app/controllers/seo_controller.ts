@@ -7,9 +7,10 @@ export default class SeoController {
   constructor(protected sitemapService: SitemapService) {}
 
   async sitemap({ request, response }: HttpContext) {
-    const origin = request.header('origin') || request.header('x-forwarded-host')
-      ? `${request.protocol()}://${request.header('x-forwarded-host') || request.header('host')}`
-      : undefined
+    const origin =
+      request.header('origin') || request.header('x-forwarded-host')
+        ? `${request.protocol()}://${request.header('x-forwarded-host') || request.header('host')}`
+        : undefined
 
     const xml = await this.sitemapService.generateSitemapXml(origin)
 
@@ -19,9 +20,10 @@ export default class SeoController {
   }
 
   async robots({ request, response }: HttpContext) {
-    const origin = request.header('origin') || request.header('x-forwarded-host')
-      ? `${request.protocol()}://${request.header('x-forwarded-host') || request.header('host')}`
-      : undefined
+    const origin =
+      request.header('origin') || request.header('x-forwarded-host')
+        ? `${request.protocol()}://${request.header('x-forwarded-host') || request.header('host')}`
+        : undefined
 
     const robotsTxt = this.sitemapService.generateRobotsTxt(origin)
 

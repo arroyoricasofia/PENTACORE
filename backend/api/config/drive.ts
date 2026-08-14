@@ -5,7 +5,8 @@ import { defineConfig, services } from '@adonisjs/drive'
 const spacesEndpoint = env.get('SPACES_ENDPOINT')
 const spacesBucket = env.get('SPACES_BUCKET')
 const cleanEndpoint = spacesEndpoint ? spacesEndpoint.replace(/^https?:\/\//, '') : ''
-const spacesCdnUrl = spacesBucket && cleanEndpoint ? `https://${spacesBucket}.${cleanEndpoint}` : undefined
+const spacesCdnUrl =
+  spacesBucket && cleanEndpoint ? `https://${spacesBucket}.${cleanEndpoint}` : undefined
 
 const driveConfig = defineConfig({
   default: env.get('DRIVE_DISK'),

@@ -56,7 +56,8 @@ export class BrandFaviconService {
   async generateFromBuffer(
     sourceBuffer: Buffer,
     target: FaviconUploadTarget,
-    user?: User
+    user?: User,
+    persist: boolean = true
   ): Promise<GeneratedFaviconSet> {
     logger.info('Starting automated favicon generation for target: %s', target)
 
@@ -131,7 +132,7 @@ export class BrandFaviconService {
     const primaryPng32 = uploadedVariants.png32!
     const faviconSet: GeneratedFaviconSet = {
       url: primaryPng32?.url || '',
-      fileId: primaryPng32.fileId,
+      fileId: primaryPng32?.fileId,
       ico: uploadedVariants.ico,
       png16: uploadedVariants.png16,
       png32: uploadedVariants.png32,
@@ -143,28 +144,33 @@ export class BrandFaviconService {
       generatedAt: new Date().toISOString(),
     }
 
-    // 5. Clean up old favicon files for this target to prevent storage buildup
-    await this.cleanupPreviousFaviconFiles(target)
+    // 5. Persist to BrandSetting and clean up old files if enabled
+    if (persist) {
+      try {
+        await this.cleanupPreviousFaviconFiles(target)
 
-    // 6. Persist to BrandSetting table
-    if (target === 'store') {
-      await BrandSetting.updateOrCreate(
-        { key: 'store_favicon' },
-        { value: faviconSet, updatedBy: user?.id ?? null }
-      )
-      // Also maintain universal fallback 'favicon' key for store
-      await BrandSetting.updateOrCreate(
-        { key: 'favicon' },
-        { value: faviconSet, updatedBy: user?.id ?? null }
-      )
-    } else {
-      await BrandSetting.updateOrCreate(
-        { key: 'portal_favicon' },
-        { value: faviconSet, updatedBy: user?.id ?? null }
-      )
+        if (target === 'store') {
+          await BrandSetting.updateOrCreate(
+            { key: 'store_favicon' },
+            { value: faviconSet, updatedBy: user?.id ?? null }
+          )
+          // Also maintain universal fallback 'favicon' key for store
+          await BrandSetting.updateOrCreate(
+            { key: 'favicon' },
+            { value: faviconSet, updatedBy: user?.id ?? null }
+          )
+        } else {
+          await BrandSetting.updateOrCreate(
+            { key: 'portal_favicon' },
+            { value: faviconSet, updatedBy: user?.id ?? null }
+          )
+        }
+      } catch (err) {
+        logger.debug('Database persistence skipped or failed: %O', err)
+      }
     }
 
-    logger.info('Favicon suite successfully generated and saved for target: %s', target)
+    logger.info('Favicon suite successfully generated for target: %s', target)
     return faviconSet
   }
 

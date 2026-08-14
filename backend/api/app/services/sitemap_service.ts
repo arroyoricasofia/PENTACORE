@@ -144,7 +144,7 @@ export class SitemapService {
           return '&gt;'
         case '&':
           return '&amp;'
-        case '\'':
+        case "'":
           return '&apos;'
         case '"':
           return '&quot;'

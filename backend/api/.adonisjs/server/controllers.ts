@@ -54,6 +54,7 @@ export const controllers = {
   ReturnPolicies: () => import('#controllers/return_policies_controller'),
   Roles: () => import('#controllers/roles_controller'),
   Sales: () => import('#controllers/sales_controller'),
+  Seo: () => import('#controllers/seo_controller'),
   SubCategories: () => import('#controllers/sub_categories_controller'),
   SupplierCommitments: () => import('#controllers/supplier_commitments_controller'),
   Suppliers: () => import('#controllers/suppliers_controller'),
@@ -65,5 +66,4 @@ export const controllers = {
   WarehousePrices: () => import('#controllers/warehouse_prices_controller'),
   Warehouses: () => import('#controllers/warehouses_controller'),
   XenditWebhooks: () => import('#controllers/xendit_webhooks_controller'),
-  Seo: () => import('#controllers/seo_controller'),
 }

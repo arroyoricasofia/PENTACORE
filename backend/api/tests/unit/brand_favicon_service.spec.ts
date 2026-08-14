@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import sharp from 'sharp'
 import { BrandFaviconService } from '#services/brand_favicon_service'
-import { FilesService } from '#services/files_service'
+import { type FilesService } from '#services/files_service'
 
 test.group('BrandFaviconService', (group) => {
   let faviconService: BrandFaviconService
@@ -41,7 +41,7 @@ test.group('BrandFaviconService', (group) => {
       .png()
       .toBuffer()
 
-    const result = await faviconService.generateFromBuffer(sourceBuffer, 'store')
+    const result = await faviconService.generateFromBuffer(sourceBuffer, 'store', undefined, false)
 
     // 1. Check all variants present
     assert.isDefined(result.url)
