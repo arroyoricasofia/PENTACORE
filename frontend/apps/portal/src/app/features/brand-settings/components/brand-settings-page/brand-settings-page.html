@@ -345,7 +345,11 @@
           <div class="assetPreviewCard">
             <div class="previewContainer small">
               @if (portalFavicon()?.url) {
-                <img [src]="getImageUrl(portalFavicon()!.url)" alt="Portal Favicon" class="previewImg iconOnly" />
+                <img
+                  [src]="getImageUrl(portalFavicon()!.url)"
+                  alt="Portal Favicon"
+                  class="previewImg iconOnly"
+                />
               } @else {
                 <i class="pi pi-globe text-gray-400 text-2xl"></i>
               }
@@ -405,7 +409,11 @@
           <div class="assetPreviewCard">
             <div class="previewContainer small">
               @if (favicon()?.url) {
-                <img [src]="getImageUrl(favicon()!.url)" alt="Store Favicon" class="previewImg iconOnly" />
+                <img
+                  [src]="getImageUrl(favicon()!.url)"
+                  alt="Store Favicon"
+                  class="previewImg iconOnly"
+                />
               } @else {
                 <i class="pi pi-globe text-gray-400 text-2xl"></i>
               }

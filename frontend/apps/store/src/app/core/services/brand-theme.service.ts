@@ -106,6 +106,8 @@ export function generateThemeShades(baseHex: string) {
   };
 }
 
+import { BRAND_CONFIG_TOKEN } from '../tokens/brand-config.token';
+
 export interface BrandConfig {
   company_name?: string;
   company_email?: string;
@@ -121,9 +123,9 @@ export interface BrandConfig {
   portal_logo?: { url: string };
   store_logo?: { url: string };
   logo?: { url: string };
-  portal_favicon?: { url: string };
-  store_favicon?: { url: string };
-  favicon?: { url: string };
+  portal_favicon?: { url: string } | Partial<GeneratedFaviconSet>;
+  store_favicon?: { url: string } | Partial<GeneratedFaviconSet>;
+  favicon?: { url: string } | Partial<GeneratedFaviconSet>;
   login_banner?: { url: string };
   store_banners?: StoreBannerItem[];
   primary_color?: string;
@@ -140,6 +142,7 @@ export class BrandThemeService {
   private BRAND_KEY = makeStateKey<BrandConfig>('brand-config');
   private titleService = inject(Title);
   private platformId = inject(PLATFORM_ID);
+  private serverBrandConfig = inject(BRAND_CONFIG_TOKEN, { optional: true });
 
   logoUrl = signal<string | null>(null);
   faviconUrl = signal<string | null>(null);
@@ -176,27 +179,48 @@ export class BrandThemeService {
   }
 
   loadBrandSettings() {
-    const cached = this.transferState.get(this.BRAND_KEY, null);
-    if (cached) {
+    // 1. If running on the server and serverBrandConfig was injected by server.ts
+    if (isPlatformServer(this.platformId)) {
+      if (this.serverBrandConfig) {
+        this.transferState.set(this.BRAND_KEY, this.serverBrandConfig);
+        this.applyConfig(this.serverBrandConfig);
+        return of(this.serverBrandConfig);
+      }
+      // If serverBrandConfig is null (e.g. during prerender or API unreachable), fallback to HTTP
+      return this.http
+        .get<BrandConfig>('brand', {
+          headers: { 'Cache-Control': 'no-store' },
+        })
+        .pipe(
+          tap((config) => {
+            this.transferState.set(this.BRAND_KEY, config);
+            this.applyConfig(config);
+          })
+        );
+    }
+
+    // 2. If running on the browser, check TransferState first
+    const cachedFromSsr = this.transferState.get(this.BRAND_KEY, null);
+    if (cachedFromSsr) {
       this.transferState.remove(this.BRAND_KEY);
-      this.applyConfig(cached);
+      this.applyConfig(cachedFromSsr);
       if (typeof window !== 'undefined' && window.localStorage) {
-        try { localStorage.setItem(CACHE_KEY, JSON.stringify(cached)); } catch {
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(cachedFromSsr));
+        } catch {
           // catch
         }
       }
-      return of(cached);
+      return of(cachedFromSsr);
     }
 
+    // 3. Fallback to API if TransferState was not populated
     return this.http
       .get<BrandConfig>('brand', {
         headers: { 'Cache-Control': 'no-store' },
       })
       .pipe(
         tap((config) => {
-          if (isPlatformServer(this.platformId)) {
-            this.transferState.set(this.BRAND_KEY, config);
-          }
           if (typeof window !== 'undefined' && window.localStorage) {
             try {
               localStorage.setItem(CACHE_KEY, JSON.stringify(config));
@@ -351,14 +375,19 @@ export class BrandThemeService {
     if (typeof faviconData === 'string') {
       const fullUrl = getImageUrl(faviconData);
       this.setLinkTag('shortcut icon', 'image/x-icon', fullUrl);
+      this.setLinkTag('icon', 'image/x-icon', fullUrl);
       return;
     }
 
     // 1. Root / ICO fallback
     if (faviconData.ico?.url) {
-      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.ico.url));
+      const icoUrl = getImageUrl(faviconData.ico.url);
+      this.setLinkTag('shortcut icon', 'image/x-icon', icoUrl);
+      this.setLinkTag('icon', 'image/x-icon', icoUrl);
     } else if (faviconData.url) {
-      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.url));
+      const mainUrl = getImageUrl(faviconData.url);
+      this.setLinkTag('shortcut icon', 'image/x-icon', mainUrl);
+      this.setLinkTag('icon', 'image/x-icon', mainUrl);
     }
 
     // 2. PNG sizes
@@ -371,6 +400,12 @@ export class BrandThemeService {
     if (faviconData.png48?.url) {
       this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png48.url), '48x48');
     }
+    if (faviconData.androidChrome192?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.androidChrome192.url), '192x192');
+    }
+    if (faviconData.androidChrome512?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.androidChrome512.url), '512x512');
+    }
 
     // 3. Apple Touch Icon
     if (faviconData.appleTouchIcon?.url) {
@@ -382,8 +417,14 @@ export class BrandThemeService {
     let selector = `link[rel='${rel}']`;
     if (sizes) {
       selector += `[sizes='${sizes}']`;
+    } else {
+      selector += `:not([sizes])`;
     }
     let link = this.document.querySelector<HTMLLinkElement>(selector);
+    if (!link) {
+      // Fallback: try finding any link with just rel if exact size selector didn't match
+      link = this.document.querySelector<HTMLLinkElement>(`link[rel='${rel}']`);
+    }
     if (!link) {
       link = this.document.createElement('link');
       link.rel = rel;
@@ -392,6 +433,11 @@ export class BrandThemeService {
         link.setAttribute('sizes', sizes);
       }
       this.document.getElementsByTagName('head')[0]?.appendChild(link);
+    } else {
+      link.type = type;
+      if (sizes) {
+        link.setAttribute('sizes', sizes);
+      }
     }
     link.href = href;
   }

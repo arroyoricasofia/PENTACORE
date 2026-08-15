@@ -98,10 +98,11 @@ export default class BrandSettingSeeder extends BaseSeeder {
   private async seedStoreFavicons(faviconService: BrandFaviconService): Promise<void> {
     const rootPath = fileURLToPath(app.appRoot)
     const candidatePaths = [
-      path.resolve(rootPath, '../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-      path.resolve(process.cwd(), 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-      path.resolve(process.cwd(), '../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-      app.makePath('../../frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+      app.makePath('uploads/brand/pentacore-icon-blue-3x.png'),
+      path.resolve(process.cwd(), 'uploads/brand/pentacore-icon-blue-3x.png'),
+      path.resolve(rootPath, '../../uploads/brand/pentacore-icon-blue-3x.png'),
+      path.resolve(rootPath, 'uploads/brand/pentacore-icon-blue-3x.png'),
+      path.resolve(rootPath, '../../frontend/apps/store/public/favicon-192x192.png'),
     ]
 
     const storeIconPath = candidatePaths.find((p) => fs.existsSync(p))
@@ -120,21 +121,22 @@ export default class BrandSettingSeeder extends BaseSeeder {
     // Fallback if source image file not found on disk
     await BrandSetting.updateOrCreate(
       { key: 'store_favicon' },
-      { value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' } }
+      { value: { url: '/uploads/brand-assets/favicons/store/favicon-32x32.png' } }
     )
     await BrandSetting.updateOrCreate(
       { key: 'favicon' },
-      { value: { url: '/uploads/brand/pentacore-icon-blue-3x.png' } }
+      { value: { url: '/uploads/brand-assets/favicons/store/favicon-32x32.png' } }
     )
   }
 
   private async seedPortalFavicons(faviconService: BrandFaviconService): Promise<void> {
     const rootPath = fileURLToPath(app.appRoot)
     const candidatePaths = [
+      app.makePath('uploads/brand/pentacore-icon-white-3x.png'),
+      path.resolve(process.cwd(), 'uploads/brand/pentacore-icon-white-3x.png'),
+      path.resolve(rootPath, '../../uploads/brand/pentacore-icon-white-3x.png'),
+      path.resolve(rootPath, 'uploads/brand/pentacore-icon-white-3x.png'),
       path.resolve(rootPath, '../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
-      path.resolve(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-3x.png'),
-      path.resolve(process.cwd(), '../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
-      app.makePath('../../frontend/apps/portal/public/pentacore-icon-white-3x.png'),
     ]
 
     const portalIconPath = candidatePaths.find((p) => fs.existsSync(p))
@@ -153,7 +155,7 @@ export default class BrandSettingSeeder extends BaseSeeder {
     // Fallback if source image file not found on disk
     await BrandSetting.updateOrCreate(
       { key: 'portal_favicon' },
-      { value: { url: '/uploads/brand/pentacore-icon-white-3x.png' } }
+      { value: { url: '/uploads/brand-assets/favicons/portal/favicon-32x32.png' } }
     )
   }
 }

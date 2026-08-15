@@ -14,20 +14,29 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <!-- Static Favicons & Search Engine Crawlers -->
+    <link rel="shortcut icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon64x64.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+
     <title> Pentacore | Shop Products</title>
   </head>
   <body>
-  <script>
-    try {
-      var cached = localStorage.getItem('pentacore_brand_config');
-      if (cached) {
-        var cfg = JSON.parse(cached);
-        if (cfg && cfg.primary_color) {
-          document.documentElement.style.setProperty('--brand-primary-color', cfg.primary_color);
+    <!-- Client warm-cache optimization for repeat visits (non-blocking, non-authoritative) -->
+    <script>
+      try {
+        var cached = localStorage.getItem('pentacore_brand_config');
+        if (cached) {
+          var cfg = JSON.parse(cached);
+          if (cfg && cfg.primary_color) {
+            document.documentElement.style.setProperty('--brand-primary-color', cfg.primary_color);
+          }
         }
-      }
-    } catch(e) {}
-  </script>
+      } catch(e) {}
+    </script>
     <app-root></app-root>
   </body>
 </html>

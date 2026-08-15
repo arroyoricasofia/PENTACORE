@@ -125,11 +125,11 @@ export class BrandSettingsPage implements OnInit {
         if (config['primary_color']) {
           this.primaryColor.set(config['primary_color'] as string);
         }
-        if (config['logo']) {
-          this.logo.set(this.parseValue(config['logo']) as BrandAssetRef | null);
+        if (config['store_logo'] || config['logo']) {
+          this.logo.set(this.parseValue(config['store_logo'] || config['logo']) as BrandAssetRef | null);
         }
-        if (config['favicon']) {
-          this.favicon.set(this.parseValue(config['favicon']) as BrandAssetRef | null);
+        if (config['store_favicon'] || config['favicon']) {
+          this.favicon.set(this.parseValue(config['store_favicon'] || config['favicon']) as BrandAssetRef | null);
         }
         if (config['portal_logo']) {
           this.portalLogo.set(this.parseValue(config['portal_logo']) as BrandAssetRef | null);
@@ -186,7 +186,10 @@ export class BrandSettingsPage implements OnInit {
       key === 'favicon'
         ? this.brandApi.uploadFavicon(file, 'store').pipe(
             tap((res) => {
-              const asset: BrandAssetRef = { fileId: res.fileId, url: res.url };
+              const asset: BrandAssetRef = {
+                fileId: res.fileId || res.png32?.fileId,
+                url: res.url,
+              };
               this.favicon.set(asset);
             }),
             switchMap(() => this.brandThemeService.loadBrandSettings())
@@ -194,7 +197,10 @@ export class BrandSettingsPage implements OnInit {
         : key === 'portal_favicon'
           ? this.brandApi.uploadFavicon(file, 'portal').pipe(
               tap((res) => {
-                const asset: BrandAssetRef = { fileId: res.fileId, url: res.url };
+                const asset: BrandAssetRef = {
+                  fileId: res.fileId || res.png32?.fileId,
+                  url: res.url,
+                };
                 this.portalFavicon.set(asset);
               }),
               switchMap(() => this.brandThemeService.loadBrandSettings())

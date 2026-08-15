@@ -6,6 +6,7 @@ import sharp from 'sharp'
 import { FilesService } from '#services/files_service'
 import BrandSetting from '#models/brand_setting'
 import User from '#models/user'
+import File from '#models/file'
 import { FileResourceType, FileType } from '@pentacore/models'
 import {
   FaviconUploadTarget,
@@ -93,45 +94,53 @@ export class BrandFaviconService {
     ])
 
     // 3. Upload all generated variants to disk under brand-assets/favicons/{target}/
-    const uploadTimestamp = Date.now()
+    // We use clean, deterministic filenames so subsequent generations overwrite previous ones
+    // instead of accumulating orphaned files with unique timestamps/IDs.
     const folder = `brand-assets/favicons/${target}`
+    const cacheBuster = Date.now()
 
     const uploadedVariants: Partial<Record<keyof GeneratedFaviconSet, GeneratedFaviconVariant>> = {}
 
     // Upload PNG variants
     for (const item of pngBuffers) {
-      const uniqueFileName = `${folder}/${item.size}x${item.size}_${uploadTimestamp}_${item.filename}`
-      const uploadedFile = await this.filesService.uploadBuffer(item.buffer, uniqueFileName, {
+      const canonicalFileName = `${folder}/${item.filename}`
+      const uploadedFile = await this.filesService.uploadBuffer(item.buffer, canonicalFileName, {
         resourceType: FileResourceType.BRAND_ASSET,
         resourceId: `favicon_${target}_${item.size}`,
         fileType: FileType.IMAGE,
         mimeType: 'image/png',
       })
 
+      const rawUrl = uploadedFile.url || `/uploads/${canonicalFileName}`
+      const urlWithCacheBuster = `${rawUrl}?v=${cacheBuster}`
+
       uploadedVariants[item.key] = {
         fileId: uploadedFile.id,
-        url: uploadedFile.url || '',
+        url: urlWithCacheBuster,
       }
     }
 
     // Upload .ico variant
-    const uniqueIcoFileName = `${folder}/ico_${uploadTimestamp}_favicon.ico`
-    const uploadedIcoFile = await this.filesService.uploadBuffer(icoBuffer, uniqueIcoFileName, {
+    const canonicalIcoFileName = `${folder}/favicon.ico`
+    const uploadedIcoFile = await this.filesService.uploadBuffer(icoBuffer, canonicalIcoFileName, {
       resourceType: FileResourceType.BRAND_ASSET,
       resourceId: `favicon_${target}_ico`,
       fileType: FileType.IMAGE,
       mimeType: 'image/x-icon',
     })
 
+    const rawIcoUrl = uploadedIcoFile.url || `/uploads/${canonicalIcoFileName}`
+    const icoUrlWithCacheBuster = `${rawIcoUrl}?v=${cacheBuster}`
+
     uploadedVariants.ico = {
       fileId: uploadedIcoFile.id,
-      url: uploadedIcoFile.url || '',
+      url: icoUrlWithCacheBuster,
     }
 
     // 4. Primary fallback URL is the 32x32 PNG for maximum modern browser fidelity
     const primaryPng32 = uploadedVariants.png32!
     const faviconSet: GeneratedFaviconSet = {
-      url: primaryPng32?.url || '',
+      url: primaryPng32?.url || `/uploads/${folder}/favicon-32x32.png?v=${cacheBuster}`,
       fileId: primaryPng32?.fileId,
       ico: uploadedVariants.ico,
       png16: uploadedVariants.png16,
@@ -144,10 +153,10 @@ export class BrandFaviconService {
       generatedAt: new Date().toISOString(),
     }
 
-    // 5. Persist to BrandSetting and clean up old files if enabled
+    // 5. Persist to BrandSetting and clean up old obsolete file records if any
     if (persist) {
       try {
-        await this.cleanupPreviousFaviconFiles(target)
+        await this.cleanupPreviousFaviconFiles(target, uploadedVariants)
 
         if (target === 'store') {
           await BrandSetting.updateOrCreate(
@@ -175,10 +184,23 @@ export class BrandFaviconService {
   }
 
   /**
-   * Deletes previously stored favicon files from disk and database for the given target.
+   * Cleans up legacy/obsolete favicon file records from database for the given target,
+   * preserving currently generated file IDs.
    */
-  private async cleanupPreviousFaviconFiles(target: FaviconUploadTarget): Promise<void> {
+  private async cleanupPreviousFaviconFiles(
+    target: FaviconUploadTarget,
+    currentVariants?: Partial<Record<keyof GeneratedFaviconSet, GeneratedFaviconVariant>>
+  ): Promise<void> {
     const keysToCheck = target === 'store' ? ['store_favicon', 'favicon'] : ['portal_favicon']
+
+    const currentFileIds = new Set<string>()
+    if (currentVariants) {
+      for (const variant of Object.values(currentVariants)) {
+        if (variant?.fileId) {
+          currentFileIds.add(variant.fileId)
+        }
+      }
+    }
 
     const fileIdsToDelete = new Set<string>()
 
@@ -192,11 +214,14 @@ export class BrandFaviconService {
       }
     }
 
+    // Delete old database File records without deleting the shared canonical file on disk
     for (const fileId of fileIdsToDelete) {
-      try {
-        await this.filesService.deleteFile(fileId)
-      } catch (err) {
-        logger.debug('Previous favicon file %s already deleted or not found: %O', fileId, err)
+      if (!currentFileIds.has(fileId)) {
+        try {
+          await File.query().where('id', fileId).delete()
+        } catch (err) {
+          logger.debug('Previous favicon file record %s cleanup error: %O', fileId, err)
+        }
       }
     }
   }
