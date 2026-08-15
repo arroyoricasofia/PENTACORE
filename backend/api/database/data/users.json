@@ -9,16 +9,23 @@
   {
     "email": "ricasofiaarroyo@gmail.com",
     "firstName": "Portal",
-    "lastName": "Admin",
+  "lastName": "Admin",
     "role": "administrator",
     "warehouseScope": "all"
   },
   {
-    "email": "warehousesupervisor@gmail.com",
+    "email": "warehouse1supervisor@gmail.com",
     "firstName": "Warehouse",
-    "lastName": "Admin",
-    "role": "administrator",
-    "warehouseScope": "all"
+    "lastName": "Supervisor",
+    "role": "warehouse supervisor",
+    "warehouseScope": "Bulacan Warehouse"
+  },
+  {
+    "email": "warehouse2supervisor@gmail.com",
+    "firstName": "Warehouse",
+    "lastName": "Supervisor 2",
+    "role": "warehouse supervisor",
+    "warehouseScope": "Cavite Warehouse"
   },
   {
     "email": "salesmanager@gmail.com",

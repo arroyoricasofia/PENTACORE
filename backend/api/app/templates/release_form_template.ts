@@ -309,7 +309,6 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           <div class="signature-title">Prepared by</div>
         </div>
         <div class="signature-block">
-          <div class="text-red font-bold" style="margin-bottom: 6px;">PENTACORE</div>
           <div class="signature-name text-red">${customerName}</div>
           <div class="signature-title">Received by</div>
         </div>

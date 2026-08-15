@@ -125,6 +125,7 @@
             pInputText
             type="text"
             [(ngModel)]="searchValue"
+            (ngModelChange)="onSearchInput()"
             (keyup.enter)="onSearch()"
             placeholder="Search customer or order ID..."
             class="w-full"

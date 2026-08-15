@@ -6,6 +6,7 @@ import { AdjustmentsPage } from './adjustments-page';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { AdjustmentApiService } from '../../services/adjustment-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { AuthService } from '../../../../core/services/auth-service';
 
 describe('AdjustmentsPage', () => {
   let component: AdjustmentsPage;
@@ -17,6 +18,13 @@ describe('AdjustmentsPage', () => {
 
   const warehouseApiMock = {
     getAll: () => of([]),
+    getMyWarehouses: () => of([]),
+  };
+
+  const authServiceMock = {
+    hasPermission: () => true,
+    isWarehouseRestricted: () => false,
+    allowedWarehouseIds: () => [],
   };
 
   beforeEach(async () => {
@@ -35,6 +43,7 @@ describe('AdjustmentsPage', () => {
         },
         { provide: AdjustmentApiService, useValue: adjustmentApiMock },
         { provide: WarehouseApiService, useValue: warehouseApiMock },
+        { provide: AuthService, useValue: authServiceMock },
       ],
     })
       .overrideTemplate(AdjustmentsPage, '<div></div>')

@@ -10,19 +10,21 @@
     <div class="searchContainer">
       <p-inputgroup class="p-inputtext-sm">
         <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
+          <i class="pi pi-search"></i>
         </p-inputgroup-addon>
-        <p-autocomplete
+        <input
+          pInputText
+          type="text"
           [(ngModel)]="searchQuery"
-          [suggestions]="searchSuggestions"
-          (completeMethod)="onSearch($event)"
-          (onSelect)="applyFilters()"
-          (keyup.enter)="applyFilters()"
-          (onClear)="onSearchClear()"
-          [showClear]="true"
+          (ngModelChange)="onSearchInput()"
           placeholder="Search products..."
-          [fluid]="true"
+          class="w-full"
         />
+        @if (searchQuery) {
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" />
+          </p-inputgroup-addon>
+        }
       </p-inputgroup>
     </div>
     <div class="productFilters">

@@ -26,7 +26,8 @@ import {
   Attribute,
 } from '@pentacore/models';
 import { CustomerOrderIndexRequestRaw } from '@pentacore/validators';
-import { Subscription } from 'rxjs';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 
 @Component({
   selector: 'app-orders-agents-page',
@@ -158,14 +159,31 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
 
   private categoriesApi = inject(CategoriesApiService);
 
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
+
   ngOnInit(): void {
     this.loadAgentOptions();
     this.loadCategories();
     this.loadOrders();
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.onSearch();
+    });
   }
 
   ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
     this.variationLoadSub?.unsubscribe();
+  }
+
+  onSearchInput(): void {
+    this.searchSubject.next();
+  }
+
+  onSearchClear(): void {
+    this.searchValue.set('');
+    this.onSearch();
   }
 
   loadCategories(): void {

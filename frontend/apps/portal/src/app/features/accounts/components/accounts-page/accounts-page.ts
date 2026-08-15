@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnInit, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
@@ -18,14 +18,17 @@ import { ToastModule } from 'primeng/toast';
 import { MessageModule } from 'primeng/message';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TooltipModule } from 'primeng/tooltip';
-import { AccountsFilterModal, AccountFilter } from '../accounts-filter-modal/accounts-filter-modal';
 import { CreateAccountModal, EmployeeData } from '../create-account-modal/create-account-modal';
 import { Table } from 'primeng/table';
-import { AccountsStore } from '../../store/accounts.store';
-import { User, PermissionAction } from '@pentacore/models';
+import { AccountsStore, SortByOption } from '../../store/accounts.store';
+import { User, PermissionAction, Warehouse } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { Router } from '@angular/router';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { RolesApiService } from '../../../roles/services/roles-api';
+import { SelectModule } from 'primeng/select';
+import { MultiSelectModule } from 'primeng/multiselect';
 
 @Component({
   selector: 'app-accounts-page',
@@ -47,8 +50,9 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     ToastModule,
     MessageModule,
     ConfirmDialogModule,
-    AccountsFilterModal,
     TooltipModule,
+    SelectModule,
+    MultiSelectModule
   ],
   providers: [MessageService],
   templateUrl: './accounts-page.html',
@@ -60,6 +64,9 @@ export class AccountsPage implements OnInit {
   private readonly titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
   readonly store = inject(AccountsStore);
+  private warehouseApi = inject(WarehouseApiService);
+  private rolesApi = inject(RolesApiService);
+  private readonly cdr = inject(ChangeDetectorRef);
 
   actionItems: MenuItem[] = [];
   searchQuery = '';
@@ -69,8 +76,6 @@ export class AccountsPage implements OnInit {
   dialogMode: 'create' | 'edit' = 'create';
   selectedEmployee: EmployeeData | null = null;
 
-  showFilterDialog = false;
-
   private readonly messageService = inject(MessageService);
   private readonly confirmationService = inject(ConfirmationService);
   protected authService = inject(AuthService);
@@ -78,9 +83,81 @@ export class AccountsPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
 
+  warehouseOptions: { label: string; value: string }[] = [];
+  roleOptions: { label: string; value: string }[] = [];
+
+  selectedWarehouse: string | null = null;
+  selectedSort: SortByOption | null = null;
+  selectedRoles: string[] = [];
+  selectedStatus: string | null = null;
+
+  readonly sortOptions = [
+    { label: 'Name (A-Z)', value: 'name_asc' },
+    { label: 'Name (Z-A)', value: 'name_desc' },
+    { label: 'Date Created (Newest)', value: 'date_desc' },
+    { label: 'Date Created (Oldest)', value: 'date_asc' },
+    { label: 'Last Login (Recent)', value: 'login_desc' },
+  ];
+
+  readonly statusOptions = [
+    { label: 'Active', value: 'active' },
+    { label: 'Inactive', value: 'inactive' },
+    { label: 'Deactivated', value: 'deactivated' },
+  ];
+
   ngOnInit() {
     this.titleService.setTitle(`Accounts | ${this.brandThemeService.companyName()}`);
+    this.loadWarehouses();
+    this.loadRoles();
     this.store.load(this.store.apiParams);
+  }
+
+  loadWarehouses(): void {
+    const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
+      next: (res: Warehouse[] | { data: Warehouse[] }) => {
+        const list: Warehouse[] = Array.isArray(res) ? res : (res?.data ?? []);
+        this.warehouseOptions = list.map(w => ({ label: w.name, value: w.id }));
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  loadRoles(): void {
+    this.rolesApi.getNames().subscribe({
+      next: roles => {
+        this.roleOptions = roles.map(r => ({ label: r.roleName, value: r.slug ?? r.roleName }));
+        this.cdr.detectChanges();
+      },
+      error: () => {
+        this.roleOptions = [];
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  onSortChange(sortBy: SortByOption | null): void {
+    this.selectedSort = sortBy;
+    this.store.setSortBy(sortBy);
+  }
+
+  onRoleFilterChange(roles: string[] | null | undefined): void {
+    const roleArray = Array.isArray(roles) ? roles : [];
+    this.selectedRoles = roleArray;
+    this.store.setRole(roleArray);
+  }
+
+  onStatusFilterChange(status: string | null): void {
+    this.selectedStatus = status;
+    this.store.setStatus(status);
+  }
+
+  onWarehouseFilterChange(warehouseId: string | null): void {
+    this.selectedWarehouse = warehouseId;
+    this.store.setWarehouses(warehouseId ? [warehouseId] : []);
   }
 
   buildActionItems(employee: User): MenuItem[] {
@@ -129,21 +206,16 @@ export class AccountsPage implements OnInit {
     });
   }
 
+  onRefresh(): void {
+    this.store.reload();
+  }
+
   onSearch(event: AutoCompleteCompleteEvent): void {
     this.store.setSearch(event.query);
   }
 
   applyFilters(): void {
     this.store.setSearch(this.searchQuery);
-  }
-
-  onOpenFilter(): void {
-    this.showFilterDialog = true;
-  }
-
-  onFilterApplied(filter: AccountFilter): void {
-    this.store.setStatus(filter.accountStatus);
-    this.store.setRole(filter.roles);
   }
 
   onSearchClear(): void {
@@ -180,6 +252,10 @@ export class AccountsPage implements OnInit {
 
     // Clear filters to ensure the new account is visible
     this.searchQuery = '';
+    this.selectedWarehouse = null;
+    this.selectedSort = null;
+    this.selectedRoles = [];
+    this.selectedStatus = null;
     this.store.setSearch('');
     this.store.setStatus(null);
     this.store.setRole([]);

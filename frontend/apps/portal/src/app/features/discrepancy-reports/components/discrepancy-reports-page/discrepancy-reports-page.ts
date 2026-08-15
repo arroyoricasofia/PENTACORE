@@ -238,28 +238,32 @@ export class DiscrepancyReportsPage implements OnInit, OnDestroy {
 
   // ── Data loading ──────────────────────────────────────────
   loadWarehouses(): void {
-    this.warehouseApi.getAll().subscribe({
-      next: (res: Warehouse[] | { data: Warehouse[] }) => {
-        const list: Warehouse[] = Array.isArray(res) ? res : (res.data ?? []);
+  const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+    ? this.warehouseApi.getAll()
+    : this.warehouseApi.getMyWarehouses();
 
-        const isRestricted = this.authService.isWarehouseRestricted();
-        const allowedIds = this.authService.allowedWarehouseIds() || [];
-        const filtered = isRestricted ? list.filter(w => allowedIds.includes(w.id)) : list;
-        const options = filtered.map(w => ({ label: w.name, value: w.id }));
+  warehouses$.subscribe({
+    next: (res: Warehouse[] | { data: Warehouse[] }) => {
+      const list: Warehouse[] = Array.isArray(res) ? res : (res.data ?? []);
 
-        if (filtered.length > 1) {
-          this.warehouseOptions = [{ label: 'All Warehouses', value: '' }, ...options];
-        } else {
-          this.warehouseOptions = options;
-          if (filtered.length === 1) {
-            this.selectedWarehouse = filtered[0].id;
-            this.triggerLoad$.next();
-          }
+      const isRestricted = this.authService.isWarehouseRestricted();
+      const allowedIds = this.authService.allowedWarehouseIds() || [];
+      const filtered = isRestricted ? list.filter(w => allowedIds.includes(w.id)) : list;
+      const options = filtered.map(w => ({ label: w.name, value: w.id }));
+
+      if (filtered.length > 1) {
+        this.warehouseOptions = [{ label: 'All Warehouses', value: '' }, ...options];
+      } else {
+        this.warehouseOptions = options;
+        if (filtered.length === 1) {
+          this.selectedWarehouse = filtered[0].id;
+          this.triggerLoad$.next();
         }
-        this.cdr.detectChanges();
-      },
-    });
-  }
+      }
+      this.cdr.detectChanges();
+    },
+  });
+}
 
   // ── Handlers ─────────────────────────────────────────────
   onSearchChange(): void {

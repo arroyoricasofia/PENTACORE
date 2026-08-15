@@ -147,8 +147,11 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   loadWarehouses(): void {
-    this.warehouseApi
-      .getAll()
+    const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: warehouses => {

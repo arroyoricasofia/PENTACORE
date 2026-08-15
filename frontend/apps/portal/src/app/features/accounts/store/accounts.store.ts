@@ -6,6 +6,8 @@ import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { AccountsApiService, GetAccountsRequest } from '../services/accounts-api';
 import { User, Meta, WarehouseScope } from '@pentacore/models';
 
+export type SortByOption = 'name_asc' | 'name_desc' | 'date_asc' | 'date_desc' | 'login_desc';
+
 interface AccountsState {
   accounts: User[];
   meta: Meta | null;
@@ -16,6 +18,7 @@ interface AccountsState {
   role: string[];
   scope: WarehouseScope | null;
   warehouses: string[];
+  sortBy: SortByOption | null;
   page: number;
   pageSize: number;
 }
@@ -30,6 +33,7 @@ const initialState: AccountsState = {
   role: [],
   scope: null,
   warehouses: [],
+  sortBy: null,
   page: 1,
   pageSize: 20,
 };
@@ -44,9 +48,10 @@ export const AccountsStore = signalStore(
       const pageSize = store.pageSize();
       const search = store.search() || undefined;
       const status = store.status() || undefined;
-      const role = store.role().length ? store.role() : undefined;
+      const role = store.role() && store.role().length ? store.role() : undefined;
       const scope = store.scope() || undefined;
-      const warehouses = store.warehouses().length ? store.warehouses() : undefined;
+      const warehouses = store.warehouses() && store.warehouses().length ? store.warehouses() : undefined;
+      const sortBy = store.sortBy() || undefined;
 
       return {
         page,
@@ -57,6 +62,7 @@ export const AccountsStore = signalStore(
         role,
         scope,
         warehouses,
+        sortBy,
         specificWarehouseOnly: false,
       };
     }),
@@ -70,11 +76,14 @@ export const AccountsStore = signalStore(
   withMethods((store, api = inject(AccountsApiService)) => ({
     setSearch: (search: string) => patchState(store, { search, page: 1 }),
     setStatus: (status: string | null) => patchState(store, { status, page: 1 }),
-    setRole: (role: string[]) => patchState(store, { role, page: 1 }),
+    setRole: (role: string[] | null | undefined) =>
+      patchState(store, { role: Array.isArray(role) ? role : [], page: 1 }),
     setScope: (scope: WarehouseScope | null) => patchState(store, { scope, page: 1 }),
-    setWarehouses: (warehouses: string[]) => patchState(store, { warehouses, page: 1 }),
+    setWarehouses: (warehouses: string[] | null | undefined) =>
+      patchState(store, { warehouses: Array.isArray(warehouses) ? warehouses : [], page: 1 }),
     setPage: (page: number) => patchState(store, { page }),
     setPageSize: (pageSize: number) => patchState(store, { pageSize, page: 1 }),
+    setSortBy: (sortBy: SortByOption | null) => patchState(store, { sortBy, page: 1 }),
     resetFilters: () => patchState(store, { ...initialState }),
 
     reload: () => {
@@ -131,7 +140,7 @@ export const AccountsStore = signalStore(
         switchMap(id =>
           api.setActive(id).pipe(
             tapResponse({
-              next: () => {
+              next: () => { 
                 patchState(store, { loading: false });
                 api.getAccounts(store.apiParams()).subscribe({
                   next: res => patchState(store, { accounts: res.data, meta: res.meta }),

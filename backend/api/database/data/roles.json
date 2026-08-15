@@ -32,7 +32,6 @@
     "permissions": [
       "inventory:read",
       "inventory:update",
-      "warehouses:read",
       "releasing:read",
       "receiving:read",
       "adjustments:read",

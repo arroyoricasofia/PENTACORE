@@ -15,10 +15,6 @@ import { ToastModule } from 'primeng/toast';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
 import {
-  SelectFromNeededModal,
-  SupplyItem,
-} from '../select-from-needed-modal/select-from-needed-modal';
-import {
   InventoryItem,
   SelectFromInventoryModal,
 } from '../select-from-inventory-modal/select-from-inventory-modal';
@@ -80,7 +76,6 @@ interface ReceiveItem {
     ToastModule,
     InputTextModule,
     TextareaModule,
-    SelectFromNeededModal,
     SelectFromInventoryModal,
   ],
   providers: [],
@@ -180,8 +175,8 @@ export class CreateReceivingPage implements OnInit {
   }
 
   private addItemsWithRules(
-    selected: readonly (SupplyItem | InventoryItem)[],
-    toItem: (source: SupplyItem | InventoryItem) => ReceiveItem
+    selected: readonly (InventoryItem)[],
+    toItem: (source: InventoryItem) => ReceiveItem
   ): void {
     const existingTransferKeys = new Set(
       this.items.map(item => this.buildItemKey(item.variationId, item.supplyType))
@@ -446,33 +441,6 @@ export class CreateReceivingPage implements OnInit {
 
   onChooseItem(): void {
     this.showSelectFromInventoryModal = true;
-  }
-
-  onNeededAdded(selected: SupplyItem[]): void {
-    this.addItemsWithRules(selected, source => {
-      const item = source as SupplyItem;
-      const supplyType = this.resolveItemSupplyType(item.supply);
-      return {
-        rowId: this.createRowId(),
-        variationId: item.variationId || Number(item.id),
-        inventoryId: -1,
-        productName: item.productName,
-        variant: item.variant,
-        sku: item.sku,
-        amount: item.orderAmount ?? item.amount ?? 0,
-        unit: item.unit,
-        supplyType,
-        previousSupplyType: supplyType,
-        isDisabled: false,
-        destinationStock: {
-          good: item.stockGood ?? item.currentStock ?? 0,
-          semiDamaged: item.stockSemiDamaged ?? 0,
-          damaged: item.stockDamaged ?? 0,
-          reserved: 0,
-        },
-        sourceStock: this.emptyStock(),
-      };
-    });
   }
 
   onInventoryAdded(selected: InventoryItem[]): void {

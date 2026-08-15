@@ -18,6 +18,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 
 import {
   DiscrepancyReportReason,
+  PermissionAction,
   Warehouse,
 } from '@pentacore/models';
 import { CreateDiscrepancyReportRequest } from '@pentacore/validators';
@@ -31,6 +32,7 @@ import {
   SelectedItem,
 } from '../../../../shared/components/select-item-modal/select-item-modal';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { AuthService } from '../../../../core/services/auth-service';
 
 interface ReportItem {
   id: string;
@@ -87,6 +89,7 @@ export class CreateDiscrepancyReportPage implements OnInit {
   private accountsApi = inject(AccountsApiService);
   private sanitizer = inject(DomSanitizer);
   private cdr = inject(ChangeDetectorRef);
+  private authService = inject(AuthService);
 
   protected getImageUrl = getImageUrl;
 
@@ -180,7 +183,11 @@ export class CreateDiscrepancyReportPage implements OnInit {
 
   private loadWarehouses(): void {
     this.isLoadingWarehouses = true;
-    this.warehouseApi.getAll().subscribe({
+    const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
       next: (res: Warehouse[] | { data: Warehouse[] }) => {
         const list: Warehouse[] = Array.isArray(res) ? res : (res?.data ?? []);
         this.warehouseOptions = list.map((w: Warehouse) => ({ label: w.name, value: w.id }));

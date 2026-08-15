@@ -24,6 +24,23 @@ export default class RolesService {
     return roles
   }
 
+  async indexNames() {
+    logger.info('Retrieving role names')
+
+    const roles = await cache.getOrSet({
+      key: `roles`,
+      ttl: '10m',
+      factory: async () => await Role.query().preload('permissions').exec(),
+    })
+
+    logger.info('Successfully retrieved role names')
+    return roles.map((role) => ({
+      id: role.id,
+      roleName: role.roleName,
+      slug: role.slug,
+    }))
+  }
+
   async store(request: RoleCreateRequest, actor?: User, ctx?: HttpContext) {
     logger.info('Creating new role')
 

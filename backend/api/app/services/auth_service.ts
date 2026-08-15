@@ -86,14 +86,31 @@ export class AuthService {
     const permissionSet = new Set<string>()
     const roles: string[] = []
     let highestRank = 0
+    const allPermissionActions = Object.values(PermissionAction)
 
     for (const assignment of activeAssignments) {
       if (!roles.includes(assignment.role.roleName)) {
         roles.push(assignment.role.roleName)
       }
       highestRank = Math.max(highestRank, assignment.role.rank)
+
       for (const permission of assignment.role.permissions) {
-        permissionSet.add(permission.name)
+        if (permission.name === '*') {
+          // Global wildcard — grant every known permission.
+          for (const action of allPermissionActions) {
+            permissionSet.add(action)
+          }
+        } else if (permission.name.endsWith(':*')) {
+          // Resource-level wildcard, e.g. "releasing:*" — grant every action on that resource.
+          const prefix = permission.name.slice(0, -1) // "releasing:*" -> "releasing:"
+          for (const action of allPermissionActions) {
+            if (action.startsWith(prefix)) {
+              permissionSet.add(action)
+            }
+          }
+        } else {
+          permissionSet.add(permission.name)
+        }
       }
     }
 

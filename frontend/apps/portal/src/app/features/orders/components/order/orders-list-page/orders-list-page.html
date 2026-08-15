@@ -6,18 +6,52 @@
   }
 
   <div class="ordersToolbar">
-    <div class="searchContainer">
-      <p-iconField iconPosition="left" class="w-full">
-        <p-inputIcon class="pi pi-search" />
-        <input
-          pInputText
-          type="text"
-          [(ngModel)]="searchValue"
-          (keyup.enter)="onSearch()"
-          placeholder="Search by customer or order ID..."
-          class="w-full"
+    <div class="filtersRow">
+      <div class="searchContainer">
+        <p-iconField iconPosition="left" class="w-full">
+          <p-inputIcon class="pi pi-search" />
+          <input
+            pInputText
+            type="text"
+            [(ngModel)]="searchValue"
+            (ngModelChange)="onSearchInput()"
+            (keyup.enter)="onSearch()"
+            placeholder="Search by customer or order ID..."
+            class="w-full"
+          />
+        </p-iconField>
+      </div>
+
+      <div class="inlineFilters">
+        <p-select
+          [(ngModel)]="selectedStatus"
+          [options]="statusOptions"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Status"
+          [showClear]="true"
+          (onChange)="onStatusChange($event.value)"
         />
-      </p-iconField>
+
+        <p-datePicker
+          [(ngModel)]="dateRange"
+          selectionMode="range"
+          placeholder="Date Range"
+          [showIcon]="true"
+          [showClear]="true"
+          dateFormat="M d, yy"
+          (ngModelChange)="onDateRangeChange($event)"
+        />
+
+        @if (hasActiveFilters()) {
+          <p-button
+            [text]="true"
+            icon="pi pi-filter-slash"
+            label="Clear filters"
+            (click)="clearFilters()"
+          />
+        }
+      </div>
     </div>
 
     <div class="ordersActions">
@@ -26,12 +60,8 @@
         icon="pi pi-refresh"
         (click)="store.load()"
         [loading]="store.loading()"
-      />
-      <p-button
-        [outlined]="true"
-        icon="pi pi-filter"
-        label="Filter"
-        (click)="showFilterDialog = true"
+        pTooltip="Refresh orders list"
+        tooltipPosition="top"
       />
       @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
         <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
@@ -89,5 +119,3 @@
     </ng-template>
   </p-table>
 </div>
-
-<app-orders-filter-modal [(visible)]="showFilterDialog" (filterApplied)="onFilterApplied($event)" />

@@ -207,23 +207,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   loadWarehouseStaff(warehouseId: string): void {
-    this.warehouseApi
-      .getById(warehouseId, true)
+    this.apiService
+      .getEligibleCheckers(warehouseId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: res => {
-          const allStaff = res.staff || [];
-          this.warehouseStaff = allStaff.filter(staff =>
-            staff.roles?.some(role => {
-              const name = (role.roleName || '').toLowerCase();
-              const slug = (role.slug || '').toLowerCase();
-              return (
-                name === 'warehouse supervisor' ||
-                slug === 'warehouse-supervisor' ||
-                name.includes('supervisor')
-              );
-            })
-          );
+        next: staff => {
+          this.warehouseStaff = staff;
           this.cdr.detectChanges();
         },
       });

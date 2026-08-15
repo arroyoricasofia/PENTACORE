@@ -310,4 +310,21 @@ export default class CustomerOrderReleasesController {
     await this.customerOrderReleases.cancelQueue(queueId)
     return response.noContent()
   }
+
+  async getEligibleCheckers({ logger, params, response, bouncer }: HttpContext) {
+    logger.trace('Fetching eligible checkers for warehouse %s', params.warehouse_id)
+    const validateId = z.uuid().safeParse(params.warehouse_id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid warehouse ID for getEligibleCheckers', validateId.error.message)
+      return response.badRequest(validateId.error.message)
+    }
+
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateId.data, PermissionAction.RELEASING_READ)
+
+    const staff = await this.customerOrderReleases.getEligibleCheckers(validateId.data)
+    return response.ok({ data: staff })
+  }
 }

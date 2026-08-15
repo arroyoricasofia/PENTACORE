@@ -17,4 +17,8 @@ export class RolesApiService {
   get(id: number): Observable<Role> {
     return this.http.get<Role>(`${this.base}/${id}`);
   }
+  
+  getNames(): Observable<{ id: number; roleName: string; slug: string }[]> {
+    return this.http.get<{ id: number; roleName: string; slug: string }[]>('roles/names');
+  }
 }

@@ -6,6 +6,7 @@ import {
   inject,
   input,
   OnInit,
+  OnDestroy,
   untracked,
   ViewChild,
   signal,
@@ -23,13 +24,13 @@ import { Menu, MenuModule } from 'primeng/menu';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
-import { AutoCompleteModule } from 'primeng/autocomplete';
-import { AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ActivatedRoute } from '@angular/router';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { Tooltip } from 'primeng/tooltip';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { ProductsStore } from '../../store/products.store';
 import {
   ProductStatus,
@@ -47,10 +48,11 @@ import { VariationApiService } from '../../services/variation-api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-products-page',
+  standalone: true,
   imports: [
     ButtonModule,
     InputGroupModule,
@@ -62,7 +64,6 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     InputTextModule,
     ConfirmDialogModule,
     PaginatorModule,
-    AutoCompleteModule,
     ToastModule,
     TreeSelectModule,
     MenuModule,
@@ -73,7 +74,7 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
   templateUrl: './products-page.html',
   styleUrl: './products-page.scss',
 })
-export class ProductsPage implements OnInit {
+export class ProductsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
 
   @ViewChild('actionMenu') actionMenu!: Menu;
@@ -176,7 +177,8 @@ export class ProductsPage implements OnInit {
 
   private router = inject(Router);
   searchQuery = '';
-  searchSuggestions: string[] = [];
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
 
   selectedCategory: TreeNode | null = null;
 
@@ -205,6 +207,10 @@ export class ProductsPage implements OnInit {
     this.store.load(this.store.apiParams);
     this.loadDefaultWarehouse();
 
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.applyFilters();
+    });
+
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created') {
       setTimeout(() => {
@@ -217,6 +223,10 @@ export class ProductsPage implements OnInit {
       }, 300);
       this.router.navigate([], { replaceUrl: true });
     }
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
   }
 
   loadDefaultWarehouse(): void {
@@ -411,13 +421,8 @@ export class ProductsPage implements OnInit {
     });
   }
 
-  onSearch(event: AutoCompleteCompleteEvent) {
-    const query = event.query.toLowerCase();
-
-    this.searchSuggestions = this.store
-      .products()
-      .filter(p => p.name.toLowerCase().includes(query))
-      .map(p => p.name);
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
   applyFilters(): void {

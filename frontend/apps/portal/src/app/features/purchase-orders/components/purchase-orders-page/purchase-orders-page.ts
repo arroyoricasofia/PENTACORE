@@ -18,9 +18,10 @@ import {
   PurchaseRequisitionStatus,
   PermissionAction,
 } from '@pentacore/models';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, Subscription, takeUntil } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth-service';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface StatusTab {
   label: string;
@@ -30,6 +31,7 @@ interface StatusTab {
 
 @Component({
   selector: 'app-purchase-orders-page',
+  standalone: true,
   imports: [
     CommonModule,
     DatePipe,
@@ -59,6 +61,9 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
 
   searchQuery = '';
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
+
   activeTab = 'all';
   selectedWarehouse = 'all';
 
@@ -84,9 +89,14 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.loadWarehouses();
     this.loadData();
     this.showRouteToast();
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.applyFilters();
+    });
   }
 
   ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -115,7 +125,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
               this.loadData();
             }
           }
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
       });
   }
@@ -153,7 +163,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
           return { ...tab, count: undefined };
         });
 
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       });
   }
 
@@ -167,15 +177,13 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  onSearchInput(): void {
+    this.searchSubject.next();
+  }
+
   onSearchClear(): void {
     this.searchQuery = '';
     this.applyFilters();
-  }
-
-  onSearchChange(value: string): void {
-    if (!value) {
-      this.applyFilters();
-    }
   }
 
   onAddNew(): void {

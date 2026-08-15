@@ -212,6 +212,10 @@ router
     // Warehouses
     router.get('warehouses/for-fulfillment', [controllers.Warehouses, 'forFulfillment'])
     router.get('warehouses/mine', [controllers.Warehouses, 'myWarehouses'])
+    router.get('/releasing/warehouse/:warehouse_id/checkers', [
+      controllers.CustomerOrderReleases,
+      'getEligibleCheckers',
+    ])
     router.resource('warehouses', controllers.Warehouses).apiOnly()
     router.patch('warehouses/:id/assign', [controllers.Warehouses, 'assignStaff'])
     router.patch('warehouses/:id/restore', [controllers.Warehouses, 'restore'])
@@ -524,6 +528,7 @@ router
 
     // Roles & Permissions
     router.get('permissions', [controllers.Permissions, 'index'])
+    router.get('roles/names', [controllers.Roles, 'indexNames'])
     router.resource('roles', controllers.Roles).apiOnly()
 
     // Conversations

@@ -22,6 +22,18 @@ export default class RolesController {
     }
   }
 
+  async indexNames({ logger, response, bouncer }: HttpContext) {
+    logger.trace('Retrieving role names list')
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.EMPLOYEE_READ)
+    try {
+      const roles = await this.roles.indexNames()
+      return response.ok({ data: roles })
+    } catch (error) {
+      logger.error('Unable to retrieve role names', error)
+      return response.internalServerError({ message: 'Unable to retrieve role names' })
+    }
+  }
+
   async store({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('Creating a new role', { body: request.body() })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ROLE_MANAGE)

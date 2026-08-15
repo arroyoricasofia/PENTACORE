@@ -2,20 +2,21 @@
   <div class="searchContainer">
     <p-inputgroup styleClass="p-inputtext-sm">
       <p-inputgroup-addon>
-        <p-button icon="pi pi-search" variant="text" (onClick)="applyInventorySearch()" />
+        <i class="pi pi-search"></i>
       </p-inputgroup-addon>
-      <p-autocomplete
+      <input
+        pInputText
+        type="text"
         [(ngModel)]="inventorySearchQuery"
-        [suggestions]="inventorySearchSuggestions"
-        (completeMethod)="onInventorySearch($event)"
-        (onSelect)="applyInventorySearch()"
-        (keyup.enter)="applyInventorySearch()"
-        (onClear)="onInventorySearchClear()"
-        [showClear]="true"
+        (ngModelChange)="onSearchInput()"
         placeholder="Search inventory..."
-        [fluid]="true"
-        appendTo="body"
+        class="w-full"
       />
+      @if (inventorySearchQuery) {
+        <p-inputgroup-addon>
+          <p-button icon="pi pi-times" variant="text" (onClick)="onInventorySearchClear()" />
+        </p-inputgroup-addon>
+      }
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">

@@ -3,6 +3,8 @@ import {
   EventEmitter,
   Input,
   OnChanges,
+  OnInit,
+  OnDestroy,
   Output,
   ChangeDetectorRef,
   inject,
@@ -15,8 +17,10 @@ import { DialogModule } from 'primeng/dialog';
 import { CheckboxModule } from 'primeng/checkbox';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { InputTextModule } from 'primeng/inputtext';
 import { SkeletonModule } from 'primeng/skeleton';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { InventoryApiService } from '../../../features/inventory/services/inventory-api';
 import { Inventory, InventoryReportTime, InventoryStatus, Variation } from '@pentacore/models';
 
@@ -45,6 +49,7 @@ interface InventoryRow extends SelectedItem {
 
 @Component({
   selector: 'app-select-item-modal',
+  standalone: true,
   imports: [
     CommonModule,
     FormsModule,
@@ -53,13 +58,13 @@ interface InventoryRow extends SelectedItem {
     CheckboxModule,
     InputGroupModule,
     InputGroupAddonModule,
-    AutoCompleteModule,
+    InputTextModule,
     SkeletonModule,
   ],
   templateUrl: './select-item-modal.html',
   styleUrl: './select-item-modal.scss',
 })
-export class SelectItemModal implements OnChanges {
+export class SelectItemModal implements OnChanges, OnInit, OnDestroy {
   /** Controls dialog visibility — supports two-way binding via [(visible)] */
   @Input() visible = false;
 
@@ -93,7 +98,9 @@ export class SelectItemModal implements OnChanges {
   isLoadingMore = false;
   hasMore = false;
   searchQuery = '';
-  searchSuggestions: string[] = [];
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
+
   allSelected = false;
   selectedCount = 0;
 
@@ -107,6 +114,16 @@ export class SelectItemModal implements OnChanges {
   private readonly pageSize = 50;
 
   // ── Lifecycle ─────────────────────────────────────────────
+  ngOnInit(): void {
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.fetchInventory();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+  }
+
   ngOnChanges(changes: SimpleChanges): void {
     const opened = changes['visible']?.currentValue === true;
     const warehouseSwapped = changes['warehouseId'] && this.visible;
@@ -128,7 +145,7 @@ export class SelectItemModal implements OnChanges {
     this.hasMore = false;
     this.allItems = [];
     this.filteredItems = [];
-    this.cdr.detectChanges();
+    this.cdr.markForCheck();
     this.loadPage(1, fetchVersion, true);
   }
 
@@ -150,6 +167,7 @@ export class SelectItemModal implements OnChanges {
         time: InventoryReportTime.CLOSING,
         include_all: true,
         supplier_id: this.supplierId && this.supplierId.trim() ? this.supplierId : undefined,
+        query: this.searchQuery.trim() || undefined,
       })
       .subscribe({
         next: response => {
@@ -196,13 +214,13 @@ export class SelectItemModal implements OnChanges {
           this.updateCount();
           this.loading = false;
           this.isLoadingMore = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
         error: () => {
           if (fetchVersion !== this.fetchVersion) return;
           this.loading = false;
           this.isLoadingMore = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
       });
   }
@@ -227,26 +245,13 @@ export class SelectItemModal implements OnChanges {
   }
 
   // ── Search ────────────────────────────────────────────────
-  onSearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    const suggestions = new Set<string>();
-    this.allItems.forEach(i => {
-      if (i.productName.toLowerCase().includes(q)) suggestions.add(i.productName);
-      if (i.sku.toLowerCase().includes(q)) suggestions.add(i.sku);
-      if (i.variant.toLowerCase().includes(q)) suggestions.add(i.variant);
-    });
-    this.searchSuggestions = Array.from(suggestions);
-    this.searchQuery = event.query;
-    this.applyFilter();
-  }
-
-  onSearchSelect(): void {
-    this.applyFilter();
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.applyFilter();
+    this.fetchInventory();
   }
 
   // ── Filtering ─────────────────────────────────────────────
@@ -316,7 +321,6 @@ export class SelectItemModal implements OnChanges {
   // ── Reset ─────────────────────────────────────────────────
   resetModal(): void {
     this.searchQuery = '';
-    this.searchSuggestions = [];
     this.allSelected = false;
     this.selectedCount = 0;
     this.currentPage = 1;
