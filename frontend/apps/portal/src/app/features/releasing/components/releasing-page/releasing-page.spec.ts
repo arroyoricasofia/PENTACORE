@@ -65,4 +65,9 @@ describe('ReleasingPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should return status-in-transit and dot-orange for IN_TRANSIT status', () => {
+    expect(component.getStatusClass('in transit')).toBe('status-in-transit');
+    expect(component.getDotClass('in transit')).toBe('dot-orange');
+  });
 });

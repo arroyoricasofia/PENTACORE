@@ -1,16 +1,11 @@
-$tablet-breakpoint: 768px;
-$mobile-breakpoint: 576px;
+$tablet: 768px;
 
 .orders-container {
   margin: 0 auto;
   color: var(--p-text-color);
+  @media (max-width: $tablet) { padding: 1rem; }
 
-  @media screen and (max-width: $tablet-breakpoint) {
-    padding: 1rem;
-  }
-
-  .loading-state,
-  .error-state {
+  .loading-state, .error-state {
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -21,21 +16,17 @@ $mobile-breakpoint: 576px;
     border: 1px solid var(--p-primary-600);
     text-align: center;
     gap: 1rem;
-
-    p {
-      margin: 0;
-      color: var(--p-grey-600);
-    }
+    p { margin: 0; color: var(--p-grey-600); }
   }
 }
 
 .info-card {
-  border: 1px solid var(--p-primary-600);
-  border-radius: var(--p-border-radius-lg);
-  padding: 1rem;
-  margin-bottom: 0.75rem;
-  background-color: var(--p-white-50);
-  box-shadow: var(--pc-surface-shadow-xs);
+  border: 1px solid var(--p-grey-200, #e2e8f0);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1rem;
+  background-color: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 
 .header-section {
@@ -62,29 +53,20 @@ $mobile-breakpoint: 576px;
   .action-buttons {
     display: flex;
     gap: 0.75rem;
-
     ::ng-deep .p-button {
       font-size: 0.9rem;
       padding: 0.4rem 1rem;
     }
   }
 
-  @media screen and (max-width: $tablet-breakpoint) {
+  @media (max-width: $tablet) {
     flex-direction: column;
     align-items: stretch;
-    h1 {
-      text-align: center;
-    }
-    .action-buttons {
-      flex-direction: column;
-    }
+    h1 { text-align: center; }
+    .action-buttons { flex-direction: column; }
   }
 }
 
-// ── Generic status banner ───────────────────────────────────────────────────
-// Used for every order-status notification block.
-// Colour variants: banner-yellow, banner-blue, banner-green,
-//                  banner-orange, banner-red, banner-purple
 .status-banner {
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -110,89 +92,16 @@ $mobile-breakpoint: 576px;
 
     span {
       font-size: 0.825rem;
-    }
-  }
-
-  // ── Colour variants ──
-  &.banner-yellow {
-    background: color-mix(in srgb, var(--p-yellow-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-yellow-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-yellow-600);
-    }
-    strong {
-      color: var(--p-yellow-800);
-    }
-    span {
-      color: var(--p-text-color);
-    }
-  }
-  &.banner-blue {
-    background: color-mix(in srgb, var(--p-blue-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-blue-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-blue-600);
-    }
-    strong {
-      color: var(--p-blue-800);
-    }
-    span {
-      color: var(--p-text-color);
-    }
-  }
-  &.banner-green {
-    background: color-mix(in srgb, var(--p-green-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-green-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-green-600);
-    }
-    strong {
-      color: var(--p-green-800);
-    }
-    span {
-      color: var(--p-text-color);
-    }
-  }
-  &.banner-orange {
-    background: color-mix(in srgb, var(--p-orange-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-orange-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-orange-600);
-    }
-    strong {
-      color: var(--p-orange-800);
-    }
-    span {
-      color: var(--p-text-color);
-    }
-  }
-  &.banner-red {
-    background: color-mix(in srgb, var(--p-red-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-red-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-red-600);
-    }
-    strong {
-      color: var(--p-red-800);
-    }
-    span {
-      color: var(--p-text-color);
-    }
-  }
-  &.banner-purple {
-    background: color-mix(in srgb, var(--p-purple-500) 8%, transparent);
-    border-color: color-mix(in srgb, var(--p-purple-500) 30%, transparent);
-    .banner-icon {
-      color: var(--p-purple-600);
-    }
-    strong {
-      color: var(--p-purple-800);
-    }
-    span {
       color: var(--p-text-color);
     }
   }
 
+  &.banner-yellow { background: #fefce8; border-color: #fef08a; .banner-icon { color: #ca8a04; } strong { color: #854d0e; } }
+  &.banner-blue   { background: #eff6ff; border-color: #bfdbfe; .banner-icon { color: #2563eb; } strong { color: #1e40af; } }
+  &.banner-green  { background: #f0fdf4; border-color: #bbf7d0; .banner-icon { color: #16a34a; } strong { color: #166534; } }
+  &.banner-orange { background: #fff7ed; border-color: #fed7aa; .banner-icon { color: #ea580c; } strong { color: #9a3412; } }
+  &.banner-red    { background: #fef2f2; border-color: #fecaca; .banner-icon { color: #dc2626; } strong { color: #991b1b; } }
+  &.banner-purple { background: #faf5ff; border-color: #e9d5ff; .banner-icon { color: #9333ea; } strong { color: #6b21a8; } }
 }
 
 .product-content {
@@ -281,19 +190,13 @@ $mobile-breakpoint: 576px;
     }
   }
 
-  @media screen and (max-width: $tablet-breakpoint) {
+  @media (max-width: $tablet) {
     flex-direction: column;
-
-    .product-img {
-      width: 100%;
-      height: 180px;
-    }
-
+    .product-img { width: 100%; height: 180px; }
     .product-details .attributes-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 0.75rem;
-
       .attr-col.quantity-col {
         grid-column: span 2;
         border-top: 1px dashed var(--p-grey-300);
@@ -306,21 +209,51 @@ $mobile-breakpoint: 576px;
 }
 
 .order-info-card {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  .order-info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.5rem;
+  }
 
   .info-group {
-    h3 {
-      font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+
+    .info-label {
+      font-size: 0.75rem;
       font-weight: 700;
-      margin: 0 0 0.25rem 0;
-      color: var(--p-grey-600);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--p-grey-500, #64748b);
+      display: flex;
+      align-items: center;
     }
-    p {
+
+    .info-value {
       margin: 0;
-      font-size: 0.875rem;
-      color: var(--p-black-50);
+      font-size: 0.925rem;
+      color: var(--p-grey-900, #0f172a);
+      line-height: 1.4;
+
+      &.tracking-id {
+        font-weight: 700;
+        color: var(--p-primary-600, #2563eb);
+      }
+    }
+
+    .address-subtext {
+      font-size: 0.8125rem;
+      color: var(--p-grey-600, #475569);
+      margin: 0;
+      display: flex;
+      align-items: flex-start;
+    }
+
+    &.timeline-group {
+      grid-column: 1 / -1;
+      border-top: 1px dashed var(--p-grey-200, #e2e8f0);
+      padding-top: 0.75rem;
     }
   }
 
@@ -328,69 +261,124 @@ $mobile-breakpoint: 576px;
     list-style: none;
     padding: 0;
     margin: 0;
-    font-size: 0.85rem;
-    line-height: 1.5;
-    color: var(--p-black-50);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.5rem;
 
     li {
-      margin-bottom: 0.15rem;
+      font-size: 0.8125rem;
+      color: var(--p-grey-700, #334155);
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+
+      .timeline-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--p-primary-500, #3b82f6);
+        flex-shrink: 0;
+      }
     }
   }
 }
 
 .bottom-section {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1rem;
 
-  .customer-card,
+  .card-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--p-grey-100, #f1f5f9);
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.75rem;
+
+    .card-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--p-grey-800, #1e293b);
+      display: flex;
+      align-items: center;
+    }
+  }
+
+  .customer-card {
+    .customer-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--p-grey-900, #0f172a);
+    }
+
+    .contact-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 1rem;
+      font-size: 0.825rem;
+      color: var(--p-grey-600, #475569);
+      .contact-item { display: inline-flex; align-items: center; }
+    }
+
+    .shipping-info-block {
+      background: var(--p-grey-50, #f8fafc);
+      border: 1px solid var(--p-grey-200, #e2e8f0);
+      border-radius: 8px;
+      padding: 0.75rem 0.9rem;
+
+      .shipping-label {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.03em;
+        color: var(--p-grey-500, #64748b);
+        display: flex;
+        align-items: center;
+      }
+
+      .shipping-address-text {
+        font-size: 0.85rem;
+        color: var(--p-grey-800, #1e293b);
+        line-height: 1.45;
+      }
+    }
+  }
+
   .summary-card {
-    margin-bottom: 0;
-  }
+    .summary-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
 
-  h3 {
-    font-size: 0.9rem;
-    font-weight: 700;
-    margin: 0 0 0.75rem 0;
-    color: var(--p-grey-600);
-  }
-
-  .customer-name {
-    text-transform: uppercase;
-    font-weight: 600;
-    font-size: 0.875rem;
-  }
-
-  p {
-    font-size: 0.875rem;
-  }
-
-  .summary-card {
     .summary-row {
       display: flex;
       justify-content: space-between;
-      margin-bottom: 0.35rem;
+      align-items: center;
       font-size: 0.875rem;
 
+      &.border-top-dashed {
+        border-top: 1px dashed var(--p-grey-200, #e2e8f0);
+      }
+
       &.total-row {
-        font-weight: 700;
-        margin-top: 0.5rem;
-        font-size: 1rem;
-        color: var(--p-primary-700);
+        margin-top: 0.25rem;
+        padding-top: 0.5rem;
       }
     }
 
     .divider {
       border: 0;
-      border-top: 1px solid var(--p-grey-300);
-      margin: 0.5rem 0;
+      border-top: 1px solid var(--p-grey-200, #e2e8f0);
+      margin: 0.6rem 0;
     }
 
     .paid-by {
-      margin-top: 0.75rem;
       font-size: 0.8rem;
-      color: var(--p-grey-500);
-      font-style: italic;
+      color: var(--p-grey-600, #475569);
+      display: flex;
+      align-items: center;
     }
 
     .refund-action {
@@ -399,26 +387,22 @@ $mobile-breakpoint: 576px;
         font-weight: 600;
         text-decoration: underline;
         color: var(--p-red-600);
-
-        &:hover {
-          color: var(--p-red-800);
-        }
+        &:hover { color: var(--p-red-800); }
       }
     }
   }
 
-  @media screen and (max-width: $tablet-breakpoint) {
+  @media (max-width: $tablet) {
     grid-template-columns: 1fr;
   }
 }
 
-// ── Resubmission reviewer note — used inside the status banner ──────────────
 .resubmission-note-block {
   display: flex;
   align-items: flex-start;
   gap: 0.6rem;
   padding: 0.7rem 0.9rem;
-  background: rgba(255, 237, 213, 0.7); // amber-100
+  background: rgba(255, 237, 213, 0.7);
   border-left: 4px solid #ea580c;
   border-radius: 8px;
   margin-top: 0.75rem;
@@ -453,7 +437,6 @@ $mobile-breakpoint: 576px;
   }
 }
 
-// ── Standalone proof submission card (sibling to status-banner) ──────────────
 .payment-submission-card {
   background: #ffffff;
   border: 1px solid var(--p-grey-200, #e2e8f0);
@@ -464,7 +447,6 @@ $mobile-breakpoint: 576px;
   gap: 1.25rem;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.04);
 
-  // ── Card header ──
   .psc-header {
     display: flex;
     flex-direction: column;
@@ -485,7 +467,6 @@ $mobile-breakpoint: 576px;
         display: flex;
         align-items: center;
         gap: 0.5rem;
-
         i { color: var(--p-primary-600, #2563eb); }
       }
 
@@ -505,10 +486,8 @@ $mobile-breakpoint: 576px;
         white-space: nowrap;
       }
     }
-
   }
 
-  // ── Shared step label ──
   .form-step-label {
     font-size: 0.72rem;
     font-weight: 700;
@@ -516,7 +495,6 @@ $mobile-breakpoint: 576px;
     letter-spacing: 0.05em;
     color: #64748b;
     margin: 0 0 0.5rem 0;
-
     .step-required { color: #ef4444; }
   }
 
@@ -526,15 +504,11 @@ $mobile-breakpoint: 576px;
     gap: 0.35rem;
   }
 
-  // ── Channel selection grid ──
   .channel-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     gap: 0.65rem;
-
-    @media (max-width: 600px) {
-      grid-template-columns: 1fr;
-    }
+    @media (max-width: 600px) { grid-template-columns: 1fr; }
   }
 
   .channel-card {
@@ -547,19 +521,17 @@ $mobile-breakpoint: 576px;
     background: #ffffff;
     cursor: pointer;
     text-align: left;
-    transition: all 0.18s ease;
+    transition: border-color 0.18s, background 0.18s;
 
     &:hover {
       border-color: var(--p-primary-400, #60a5fa);
       background: #f8fafc;
-      transform: translateY(-1px);
     }
 
     &.active {
       border-color: var(--p-primary-600, #2563eb);
       background: #eff6ff;
       box-shadow: 0 0 0 1px var(--p-primary-600, #2563eb);
-
       .channel-name { color: #1e40af; }
       i { color: #2563eb; }
     }
@@ -568,13 +540,7 @@ $mobile-breakpoint: 576px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-
-      .channel-name {
-        font-size: 0.875rem;
-        font-weight: 700;
-        color: #111827;
-      }
-
+      .channel-name { font-size: 0.875rem; font-weight: 700; color: #111827; }
       i { color: #64748b; font-size: 1rem; }
     }
 
@@ -600,7 +566,6 @@ $mobile-breakpoint: 576px;
     }
   }
 
-  // ── InstaPay / PESONet notice banner ──
   .transfer-notice {
     display: flex;
     align-items: flex-start;
@@ -609,21 +574,8 @@ $mobile-breakpoint: 576px;
     border-radius: 10px;
     margin-top: 0.5rem;
 
-    &.notice-instapay {
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
-      .notice-icon { background: #2563eb; }
-      .notice-title { color: #1e3a8a; }
-      .notice-desc  { color: #1e40af; }
-    }
-
-    &.notice-pesonet {
-      background: #faf5ff;
-      border: 1px solid #e9d5ff;
-      .notice-icon { background: #9333ea; }
-      .notice-title { color: #581c87; }
-      .notice-desc  { color: #6b21a8; }
-    }
+    &.notice-instapay { background: #eff6ff; border: 1px solid #bfdbfe; .notice-icon { background: #2563eb; } .notice-title { color: #1e3a8a; } .notice-desc { color: #1e40af; } }
+    &.notice-pesonet  { background: #faf5ff; border: 1px solid #e9d5ff; .notice-icon { background: #9333ea; } .notice-title { color: #581c87; } .notice-desc { color: #6b21a8; } }
 
     .notice-icon {
       width: 26px;
@@ -634,7 +586,6 @@ $mobile-breakpoint: 576px;
       justify-content: center;
       flex-shrink: 0;
       margin-top: 0.1rem;
-
       i { color: #ffffff; font-size: 0.7rem; }
     }
 
@@ -643,18 +594,15 @@ $mobile-breakpoint: 576px;
       flex-direction: column;
       gap: 0.1rem;
       font-size: 0.8rem;
-
-      .notice-title { font-size: 0.825rem; font-weight: 700; display: block; }
+      .notice-title { font-size: 0.825rem; font-weight: 700; }
       .notice-desc  { line-height: 1.35; }
     }
   }
 
-  // ── Bank selection grid ──
   .bank-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0.65rem;
-
     @media (max-width: 480px) { grid-template-columns: 1fr; }
   }
 
@@ -668,7 +616,7 @@ $mobile-breakpoint: 576px;
     background: #ffffff;
     cursor: pointer;
     text-align: left;
-    transition: all 0.18s ease;
+    transition: border-color 0.18s, background 0.18s;
 
     &:hover {
       border-color: var(--p-primary-400, #60a5fa);
@@ -679,7 +627,6 @@ $mobile-breakpoint: 576px;
       border-color: var(--p-primary-600, #2563eb);
       background: #eff6ff;
       box-shadow: 0 0 0 1px var(--p-primary-600, #2563eb);
-
       .bank-name { color: #1e40af; }
     }
 
@@ -694,13 +641,11 @@ $mobile-breakpoint: 576px;
       display: flex;
       flex-direction: column;
       gap: 0.05rem;
-
       .bank-name { font-size: 0.9rem; font-weight: 700; color: #111827; }
       .bank-sub  { font-size: 0.72rem; color: #64748b; }
     }
   }
 
-  // ── Account details display ──
   .bank-account-banner {
     display: flex;
     align-items: flex-start;
@@ -735,7 +680,6 @@ $mobile-breakpoint: 576px;
 
       .account-line {
         margin: 0;
-        line-height: 1.4;
         font-size: 0.8125rem;
       }
 
@@ -743,27 +687,12 @@ $mobile-breakpoint: 576px;
         color: #475569;
         margin-top: 0.3rem;
         font-size: 0.75rem;
-        display: block;
       }
     }
   }
-
-  // ── Proof upload (reused from .payment-proof-section) ──
-  .payment-proof-section {
-    padding: 0;
-  }
-
-  .proof-footer-note {
-    font-size: 0.75rem;
-    color: #94a3b8;
-    margin: 0.35rem 0 0 0;
-    text-align: center;
-  }
 }
 
-// ── Shared upload dropzone + proof preview ────────────────────────────────────
 .payment-proof-section {
-
   .proof-upload-area {
     display: flex;
     justify-content: center;
@@ -774,26 +703,22 @@ $mobile-breakpoint: 576px;
     flex-direction: column;
     align-items: center;
     gap: 0.35rem;
-    padding: 1.75rem 2rem;
+    padding: 1.5rem 1.75rem;
     border: 2px dashed var(--p-primary-300, #93c5fd);
     border-radius: 12px;
     background: #ffffff;
     cursor: pointer;
-    transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
     text-align: center;
     width: 100%;
 
     &:hover {
       border-color: var(--p-primary-500, #2563eb);
       background-color: var(--p-primary-50, #eff6ff);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
     }
 
     i {
       font-size: 2rem;
       color: var(--p-primary-600, #2563eb);
-      margin-bottom: 0.15rem;
     }
 
     span {
@@ -817,7 +742,6 @@ $mobile-breakpoint: 576px;
     background: #ffffff;
     border-radius: 12px;
     border: 1px solid var(--p-grey-200, #e2e8f0);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
   }
 
   .proof-preview-image {
@@ -827,7 +751,6 @@ $mobile-breakpoint: 576px;
     border: 1px solid var(--p-grey-200, #e2e8f0);
     object-fit: contain;
     background: #000000;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
   }
 
   .proof-actions {
@@ -835,5 +758,12 @@ $mobile-breakpoint: 576px;
     gap: 0.75rem;
     flex-wrap: wrap;
     justify-content: center;
+  }
+
+  .proof-footer-note {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    margin: 0.35rem 0 0 0;
+    text-align: center;
   }
 }

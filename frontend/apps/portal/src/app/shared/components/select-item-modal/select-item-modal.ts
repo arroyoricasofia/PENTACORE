@@ -156,23 +156,34 @@ export class SelectItemModal implements OnChanges {
           if (fetchVersion !== this.fetchVersion) return;
 
           const incoming = response.data.map((inv: Inventory): InventoryRow => {
-            const variation = inv.variation as
+            const rawInv = inv as unknown as Record<string, unknown>;
+            const variation = (inv.variation ?? rawInv['variation']) as
               | (Variation & { product?: { unit?: string; measurement?: string } | null })
               | null;
-            const key = inv.variationId.toString();
+
+            const varId = Number(inv.variationId ?? rawInv['variation_id'] ?? rawInv['variationId'] ?? 0);
+            const key = varId.toString();
+
+            const goodVal = Number(inv.good ?? rawInv['good'] ?? 0);
+            const semiDamagedVal = Number(
+              inv.semiDamaged ?? rawInv['semi_damaged'] ?? rawInv['semiDamaged'] ?? 0
+            );
+            const damagedVal = Number(inv.damaged ?? rawInv['damaged'] ?? 0);
+            const supplierStockVal = (inv.supplierStocks ?? rawInv['supplier_stocks'] ?? null) as number | null;
+
             return {
               id: key,
-              variationId: inv.variationId,
-              productName: inv.variation?.product?.name ?? 'Unknown Product',
-              variant: inv.variation?.name ?? 'N/A',
-              sku: inv.variation?.sku ?? 'N/A',
+              variationId: varId,
+              productName: variation?.product?.name ?? (rawInv['product_name'] as string) ?? 'Unknown Product',
+              variant: variation?.name ?? (rawInv['variant'] as string) ?? 'N/A',
+              sku: variation?.sku ?? (rawInv['sku'] as string) ?? 'N/A',
               unit: variation?.product?.measurement ?? 'pcs',
-              stockGood: inv.good,
-              stockSemiDamaged: inv.semiDamaged,
-              stockDamaged: inv.damaged,
+              stockGood: goodVal,
+              stockSemiDamaged: semiDamagedVal,
+              stockDamaged: damagedVal,
               status: (inv.status as InventoryStatus) ?? InventoryStatus.IN_STOCK,
               selected: this.selectedItemsMap.has(key),
-              supplierStock: inv.supplierStocks ?? null,
+              supplierStock: supplierStockVal,
             };
           });
 

@@ -1798,6 +1798,8 @@ export class PurchaseOrderSchema extends BaseModel {
     'inventoryOrderId',
     'budgetingId',
     'purchaseRequisitionId',
+    'supplierId',
+    'type',
     'pallets',
     'createdAt',
     'updatedAt',
@@ -1811,6 +1813,10 @@ export class PurchaseOrderSchema extends BaseModel {
   declare budgetingId: number | null
   @column()
   declare purchaseRequisitionId: string
+  @column()
+  declare supplierId: string | null
+  @column()
+  declare type: string
   @column()
   declare pallets: number | null
   @column.dateTime({ autoCreate: true })
@@ -1842,12 +1848,12 @@ export class PurchaseRequisitionSchema extends BaseModel {
     'createdBy',
     'note',
     'status',
+    'supplierId',
+    'type',
     'pallets',
     'totalAmount',
     'createdAt',
     'updatedAt',
-    'supplierId',
-    'type',
     'expectedDeliveryDate',
   ] as const
   $columns = PurchaseRequisitionSchema.$columns
@@ -1864,6 +1870,10 @@ export class PurchaseRequisitionSchema extends BaseModel {
   @column()
   declare status: string
   @column()
+  declare supplierId: string | null
+  @column()
+  declare type: string
+  @column()
   declare pallets: number | null
   @column()
   declare totalAmount: string
@@ -1871,10 +1881,6 @@ export class PurchaseRequisitionSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
-  @column()
-  declare supplierId: string | null
-  @column()
-  declare type: string | null
   @column.date()
   declare expectedDeliveryDate: DateTime | null
 }
@@ -2221,6 +2227,7 @@ export class SupplierSchema extends BaseModel {
     'name',
     'email',
     'phoneNumber',
+    'purchaseType',
     'addressId',
     'createdAt',
     'updatedAt',
@@ -2235,6 +2242,8 @@ export class SupplierSchema extends BaseModel {
   declare email: string | null
   @column()
   declare phoneNumber: string | null
+  @column()
+  declare purchaseType: string
   @column()
   declare addressId: string | null
   @column.dateTime({ autoCreate: true })

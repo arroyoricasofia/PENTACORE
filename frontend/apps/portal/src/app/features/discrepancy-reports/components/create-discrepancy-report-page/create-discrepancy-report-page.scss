@@ -126,9 +126,9 @@
   }
 
   .p-datatable-tbody > tr > td {
-    padding: 0.75rem 1rem;
+    padding: 0.875rem 1rem;
     border-bottom: 1px solid #f1f5f9;
-    vertical-align: middle;
+    vertical-align: top;
   }
 
   .p-datatable-tfoot > tr > td {
@@ -162,7 +162,40 @@
 }
 
 .colSource {
-  width: 160px;
+  width: 200px;
+  min-width: 200px;
+  max-width: 200px;
+}
+
+.source-cell-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  width: 100%;
+}
+
+.available-stock-text {
+  font-size: 0.75rem;
+  color: #6b7280;
+  font-weight: 500;
+  white-space: nowrap;
+  line-height: 1.2;
+}
+
+::ng-deep .source-select {
+  &.p-select {
+    width: 100% !important;
+    min-width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box;
+
+    .p-select-label {
+      white-space: nowrap;
+      padding-left: 0.65rem;
+      padding-right: 0.35rem;
+      font-size: 0.85rem;
+    }
+  }
 }
 
 .colQty {
@@ -172,6 +205,7 @@
 .colAction {
   width: 40px;
   text-align: center;
+  padding-top: 0.875rem;
 }
 
 .unitBadge {

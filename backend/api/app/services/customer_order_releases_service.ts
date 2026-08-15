@@ -74,20 +74,25 @@ export class CustomerOrderReleasesService {
           ])
       })
 
-      // For the remaining list, prioritize "Actionable" statuses first
+      // For the remaining list, prioritize "in transit" then actionable statuses first
       query.orderByRaw(`
         CASE
           WHEN (
             SELECT status FROM order_status_histories
             WHERE order_status_histories.order_id = customer_orders.id
             ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 1
-          ELSE 2
+          ) = 'in transit' THEN 1
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 2
+          ELSE 3
         END ASC
       `)
     } else {
-      // If no warehouse selected, we still prioritize items that are in ANY queue
-      // then actionable statuses, then the rest.
+      // If no warehouse selected, we still prioritize items that are in ANY queue,
+      // then in transit, then actionable statuses, then the rest.
       query.orderByRaw(
         `
         CASE
@@ -107,8 +112,13 @@ export class CustomerOrderReleasesService {
             SELECT status FROM order_status_histories
             WHERE order_status_histories.order_id = customer_orders.id
             ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 3
-          ELSE 4
+          ) = 'in transit' THEN 3
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 4
+          ELSE 5
         END ASC
       `
       )

@@ -79,49 +79,75 @@
               {{ order.customer?.firstName }} {{ order.customer?.lastName }}
             </h2>
 
-            @if (order && !isReadOnly && hasListWarehouseFilter && !isRefundOrCancelled) {
+            @if (order && !isReadOnly && !isRefundOrCancelled) {
               <div class="orderInfoActions">
-                @if (isInQueue) {
-                  <div class="queueActionsGroup">
-                    @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                      <p-button
-                        label="Remove From Queue"
-                        severity="danger"
-                        size="small"
-                        icon="pi pi-times"
-                        (click)="onRemoveFromQueue()"
-                      />
-                    }
-                    @if (
-                      activeQueueEntry?.status === 'waiting' &&
-                      authService.hasPermission(PermissionAction.RELEASING_MANAGE)
-                    ) {
-                      <p-button
-                        label="Set for Dispatch"
-                        severity="success"
-                        size="small"
-                        icon="pi pi-play"
-                        (click)="onBeginProcessing()"
-                      />
-                    }
-                  </div>
-                } @else if (
-                  !isFullyReleased && authService.hasPermission(PermissionAction.RELEASING_MANAGE)
-                ) {
-                  <div class="addQueueBtn">
+                @if (canMarkDelivered) {
+                  <div class="markDeliveredBtn">
                     <p-button
-                      label="Add to Release Queue"
+                      label="Mark as Delivered"
                       size="small"
-                      icon="pi pi-plus"
-                      (click)="onAddToQueue()"
+                      severity="success"
+                      icon="pi pi-check-circle"
+                      [loading]="loading"
+                      (click)="onMarkDelivered()"
                     />
                   </div>
+                }
+                @if (hasListWarehouseFilter) {
+                  @if (isInQueue) {
+                    <div class="queueActionsGroup">
+                      @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                        <p-button
+                          label="Remove From Queue"
+                          severity="danger"
+                          size="small"
+                          icon="pi pi-times"
+                          (click)="onRemoveFromQueue()"
+                        />
+                      }
+                      @if (
+                        activeQueueEntry?.status === 'waiting' &&
+                        authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                      ) {
+                        <p-button
+                          label="Set for Dispatch"
+                          severity="success"
+                          size="small"
+                          icon="pi pi-play"
+                          (click)="onBeginProcessing()"
+                        />
+                      }
+                    </div>
+                  } @else if (
+                    !isFullyReleased && authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                  ) {
+                    <div class="addQueueBtn">
+                      <p-button
+                        label="Add to Release Queue"
+                        size="small"
+                        icon="pi pi-plus"
+                        (click)="onAddToQueue()"
+                      />
+                    </div>
+                  }
                 }
               </div>
             }
           </div>
           <p class="orderNumber">ORDER # {{ order.trackingId }}</p>
         </div>
+
+        @if (order.status === 'in transit') {
+          <div class="inTransitNoticeBanner">
+            <i class="pi pi-truck bannerIcon"></i>
+            <div class="bannerContent">
+              <span class="bannerTitle">Package In Transit (Out for Delivery)</span>
+              <span class="bannerDesc">
+                This shipment has been released from the warehouse. When delivered to the customer, click <strong>"Mark as Delivered"</strong> above to record delivery.
+              </span>
+            </div>
+          </div>
+        }
 
         <div class="orderDetailsGrid">
           <div class="detailItem">

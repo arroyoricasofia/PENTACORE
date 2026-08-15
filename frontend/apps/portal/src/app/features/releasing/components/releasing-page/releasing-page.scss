@@ -355,6 +355,11 @@ $md: 768px;
   min-width: 110px;
   justify-content: center;
 
+  &.status-in-transit {
+    background: #fff7ed;
+    color: #c2410c;
+    border: 1px solid #fed7aa;
+  }
   &.status-processing {
     background: var(--p-yellow-50);
     color: var(--p-yellow-300);
@@ -383,6 +388,10 @@ $md: 768px;
   border-radius: 50%;
   flex-shrink: 0;
 
+  &.dot-orange {
+    background: #f97316;
+    box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+  }
   &.dot-yellow {
     background: #eab308;
   }

@@ -15,7 +15,8 @@ import CartItem from '#models/cart_item'
 import PaymentApproval from '#models/payment_approval'
 import PaymentApprovalHistory from '#models/payment_approval_history'
 
-const taskLogger = logger.use('app')
+// Lazily resolve logger to prevent boot-time crashes when files are eager loaded
+const taskLogger = () => logger?.use?.('app') || console
 
 const DEFERRED_PAYMENT_TYPES = new Set([
   PaymentMethodType.OVER_THE_COUNTER,
@@ -45,11 +46,12 @@ export default class ExpirePendingPaymentOrdersTask {
       true,
       'Asia/Manila'
     )
-    taskLogger.info('ExpirePendingPaymentOrdersTask initialized (runs hourly)')
+    taskLogger().info('ExpirePendingPaymentOrdersTask initialized (runs hourly)')
   }
 
   async run() {
-    taskLogger.info('ExpirePendingPaymentOrdersTask: scanning for stale PENDING_PAYMENT orders')
+    const log = taskLogger()
+    log.info('ExpirePendingPaymentOrdersTask: scanning for stale PENDING_PAYMENT orders')
 
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000) // 24 hours ago
 
@@ -69,7 +71,7 @@ export default class ExpirePendingPaymentOrdersTask {
       (o) => o.statusHistory[0]?.status === CustomerOrderStatus.PENDING_PAYMENT
     )
 
-    taskLogger.info(
+    log.info(
       { candidateCount: candidates.length },
       'ExpirePendingPaymentOrdersTask: found stale orders to expire'
     )
@@ -115,12 +117,12 @@ export default class ExpirePendingPaymentOrdersTask {
           }
         })
 
-        taskLogger.info(
+        log.info(
           { orderId: order.id, userId: order.userId },
           'ExpirePendingPaymentOrdersTask: order expired and cart/coupon restored'
         )
       } catch (err) {
-        taskLogger.error(
+        log.error(
           { orderId: order.id, err },
           'ExpirePendingPaymentOrdersTask: failed to expire order'
         )
@@ -137,7 +139,7 @@ export default class ExpirePendingPaymentOrdersTask {
         .where('createdAt', '<', pendingTopUpCutoff)
 
       if (staleTopUps.length > 0) {
-        taskLogger.info(
+        log.info(
           { count: staleTopUps.length },
           'ExpirePendingPaymentOrdersTask: found stale wallet top-ups to expire'
         )
@@ -165,20 +167,17 @@ export default class ExpirePendingPaymentOrdersTask {
             })
           }
 
-          taskLogger.info(
+          log.info(
             { approvalId: approval.id, userId: approval.requestedByUserId },
             'ExpirePendingPaymentOrdersTask: wallet top-up auto-expired'
           )
         }
       }
     } catch (err) {
-      taskLogger.error(
-        { err },
-        'ExpirePendingPaymentOrdersTask: failed to expire stale wallet top-ups'
-      )
+      log.error({ err }, 'ExpirePendingPaymentOrdersTask: failed to expire stale wallet top-ups')
     }
 
-    taskLogger.info('ExpirePendingPaymentOrdersTask: run complete')
+    log.info('ExpirePendingPaymentOrdersTask: run complete')
   }
 
   stop() {

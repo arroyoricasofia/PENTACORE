@@ -39,6 +39,8 @@ interface ReportItem {
   variant: string;
   sku: string;
   unit: string;
+  stockGood?: number;
+  stockSemiDamaged?: number;
   semiDamaged: number;
   damaged: number;
   sourceSupply: 'good' | 'semi_damaged';
@@ -144,9 +146,11 @@ export class CreateDiscrepancyReportPage implements OnInit {
   isItemInvalid(item: ReportItem): boolean {
     if (!this.submitted) return false;
     if (item.sourceSupply === 'semi_damaged') {
-      return (item.damaged || 0) <= 0;
+      const damagedQty = item.damaged || 0;
+      return damagedQty <= 0 || damagedQty > (item.stockSemiDamaged ?? 0);
     }
-    return (item.semiDamaged || 0) + (item.damaged || 0) <= 0;
+    const totalQty = (item.semiDamaged || 0) + (item.damaged || 0);
+    return totalQty <= 0 || totalQty > (item.stockGood ?? 0);
   }
 
   get isFormValid(): boolean {
@@ -155,11 +159,14 @@ export class CreateDiscrepancyReportPage implements OnInit {
       !!this.reason &&
       !!this.selectedSupervisor &&
       this.reportItems.length > 0 &&
-      this.reportItems.every(item =>
-        item.sourceSupply === 'semi_damaged'
-          ? (item.damaged || 0) > 0
-          : (item.semiDamaged || 0) + (item.damaged || 0) > 0
-      )
+      this.reportItems.every(item => {
+        if (item.sourceSupply === 'semi_damaged') {
+          const damagedQty = item.damaged || 0;
+          return damagedQty > 0 && damagedQty <= (item.stockSemiDamaged ?? 0);
+        }
+        const totalQty = (item.semiDamaged || 0) + (item.damaged || 0);
+        return totalQty > 0 && totalQty <= (item.stockGood ?? 0);
+      })
     );
   }
 
@@ -268,6 +275,8 @@ export class CreateDiscrepancyReportPage implements OnInit {
           variant: item.variant,
           sku: item.sku,
           unit: item.unit,
+          stockGood: item.stockGood ?? 0,
+          stockSemiDamaged: item.stockSemiDamaged ?? 0,
           semiDamaged: 0,
           damaged: 0,
           sourceSupply: 'good',
@@ -426,6 +435,29 @@ export class CreateDiscrepancyReportPage implements OnInit {
         severity: 'error',
         summary: 'Invalid Quantities',
         detail: `Item "${invalidItem.productName}" has 0 reported quantities. Every listed item must have at least 1 reported quantity greater than 0, or be removed.`,
+      });
+      return;
+    }
+
+    const stockExceededItem = this.reportItems.find(item => {
+      if (item.sourceSupply === 'semi_damaged') {
+        return (item.damaged || 0) > (item.stockSemiDamaged ?? 0);
+      }
+      return (item.semiDamaged || 0) + (item.damaged || 0) > (item.stockGood ?? 0);
+    });
+
+    if (stockExceededItem) {
+      const isSemi = stockExceededItem.sourceSupply === 'semi_damaged';
+      const available = isSemi ? (stockExceededItem.stockSemiDamaged ?? 0) : (stockExceededItem.stockGood ?? 0);
+      const requested = isSemi
+        ? stockExceededItem.damaged || 0
+        : (stockExceededItem.semiDamaged || 0) + (stockExceededItem.damaged || 0);
+      const supplyName = isSemi ? 'semi-damaged' : 'good';
+
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Insufficient Stock',
+        detail: `Item "${stockExceededItem.productName}" reported ${requested} units from ${supplyName} stock, but only ${available} units are available in this warehouse.`,
       });
       return;
     }

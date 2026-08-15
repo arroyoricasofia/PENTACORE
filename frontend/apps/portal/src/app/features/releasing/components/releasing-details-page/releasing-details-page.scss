@@ -251,6 +251,48 @@
 .orderNumber {
   margin: 0 0 0.5rem;
 }
+
+.inTransitNoticeBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background-color: #fff7ed;
+  border: 1px solid #fed7aa;
+  border-left: 4px solid #f97316;
+  border-radius: 8px;
+  margin-bottom: 0.75rem;
+
+  .bannerIcon {
+    font-size: 1.25rem;
+    color: #ea580c;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+  }
+
+  .bannerContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+
+    .bannerTitle {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: #9a3412;
+    }
+
+    .bannerDesc {
+      font-size: 0.78rem;
+      color: #c2410c;
+      line-height: 1.4;
+
+      strong {
+        color: #7c2d12;
+      }
+    }
+  }
+}
+
 .orderDetailsGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;

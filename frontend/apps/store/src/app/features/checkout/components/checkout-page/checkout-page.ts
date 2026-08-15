@@ -39,7 +39,6 @@ import {
   PaymentMethodType,
   Psgc,
   PsgcCityMunicipality,
-
 } from '@pentacore/models';
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
@@ -395,10 +394,20 @@ export class CheckoutPage implements OnInit {
     ) {
       return 'Please select a warehouse for pickup.';
     }
+    if (
+      this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&
+      !this.isWalletBalanceSufficient()
+    ) {
+      return `Insufficient E-Wallet balance (Short by ₱${this.walletDeficitAmount().toFixed(2)}). Please top up or select Manual Payment.`;
+    }
     return null;
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
+
+  navigateToWalletTopUp(): void {
+    void this.router.navigate(['/account/wallet']);
+  }
 
   selectedPrimaryMethod = signal<'BANK_TRANSFER' | 'PENTACORE_WALLET'>('BANK_TRANSFER');
   selectedBankChannel = signal<'BPI' | 'BDO'>('BPI');
@@ -457,18 +466,59 @@ export class CheckoutPage implements OnInit {
     const fromStore = this.checkoutStore.userContactNo() || '';
     return fromStore || fromUser;
   });
+  formatFullAddress(address?: Address | null): string {
+    if (!address) return '';
+    const parts: string[] = [];
+
+    const street = address.street?.trim();
+    const addressLine = address.addressLine?.trim();
+    const barangay = address.barangay?.trim();
+    const city = address.cityMunicipality?.trim();
+    const province = address.province?.trim();
+    const postal = address.postalCode ? String(address.postalCode).trim() : '';
+    const country = address.country?.name?.trim() || 'Philippines';
+
+    if (street) {
+      parts.push(street);
+    }
+    if (addressLine && (!street || !addressLine.toLowerCase().includes(street.toLowerCase()))) {
+      parts.push(addressLine);
+    }
+    if (barangay) {
+      parts.push(barangay.toLowerCase().startsWith('brgy') ? barangay : `Brgy. ${barangay}`);
+    }
+    if (city) {
+      parts.push(city);
+    }
+    if (province && (!city || !city.toLowerCase().includes(province.toLowerCase()))) {
+      parts.push(province);
+    }
+    if (postal) {
+      parts.push(postal);
+    }
+    if (country) {
+      parts.push(country);
+    }
+
+    return parts.filter(Boolean).join(', ');
+  }
+
   userAddress = linkedSignal(() => {
     const addr = this.checkoutStore.shippingAddress();
-    if (!addr) return '';
-    const parts = [addr.addressLine];
-    parts.push(addr.cityMunicipality);
-    if (addr.province) parts.push(addr.province);
-    parts.push(addr.country?.name || 'Philippines');
-    return parts.join(', ');
+    return this.formatFullAddress(addr);
   });
 
   userCompany = linkedSignal(() => {
-    return this.checkoutStore.customerProfile()?.companyName || '';
+    const fromStore = this.checkoutStore.customerProfile()?.companyName;
+    const user = this.authService.currentUser();
+    const userProfile = user?.customerProfile as (Record<string, unknown> | undefined);
+    const fromUser =
+      (userProfile?.['companyName'] as string | undefined) ||
+      (userProfile?.['company_name'] as string | undefined) ||
+      (user as unknown as Record<string, unknown>)?.['companyName'] as string ||
+      (user as unknown as Record<string, unknown>)?.['company_name'] as string ||
+      '';
+    return fromStore || fromUser || '';
   });
   defaultShippingAddressId = computed(
     () => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null
@@ -616,31 +666,33 @@ export class CheckoutPage implements OnInit {
       }
     });
     effect(() => {
-      const current = this.checkoutStore.selectedWarehouse();
-      if (current) return; // already set — don't override user's explicit selection
-
       // Wait specifically for pickupAvailability — it is the authoritative source
       // for checkout warehouse selection and guaranteed to have the same IDs
-      // as what the fulfillment dialog shows. allActiveWarehouses() can temporarily
-      // fall back to variationStocks (which may exclude the cart-chosen warehouse)
-      // causing a premature, incorrect selection that the guard then locks in.
+      // as what the fulfillment dialog shows.
       const pickupData = this.checkoutStore.pickupAvailability();
       if (pickupData.length === 0) return;
 
-      const cartWarehouseId = this.cartStore.selectedWarehouseId();
+      const targetWarehouseId =
+        this.route.snapshot.queryParams['warehouseId'] || this.cartStore.selectedWarehouseId();
+      const current = this.checkoutStore.selectedWarehouse();
       const suggested = this.checkoutStore.suggestedWarehouse();
 
       untracked(() => {
-        // Prefer the warehouse the user explicitly selected in the cart
-        if (cartWarehouseId) {
-          const cartWarehouse = pickupData.find(p => p.warehouse?.id === cartWarehouseId)?.warehouse;
+        // Prefer the warehouse the user selected in the cart
+        if (targetWarehouseId) {
+          const cartWarehouse = pickupData.find(
+            p => String(p.warehouse?.id) === String(targetWarehouseId)
+          )?.warehouse;
           if (cartWarehouse) {
-            this.checkoutStore.setSelectedWarehouse(cartWarehouse);
-            return;
+            if (!current || String(current.id) !== String(cartWarehouse.id)) {
+              this.checkoutStore.setSelectedWarehouse(cartWarehouse);
+              return;
+            }
           }
         }
+
         // Fallback: auto-suggested (default / best-stocked) warehouse
-        if (suggested) {
+        if (!current && suggested) {
           this.checkoutStore.setSelectedWarehouse(suggested);
         }
       });
@@ -771,7 +823,7 @@ export class CheckoutPage implements OnInit {
       customerPhone: this.userPhone() || undefined,
       customerCouponId: this.checkoutStore.selectedCustomerCouponId() || undefined,
       isDirectCheckout: true,
-      paymentMethodType: 'BANK_TRANSFER',
+      paymentMethodType: this.selectedPrimaryMethod(),
     };
 
     const currentCompany = this.checkoutStore.customerProfile()?.companyName;
@@ -795,13 +847,17 @@ export class CheckoutPage implements OnInit {
       shouldUpdateProfile = true;
     }
 
-    const confirmMessage = `Place this order for ₱ ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? Payment instructions will be laid out on your order details page after confirmation.`;
+    const isWallet = this.selectedPrimaryMethod() === 'PENTACORE_WALLET';
+    const confirmHeader = isWallet ? 'Pay via Pentacore E-Wallet' : 'Confirm Purchase';
+    const confirmMessage = isWallet
+      ? `Pay ₱ ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} directly using your E-Wallet balance? ₱${this.total().toFixed(2)} will be deducted immediately.`
+      : `Place this order for ₱ ${this.total().toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}? Payment instructions will be laid out on your order details page after confirmation.`;
 
     this.confirmationService.confirm({
-      header: 'Confirm Purchase',
+      header: confirmHeader,
       message: confirmMessage,
-      icon: 'pi pi-shopping-bag',
-      acceptLabel: 'Place Order',
+      icon: isWallet ? 'pi pi-wallet' : 'pi pi-shopping-bag',
+      acceptLabel: isWallet ? 'Pay Now' : 'Place Order',
       acceptButtonProps: { severity: 'primary' },
       rejectButtonProps: { label: 'Review Order', severity: 'secondary', text: true },
       accept: () => {
@@ -1040,11 +1096,7 @@ export class CheckoutPage implements OnInit {
   }
 
   private buildAddressLabel(address: Address): string {
-    const parts = [address.addressLine];
-    parts.push(address.cityMunicipality);
-    if (address.province) parts.push(address.province);
-    parts.push(address.country?.name || 'Philippines');
-    return parts.join(', ');
+    return this.formatFullAddress(address);
   }
 
   private captureDirectCheckoutItem(): void {

@@ -1,20 +1,31 @@
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
-import { AccordionModule } from 'primeng/accordion';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { ReturnsApiService } from '../../../returns/services/returns-api.service';
-import { CustomerOrder, CustomerOrderStatus, RefundRequest } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderStatus, PaymentApproval, PaymentApprovalStatus, RefundRequest } from '@pentacore/models';
 import { CurrencyPipe } from '@angular/common';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
+
+export interface TimelineEvent {
+  id: string;
+  status: string;
+  title: string;
+  description: string;
+  date: string;
+  timestamp: number;
+  icon: string;
+  variant: 'success' | 'info' | 'warning' | 'danger' | 'purple' | 'neutral';
+  isLatest: boolean;
+}
 
 @Component({
   selector: 'app-orders-transaction-history-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, AccordionModule],
+  imports: [CommonModule, ButtonModule],
   providers: [CurrencyPipe],
   templateUrl: './orders-transaction-history-page.html',
   styleUrl: './orders-transaction-history-page.scss',
@@ -22,6 +33,7 @@ import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 export class OrdersTransactionHistoryPage implements OnInit {
   private titleService = inject(Title);
   private location = inject(Location);
+  private router = inject(Router);
   private route = inject(ActivatedRoute);
   private ordersApi = inject(OrdersApiService);
   private returnsApi = inject(ReturnsApiService);
@@ -33,7 +45,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
   loading = true;
 
   ngOnInit() {
-    this.titleService.setTitle(`Order Transaction History | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Order History | ${this.brandThemeService.companyName()}`);
     this.route.params.subscribe(params => {
       const orderId = params['order_id'];
       if (orderId) {
@@ -75,118 +87,497 @@ export class OrdersTransactionHistoryPage implements OnInit {
     this.location.back();
   }
 
+  onViewOrderDetails() {
+    if (this.order) {
+      void this.router.navigate(['/account/orders', this.order.id, 'details']);
+    }
+  }
+
+  get latestPaymentApprovalId(): string | null {
+    if (!this.order) return null;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | { id?: string | number }[]
+      | undefined;
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0 && paymentApprovals[0]?.id) {
+      return String(paymentApprovals[0].id);
+    }
+    return null;
+  }
+
+  get hasTransactionDetails(): boolean {
+    return !!this.latestPaymentApprovalId;
+  }
+
+  onViewTransactionDetails(): void {
+    const id = this.latestPaymentApprovalId;
+    if (id) {
+      void this.router.navigate(['/account/transactions', id]);
+    }
+  }
+
   formatDate(dateStr: string | undefined): string {
     if (!dateStr) return 'N/A';
     const date = new Date(dateStr);
-    return date.toLocaleString('en-GB', {
-      day: '2-digit',
+    return date.toLocaleString('en-US', {
       month: 'short',
+      day: 'numeric',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-      second: '2-digit',
     });
   }
 
-  formatTimelineDate(dateStr: string | undefined): string {
-    if (!dateStr) return 'N/A';
-    const date = new Date(dateStr);
-    return date.toLocaleDateString('en-US', {
-      month: 'long',
-      day: '2-digit',
-      year: 'numeric',
-    });
+  private mapStatusToEvent(status: string, createdAt: string, isLatest: boolean): TimelineEvent {
+    const s = (status || '').toLowerCase().trim();
+    let title = 'Status Update';
+    let description = `Order status updated to ${status}.`;
+    let icon = 'pi-clock';
+    let variant: TimelineEvent['variant'] = 'info';
+
+    switch (s) {
+      case 'pending':
+      case 'pending payment':
+      case 'pending_payment':
+        title = 'Order Placed & Awaiting Payment';
+        description = 'Your order was created and is awaiting payment settlement.';
+        icon = 'pi-shopping-cart';
+        variant = 'warning';
+        break;
+      case 'payment resubmission':
+      case 'payment_resubmission':
+        title = 'Payment Proof Resubmission Requested';
+        description = 'Our finance team requested a clearer payment receipt.';
+        icon = 'pi-exclamation-triangle';
+        variant = 'warning';
+        break;
+      case 'awaiting stock':
+      case 'awaiting_stock':
+        title = 'Awaiting Stock Allocation';
+        description = 'Items in this order are queued for inventory allocation or backorder.';
+        icon = 'pi-box';
+        variant = 'warning';
+        break;
+      case 'preparing':
+      case 'processing':
+        title = 'Order Preparing';
+        description = 'Our warehouse staff is picking and packing your items.';
+        icon = 'pi-box';
+        variant = 'info';
+        break;
+      case 'for pickup':
+      case 'for_pickup':
+      case 'partially ready for pickup':
+      case 'partially_ready_for_pickup':
+        title = 'Ready for Store Pickup';
+        description = 'Your items are prepared and ready for collection at the fulfillment warehouse.';
+        icon = 'pi-building';
+        variant = 'info';
+        break;
+      case 'for delivery':
+      case 'for_delivery':
+      case 'partially ready for delivery':
+      case 'partially_ready_for_delivery':
+        title = 'Ready for Delivery';
+        description = 'Your package is packaged and scheduled for dispatch.';
+        icon = 'pi-truck';
+        variant = 'info';
+        break;
+      case 'in transit':
+      case 'in_transit':
+        title = 'Out for Delivery / In Transit';
+        description = 'Your package is on the way to your destination.';
+        icon = 'pi-truck';
+        variant = 'info';
+        break;
+      case 'delivered':
+        title = 'Order Delivered';
+        description = 'Your package was successfully delivered to your shipping address.';
+        icon = 'pi-check-circle';
+        variant = 'success';
+        break;
+      case 'completed':
+      case 'partially completed':
+      case 'partially_completed':
+        title = 'Order Completed';
+        description = 'The order has been completed and finalized.';
+        icon = 'pi-check-circle';
+        variant = 'success';
+        break;
+      case 'cancel requested':
+      case 'cancel_requested':
+        title = 'Cancellation Requested';
+        description = 'A request to cancel this order has been submitted for review.';
+        icon = 'pi-exclamation-circle';
+        variant = 'danger';
+        break;
+      case 'cancelled':
+        title = 'Order Cancelled';
+        description = 'This order was cancelled.';
+        icon = 'pi-times-circle';
+        variant = 'danger';
+        break;
+      case 'for return':
+      case 'for_return':
+        title = 'Return / Refund Requested';
+        description = 'A return request is being reviewed by our customer service team.';
+        icon = 'pi-replay';
+        variant = 'purple';
+        break;
+      case 'returned':
+      case 'partially returned':
+      case 'partially_returned':
+        title = 'Returned & Processed';
+        description = 'Returned items have been received and processed.';
+        icon = 'pi-check-circle';
+        variant = 'purple';
+        break;
+      case 'failed transit':
+      case 'failed_transit':
+        title = 'Delivery Attempt Unsuccessful';
+        description = 'The carrier was unable to complete the delivery.';
+        icon = 'pi-exclamation-triangle';
+        variant = 'danger';
+        break;
+    }
+
+    return {
+      id: `status_${status}_${createdAt}`,
+      status,
+      title,
+      description,
+      date: this.formatDate(createdAt),
+      timestamp: new Date(createdAt).getTime(),
+      icon,
+      variant,
+      isLatest,
+    };
   }
 
-  getTimeline() {
+  get displayStatus(): { label: string; key: string } {
+    if (!this.order) return { label: 'Unknown', key: 'unknown' };
+
+    const raw = this.order as unknown as Record<string, unknown>;
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | PaymentApproval[]
+      | undefined;
+    const latestApproval =
+      Array.isArray(paymentApprovals) && paymentApprovals.length > 0 ? paymentApprovals[0] : null;
+
+    const status = (this.order.status || '').toLowerCase().trim();
+
+    if (status === 'pending' || status === 'pending payment' || status === 'pending_payment') {
+      if (latestApproval) {
+        const approvalStatus = String(latestApproval.status).toLowerCase();
+        if (approvalStatus === 'pending') {
+          return { label: 'Payment Under Review', key: 'payment-under-review' };
+        }
+        if (approvalStatus === 'for_resubmission') {
+          return { label: 'Payment Resubmission', key: 'payment-resubmission' };
+        }
+        if (approvalStatus === 'rejected') {
+          return { label: 'Payment Rejected', key: 'payment-rejected' };
+        }
+        if (approvalStatus === 'approved') {
+          return { label: 'Payment Approved', key: 'payment-approved' };
+        }
+      }
+      return { label: 'Awaiting Payment', key: 'pending-payment' };
+    }
+
+    if (status === 'for return' || status === 'for_return') {
+      return { label: 'Return In Progress', key: 'for-return' };
+    }
+
+    return {
+      label: this.order.status || 'Processing',
+      key: (this.order.status || 'processing').toLowerCase().replace(/[\s_]+/g, '-'),
+    };
+  }
+
+  get timelineEvents(): TimelineEvent[] {
     if (!this.order) return [];
 
-    const timeline = [];
+    const raw = this.order as unknown as Record<string, unknown>;
+    const historyList = (raw['statusHistory'] ?? raw['status_history']) as
+      | { status?: string; createdAt?: string; created_at?: string }[]
+      | undefined;
 
-    // Order Placed
-    timeline.push({
-      label: 'Order Placed',
-      date: this.formatTimelineDate(this.order.createdAt),
+    const events: TimelineEvent[] = [];
+    const seenStatuses = new Set<string>();
+
+    // 1. Initial Order Placed milestone
+    if (this.order.createdAt) {
+      events.push({
+        id: 'order_created',
+        status: 'ORDER_PLACED',
+        title: 'Order Placed',
+        description: `Order #${this.order.trackingId} was created and placed.`,
+        date: this.formatDate(this.order.createdAt),
+        timestamp: new Date(this.order.createdAt).getTime(),
+        icon: 'pi-shopping-cart',
+        variant: 'info',
+        isLatest: false,
+      });
+      seenStatuses.add('order_placed');
+    }
+
+    // 2. Add payment approval milestones if recorded
+    const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
+      | PaymentApproval[]
+      | undefined;
+    if (Array.isArray(paymentApprovals)) {
+      for (const pa of paymentApprovals) {
+        if (pa.createdAt) {
+          const dateStr = pa.createdAt;
+          const pKey = `payment_submitted_${pa.id}`;
+          if (!seenStatuses.has(pKey)) {
+            seenStatuses.add(pKey);
+            events.push({
+              id: `payment_submitted_${pa.id}`,
+              status: 'PAYMENT_SUBMITTED',
+              title: 'Proof of Payment Submitted',
+              description: 'Proof of payment was uploaded and queued for finance verification.',
+              date: this.formatDate(dateStr),
+              timestamp: new Date(dateStr).getTime(),
+              icon: 'pi-credit-card',
+              variant: 'warning',
+              isLatest: false,
+            });
+          }
+        }
+
+        if (Array.isArray(pa.histories) && pa.histories.length > 0) {
+          for (const h of pa.histories) {
+            const hStatus = String(h.status).toLowerCase();
+            const hDateStr = h.decidedAt || h.createdAt;
+            if (!hDateStr) continue;
+
+            if (hStatus === 'approved') {
+              const key = `payment_approved_${h.id}`;
+              if (!seenStatuses.has(key)) {
+                seenStatuses.add(key);
+                events.push({
+                  id: `payment_approved_${h.id}`,
+                  status: 'PAYMENT_APPROVED',
+                  title: 'Payment Confirmed & Verified',
+                  description: h.decisionNote
+                    ? `Payment verified: ${h.decisionNote}`
+                    : 'Payment verification was approved by the finance team.',
+                  date: this.formatDate(hDateStr),
+                  timestamp: new Date(hDateStr).getTime(),
+                  icon: 'pi-check-circle',
+                  variant: 'success',
+                  isLatest: false,
+                });
+              }
+            } else if (hStatus === 'rejected') {
+              const key = `payment_rejected_${h.id}`;
+              if (!seenStatuses.has(key)) {
+                seenStatuses.add(key);
+                events.push({
+                  id: `payment_rejected_${h.id}`,
+                  status: 'PAYMENT_REJECTED',
+                  title: 'Payment Verification Rejected',
+                  description: h.decisionNote
+                    ? `Rejection note: ${h.decisionNote}`
+                    : 'Payment proof was rejected by the finance team.',
+                  date: this.formatDate(hDateStr),
+                  timestamp: new Date(hDateStr).getTime(),
+                  icon: 'pi-times-circle',
+                  variant: 'danger',
+                  isLatest: false,
+                });
+              }
+            } else if (hStatus === 'for_resubmission' || hStatus === 'for resubmission') {
+              const key = `payment_resubmission_${h.id}`;
+              if (!seenStatuses.has(key)) {
+                seenStatuses.add(key);
+                events.push({
+                  id: `payment_resubmission_${h.id}`,
+                  status: 'PAYMENT_RESUBMISSION',
+                  title: 'Payment Resubmission Requested',
+                  description: h.decisionNote
+                    ? `Finance note: ${h.decisionNote}`
+                    : 'Please upload a clearer proof of payment.',
+                  date: this.formatDate(hDateStr),
+                  timestamp: new Date(hDateStr).getTime(),
+                  icon: 'pi-exclamation-triangle',
+                  variant: 'warning',
+                  isLatest: false,
+                });
+              }
+            }
+          }
+        } else {
+          const paStatus = String(pa.status).toLowerCase();
+          if (
+            pa.status === PaymentApprovalStatus.APPROVED ||
+            paStatus === 'approved'
+          ) {
+            const dateStr = pa.updatedAt || pa.createdAt;
+            const pKey = `payment_approved_${pa.id}`;
+            if (!seenStatuses.has(pKey)) {
+              seenStatuses.add(pKey);
+              events.push({
+                id: `payment_approved_${pa.id}`,
+                status: 'PAYMENT_APPROVED',
+                title: 'Payment Confirmed & Verified',
+                description: 'Payment verification was approved by the finance team.',
+                date: this.formatDate(dateStr),
+                timestamp: new Date(dateStr).getTime(),
+                icon: 'pi-check-circle',
+                variant: 'success',
+                isLatest: false,
+              });
+            }
+          } else if (
+            pa.status === PaymentApprovalStatus.REJECTED ||
+            paStatus === 'rejected'
+          ) {
+            const dateStr = pa.updatedAt || pa.createdAt;
+            const pKey = `payment_rejected_${pa.id}`;
+            if (!seenStatuses.has(pKey)) {
+              seenStatuses.add(pKey);
+              events.push({
+                id: `payment_rejected_${pa.id}`,
+                status: 'PAYMENT_REJECTED',
+                title: 'Payment Verification Rejected',
+                description: 'Payment proof was rejected by the finance team.',
+                date: this.formatDate(dateStr),
+                timestamp: new Date(dateStr).getTime(),
+                icon: 'pi-times-circle',
+                variant: 'danger',
+                isLatest: false,
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // 3. Add subsequent status transitions from statusHistory (excluding initial pending)
+    if (Array.isArray(historyList) && historyList.length > 0) {
+      for (const h of historyList) {
+        const status = h.status;
+        const dateStr = h.createdAt || h.created_at;
+        if (!status || !dateStr) continue;
+
+        const normalized = status.toLowerCase().trim();
+        // Skip initial pending since 'Order Placed' already captures creation
+        if (
+          normalized === 'pending' ||
+          normalized === 'pending payment' ||
+          normalized === 'pending_payment'
+        ) {
+          continue;
+        }
+
+        const sKey = `${normalized}_${dateStr}`;
+        if (!seenStatuses.has(sKey)) {
+          seenStatuses.add(sKey);
+          events.push(this.mapStatusToEvent(status, dateStr, false));
+        }
+      }
+    }
+
+    // Sort chronologically. For milestones that occurred in the same second / batch,
+    // order by logical order lifecycle priority.
+    events.sort((a, b) => {
+      const timeDiff = a.timestamp - b.timestamp;
+      // If events occurred within 5 seconds of each other (same operation batch/transaction),
+      // order them according to lifecycle progression.
+      if (Math.abs(timeDiff) <= 5000) {
+        const pDiff = this.getEventPriority(a.status) - this.getEventPriority(b.status);
+        if (pDiff !== 0) return pDiff;
+      }
+      return timeDiff;
     });
 
-    // Payment Completed
-    if (this.order.paymentApprovals?.length) {
-      const payment = this.order.paymentApprovals.find(p => p.status === 'APPROVED');
-      if (payment) {
-        timeline.push({
-          label: 'Payment Completed',
-          date: this.formatTimelineDate(payment.createdAt),
-        });
-      }
-    } else {
-      // Fallback or mock if no approvals yet but status is beyond pending
-      if (this.order.status !== CustomerOrderStatus.PENDING) {
-        timeline.push({
-          label: 'Payment Completed',
-          date: this.formatTimelineDate(this.order.createdAt),
-        });
-      }
+    // Mark the latest item
+    if (events.length > 0) {
+      events[events.length - 1].isLatest = true;
     }
 
-    // Order Delivered
-    const delivered = this.order.statusHistory?.find(
-      h => h.status === CustomerOrderStatus.DELIVERED
-    );
-    if (delivered) {
-      timeline.push({
-        label: 'Order Delivered',
-        date: this.formatTimelineDate(delivered.createdAt),
-      });
-    }
-
-    // Mocking refund steps if status is RETURNED or if there are refund requests (not fully available in DTO yet)
-    // Based on image: Partial Refund Request Submitted, Partial Refund Request Accepted, Item Returned, Item Refunded
-    if (this.order.status === CustomerOrderStatus.RETURNED) {
-      timeline.push({
-        label: 'Partial Refund Request Submitted',
-        date: this.formatTimelineDate(this.order.updatedAt),
-      });
-      timeline.push({
-        label: 'Partial Refund Request Accepted',
-        date: this.formatTimelineDate(this.order.updatedAt),
-      });
-      timeline.push({
-        label: 'Item Returned',
-        date: this.formatTimelineDate(this.order.updatedAt),
-      });
-      timeline.push({
-        label: 'Item Refunded',
-        date: this.formatTimelineDate(this.order.updatedAt),
-      });
-    }
-
-    return timeline;
+    return events;
   }
 
-  get totalRefunded(): number {
-    // Check if the order has been refunded (completed return)
-    if (
-      this.order?.status === CustomerOrderStatus.RETURNED ||
-      this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED
-    ) {
-      // Mocking for now
-      return 9750;
+  private getEventPriority(status: string): number {
+    const s = (status || '').toLowerCase().trim();
+    switch (s) {
+      case 'order_placed':
+        return 10;
+      case 'payment_submitted':
+        return 20;
+      case 'payment_resubmission':
+        return 25;
+      case 'payment_rejected':
+        return 28;
+      case 'payment_approved':
+        return 30;
+      case 'awaiting stock':
+      case 'awaiting_stock':
+        return 40;
+      case 'preparing':
+      case 'processing':
+        return 50;
+      case 'for pickup':
+      case 'for_pickup':
+      case 'partially ready for pickup':
+      case 'partially_ready_for_pickup':
+      case 'for delivery':
+      case 'for_delivery':
+      case 'partially ready for delivery':
+      case 'partially_ready_for_delivery':
+        return 60;
+      case 'in transit':
+      case 'in_transit':
+        return 70;
+      case 'delivered':
+        return 80;
+      case 'completed':
+      case 'partially completed':
+      case 'partially_completed':
+        return 90;
+      case 'cancel requested':
+      case 'cancel_requested':
+      case 'cancelled':
+        return 100;
+      case 'for return':
+      case 'for_return':
+      case 'returned':
+      case 'partially returned':
+      case 'partially_returned':
+        return 110;
+      default:
+        return 50;
     }
-    return 0;
   }
 
-  get totalAmountFallback(): number {
-    if (!this.order?.items) return 0;
-    return this.order.items.reduce((acc, item) => {
-      const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
-      const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal;
-      return acc + price * item.quantity;
-    }, 0);
+  get isPickupOrder(): boolean {
+    if (!this.order) return false;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const method = String(
+      this.order.shippingMethod ??
+      raw['shipping_method'] ??
+      raw['deliveryMethod'] ??
+      raw['delivery_method'] ??
+      raw['fulfillmentMethod'] ??
+      raw['fulfillment_method'] ??
+      ''
+    ).toLowerCase().trim();
+    return method === 'pickup' || method === 'store pickup' || method === 'warehouse pickup';
   }
+
+  get fulfillmentMethodLabel(): string {
+    return this.isPickupOrder ? 'Warehouse Pickup' : 'Company Delivery';
+  }
+
+  readonly totalRefunded = 0;
 
   calculatePrice(item: NonNullable<CustomerOrder['items']>[number]): number {
     const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? 0;
-    return typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
+    return typeof priceVal === 'string' ? parseFloat(priceVal) : Number(priceVal) || 0;
   }
 
   calculateSubtotal(item: NonNullable<CustomerOrder['items']>[number]): number {
@@ -211,24 +602,6 @@ export class OrdersTransactionHistoryPage implements OnInit {
     );
   }
 
-  get hasRefundInfo(): boolean {
-    return this.isInRefundProcess || this.isRefunded;
-  }
-
-  get refundType(): string {
-    return this.hasRefundInfo ? 'Partial Refund' : 'N/A';
-  }
-
-  get refundStatus(): string {
-    if (this.order?.status === CustomerOrderStatus.FOR_RETURN) return 'In Progress';
-    if (
-      this.order?.status === CustomerOrderStatus.RETURNED ||
-      this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED
-    )
-      return 'Completed';
-    return 'N/A';
-  }
-
   get totalAmount(): number {
     // If the API provides a non-zero totalAmount, use it
     const apiTotal = this.order?.totalAmount ? parseFloat(String(this.order.totalAmount)) : 0;
@@ -247,7 +620,7 @@ export class OrdersTransactionHistoryPage implements OnInit {
 
     return this.order.items.reduce((acc, item) => {
       const priceVal = item.unitPrice ?? getDefaultPrice(item.variation) ?? '0';
-      const price = typeof priceVal === 'string' ? parseFloat(priceVal) : priceVal || 0;
+      const price = typeof priceVal === 'string' ? parseFloat(priceVal) : Number(priceVal) || 0;
       return acc + price * (item.quantity || 0);
     }, 0);
   }

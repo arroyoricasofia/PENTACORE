@@ -59,7 +59,11 @@ export interface CheckoutState {
 
 const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
   const source = input as Record<string, unknown>;
-  const rawProfile = (source['data'] as Record<string, unknown> | undefined) ?? source;
+  const rawProfile =
+    (source['customerProfile'] as Record<string, unknown> | undefined) ??
+    (source['customer_profile'] as Record<string, unknown> | undefined) ??
+    (source['data'] as Record<string, unknown> | undefined) ??
+    source;
 
   if (!rawProfile || typeof rawProfile !== 'object') {
     return null;
@@ -67,11 +71,17 @@ const mapCustomerProfile = (input: unknown): CustomerProfile | null => {
 
   return {
     id: Number(rawProfile['id']) || 0,
-    userId: String(rawProfile['userId'] || rawProfile['user_id'] || ''),
+    userId: String(rawProfile['userId'] || rawProfile['user_id'] || source['userId'] || source['user_id'] || ''),
     xenditCustomerId: (rawProfile['xenditCustomerId'] ||
       rawProfile['xendit_customer_id'] ||
+      source['xenditCustomerId'] ||
+      source['xendit_customer_id'] ||
       null) as string | null,
-    companyName: (rawProfile['companyName'] || rawProfile['company_name'] || null) as string | null,
+    companyName: (rawProfile['companyName'] ||
+      rawProfile['company_name'] ||
+      source['companyName'] ||
+      source['company_name'] ||
+      null) as string | null,
     defaultDeliveryMethod: (rawProfile['defaultDeliveryMethod'] ||
       rawProfile['default_delivery_method'] ||
       null) as DeliveryMethod | null,
@@ -160,9 +170,24 @@ export const CheckoutStore = signalStore(
       return Array.from(warehouseMap.values());
     }),
   })),
-  withComputed(store => ({
+  withComputed((store, cartStore = inject(CartStore)) => ({
     suggestedWarehouse: computed(() => {
+      const cartWhId = cartStore.selectedWarehouseId();
       const pickupAvailability = store.pickupAvailability();
+
+      if (cartWhId && pickupAvailability.length > 0) {
+        const cartWh = pickupAvailability.find(
+          p => String(p.warehouse?.id) === String(cartWhId)
+        )?.warehouse;
+        if (cartWh) return cartWh;
+      }
+
+      const activeWarehouses = store.allActiveWarehouses();
+      if (cartWhId && activeWarehouses.length > 0) {
+        const cartWh = activeWarehouses.find(w => String(w.id) === String(cartWhId));
+        if (cartWh) return cartWh;
+      }
+
       if (pickupAvailability.length > 0) {
         const defaultWh =
           pickupAvailability.find(p => p.warehouse?.isDefault)?.warehouse ??
@@ -170,7 +195,6 @@ export const CheckoutStore = signalStore(
         if (defaultWh) return defaultWh;
       }
 
-      const activeWarehouses = store.allActiveWarehouses();
       if (activeWarehouses.length > 0) {
         const defaultWh = activeWarehouses.find(w => w.isDefault);
         if (defaultWh) return defaultWh;
@@ -279,7 +303,10 @@ export const CheckoutStore = signalStore(
                 next: res => {
                   const source = res as unknown as Record<string, unknown>;
                   const data = (source['data'] || source) as Record<string, unknown>;
-                  const rawProfile = data['customerProfile'] as Record<string, unknown> | undefined;
+                  const rawProfile =
+                    (data['customerProfile'] as Record<string, unknown> | undefined) ||
+                    (data['customer_profile'] as Record<string, unknown> | undefined) ||
+                    data;
                   const contactNo = (data['contactNo'] || data['contact_no'] || null) as
                     | string
                     | null;
@@ -289,9 +316,15 @@ export const CheckoutStore = signalStore(
                   const profile = mapCustomerProfile(rawProfile);
                   if (!profile) return;
 
+                  const existing = store.customerProfile();
+                  const mergedProfile: CustomerProfile = {
+                    ...profile,
+                    companyName: profile.companyName || existing?.companyName || null,
+                  };
+
                   patchState(store, {
-                    customerProfile: profile,
-                    userContactNo: contactNo,
+                    customerProfile: mergedProfile,
+                    userContactNo: contactNo || store.userContactNo(),
                   });
 
                   // Only apply the profile default if the component has not already locked
@@ -382,11 +415,19 @@ export const CheckoutStore = signalStore(
               tapResponse({
                 next: res => {
                   const profile = mapCustomerProfile(res);
+                  const existing = store.customerProfile();
+                  const updatedProfile = profile
+                    ? {
+                        ...existing,
+                        ...profile,
+                        companyName: profile.companyName || existing?.companyName || null,
+                      }
+                    : existing;
                   const selected =
                     store.addresses().find(address => address.id === addressId) ??
                     store.shippingAddress();
                   patchState(store, {
-                    customerProfile: profile ?? store.customerProfile(),
+                    customerProfile: updatedProfile,
                     shippingAddress: selected ?? null,
                     error: null,
                     isSettingDefaultAddress: false,
@@ -469,10 +510,18 @@ export const CheckoutStore = signalStore(
               tapResponse({
                 next: res => {
                   const newAddr = res.newAddress;
+                  const existing = store.customerProfile();
+                  const updatedProfile = res.profile
+                    ? {
+                        ...existing,
+                        ...res.profile,
+                        companyName: res.profile.companyName || existing?.companyName || null,
+                      }
+                    : existing;
                   patchState(store, {
                     addresses: [...store.addresses(), newAddr],
                     shippingAddress: newAddr,
-                    customerProfile: res.profile ?? store.customerProfile(),
+                    customerProfile: updatedProfile,
                     error: null,
                     isSavingAddress: false,
                   });
