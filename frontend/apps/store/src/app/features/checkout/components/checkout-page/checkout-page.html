@@ -264,16 +264,17 @@
                       <span>{{ fulfillment().method }}</span>
                     </div>
                     @if (checkoutStore.selectedWarehouse()) {
-                      <div class="box-detail font-bold mt-2 flex align-items-center">
-                        <i class="pi pi-building text-primary mr-1_5"></i>
-                        {{ checkoutStore.selectedWarehouse()?.name }}
-                        <span class="status-pill ml-2" [class]="fulfillmentStatusClass()">
+                      <div class="warehouse-source-row mt-2">
+                        <i class="pi pi-building warehouse-icon text-primary"></i>
+                        <span class="warehouse-name">
+                          {{ checkoutStore.selectedWarehouse()?.name }}
+                        </span>
+                        <span class="status-pill" [class]="fulfillmentStatusClass()">
                           {{ fulfillmentStatusLabel() }}
                         </span>
                       </div>
-                      <div class="box-subtext">
-                        {{ checkoutStore.selectedWarehouse()?.address?.cityMunicipality }},
-                        {{ checkoutStore.selectedWarehouse()?.address?.province }}
+                      <div class="box-subtext mt-1">
+                        {{ formatFullAddress(checkoutStore.selectedWarehouse()?.address) }}
                       </div>
                     } @else {
                       <div class="box-subtext text-red-500 font-medium mt-2 flex align-items-center gap-1">
@@ -286,6 +287,111 @@
                         Delivery Charge: ₱ {{ fulfillment().charge | number: '1.2-2' }}
                       </div>
                     }
+                  </div>
+                </div>
+
+                <!-- Payment Method Section -->
+                <div class="nested-box payment-method-box mb-3">
+                  <div class="box-header">
+                    <span class="box-label flex align-items-center gap-2">
+                      <i class="pi pi-credit-card text-primary font-bold text-xl"></i>
+                      Payment Method
+                    </span>
+                  </div>
+                  <div class="box-content">
+                    <!-- Option 1: Manual Payment (Default) -->
+                    <div
+                      class="payment-option-card mb-3"
+                      [class.selected]="selectedPrimaryMethod() === 'BANK_TRANSFER'"
+                      (click)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                      (keydown.enter)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                      (keydown.space)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                      tabindex="0"
+                      role="button"
+                    >
+                      <div class="option-header">
+                        <div class="flex align-items-start gap-3">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            id="pm-manual"
+                            [checked]="selectedPrimaryMethod() === 'BANK_TRANSFER'"
+                            (change)="selectedPrimaryMethod.set('BANK_TRANSFER')"
+                            class="mt-1"
+                          />
+                          <label for="pm-manual" class="cursor-pointer m-0">
+                            <div class="font-semibold text-color text-base">Manual Payment (Bank Transfer / GCash / OTC)</div>
+                            <div class="text-xs text-500 mt-1">Submit bank transfer or e-wallet proof after order confirmation</div>
+                          </label>
+                        </div>
+                        <span class="badge-default">Default</span>
+                      </div>
+                    </div>
+
+                    <!-- Option 2: Pentacore E-Wallet -->
+                    <div
+                      class="payment-option-card"
+                      [class.selected]="selectedPrimaryMethod() === 'PENTACORE_WALLET'"
+                      (click)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                      (keydown.enter)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                      (keydown.space)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                      tabindex="0"
+                      role="button"
+                    >
+                      <div class="option-header">
+                        <div class="flex align-items-start gap-3">
+                          <input
+                            type="radio"
+                            name="paymentMethod"
+                            id="pm-wallet"
+                            [checked]="selectedPrimaryMethod() === 'PENTACORE_WALLET'"
+                            (change)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
+                            class="mt-1"
+                          />
+                          <label for="pm-wallet" class="cursor-pointer m-0">
+                            <div class="font-semibold text-color text-base flex align-items-center gap-2">
+                              <i class="pi pi-wallet text-primary font-bold"></i>
+                              Pentacore E-Wallet
+                            </div>
+                            <div class="text-xs text-500 mt-1">Pay instantly with your available account balance</div>
+                          </label>
+                        </div>
+                        <div class="text-right flex-shrink-0">
+                          <div class="font-bold text-sm text-primary">₱ {{ walletBalance() | number: '1.2-2' }}</div>
+                          <div class="text-xs text-500">Available Balance</div>
+                        </div>
+                      </div>
+
+                      @if (selectedPrimaryMethod() === 'PENTACORE_WALLET') {
+                        <div class="wallet-status-details">
+                          @if (isWalletBalanceSufficient()) {
+                            <div class="sufficient-alert-bar">
+                              <span class="alert-text-group">
+                                <i class="pi pi-check-circle text-base"></i>
+                                Sufficient balance for instant checkout
+                              </span>
+                              <span class="deduct-amount font-semibold">Deducts ₱ {{ total() | number: '1.2-2' }}</span>
+                            </div>
+                          } @else {
+                            <div class="insufficient-alert-bar">
+                              <span class="alert-text-group">
+                                <i class="pi pi-exclamation-triangle text-base text-red-600"></i>
+                                <span>Insufficient balance (Short by <strong>₱ {{ walletDeficitAmount() | number: '1.2-2' }}</strong>)</span>
+                              </span>
+                              <p-button
+                                label="Top Up Wallet"
+                                severity="warn"
+                                size="small"
+                                icon="pi pi-plus"
+                                [outlined]="true"
+                                class="topup-btn"
+                                (click)="$event.stopPropagation(); navigateToWalletTopUp()"
+                              />
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
                   </div>
                 </div>
               </div>

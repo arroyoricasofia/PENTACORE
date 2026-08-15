@@ -7,13 +7,17 @@ import { ProductUnit, PermissionAction } from '@pentacore/models'
 import { toError } from '#helpers/to_error'
 import UnifiedPolicy from '#policies/unified_policy'
 
+import { CategoriesIndexParamsRawSchema } from '@pentacore/validators'
+
 @inject()
 export default class CategoriesController {
   constructor(protected categories: CategoriesService) {}
 
-  async index({ logger, response }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.trace('Fetching all categories')
-    const categories = await this.categories.fetchAllCategories()
+    const validateParams = CategoriesIndexParamsRawSchema.safeParse(request.qs())
+    const params = validateParams.success ? validateParams.data : undefined
+    const categories = await this.categories.fetchAllCategories(params)
     return response.ok(categories)
   }
 

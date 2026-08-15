@@ -116,42 +116,85 @@ function getErrorMessage(error: unknown, fallback: string): string {
   return source.error?.message || source.message || fallback;
 }
 
+export interface CartWarehouseInfo {
+  id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+export function extractWarehouses(items: CartItem[]): CartWarehouseInfo[] {
+  const map = new Map<string, CartWarehouseInfo>();
+  for (const item of items) {
+    if (item.rawVariation?.prices) {
+      for (const p of item.rawVariation.prices) {
+        const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
+        const whId = String(p.warehouseId || wh?.['id'] || '');
+        if (whId && !map.has(whId)) {
+          map.set(whId, {
+            id: whId,
+            name: (wh?.['name'] as string) || p.warehouse?.name || `Warehouse ${whId.substring(0, 6)}`,
+            isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? p.warehouse?.isDefault ?? false),
+          });
+        }
+      }
+    }
+    if (item.rawVariation?.stocks) {
+      for (const s of item.rawVariation.stocks) {
+        const wh = s.warehouse as unknown as Record<string, unknown> | undefined;
+        const whId = String(s.warehouseId || wh?.['id'] || '');
+        if (whId && !map.has(whId)) {
+          map.set(whId, {
+            id: whId,
+            name: (wh?.['name'] as string) || `Warehouse ${whId.substring(0, 6)}`,
+            isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? false),
+          });
+        }
+      }
+    }
+  }
+  const warehouses = Array.from(map.values());
+  return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+}
+
+export function resolveSelectedWarehouseId(
+  items: CartItem[],
+  currentWhId: string | null | undefined
+): string | null {
+  const warehouses = extractWarehouses(items);
+  if (warehouses.length === 0) return null;
+  if (currentWhId && warehouses.some(w => String(w.id) === String(currentWhId))) {
+    return currentWhId;
+  }
+  const defaultWh = warehouses.find(w => w.isDefault) || warehouses[0];
+  return defaultWh ? defaultWh.id : null;
+}
+
 export const CartStore = signalStore(
   { providedIn: 'root' },
   withState<CartState>(initialState),
 
   withComputed(store => ({
     availableWarehouses: computed(() => {
-      const items = store.items();
-      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
-      for (const item of items) {
-        if (item.rawVariation?.prices) {
-          for (const p of item.rawVariation.prices) {
-            const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
-            const whId = p.warehouseId || (wh?.['id'] as string);
-            if (whId && !map.has(whId)) {
-              map.set(whId, {
-                id: whId,
-                name: (wh?.['name'] as string) || p.warehouse?.name || `Warehouse ${whId.substring(0, 6)}`,
-                isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? p.warehouse?.isDefault ?? false),
-              });
-            }
-          }
-        }
-      }
-      const warehouses = Array.from(map.values());
-      return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+      return extractWarehouses(store.items());
+    }),
+
+    defaultWarehouse: computed(() => {
+      const warehouses = extractWarehouses(store.items());
+      return warehouses.find(w => w.isDefault) || warehouses[0] || null;
     }),
 
     effectiveItemPrices: computed(() => {
-      const selectedWhId = store.selectedWarehouseId();
+      const selectedWhId =
+        store.selectedWarehouseId() || resolveSelectedWarehouseId(store.items(), null);
       const items = store.items();
       const priceMap = new Map<number, number>();
 
       for (const item of items) {
         let price = item.price;
         if (selectedWhId && item.rawVariation?.prices) {
-          const match = item.rawVariation.prices.find(p => p.warehouseId === selectedWhId);
+          const match = item.rawVariation.prices.find(
+            p => String(p.warehouseId) === String(selectedWhId)
+          );
           if (match && match.price != null) {
             price = match.price;
           }
@@ -203,6 +246,13 @@ export const CartStore = signalStore(
           patchState(store, { selectedWarehouseId: warehouseId });
         },
 
+        ensureDefaultWarehouseSelected: () => {
+          const autoId = resolveSelectedWarehouseId(store.items(), store.selectedWarehouseId());
+          if (autoId !== store.selectedWarehouseId()) {
+            patchState(store, { selectedWarehouseId: autoId });
+          }
+        },
+
         loadItems: rxMethod<void>(
           pipe(
             tap(() => {
@@ -211,8 +261,13 @@ export const CartStore = signalStore(
             mergeMap(() => {
               if (!authService.isLoggedIn()) {
                 const guestItems = getGuestCart();
+                const resolvedWhId = resolveSelectedWarehouseId(
+                  guestItems,
+                  store.selectedWarehouseId()
+                );
                 patchState(store, {
                   items: guestItems,
+                  selectedWarehouseId: resolvedWhId,
                   loading: false,
                   error: null,
                 });
@@ -224,34 +279,14 @@ export const CartStore = signalStore(
                   next: items => {
                     const validItems = (Array.isArray(items) ? items : []).filter(isCartItemDto);
                     const uiItems = validItems.map(mapDtoToUi);
-
-                    let currentWhId = store.selectedWarehouseId();
-                    if (!currentWhId) {
-                      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
-                      for (const item of uiItems) {
-                        if (item.rawVariation?.prices) {
-                          for (const p of item.rawVariation.prices) {
-                            if (p.warehouseId && !map.has(p.warehouseId)) {
-                              map.set(p.warehouseId, {
-                                id: p.warehouseId,
-                                name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
-                                isDefault: p.warehouse?.isDefault ?? false,
-                              });
-                            }
-                          }
-                        }
-                      }
-                      const warehouses = Array.from(map.values()).sort(
-                        (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
-                      );
-                      if (warehouses.length > 0) {
-                        currentWhId = warehouses[0].id;
-                      }
-                    }
+                    const resolvedWhId = resolveSelectedWarehouseId(
+                      uiItems,
+                      store.selectedWarehouseId()
+                    );
 
                     patchState(store, {
                       items: uiItems,
-                      selectedWarehouseId: currentWhId,
+                      selectedWarehouseId: resolvedWhId,
                       loading: false,
                       error: null,
                     });
@@ -302,8 +337,14 @@ export const CartStore = signalStore(
             updated = [...currentItems, newItem];
           }
 
+          const resolvedWhId = resolveSelectedWarehouseId(updated, store.selectedWarehouseId());
           saveGuestCart(updated);
-          patchState(store, { items: updated, loading: false, error: null });
+          patchState(store, {
+            items: updated,
+            selectedWarehouseId: resolvedWhId,
+            loading: false,
+            error: null,
+          });
 
           messageService.add({
             severity: 'success',
@@ -404,8 +445,14 @@ export const CartStore = signalStore(
               return from(processBuyNow()).pipe(
                 tapResponse({
                   next: items => {
+                    const mapped = items || [];
+                    const resolvedWhId = resolveSelectedWarehouseId(
+                      mapped,
+                      store.selectedWarehouseId()
+                    );
                     patchState(store, {
-                      items: items || [],
+                      items: mapped,
+                      selectedWarehouseId: resolvedWhId,
                       loading: false,
                       error: null,
                     });
@@ -455,8 +502,17 @@ export const CartStore = signalStore(
                   updated = [...currentItems, newItem];
                 }
 
+                const resolvedWhId = resolveSelectedWarehouseId(
+                  updated,
+                  store.selectedWarehouseId()
+                );
                 saveGuestCart(updated);
-                patchState(store, { items: updated, loading: false, error: null });
+                patchState(store, {
+                  items: updated,
+                  selectedWarehouseId: resolvedWhId,
+                  loading: false,
+                  error: null,
+                });
 
                 messageService.add({
                   severity: 'success',
@@ -497,8 +553,14 @@ export const CartStore = signalStore(
                 })),
                 tapResponse({
                   next: ({ existingItem, items }) => {
+                    const uiItems = items.map(mapDtoToUi);
+                    const resolvedWhId = resolveSelectedWarehouseId(
+                      uiItems,
+                      store.selectedWarehouseId()
+                    );
                     patchState(store, {
-                      items: items.map(mapDtoToUi),
+                      items: uiItems,
+                      selectedWarehouseId: resolvedWhId,
                       loading: false,
                       error: null,
                     });

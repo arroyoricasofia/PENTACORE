@@ -467,6 +467,9 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   getStatusClass(status: string | null): string {
     if (!status) return 'status-unknown';
+    if (status === CustomerOrderStatus.IN_TRANSIT) {
+      return 'status-in-transit';
+    }
     if (status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY) {
       return 'status-processing';
     }
@@ -487,6 +490,9 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   getDotClass(status: string | null): string {
     if (!status) return 'dot-grey';
+    if (status === CustomerOrderStatus.IN_TRANSIT) {
+      return 'dot-orange';
+    }
     if (status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY) {
       return 'dot-yellow';
     }

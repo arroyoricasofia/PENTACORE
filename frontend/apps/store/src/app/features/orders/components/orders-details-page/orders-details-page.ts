@@ -17,6 +17,7 @@ import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import {
+  Address,
   CustomerOrder,
   CustomerOrderItem,
   CustomerOrderStatus,
@@ -66,6 +67,35 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   orderTotal = computed(() => Number(this.order?.totalAmount || 0));
   isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  formatAddress(addr: Address | Record<string, unknown> | string | null | undefined): string {
+    if (!addr) return '';
+    if (typeof addr === 'string') return addr;
+    const raw = addr as unknown as Record<string, unknown>;
+    const parts: string[] = [];
+    const street = (raw['street'] as string | undefined)?.trim?.() || (raw['street'] as string | undefined);
+    const rawLine = (raw['addressLine'] || raw['address_line']) as string | undefined;
+    const addressLine = rawLine?.trim?.() || rawLine;
+    const barangay = (raw['barangay'] as string | undefined)?.trim?.() || (raw['barangay'] as string | undefined);
+    const rawCity = (raw['cityMunicipality'] || raw['city_municipality']) as string | undefined;
+    const city = rawCity?.trim?.() || rawCity;
+    const province = (raw['province'] as string | undefined)?.trim?.() || (raw['province'] as string | undefined);
+    const postal = ((raw['postalCode'] || raw['postal_code']) as string | number | undefined)?.toString?.().trim?.() || (raw['postalCode'] as string | undefined);
+    const country = (raw['country'] as { name?: string } | undefined)?.name || (raw['country_name'] as string | undefined) || 'Philippines';
+
+    if (street) parts.push(street);
+    if (addressLine && (!street || !addressLine.toLowerCase().includes(street.toLowerCase()))) {
+      parts.push(addressLine);
+    }
+    if (barangay) parts.push(barangay.toLowerCase().startsWith('brgy') ? barangay : `Brgy. ${barangay}`);
+    if (city) parts.push(city);
+    if (province && (!city || !city.toLowerCase().includes(province.toLowerCase()))) {
+      parts.push(province);
+    }
+    if (postal) parts.push(String(postal));
+    if (country) parts.push(country);
+    return parts.filter(Boolean).join(', ');
+  }
 
   canCancelOrder = computed(() => {
     if (!this.order) return false;
@@ -308,6 +338,10 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
       header: 'Confirm Order Received',
       message: `Confirm that you have received order ${this.order.trackingId}?`,
       icon: 'pi pi-check-circle',
+      acceptLabel: 'Yes, Received',
+      rejectLabel: 'Not Yet',
+      acceptButtonStyleClass: 'p-button-success',
+      rejectButtonStyleClass: 'p-button-outlined p-button-secondary',
       accept: () => {
         this.ordersApi.updateOrderStatus(this.order!.id, CustomerOrderStatus.COMPLETED).subscribe({
           next: () => {
@@ -576,13 +610,46 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return Array.isArray(paymentApprovals) && paymentApprovals.some(pa => pa.status === 'approved');
   }
 
-  get hasTransactionHistory(): boolean {
-    if (!this.order) return false;
+  get latestPaymentApprovalId(): string | null {
+    if (!this.order) return null;
     const raw = this.order as unknown as Record<string, unknown>;
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
-      | unknown[]
+      | { id?: string | number }[]
       | undefined;
-    return Array.isArray(paymentApprovals) && paymentApprovals.length > 0;
+    if (Array.isArray(paymentApprovals) && paymentApprovals.length > 0 && paymentApprovals[0]?.id) {
+      return String(paymentApprovals[0].id);
+    }
+    return null;
+  }
+
+  get hasTransactionDetails(): boolean {
+    return !!this.latestPaymentApprovalId;
+  }
+
+  get isPickupOrder(): boolean {
+    if (!this.order) return false;
+    const raw = this.order as unknown as Record<string, unknown>;
+    const method = String(
+      this.order.shippingMethod ??
+      raw['shipping_method'] ??
+      raw['deliveryMethod'] ??
+      raw['delivery_method'] ??
+      raw['fulfillmentMethod'] ??
+      raw['fulfillment_method'] ??
+      ''
+    ).toLowerCase().trim();
+    return method === 'pickup' || method === 'store pickup' || method === 'warehouse pickup';
+  }
+
+  get fulfillmentMethodLabel(): string {
+    return this.isPickupOrder ? 'Warehouse Pickup' : 'Company Delivery';
+  }
+
+  onViewTransactionDetails(): void {
+    const id = this.latestPaymentApprovalId;
+    if (id) {
+      void this.router.navigate(['/account/transactions', id]);
+    }
   }
 
   /** Order is waiting for customer to pay or resubmit proof — no approval evidence yet. */
@@ -766,50 +833,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return isPaid && preReceiptStatuses.has(this.order.status as CustomerOrderStatus);
   }
 
-  get isPaymentCode(): boolean {
-    return !!this.order?.paymentUrl?.startsWith('CODE:');
-  }
-
-  get paymentChannelLabel(): string {
-    if (!this.order) return 'Standard Payment';
-    const type = this.order.paymentMethodType;
-    const channel = this.order.channelCode;
-
-    if (type === 'PENTACORE_WALLET') return `${this.brandThemeService.companyName()} Wallet`;
-
-    const channelLabels: Record<string, string> = {
-      GCASH: 'GCash',
-      MAYA: 'Maya',
-      GRABPAY: 'GrabPay',
-      SHOPEEPAY: 'ShopeePay',
-      '7ELEVEN': '7-Eleven',
-      CEBUANA: 'Cebuana',
-      LBC: 'LBC',
-      PALAWAN: 'Palawan',
-      MLHUILLIER: 'MLhuillier',
-      ECPAY: 'ECPay',
-      BPI: 'BPI',
-      BDO: 'BDO',
-      UNIONBANK: 'UnionBank',
-      RCBC: 'RCBC',
-      METROBANK: 'Metrobank',
-    };
-
-    const typeLabels: Record<string, string> = {
-      EWALLET: 'E-Wallet',
-      OVER_THE_COUNTER: 'Over-the-Counter',
-      DIRECT_DEBIT: 'Bank Transfer',
-      VIRTUAL_ACCOUNT: 'Bank Transfer',
-      CARD: 'Credit/Debit Card',
-      QR_CODE: 'QR Code',
-    };
-
-    const channelName = channel ? channelLabels[channel] || channel : null;
-    const typeName = type ? typeLabels[type] || type : 'Payment';
-
-    return channelName ? `${channelName} (${typeName})` : typeName;
-  }
-
   getItemImage(item: CustomerOrderItem): string {
     const path =
       item.variation?.image?.url ||
@@ -824,5 +847,17 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     }
     const varObj = item.variation as Record<string, unknown> | null;
     return Number(item.variation?.srp) || Number(varObj?.['price']) || 0;
+  }
+
+  getVariationLabel(item: CustomerOrderItem): string | null {
+    if (item.variation?.name?.trim()) {
+      return item.variation.name;
+    }
+    if (item.variation?.attributeValues && item.variation.attributeValues.length > 0) {
+      return item.variation.attributeValues
+        .map(av => (av.attribute?.name ? `${av.attribute.name}: ${av.value}` : av.value))
+        .join(' · ');
+    }
+    return null;
   }
 }

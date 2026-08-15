@@ -14,6 +14,7 @@ import PaymentApprovalsService from '#services/payment_approvals_service'
 import { PaymentsService } from '#services/payments_service'
 import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import { FilesService } from '#services/files_service'
+import { NotificationsService } from '#services/notifications_service'
 import CustomerProfile from '#models/customer_profile'
 import WalletTransaction from '#models/wallet_transaction'
 import {
@@ -52,7 +53,8 @@ export class CustomerOrdersService {
     protected cartItems: CustomerCartItemsService,
     protected audit: AuditService,
     protected paymentApprovals: PaymentApprovalsService,
-    protected filesService: FilesService
+    protected filesService: FilesService,
+    protected notifications: NotificationsService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
@@ -687,6 +689,9 @@ export class CustomerOrdersService {
         .preload('items', (itemsQuery) => {
           itemsQuery.preload('variation', (variationQuery) => {
             variationQuery.preload('image')
+            variationQuery.preload('attributeValues', (avq) => {
+              avq.preload('attribute')
+            })
             variationQuery.preload('product', (productQuery) => {
               productQuery.preload('imagesRelation')
               productQuery.preload('thumbnail')
@@ -779,6 +784,28 @@ export class CustomerOrdersService {
             { client: trx }
           )
 
+          if (data.status === CustomerOrderStatus.DELIVERED && trxOrder.userId) {
+            this.notifications
+              .create({
+                userId: trxOrder.userId,
+                title: 'Order Delivered',
+                content: `Your order ${trxOrder.trackingId} has been delivered! Please confirm receipt in your account.`,
+                actionUrl: `/account/orders/${trxOrder.id}/details`,
+                notificationType: 'ORDER_DELIVERED',
+              })
+              .catch((err) => logger.error({ err }, 'Failed to send order delivered notification'))
+          } else if (data.status === CustomerOrderStatus.COMPLETED && trxOrder.userId) {
+            this.notifications
+              .create({
+                userId: trxOrder.userId,
+                title: 'Order Completed',
+                content: `Your order ${trxOrder.trackingId} has been completed. Thank you for your purchase!`,
+                actionUrl: `/account/orders/${trxOrder.id}/details`,
+                notificationType: 'ORDER_COMPLETED',
+              })
+              .catch((err) => logger.error({ err }, 'Failed to send order completed notification'))
+          }
+
           if (data.status === CustomerOrderStatus.CANCELLED) {
             logger.info('Order cancelled, unreserving stock and deallocating')
             await this.fulfillment.deallocateOrder(trxOrder, trx)
@@ -856,6 +883,19 @@ export class CustomerOrdersService {
               { orderId: trxOrder.id, status: CustomerOrderStatus.COMPLETED },
               { client: trx }
             )
+            if (trxOrder.userId) {
+              this.notifications
+                .create({
+                  userId: trxOrder.userId,
+                  title: 'Order Completed',
+                  content: `Your order ${trxOrder.trackingId} has been successfully completed. Thank you for your purchase!`,
+                  actionUrl: `/account/orders/${trxOrder.id}/details`,
+                  notificationType: 'ORDER_COMPLETED',
+                })
+                .catch((err) =>
+                  logger.error({ err }, 'Failed to send order completed notification')
+                )
+            }
           } else {
             throw new Error('Customers are not authorized to update the order status directly.')
           }

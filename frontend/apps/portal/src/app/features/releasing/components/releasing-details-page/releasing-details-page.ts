@@ -19,6 +19,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 
 import {
   CustomerOrder,
@@ -85,6 +86,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
   private apiService = inject(ReleasingApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private customerOrdersApi = inject(CustomerOrdersApiService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
   protected readonly brandThemeService = inject(BrandThemeService);
@@ -117,6 +119,51 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   /** Active queue entry for this order (if any) */
   activeQueueEntry: WarehouseReleaseQueueDto | null = null;
+
+  get canMarkDelivered(): boolean {
+    return (
+      this.order?.status === CustomerOrderStatus.IN_TRANSIT &&
+      this.authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+    );
+  }
+
+  onMarkDelivered(): void {
+    if (!this.order) return;
+
+    this.confirmationService.confirm({
+      header: 'Confirm Delivery',
+      message: `Are you sure you want to mark order #${this.order.trackingId} as Delivered?`,
+      icon: 'pi pi-truck',
+      acceptLabel: 'Mark Delivered',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-success',
+      accept: () => {
+        this.loading = true;
+        this.customerOrdersApi
+          .update(this.order!.id, { status: CustomerOrderStatus.DELIVERED })
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Order Delivered',
+                detail: `Order #${this.order!.trackingId} is now marked as Delivered.`,
+              });
+              this.loading = false;
+              if (this.orderId) this.loadOrderDetails(this.orderId);
+            },
+            error: (err: { error?: { message?: string } }) => {
+              this.loading = false;
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Update Failed',
+                detail: err.error?.message || 'Could not update order status to Delivered.',
+              });
+              this.cdr.markForCheck();
+            },
+          });
+      },
+    });
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle(`Release Details | ${this.brandThemeService.companyName()}`);
@@ -160,23 +207,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   loadWarehouseStaff(warehouseId: string): void {
-    this.warehouseApi
-      .getById(warehouseId, true)
+    this.apiService
+      .getEligibleCheckers(warehouseId)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
-        next: res => {
-          const allStaff = res.staff || [];
-          this.warehouseStaff = allStaff.filter(staff =>
-            staff.roles?.some(role => {
-              const name = (role.roleName || '').toLowerCase();
-              const slug = (role.slug || '').toLowerCase();
-              return (
-                name === 'warehouse supervisor' ||
-                slug === 'warehouse-supervisor' ||
-                name.includes('supervisor')
-              );
-            })
-          );
+        next: staff => {
+          this.warehouseStaff = staff;
           this.cdr.detectChanges();
         },
       });
@@ -265,6 +301,8 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         return 'For Delivery';
       case CustomerOrderStatus.IN_TRANSIT:
         return 'In Transit';
+      case CustomerOrderStatus.DELIVERED:
+        return 'Delivered';
       case CustomerOrderStatus.COMPLETED:
         return 'Completed';
       case CustomerOrderStatus.CANCELLED:
@@ -284,6 +322,17 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   getStatusStyle(): Record<string, string> {
     const status = this.order?.status;
+    if (status === CustomerOrderStatus.IN_TRANSIT) {
+      return {
+        backgroundColor: '#fff7ed',
+        color: '#c2410c',
+        border: '1.5px solid #fb923c',
+        borderRadius: '1rem',
+        fontSize: '0.78rem',
+        fontWeight: '600',
+        padding: '0.25rem 0.75rem',
+      };
+    }
     if (status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY) {
       return {
         backgroundColor: '#dbeafe',
@@ -295,7 +344,9 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         padding: '0.25rem 0.75rem',
       };
     }
-    if (status === CustomerOrderStatus.COMPLETED ||
+    if (
+      status === CustomerOrderStatus.COMPLETED ||
+      status === CustomerOrderStatus.DELIVERED ||
       status === CustomerOrderStatus.FOR_RETURN
     ) {
       return {

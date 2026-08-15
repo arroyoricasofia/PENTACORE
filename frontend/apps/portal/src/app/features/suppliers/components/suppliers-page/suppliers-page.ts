@@ -10,14 +10,15 @@ import { ToastModule } from 'primeng/toast';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
+import { InputTextModule } from 'primeng/inputtext';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { SupplierApiService } from '../../services/supplier-api';
 import { PermissionAction, PurchaseOrderType, Supplier } from '@pentacore/models';
 import { SuppliersIndexRequestRaw } from '@pentacore/validators';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, Subscription, takeUntil } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
@@ -33,7 +34,7 @@ import { BrandThemeService } from '../../../../core/services/brand-theme.service
     ConfirmDialogModule,
     InputGroupModule,
     InputGroupAddonModule,
-    AutoCompleteModule,
+    InputTextModule,
     SelectModule,
     TagModule,
   ],
@@ -60,7 +61,8 @@ export class SuppliersPage implements OnInit, OnDestroy {
   isLoading = true;
 
   searchQuery = '';
-  searchSuggestions: string[] = [];
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
 
   selectedType: PurchaseOrderType | null = null;
   purchaseTypeOptions = [
@@ -77,6 +79,11 @@ export class SuppliersPage implements OnInit, OnDestroy {
     this.titleService.setTitle(`Suppliers | ${this.brandThemeService.companyName()}`);
     this.checkToastMessage();
     this.loadSuppliers();
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.currentPage = 0;
+      this.loadSuppliers();
+    });
   }
 
   private checkToastMessage(): void {
@@ -107,6 +114,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -117,6 +125,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
       page: this.currentPage + 1,
       include_deleted: false,
       type: this.selectedType || undefined,
+      query: this.searchQuery.trim() || undefined,
     };
 
     this.supplierApi
@@ -127,7 +136,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
           this.suppliers = response.suppliers;
           this.totalRecords = response.meta.total;
           this.isLoading = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
         error: (err: HttpErrorResponse) => {
           const detail =
@@ -142,7 +151,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
             detail,
           });
           this.isLoading = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
       });
   }
@@ -168,34 +177,14 @@ export class SuppliersPage implements OnInit, OnDestroy {
     return supplier.purchaseType || supplier.purchaseType || (supplier as unknown as { purchase_type?: string }).purchase_type || '';
   }
 
-  onSearch(event: AutoCompleteCompleteEvent): void {
-    const query = event.query.toLowerCase();
-    this.searchSuggestions = [
-      ...new Set(
-        this.suppliers
-          .filter(
-            s =>
-              s.name?.toLowerCase().includes(query) ||
-              s.email?.toLowerCase().includes(query) ||
-              this.getPhoneNumber(s).toLowerCase().includes(query) ||
-              this.getPurchaseType(s).toLowerCase().includes(query)
-          )
-          .flatMap(s => [s.name, s.email ?? '', this.getPhoneNumber(s), this.getPurchaseType(s)])
-          .filter(Boolean)
-      ),
-    ];
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
-  get filteredSuppliers(): Supplier[] {
-    if (!this.searchQuery) return this.suppliers;
-    const q = this.searchQuery.toLowerCase();
-    return this.suppliers.filter(
-      s =>
-        s.name?.toLowerCase().includes(q) ||
-        s.email?.toLowerCase().includes(q) ||
-        this.getPhoneNumber(s).toLowerCase().includes(q) ||
-        this.getPurchaseType(s).toLowerCase().includes(q)
-    );
+  onSearchClear(): void {
+    this.searchQuery = '';
+    this.currentPage = 0;
+    this.loadSuppliers();
   }
 
   getPurchaseTypeSeverity(type: PurchaseOrderType | string | null | undefined): 'info' | 'warn' | 'secondary' {
@@ -206,10 +195,6 @@ export class SuppliersPage implements OnInit, OnDestroy {
       return 'info';
     }
     return 'secondary';
-  }
-
-  onSearchClear(): void {
-    this.searchQuery = '';
   }
 
   onCreateNewSource(): void {

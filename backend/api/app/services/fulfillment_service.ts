@@ -82,8 +82,83 @@ export default class FulfillmentService {
         availableToAllocate,
       })
 
+      // ── Deallocation pass ──────────────────────────────────────────────────
+      // If good stock has shrunk below what active orders are currently holding,
+      // walk through allocated (but not yet released) orders in reverse-creation
+      // order (LIFO) and reduce their allocatedQuantity to match actual stock.
+      if (availableToAllocate < 0) {
+        logger.info('FulfillmentService: Over-committed — running deallocation pass', {
+          warehouseId,
+          variationId,
+          overCommitment: Math.abs(availableToAllocate),
+        })
+
+        // Fetch orders that still have unreleased allocated stock (all active fulfillment statuses)
+        const allocatedOrders = await CustomerOrder.query({ client: trx })
+          .where('warehouse_id', warehouseId)
+          .whereIn('id', (subquery) => {
+            subquery
+              .select('osh1.order_id')
+              .from('order_status_histories as osh1')
+              .whereIn('osh1.status', [
+                CustomerOrderStatus.FOR_PICKUP,
+                CustomerOrderStatus.FOR_DELIVERY,
+                CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP,
+                CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY,
+                CustomerOrderStatus.AWAITING_STOCK,
+              ])
+              .whereRaw(
+                'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
+              )
+          })
+          .preload('items', (q) => {
+            q.where('variation_id', variationId)
+          })
+          .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+          .orderBy('created_at', 'desc') // LIFO: most recent order gets deallocated first
+
+        let overCommitment = Math.abs(availableToAllocate)
+
+        for (const order of allocatedOrders) {
+          if (overCommitment <= 0) break
+
+          for (const item of order.items) {
+            if (overCommitment <= 0) break
+
+            // Cannot deallocate below what has already been physically released
+            const unreleasedAllocation = item.allocatedQuantity - item.releasedQuantity
+            if (unreleasedAllocation <= 0) continue
+
+            const toRemove = Math.min(unreleasedAllocation, overCommitment)
+            item.allocatedQuantity -= toRemove
+            item.useTransaction(trx)
+            await item.save()
+            overCommitment -= toRemove
+
+            logger.info(
+              'FulfillmentService: Deallocated units from order item due to stock shrinkage',
+              {
+                orderId: order.id,
+                itemId: item.id,
+                variationId,
+                removedQty: toRemove,
+                newAllocatedQty: item.allocatedQuantity,
+                remainingOverCommitment: overCommitment,
+              }
+            )
+          }
+
+          // Re-evaluate and potentially demote this order's status
+          await this.updateOrderStatus(order, trx)
+        }
+
+        // Recalculate availableToAllocate after the deallocation pass
+        availableToAllocate = 0 // Nothing left to forward-allocate when we were over-committed
+      }
+
+      // ── Forward-allocation pass ────────────────────────────────────────────
       if (availableToAllocate <= 0) {
-        logger.info('FulfillmentService: No available stock to allocate', {
+        logger.info('FulfillmentService: No available stock to allocate after deallocation pass', {
           warehouseId,
           variationId,
         })

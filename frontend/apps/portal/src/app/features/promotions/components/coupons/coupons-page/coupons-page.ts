@@ -111,7 +111,7 @@ export class CouponsPage implements OnInit, OnDestroy {
     this.apiError = null;
 
     const params = {
-      query: this.searchValue || undefined,
+      query: this.searchValue.trim() || undefined,
       page: 1,
       pageSize: 50,
       type: this.couponType || undefined,
@@ -144,13 +144,13 @@ export class CouponsPage implements OnInit, OnDestroy {
 
         this.totalRecords = res.meta?.total || this.coupons.length;
         this.loading = false;
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
       error: err => {
         console.error('Error loading coupons', err);
         this.apiError = err.error?.message || 'Failed to load coupons. Please try again.';
         this.loading = false;
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
     });
   }

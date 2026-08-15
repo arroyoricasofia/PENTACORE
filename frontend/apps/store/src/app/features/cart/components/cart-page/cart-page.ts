@@ -31,6 +31,7 @@ export class CartPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle(`Shopping Cart | ${this.brandThemeService.companyName()}`);
+    this.store.ensureDefaultWarehouseSelected();
   }
 
   navigateToPreviousPage() {
@@ -107,8 +108,13 @@ export class CartPage implements OnInit {
       icon: 'pi pi-shopping-cart',
       acceptLabel: 'Proceed',
       rejectLabel: 'Review Cart',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-outlined p-button-secondary',
       accept: () => {
-        void this.router.navigate(['/checkout']);
+        const whId = this.store.selectedWarehouseId();
+        void this.router.navigate(['/checkout'], {
+          queryParams: whId ? { warehouseId: whId } : undefined,
+        });
       },
     });
   }

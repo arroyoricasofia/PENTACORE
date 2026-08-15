@@ -4,6 +4,8 @@ import {
   Input,
   Output,
   OnChanges,
+  OnInit,
+  OnDestroy,
   inject,
   ChangeDetectorRef,
   SimpleChanges,
@@ -17,8 +19,9 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import { AutoCompleteCompleteEvent, AutoCompleteModule } from 'primeng/autocomplete';
 import { SelectModule } from 'primeng/select';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import {
@@ -75,13 +78,12 @@ interface SupplyTypeOption {
     InputTextModule,
     InputGroupModule,
     InputGroupAddonModule,
-    AutoCompleteModule,
     SelectModule,
   ],
   templateUrl: './select-from-inventory-modal.html',
   styleUrl: './select-from-inventory-modal.scss',
 })
-export class SelectFromInventoryModal implements OnChanges {
+export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
   @Input() visible = false;
   @Input() warehouseId = '';
   @Input() isTransferOrder = false;
@@ -102,31 +104,31 @@ export class SelectFromInventoryModal implements OnChanges {
   readonly InventoryStatus = InventoryStatus;
   readonly ProductType = ProductType;
 
-  searchSuggestions: string[] = [];
+  searchQuery = '';
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
 
-  onSearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    const matches = new Set<string>();
-    this.allItems.forEach(i => {
-      if (i.productName.toLowerCase().includes(q)) matches.add(i.productName);
-      if (i.sku.toLowerCase().includes(q)) matches.add(i.sku);
-      if (i.variant.toLowerCase().includes(q)) matches.add(i.variant);
+  ngOnInit(): void {
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.allItems = [];
+      this.fetchInventory();
     });
-    this.searchSuggestions = Array.from(matches);
-    this.searchQuery = event.query;
-    this.applyFilters();
   }
 
-  onSearchSelect(): void {
-    this.applyFilters();
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+  }
+
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
-    this.applyFilters();
+    this.allItems = [];
+    this.fetchInventory();
   }
 
-  searchQuery = '';
   activeStatus = 'all';
   selectedMovementType: string | null = null;
   selectedSupplyType = SupplyType.GOOD as string;
@@ -438,6 +440,7 @@ export class SelectFromInventoryModal implements OnChanges {
             ? [this.activeStatus as InventoryStatus]
             : undefined,
         supplier_id: this.supplierId && this.supplierId.trim() ? this.supplierId : undefined,
+        query: this.searchQuery.trim() || undefined,
       })
       .subscribe({
         next: response => {
@@ -456,7 +459,7 @@ export class SelectFromInventoryModal implements OnChanges {
           this.isLoadingMore = false;
           this.applyFilters();
           this.updateCount();
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
         error: () => {
           if (fetchVersion !== this.fetchVersion) {
@@ -464,7 +467,7 @@ export class SelectFromInventoryModal implements OnChanges {
           }
           this.loading = false;
           this.isLoadingMore = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
         complete: () => {
           if (fetchVersion !== this.fetchVersion) {
@@ -472,7 +475,7 @@ export class SelectFromInventoryModal implements OnChanges {
           }
           this.loading = false;
           this.isLoadingMore = false;
-          this.cdr.detectChanges();
+          this.cdr.markForCheck();
         },
       });
   }

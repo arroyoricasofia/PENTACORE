@@ -1,24 +1,24 @@
 import { Title } from '@angular/platform-browser';
 import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectorRef, Component, inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
 import { TooltipModule } from 'primeng/tooltip';
-import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService, MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
-import { ActivatedRoute } from '@angular/router';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { CategoriesApiService } from '../../services/categories-api';
 import { Category, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 export type AppCategory = Category & {
   expanded?: boolean;
@@ -26,6 +26,7 @@ export type AppCategory = Category & {
 
 @Component({
   selector: 'app-categories-page',
+  standalone: true,
   imports: [
     InputGroupModule,
     InputGroupAddonModule,
@@ -34,7 +35,6 @@ export type AppCategory = Category & {
     FormsModule,
     TooltipModule,
     CommonModule,
-    AutoCompleteModule,
     SkeletonModule,
     ConfirmDialogModule,
     ToastModule,
@@ -44,7 +44,7 @@ export type AppCategory = Category & {
   templateUrl: './categories-page.html',
   styleUrl: './categories-page.scss',
 })
-export class CategoriesPage implements OnInit {
+export class CategoriesPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
 
   private router = inject(Router);
@@ -64,37 +64,19 @@ export class CategoriesPage implements OnInit {
     this.router.navigate(['/category/create']);
   }
 
-  searchSuggestions: string[] = [];
   searchQuery = '';
-
-  onSearch(event: AutoCompleteCompleteEvent): void {
-    const query = event.query.toLowerCase();
-
-    const suggestions: string[] = [];
-    this.categories.forEach(c => {
-      if (c.name.toLowerCase().includes(query)) suggestions.push(c.name);
-      if (c.subCategories) {
-        c.subCategories.forEach(s => {
-          if (s.name.toLowerCase().includes(query)) suggestions.push(s.name);
-        });
-      }
-    });
-
-    this.searchSuggestions = [...new Set(suggestions)];
-    this.applyFilters();
-  }
-
-  onSearchClear(): void {
-    this.searchQuery = '';
-    this.applyFilters();
-  }
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
 
   categories: AppCategory[] = [];
-  filteredCategories: AppCategory[] = [];
 
   ngOnInit(): void {
     this.titleService.setTitle(`Categories | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.loadCategories();
+    });
 
     const toast = this.route.snapshot.queryParamMap.get('toast');
     if (toast === 'created') {
@@ -120,15 +102,18 @@ export class CategoriesPage implements OnInit {
     }
   }
 
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+  }
+
   private loadCategories(): void {
     this.isLoading = true;
 
-    this.categoriesApi.getAll().subscribe({
+    this.categoriesApi.getAll({ search: this.searchQuery.trim() || undefined }).subscribe({
       next: data => {
         this.categories = data;
-        this.filteredCategories = [...data];
         this.isLoading = false;
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
       error: err => {
         console.error('Failed to load categories', err);
@@ -138,22 +123,18 @@ export class CategoriesPage implements OnInit {
           summary: 'Error',
           detail: 'Failed to load categories.',
         });
-        this.cdr.detectChanges();
+        this.cdr.markForCheck();
       },
     });
   }
 
-  applyFilters(): void {
-    if (!this.searchQuery.trim()) {
-      this.filteredCategories = [...this.categories];
-      return;
-    }
-    const q = this.searchQuery.toLowerCase();
-    this.filteredCategories = this.categories.filter(
-      c =>
-        c.name.toLowerCase().includes(q) ||
-        c.subCategories?.some(s => s.name.toLowerCase().includes(q))
-    );
+  onSearchInput(): void {
+    this.searchSubject.next();
+  }
+
+  onSearchClear(): void {
+    this.searchQuery = '';
+    this.loadCategories();
   }
 
   categoryMenuItems: MenuItem[] = [];

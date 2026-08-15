@@ -33,6 +33,12 @@ describe('OrdersListPage', () => {
       setStatus: () => {
         // Intentionally empty
       },
+      setFrom: () => {
+        // Intentionally empty
+      },
+      setTo: () => {
+        // Intentionally empty
+      },
       setPage: () => {
         // Intentionally empty
       },

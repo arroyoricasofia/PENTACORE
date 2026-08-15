@@ -13,11 +13,12 @@ import {
 import { z } from 'zod'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction } from '@pentacore/models'
+import { DateTime } from 'luxon'
 
 @inject()
 export default class EmployeesController {
   constructor(protected employees: EmployeesService) {}
-  async index({ logger, request, response, bouncer }: HttpContext) {
+  async index({ logger, request, response, bouncer, auth }: HttpContext) {
     logger.trace('retrieving employees index', request.qs())
     await bouncer.with(UnifiedPolicy).authorize('action')
     const validateRequest = EmployeeIndexRequestSchema.safeParse(request.qs())
@@ -27,7 +28,18 @@ export default class EmployeesController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const employees = await this.employees.employeesIndex(validateRequest.data)
+    const user = auth.user!
+    await user.load('warehouses', (warehouseQuery) => {
+      warehouseQuery.whereNull('warehouse_scopes.revoked_at').where((q) => {
+        q.whereNull('warehouse_scopes.expires_at').orWhere(
+          'warehouse_scopes.expires_at',
+          '>',
+          DateTime.utc().toSQL()!
+        )
+      })
+    })
+
+    const employees = await this.employees.employeesIndex(validateRequest.data, user)
     logger.info('successfully retrieved employees index')
     return response.ok(employees)
   }

@@ -24,26 +24,81 @@
           />
         </p-inputgroup>
       </div>
-      <div class="accountsFilters">
-        <p-button
-          icon="pi pi-filter"
-          severity="contrast"
-          label="Filter"
-          (onClick)="onOpenFilter()"
-        />
-        @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
-          <p-button
-            label="Add New Employee"
-            icon="pi pi-plus"
-            (onClick)="onCreateEmployees()"
-            severity="primary"
+
+      <div class="toolbarSecondRow">
+        <div class="inlineFilters">
+          @if (warehouseOptions.length > 0) {
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <p-select
+                [options]="warehouseOptions"
+                [(ngModel)]="selectedWarehouse"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Warehouse"
+                [showClear]="true"
+                (onChange)="onWarehouseFilterChange($event.value)"
+              />
+            </div>
+          }
+
+          <p-select
+            [options]="sortOptions"
+            [(ngModel)]="selectedSort"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Sort by"
+            [showClear]="true"
+            (onChange)="onSortChange($event.value)"
           />
-        }
+
+          <p-multiSelect
+            [options]="roleOptions"
+            [(ngModel)]="selectedRoles"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Role"
+            [showClear]="true"
+            display="chip"
+            (onChange)="onRoleFilterChange($event.value)"
+            (onClear)="onRoleFilterChange([])"
+          />
+
+          <p-select
+            [options]="statusOptions"
+            [(ngModel)]="selectedStatus"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Status"
+            [showClear]="true"
+            (onChange)="onStatusFilterChange($event.value)"
+          />
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.5rem">
+          <p-button
+            icon="pi pi-refresh"
+            [outlined]="true"
+            severity="secondary"
+            (onClick)="onRefresh()"
+            [loading]="store.loading()"
+            pTooltip="Refresh accounts data"
+            tooltipPosition="left"
+          />
+
+          @if (authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
+            <p-button
+              label="Add New Employee"
+              icon="pi pi-plus"
+              (onClick)="onCreateEmployees()"
+              severity="primary"
+            />
+          }
+        </div>
       </div>
     </div>
 
     <div class="data-card">
-      <div class="card-header">
+      <div class="card-header" style="display: flex; justify-content: space-between; align-items: center">
         <span class="table-label">EMPLOYEES</span>
       </div>
 
@@ -129,6 +184,17 @@
             }
           </tr>
         </ng-template>
+
+        <ng-template #emptymessage>
+          <tr>
+            <td
+              [attr.colspan]="authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE) ? 7 : 6"
+              style="text-align: center; padding: 2rem; color: #6b7280"
+            >
+              No employee accounts found matching the selected criteria.
+            </td>
+          </tr>
+        </ng-template>
       </p-table>
     </div>
   </div>
@@ -157,9 +223,4 @@
   [employeeData]="selectedEmployee"
   (employeeCreated)="onEmployeeCreated($event)"
   (employeeUpdated)="onEmployeeUpdated($event)"
-/>
-
-<app-accounts-filter-modal
-  [(visible)]="showFilterDialog"
-  (filterApplied)="onFilterApplied($event)"
 />

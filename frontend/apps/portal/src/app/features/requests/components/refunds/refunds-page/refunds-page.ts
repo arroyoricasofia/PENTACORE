@@ -44,8 +44,7 @@ export class RefundsPage implements OnInit {
   readonly store = inject(RefundsStore);
 
   searchValue = '';
-  dateFrom: Date | null = null;
-  dateTo: Date | null = null;
+  dateRange: (Date | null)[] | null = null;
   selectedType: RefundType | null = null;
   selectedStatuses: RefundRequestStatus[] = [];
 
@@ -86,19 +85,20 @@ export class RefundsPage implements OnInit {
     this.store.setStatus(this.selectedStatuses);
   }
 
-  onDateFromChange(): void {
-    this.store.setFrom(this.dateFrom ? this.dateFrom.toISOString() : null);
-  }
+  onDateRangeChange(range: (Date | null)[] | null): void {
+    this.dateRange = range;
+    const from = Array.isArray(range) && range[0] ? range[0].toISOString() : null;
+    const to = Array.isArray(range) && range[1] ? range[1].toISOString() : null;
 
-  onDateToChange(): void {
-    this.store.setTo(this.dateTo ? this.dateTo.toISOString() : null);
+    this.store.setFrom(from);
+    this.store.setTo(to);
   }
 
   hasActiveFilters(): boolean {
+    const hasDate = Array.isArray(this.dateRange) && (!!this.dateRange[0] || !!this.dateRange[1]);
     return !!(
       this.searchValue ||
-      this.dateFrom ||
-      this.dateTo ||
+      hasDate ||
       this.selectedType ||
       this.selectedStatuses.length
     );
@@ -106,8 +106,7 @@ export class RefundsPage implements OnInit {
 
   clearFilters(): void {
     this.searchValue = '';
-    this.dateFrom = null;
-    this.dateTo = null;
+    this.dateRange = null;
     this.selectedType = null;
     this.selectedStatuses = [];
     this.store.clearFilters();

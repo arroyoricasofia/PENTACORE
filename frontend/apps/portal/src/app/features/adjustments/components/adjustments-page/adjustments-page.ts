@@ -220,7 +220,11 @@ export class AdjustmentsPage implements OnInit, OnDestroy {
 
   // ── Data loading ──────────────────────────────────────────
   loadWarehouses(): void {
-    this.warehouseApi.getAll().subscribe({
+    const warehouses$ = this.authService.hasPermission(PermissionAction.WAREHOUSE_READ)
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    warehouses$.subscribe({
       next: (res: Warehouse[] | { data: Warehouse[] }) => {
         const list: Warehouse[] = Array.isArray(res) ? res : (res.data ?? []);
 

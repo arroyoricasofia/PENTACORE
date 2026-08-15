@@ -14,40 +14,87 @@ $md: 768px;
 
 .accountsToolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 0.85rem;
   border: 1px solid var(--p-grey-100);
   border-radius: var(--p-border-radius-sm);
-  padding-right: var(--p-padding-md);
+  padding: var(--p-padding-md);
   margin-bottom: var(--p-margin-md);
 
-  @media (max-width: $md) {
-    flex-direction: column;
-    align-items: stretch;
-    padding: var(--p-padding-md);
-    gap: 1rem;
-  }
-
   .searchContainer {
-    min-width: 500px;
-
-    @media (max-width: $md) {
-      min-width: auto;
-      width: 100%;
-    }
+    width: 100%;
 
     p-inputtext {
       width: 100%;
     }
   }
 
-  .accountsFilters {
+  .toolbarSecondRow {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: space-between;
+    gap: 1rem;
+    flex-wrap: wrap;
 
-    @media (max-width: $md) {
-      justify-content: flex-end;
+    .inlineFilters {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      flex: 1;
+
+      p-select,
+      p-multiselect {
+        min-width: 150px;
+      }
+
+      .activeWarehouseLabel {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        background: var(--p-grey-50, #f9fafb);
+        padding: 0.4rem 0.8rem;
+        border-radius: 6px;
+        border: 1px solid var(--p-grey-200, #e5e7eb);
+        font-size: 0.875rem;
+        white-space: nowrap;
+
+        i {
+          font-size: 1.1rem;
+          color: var(--p-text-muted-color, #6b7280);
+        }
+
+        .labelPrefix {
+          color: var(--p-grey-500, #6b7280);
+          font-weight: 500;
+        }
+
+        .labelValue {
+          color: var(--p-grey-900, #111827);
+          font-weight: 600;
+        }
+      }
+    }
+  }
+
+  @media (max-width: $md) {
+    .toolbarSecondRow {
+      flex-direction: column;
+      align-items: stretch;
+
+      .inlineFilters {
+        width: 100%;
+
+        p-select,
+        p-multiselect {
+          flex: 1;
+          min-width: 140px;
+        }
+      }
+
+      p-button {
+        width: 100%;
+      }
     }
   }
 }

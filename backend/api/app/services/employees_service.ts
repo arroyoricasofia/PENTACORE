@@ -31,7 +31,7 @@ export class EmployeesService {
     protected notifications: NotificationsService
   ) {}
 
-  async employeesIndex(request: EmployeeIndexRequest) {
+  async employeesIndex(request: EmployeeIndexRequest, requester?: User) {
     logger.info('retrieving employees index', request)
     const employees = User.query().where('userType', UserType.EMPLOYEE)
 
@@ -58,6 +58,27 @@ export class EmployeesService {
           .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
       })
     })
+
+    if (requester && requester.warehouseScope === WarehouseScope.SPECIFIC) {
+      const requesterWarehouseIds = (requester.warehouses ?? []).map((w) => w.id)
+
+      if (requesterWarehouseIds.length === 0) {
+        employees.whereRaw('1 = 0')
+      } else {
+        employees.whereHas('warehouses', (innerQuery) => {
+          innerQuery
+            .whereIn('warehouses.id', requesterWarehouseIds)
+            .whereNull('warehouse_scopes.revoked_at')
+            .where((q) => {
+              q.whereNull('warehouse_scopes.expires_at').orWhere(
+                'warehouse_scopes.expires_at',
+                '>',
+                DateTime.utc().toSQL()!
+              )
+            })
+        })
+      }
+    }
 
     if (request.search) {
       employees.andWhere((q) => {
@@ -107,11 +128,39 @@ export class EmployeesService {
       employees.andWhere('warehouseScope', WarehouseScope.ALL)
     }
 
+    // ── Sorting ──────────────────────────────────────────────
+    switch (request.sortBy) {
+      case 'name_asc':
+        employees.orderBy('first_name', 'asc').orderBy('last_name', 'asc')
+        break
+      case 'name_desc':
+        employees.orderBy('first_name', 'desc').orderBy('last_name', 'desc')
+        break
+      case 'date_asc':
+        employees.orderBy('created_at', 'asc')
+        break
+      case 'login_desc':
+        // Sort by most recent successful login. Requires a correlated subquery
+        // since last-login isn't a column on `users` — it's derived from `user_logins`.
+        employees
+          .select('users.*')
+          .select(
+            db.raw(`(
+              SELECT MAX(created_at) FROM user_logins
+              WHERE user_logins.user_id = users.id AND user_logins.status = 'success'
+            ) as last_login_sort`)
+          )
+          .orderByRaw('last_login_sort DESC NULLS LAST')
+        break
+      case 'date_desc':
+      default:
+        employees.orderBy('created_at', 'desc')
+        break
+    }
+
     const page = request.page ?? 1
     const pageSize = request.pageSize ?? 10
-    const paginatedEmployees = await employees
-      .orderBy('created_at', 'desc')
-      .paginate(page, pageSize)
+    const paginatedEmployees = await employees.paginate(page, pageSize)
     logger.info('successfully retrieved employees index')
 
     const employeeIds = paginatedEmployees.all().map((e) => e.id)
@@ -142,12 +191,8 @@ export class EmployeesService {
           'warehouseScope',
         ],
         relations: {
-          roles: {
-            fields: ['roleName'],
-          },
-          warehouses: {
-            fields: ['id'],
-          },
+          roles: { fields: ['roleName'] },
+          warehouses: { fields: ['id'] },
         },
       })
       return {

@@ -66,17 +66,55 @@ app.use(
   })
 );
 
+import { BRAND_CONFIG_TOKEN } from './app/core/tokens/brand-config.token';
+
 /**
  * Handle all other requests by rendering the Angular application.
  */
-app.use((req, res, next) => {
+app.use(async (req, res, next) => {
   if (req.path.match(/\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|map|json)$/i)) {
     res.status(404).send('Not found');
     return;
   }
 
+  let brandConfig = null;
+  try {
+    const apiBase = environment.apiUrl || process.env['API_URL'] || 'http://localhost:3333';
+    const brandUrl = `${apiBase.replace(/\/+$/, '')}/brand`;
+    const host = req.get('x-forwarded-host') || req.get('host') || 'localhost';
+    const protocol = req.get('x-forwarded-proto') || req.protocol || 'http';
+    const clientOrigin = `${protocol}://${host}`;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 2000);
+
+    const brandRes = await fetch(brandUrl, {
+      signal: controller.signal,
+      headers: {
+        'Origin': clientOrigin,
+        'X-Forwarded-Host': host,
+        'X-Forwarded-Proto': protocol,
+      },
+    });
+    clearTimeout(timeout);
+
+    if (brandRes.ok) {
+      brandConfig = await brandRes.json();
+    }
+  } catch (err) {
+    // Graceful fallback to null if API is temporarily unavailable
+    console.error('SSR: Failed to fetch server-side brand config:', err);
+  }
+
   angularApp
-    .handle(req)
+    .handle(req, {
+      providers: [
+        {
+          provide: BRAND_CONFIG_TOKEN,
+          useValue: brandConfig,
+        },
+      ],
+    })
     .then(response => (response ? writeResponseToNodeResponse(response, res) : next()))
     .catch(next);
 });

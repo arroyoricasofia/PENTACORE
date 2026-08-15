@@ -2,6 +2,7 @@ import { inject } from '@adonisjs/core'
 import { FilesService } from '#services/files_service'
 import StocksService from '#services/stocks_service'
 import AuditService from '#services/audit_service'
+import FulfillmentService from '#services/fulfillment_service'
 import DiscrepancyReport from '#models/discrepancy_report'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import File from '#models/file'
@@ -31,7 +32,8 @@ export class DiscrepancyReportsService {
   constructor(
     protected filesService: FilesService,
     protected stocks: StocksService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected fulfillment: FulfillmentService
   ) {}
 
   async discrepancyReportsIndex(params: DiscrepancyReportIndexParams, user: User) {
@@ -149,6 +151,44 @@ export class DiscrepancyReportsService {
       }
 
       for (const item of validItems) {
+        const stock = await WarehouseStock.query({ client: trx })
+          .where('warehouse_id', request.warehouseId)
+          .where('variation_id', item.variationId)
+          .preload('variation')
+          .preload('warehouse')
+          .first()
+
+        const variationName = stock?.variation?.name || `Item #${item.variationId}`
+        const warehouseName = stock?.warehouse?.name || 'Selected Warehouse'
+
+        if (item.sourceSupply === 'semi_damaged') {
+          const availableSemiDamaged = stock?.semiDamaged ?? 0
+          const required = item.damaged || 0
+
+          if (availableSemiDamaged < required) {
+            throw new InsufficientStockException(
+              warehouseName,
+              variationName,
+              SupplyType.SEMI_DAMAGED,
+              availableSemiDamaged,
+              required
+            )
+          }
+        } else {
+          const availableGood = stock?.good ?? 0
+          const required = (item.semiDamaged || 0) + (item.damaged || 0)
+
+          if (availableGood < required) {
+            throw new InsufficientStockException(
+              warehouseName,
+              variationName,
+              SupplyType.GOOD,
+              availableGood,
+              required
+            )
+          }
+        }
+
         await DiscrepancyReportItem.create(
           {
             discrepancyReportId: report.id,
@@ -240,7 +280,47 @@ export class DiscrepancyReportsService {
           .where('discrepancy_report_id', report.id)
           .delete()
 
+        const targetWarehouseId = request.warehouseId ?? report.warehouseId
+
         for (const item of request.items) {
+          const stock = await WarehouseStock.query({ client: trx })
+            .where('warehouse_id', targetWarehouseId)
+            .where('variation_id', item.variationId)
+            .preload('variation')
+            .preload('warehouse')
+            .first()
+
+          const variationName = stock?.variation?.name || `Item #${item.variationId}`
+          const warehouseName = stock?.warehouse?.name || 'Selected Warehouse'
+
+          if (item.sourceSupply === 'semi_damaged') {
+            const availableSemiDamaged = stock?.semiDamaged ?? 0
+            const required = item.damaged || 0
+
+            if (availableSemiDamaged < required) {
+              throw new InsufficientStockException(
+                warehouseName,
+                variationName,
+                SupplyType.SEMI_DAMAGED,
+                availableSemiDamaged,
+                required
+              )
+            }
+          } else {
+            const availableGood = stock?.good ?? 0
+            const required = (item.semiDamaged || 0) + (item.damaged || 0)
+
+            if (availableGood < required) {
+              throw new InsufficientStockException(
+                warehouseName,
+                variationName,
+                SupplyType.GOOD,
+                availableGood,
+                required
+              )
+            }
+          }
+
           await DiscrepancyReportItem.create(
             {
               discrepancyReportId: report.id,
@@ -432,6 +512,24 @@ export class DiscrepancyReportsService {
           const totalDamaged = item.semiDamaged + item.damaged
           if (totalDamaged <= 0) continue
 
+          const stock = await WarehouseStock.query({ client: trx })
+            .where('warehouse_id', report.warehouseId)
+            .where('variation_id', item.variationId)
+            .preload('variation')
+            .preload('warehouse')
+            .first()
+
+          const goodStock = stock?.good ?? 0
+          if (goodStock < totalDamaged) {
+            throw new InsufficientStockException(
+              stock?.warehouse?.name || 'Warehouse',
+              stock?.variation?.name || `Item #${item.variationId}`,
+              SupplyType.GOOD,
+              goodStock,
+              totalDamaged
+            )
+          }
+
           // Deduct from GOOD stock
           await this.stocks.updateStock(
             report.warehouseId,
@@ -472,6 +570,25 @@ export class DiscrepancyReportsService {
             )
           }
         }
+      }
+
+      // Re-evaluate customer order allocations for any variation where GOOD stock was reduced.
+      // This triggers the deallocation pass in FulfillmentService which demotes order statuses
+      // (e.g. FOR_PICKUP → AWAITING_STOCK) when the physical stock can no longer back them.
+      const affectedVariationIds = new Set<number>(
+        items
+          .filter(
+            (item) => item.sourceSupply !== 'semi_damaged' && item.semiDamaged + item.damaged > 0
+          )
+          .map((item) => item.variationId)
+      )
+
+      for (const variationId of affectedVariationIds) {
+        logger.info(
+          'DiscrepancyReportsService: Re-sweeping allocations for variation after GOOD stock reduction',
+          { warehouseId: report.warehouseId, variationId }
+        )
+        await this.fulfillment.processAllocations(report.warehouseId, variationId, trx)
       }
 
       report.useTransaction(trx).merge({

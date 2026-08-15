@@ -108,14 +108,6 @@
   <div class="itemsSection">
     <div class="itemsHeader">
       <span class="itemsTitle">Items</span>
-      <p-button
-        label="Select From Needed Supplies"
-        icon="pi pi-plus"
-        severity="primary"
-        size="small"
-        (onClick)="onSelectFromNeeded()"
-        class="suppliesBtn"
-      />
     </div>
 
     <table class="itemsTable">
@@ -230,14 +222,6 @@
     />
   </div>
 </div>
-
-<app-select-from-needed-modal
-  [visible]="showSelectFromNeededModal"
-  [warehouseId]="selectedWarehouse"
-  [isTransferOrder]="true"
-  (visibleChange)="showSelectFromNeededModal = $event"
-  (itemsSelected)="onNeededAdded($event)"
-/>
 
 <app-select-from-inventory-modal
   [visible]="showSelectFromInventoryModal"

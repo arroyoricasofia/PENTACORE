@@ -17,12 +17,21 @@
       </div>
 
       <div class="action-buttons">
-        @if (hasTransactionHistory) {
+        <p-button
+          label="Order History"
+          severity="secondary"
+          [rounded]="true"
+          icon="pi pi-history"
+          (click)="onViewHistory()"
+        />
+
+        @if (hasTransactionDetails) {
           <p-button
-            label="View Transaction History"
+            label="Transaction Details"
             severity="secondary"
             [rounded]="true"
-            (click)="onViewHistory()"
+            icon="pi pi-receipt"
+            (click)="onViewTransactionDetails()"
           />
         }
 
@@ -583,10 +592,19 @@
               }}</span>
             </div>
 
+            @if (getVariationLabel(item); as varLabel) {
+              <div class="variation-row mb-2 flex align-items-center gap-2 flex-wrap">
+                <span class="variation-badge bg-blue-50 text-blue-700 px-2 py-1 border-round text-xs font-semibold flex align-items-center gap-1 border-1 border-blue-200">
+                  <i class="pi pi-tag text-xs"></i>
+                  <span>Variant: {{ varLabel }}</span>
+                </span>
+              </div>
+            }
+
             <div class="attributes-grid">
               @for (attr of item.variation?.attributeValues; track attr.id) {
                 <div class="attr-col">
-                  <span class="attr-label">{{ attr.attribute?.name }}</span>
+                  <span class="attr-label">{{ attr.attribute?.name || 'Specification' }}</span>
                   <span class="attr-value">{{ attr.value }}</span>
                 </div>
               }
@@ -603,51 +621,44 @@
     <!-- ══════════════ ORDER INFO ══════════════ -->
 
     <div class="info-card order-info-card">
-      <div class="info-group">
-        <h3>Order ID</h3>
-        <p>{{ order.trackingId }}</p>
-      </div>
-
-      <div class="info-group">
-        <h3>Fulfillment Method</h3>
-        <p>
-          @if (order.shippingMethod === 'PICKUP') {
-            <i class="pi pi-map mr-1 text-primary"></i> Store Pickup
-          } @else {
-            <i class="pi pi-truck mr-1 text-primary"></i> Company Delivery
-          }
-        </p>
-      </div>
-
-      @if (order.warehouse) {
+      <div class="order-info-grid">
         <div class="info-group">
-          <h3>Fulfillment Warehouse</h3>
-          <p class="font-semibold mb-0">{{ order.warehouse.name }}</p>
-          @if (order.warehouse.address) {
-            <p class="text-xs text-500 mt-1 mb-0">
-              <i class="pi pi-map-marker mr-1"></i>
-              {{ order.warehouse.address.addressLine }},
-              {{ order.warehouse.address.cityMunicipality }}
-              @if (order.warehouse.address.province) {
-                , {{ order.warehouse.address.province }}
-              }
-            </p>
-          }
+          <span class="info-label"><i class="pi pi-hashtag mr-1 text-primary"></i> Order Tracking ID</span>
+          <p class="info-value tracking-id">{{ order.trackingId }}</p>
         </div>
-      }
 
-      <div class="info-group">
-        <h3>Mode of Payment</h3>
-        <p>{{ paymentChannelLabel }}</p>
-      </div>
+        <div class="info-group">
+          <span class="info-label"><i class="pi pi-truck mr-1 text-primary"></i> Fulfillment Method</span>
+          <p class="info-value font-semibold">
+            @if (isPickupOrder) {
+              <i class="pi pi-building mr-1 text-primary"></i> Warehouse Pickup
+            } @else {
+              <i class="pi pi-truck mr-1 text-primary"></i> Company Delivery
+            }
+          </p>
+        </div>
 
-      <div class="info-group">
-        <h3>Order Timeline</h3>
-        <ul class="timeline-list">
-          @for (time of getTimeline(); track time.label) {
-            <li>{{ time.label }} {{ time.value }}</li>
-          }
-        </ul>
+        @if (order.warehouse) {
+          <div class="info-group">
+            <span class="info-label"><i class="pi pi-building mr-1 text-primary"></i> Fulfillment Warehouse</span>
+            <p class="info-value font-bold mb-1">{{ order.warehouse.name }}</p>
+            @if (order.warehouse.address) {
+              <p class="address-subtext mb-0">
+                <i class="pi pi-map-marker mr-1 text-gray-500"></i>
+                {{ formatAddress(order.warehouse.address) }}
+              </p>
+            }
+          </div>
+        }
+
+        <div class="info-group timeline-group">
+          <span class="info-label"><i class="pi pi-history mr-1 text-primary"></i> Order Timeline</span>
+          <ul class="timeline-list">
+            @for (time of getTimeline(); track time.label) {
+              <li><span class="timeline-dot"></span> <strong>{{ time.label }}:</strong> {{ time.value }}</li>
+            }
+          </ul>
+        </div>
       </div>
     </div>
 
@@ -655,81 +666,95 @@
 
     <div class="bottom-section">
       <div class="info-card customer-card">
-        <h3>Customer Information</h3>
-        <p class="customer-name">{{ order.customer?.name || 'N/A' }}</p>
-        <p>{{ order.customerEmail }}</p>
-        <p>{{ order.customerPhone }}</p>
-        <div class="shipping-info" style="margin-top: 1rem">
-          <h4 style="margin: 0; font-size: 0.9rem; color: var(--p-grey-600)">Shipping Address</h4>
-          <p style="margin: 0.2rem 0; font-size: 0.875rem">{{ order.shippingAddress }}</p>
+        <div class="card-header-row">
+          <span class="card-title"><i class="pi pi-user mr-2 text-primary"></i> Customer Information</span>
+        </div>
+        <div class="customer-body">
+          <p class="customer-name font-bold text-gray-900 mb-1">{{ order.customer?.name || 'Customer' }}</p>
+          <div class="contact-meta">
+            @if (order.customerEmail) {
+              <span class="contact-item"><i class="pi pi-envelope mr-1 text-gray-400"></i> {{ order.customerEmail }}</span>
+            }
+            @if (order.customerPhone) {
+              <span class="contact-item"><i class="pi pi-phone mr-1 text-gray-400"></i> {{ order.customerPhone }}</span>
+            }
+          </div>
+          <div class="shipping-info-block mt-3">
+            <span class="shipping-label"><i class="pi pi-map-marker text-primary mr-1"></i> Shipping Address</span>
+            <p class="shipping-address-text mt-1 mb-0">
+              {{ formatAddress(order.shippingAddress) || order.shippingAddress || 'No shipping address provided' }}
+            </p>
+          </div>
         </div>
       </div>
 
       <div class="info-card summary-card">
-        <h3>Total Summary</h3>
-
-        @if (order.subtotal) {
-          <div class="summary-row">
-            <span>Subtotal</span>
-            <span>{{ order.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-        }
-        @if (order.discountTotal && Number(order.discountTotal) > 0) {
-          <div class="summary-row">
-            <span>Discount</span>
-            <span style="color: #16a34a; font-weight: 600;">- {{ order.discountTotal | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-        }
-        @if (order.vatAmount) {
-          <div class="summary-row">
-            <span>VAT (12%)</span>
-            <span>{{ order.vatAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-        }
-        @if (order.shippingAmount && Number(order.shippingAmount) > 0) {
-          <div class="summary-row">
-            <span>Delivery Charge</span>
-            <span>{{ order.shippingAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-        }
-
-        <div class="summary-row" style="margin-top: 0.5rem; font-weight: 600;">
-          <span>Total (VAT Included)</span>
-          <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+        <div class="card-header-row">
+          <span class="card-title"><i class="pi pi-receipt mr-2 text-primary"></i> Payment Summary</span>
         </div>
 
-        <hr class="divider" />
+        <div class="summary-content mt-3">
+          @if (order.subtotal) {
+            <div class="summary-row">
+              <span class="text-gray-600">Subtotal</span>
+              <span class="font-medium">{{ order.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+            </div>
+          }
+          @if (order.discountTotal && Number(order.discountTotal) > 0) {
+            <div class="summary-row">
+              <span class="text-gray-600">Discount</span>
+              <span class="text-green-600 font-semibold">- {{ order.discountTotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+            </div>
+          }
+          @if (order.vatAmount) {
+            <div class="summary-row">
+              <span class="text-gray-600">VAT (12%)</span>
+              <span class="font-medium">{{ order.vatAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+            </div>
+          }
+          @if (order.shippingAmount && Number(order.shippingAmount) > 0) {
+            <div class="summary-row">
+              <span class="text-gray-600">Delivery Charge</span>
+              <span class="font-medium">{{ order.shippingAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+            </div>
+          }
 
-        @if (showPreReceiptCancel) {
-          <div class="refund-action" style="margin-bottom: 0.5rem">
-            <p-button
-              label="Cancel Order"
-              [link]="true"
-              severity="danger"
-              (click)="onRequestRefund()"
-              class="p-0"
-            />
+          <div class="summary-row font-semibold mt-2 pt-2 border-top-dashed">
+            <span>Total (VAT Included)</span>
+            <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
           </div>
-        }
 
-        @if (showRefundReturn) {
-          <div class="refund-action" style="margin-bottom: 0.5rem">
-            <p-button
-              label="Request Refund / Return"
-              [link]="true"
-              severity="danger"
-              (click)="onRequestRefund()"
-              class="p-0"
-            />
+          <hr class="divider my-3" />
+
+          @if (showPreReceiptCancel) {
+            <div class="refund-action mb-2">
+              <p-button
+                label="Cancel Order"
+                [link]="true"
+                severity="danger"
+                (click)="onRequestRefund()"
+                class="p-0"
+              />
+            </div>
+          }
+
+          @if (showRefundReturn) {
+            <div class="refund-action mb-2">
+              <p-button
+                label="Request Refund / Return"
+                [link]="true"
+                severity="danger"
+                (click)="onRequestRefund()"
+                class="p-0"
+              />
+            </div>
+          }
+
+          <div class="summary-row total-row">
+            <span class="text-base font-bold">Amount Due</span>
+            <span class="text-xl font-bold text-primary">{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
           </div>
-        }
-
-        <div class="summary-row total-row">
-          <span>Amount Due</span>
-          <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
         </div>
-
-        <p class="paid-by">{{ paymentChannelLabel }}</p>
       </div>
     </div>
   } @else {

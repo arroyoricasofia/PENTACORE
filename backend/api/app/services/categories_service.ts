@@ -1,6 +1,6 @@
 import Category from '#models/category'
 import Variation from '#models/variation'
-import { type CategoryCreateRequest } from '@pentacore/validators'
+import { type CategoryCreateRequest, type CategoriesIndexParamsRaw } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
@@ -24,7 +24,21 @@ export default class CategoriesService {
     return Array.from(new Set(normalizedNames))
   }
 
-  async fetchAllCategories() {
+  async fetchAllCategories(params?: CategoriesIndexParamsRaw) {
+    const search = (params?.search || params?.query)?.trim()
+    if (search) {
+      const q = `%${search}%`
+      return Category.query()
+        .orderBy('id', 'asc')
+        .withScopes((scopes) => scopes.ignoreDeleted)
+        .preload('subCategories')
+        .where((queryBuilder) => {
+          queryBuilder.whereILike('name', q).orWhereHas('subCategories', (subQuery) => {
+            subQuery.whereILike('name', q)
+          })
+        })
+    }
+
     return cache.getOrSet({
       key: 'categories_tree',
       factory: async () => {

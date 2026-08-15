@@ -105,6 +105,7 @@ export type ScannedRoutes = {
     'employees.set_inactive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.get_eligible_checkers': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -301,6 +302,7 @@ export type ScannedRoutes = {
     'brand_settings.upload_asset': { paramsTuple?: []; params?: {} }
     'brand_settings.upload_favicon': { paramsTuple?: []; params?: {} }
     'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index_names': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -381,6 +383,7 @@ export type ScannedRoutes = {
     'employees.temporary_roles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.get_eligible_checkers': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -437,6 +440,7 @@ export type ScannedRoutes = {
     'point_settings.index': { paramsTuple?: []; params?: {} }
     'point_settings.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index_names': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.my_active': { paramsTuple?: []; params?: {} }
@@ -502,6 +506,7 @@ export type ScannedRoutes = {
     'employees.temporary_roles': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.for_fulfillment': { paramsTuple?: []; params?: {} }
     'warehouses.my_warehouses': { paramsTuple?: []; params?: {} }
+    'customer_order_releases.get_eligible_checkers': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
@@ -558,6 +563,7 @@ export type ScannedRoutes = {
     'point_settings.index': { paramsTuple?: []; params?: {} }
     'point_settings.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'permissions.index': { paramsTuple?: []; params?: {} }
+    'roles.index_names': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.my_active': { paramsTuple?: []; params?: {} }

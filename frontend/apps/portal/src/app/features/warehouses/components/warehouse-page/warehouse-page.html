@@ -9,18 +9,21 @@
     <div class="searchContainer">
       <p-inputgroup styleClass="p-inputtext-sm">
         <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
+          <i class="pi pi-search"></i>
         </p-inputgroup-addon>
-        <p-autocomplete
+        <input
+          pInputText
+          type="text"
           [(ngModel)]="searchQuery"
-          [suggestions]="searchSuggestions"
-          (completeMethod)="onSearch($event)"
-          (onSelect)="applyFilters()"
-          (onClear)="onSearchClear()"
-          [showClear]="true"
+          (ngModelChange)="onSearchInput()"
           placeholder="Search Warehouses..."
-          [fluid]="true"
+          class="w-full"
         />
+        @if (searchQuery) {
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" />
+          </p-inputgroup-addon>
+        }
       </p-inputgroup>
     </div>
     @if (authService.hasPermission(PermissionAction.WAREHOUSE_MANAGE)) {
@@ -43,7 +46,7 @@
 
   <div class="tableCard">
     @if (authService.hasPermission(PermissionAction.WAREHOUSE_READ)) {
-      <p-table [value]="filteredWarehouses" styleClass="warehousesTable">
+      <p-table [value]="warehouses" [loading]="isLoading" styleClass="warehousesTable">
         <ng-template #header>
           <tr>
             <th>Warehouse</th>

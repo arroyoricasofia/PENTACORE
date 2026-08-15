@@ -13,6 +13,9 @@ import {
   FileResourceType,
   FileType,
   type WarehouseReleaseQueueDto,
+  UserType,
+  PermissionAction,
+  WarehouseScope,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 import ReleaseForm from '#models/release_form'
@@ -34,6 +37,8 @@ import AuditService from '#services/audit_service'
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { FilesService } from '#services/files_service'
+import WarehousesService from './warehouses_service.ts'
+import { AuthService } from './auth_service.ts'
 
 @inject()
 export class CustomerOrderReleasesService {
@@ -41,7 +46,8 @@ export class CustomerOrderReleasesService {
     protected notifications: NotificationsService,
     protected audit: AuditService,
     protected stocks: StocksService,
-    protected filesService: FilesService
+    protected filesService: FilesService,
+    protected warehouses: WarehousesService
   ) {}
 
   private isPdfBuffer(value: Buffer): boolean {
@@ -74,20 +80,25 @@ export class CustomerOrderReleasesService {
           ])
       })
 
-      // For the remaining list, prioritize "Actionable" statuses first
+      // For the remaining list, prioritize "in transit" then actionable statuses first
       query.orderByRaw(`
         CASE
           WHEN (
             SELECT status FROM order_status_histories
             WHERE order_status_histories.order_id = customer_orders.id
             ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 1
-          ELSE 2
+          ) = 'in transit' THEN 1
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 2
+          ELSE 3
         END ASC
       `)
     } else {
-      // If no warehouse selected, we still prioritize items that are in ANY queue
-      // then actionable statuses, then the rest.
+      // If no warehouse selected, we still prioritize items that are in ANY queue,
+      // then in transit, then actionable statuses, then the rest.
       query.orderByRaw(
         `
         CASE
@@ -107,8 +118,13 @@ export class CustomerOrderReleasesService {
             SELECT status FROM order_status_histories
             WHERE order_status_histories.order_id = customer_orders.id
             ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 3
-          ELSE 4
+          ) = 'in transit' THEN 3
+          WHEN (
+            SELECT status FROM order_status_histories
+            WHERE order_status_histories.order_id = customer_orders.id
+            ORDER BY created_at DESC LIMIT 1
+          ) IN ('for pickup', 'for delivery') THEN 4
+          ELSE 5
         END ASC
       `
       )
@@ -156,14 +172,20 @@ export class CustomerOrderReleasesService {
       })
 
     if (request.query) {
+      const q = request.query
       query.where((builder: any) => {
         builder
-          .whereRaw('customer_orders.id::text ILIKE ?', [`%${request.query}%`])
-          .orWhereILike('customer_email', `%${request.query}%`)
-          .orWhereILike('customer_phone', `%${request.query}%`)
+          .whereRaw('customer_orders.tracking_id_number::text ILIKE ?', [`%${q}%`])
+          .orWhereHas('customer', (customerQuery: any) => {
+            customerQuery
+              .whereILike('first_name', `%${q}%`)
+              .orWhereILike('last_name', `%${q}%`)
+              .orWhereRaw(`(first_name || ' ' || last_name) ILIKE ?`, [`%${q}%`])
+          })
+          .orWhereILike('customer_email', `%${q}%`)
+          .orWhereILike('customer_phone', `%${q}%`)
           .orWhereHas('releaseForms', (releaseQuery: any) => {
-            // Search through related release forms
-            releaseQuery.whereILike('release_number', `%${request.query}%`)
+            releaseQuery.whereRaw('release_number::text ILIKE ?', [`%${q}%`])
           })
       })
     }
@@ -221,6 +243,8 @@ export class CustomerOrderReleasesService {
     if (!order.isPaymentApproved) {
       throw new Exception('Cannot create release form before payment approval')
     }
+
+    await this.assertCheckerIsEligible(request.checkedBy, request.warehouseId)
 
     if (
       order.status !== CustomerOrderStatus.FOR_PICKUP &&
@@ -574,6 +598,96 @@ export class CustomerOrderReleasesService {
       }
     }
     return json
+  }
+
+  async getEligibleCheckers(warehouseId: string) {
+    logger.info('Fetching eligible checkers for warehouse %s', warehouseId)
+
+    const now = DateTime.utc().toSQL()!
+
+    const specificStaff = await User.query()
+      .withScopes((scopes) => {
+        scopes.ignoreDeleted()
+        scopes.ignoreInactive()
+      })
+      .where('user_type', UserType.EMPLOYEE)
+      .whereHas('warehouseScopes', (q) => {
+        q.where('warehouse_id', warehouseId)
+          .whereNull('revoked_at')
+          .where((exp) => exp.whereNull('expires_at').orWhere('expires_at', '>', now))
+      })
+      .select('id', 'first_name', 'last_name', 'user_type')
+      .preload('roles', (q) => q.preload('permissions'))
+
+    const specificIds = specificStaff.map((s) => s.id)
+
+    const allScopeQuery = User.query()
+      .withScopes((scopes) => {
+        scopes.ignoreDeleted()
+        scopes.ignoreInactive()
+      })
+      .where('user_type', UserType.EMPLOYEE)
+      .where('warehouse_scope', WarehouseScope.ALL)
+      .where('is_active', true)
+      .select('id', 'first_name', 'last_name', 'user_type')
+      .preload('roles', (q) => q.preload('permissions'))
+
+    if (specificIds.length > 0) {
+      allScopeQuery.whereNotIn('id', specificIds)
+    }
+
+    const allScopeStaff = await allScopeQuery
+    const combinedStaff = [...specificStaff, ...allScopeStaff]
+
+    const eligible = combinedStaff.filter((user) =>
+      user.roles.some((role) =>
+        role.permissions.some((p) => p.name === '*' || p.name === PermissionAction.RELEASING_MANAGE)
+      )
+    )
+
+    logger.info('eligible checkers retrieved', { warehouseId, count: eligible.length })
+
+    return eligible.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName }))
+  }
+
+  private async assertCheckerIsEligible(
+    checkedByUserId: string,
+    warehouseId: string
+  ): Promise<void> {
+    const checker = await User.query().where('id', checkedByUserId).first()
+
+    if (!checker) {
+      throw new Exception('Selected checker does not exist')
+    }
+
+    if (checker.userType !== UserType.EMPLOYEE) {
+      throw new Exception('Selected checker must be an employee')
+    }
+
+    if (!checker.isActive) {
+      throw new Exception('Selected checker is not an active employee')
+    }
+
+    const isScopedHere =
+      checker.warehouseScope === WarehouseScope.ALL ||
+      (await this.warehouses.isUserAssignedToWarehouse(warehouseId, checker.id))
+
+    if (!isScopedHere) {
+      logger.warn('Checker is not scoped to the release warehouse', {
+        checkedBy: checkedByUserId,
+        warehouseId,
+      })
+      throw new Exception('Selected checker is not assigned to this warehouse')
+    }
+
+    const ctx = await AuthService.getAccessContext(checker.id, checker.userType)
+
+    if (!ctx.permissions.includes(PermissionAction.RELEASING_MANAGE)) {
+      logger.warn('Checker lacks releasing:manage permission', { checkedBy: checkedByUserId })
+      throw new Exception(
+        'Selected checker does not have permission to check releases (releasing:manage required)'
+      )
+    }
   }
 
   async downloadReleaseForm(

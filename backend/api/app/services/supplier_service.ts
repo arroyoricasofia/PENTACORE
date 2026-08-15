@@ -34,6 +34,13 @@ export default class SupplerService {
       suppliers.where('purchase_type', request.type)
     }
 
+    if (request.query) {
+      const q = `%${request.query.trim()}%`
+      suppliers.where((subQuery) => {
+        subQuery.whereILike('name', q).orWhereILike('email', q).orWhereILike('phone_number', q)
+      })
+    }
+
     const paginatedSuppliers = await suppliers.paginate(request.page, 10)
 
     logger.info('retrieved suppliers', suppliers)

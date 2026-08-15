@@ -1,186 +1,213 @@
 <div class="transaction-history-container">
   <div class="header-nav">
-    <p-button
-      icon="pi pi-angle-left"
-      [text]="true"
-      [rounded]="true"
-      (click)="navigateToPreviousPage()"
-    />
-    <h1>Order Transaction History</h1>
+    <div class="header-left">
+      <p-button
+        icon="pi pi-angle-left"
+        [text]="true"
+        [rounded]="true"
+        (click)="navigateToPreviousPage()"
+        aria-label="Go Back"
+      />
+      <div>
+        <h1>Order History</h1>
+        @if (order) {
+          <p class="order-subtitle">Tracking ID: <span class="tracking-code">{{ order.trackingId }}</span></p>
+        }
+      </div>
+    </div>
+
+    @if (order) {
+      <div class="header-actions">
+        <p-button
+          label="Order Details"
+          severity="secondary"
+          [rounded]="true"
+          icon="pi pi-list"
+          (click)="onViewOrderDetails()"
+        />
+        @if (hasTransactionDetails) {
+          <p-button
+            label="Transaction Details"
+            severity="secondary"
+            [rounded]="true"
+            icon="pi pi-receipt"
+            (click)="onViewTransactionDetails()"
+          />
+        }
+      </div>
+    }
   </div>
 
   @if (loading) {
     <div class="loading-state">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-      <p>Loading history...</p>
+      <i class="pi pi-spin pi-spinner text-primary" style="font-size: 2.5rem"></i>
+      <p>Loading order history...</p>
     </div>
   } @else if (order) {
+    <!-- ══════════════ OVERVIEW CARD ══════════════ -->
     <div class="card order-summary-card">
-      <div class="order-id-section">
-        <h2>{{ order.trackingId }}</h2>
-        <p class="placed-date">Placed on {{ formatDate(order.createdAt) }}</p>
-      </div>
-
-      <div class="order-details-grid">
-        <div class="detail-row">
-          <span class="label">Order Status:</span>
-          <span class="value">{{ order.status }}</span>
+      <div class="summary-top">
+        <div class="summary-meta">
+          <div class="meta-item">
+            <span class="meta-label">Placed On</span>
+            <span class="meta-value">{{ formatDate(order.createdAt) }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Fulfillment Method</span>
+            <span class="meta-value">{{ fulfillmentMethodLabel }}</span>
+          </div>
+          @if (order.warehouse) {
+            <div class="meta-item">
+              <span class="meta-label">Warehouse Source</span>
+              <span class="meta-value">{{ order.warehouse.name }}</span>
+            </div>
+          }
+          <div class="meta-item">
+            <span class="meta-label">Total Amount</span>
+            <span class="meta-value font-bold">{{ netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+          </div>
         </div>
-        @if (isInRefundProcess || isRefunded) {
-          <div class="detail-row">
-            <span class="label">Refund Type:</span>
-            <span class="value">{{ refundType }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Refund Status:</span>
-            <span class="value">{{ refundStatus }}</span>
-          </div>
-        }
 
-        @if (isRefunded) {
-          <div class="detail-row">
-            <span class="label">Total Refunded:</span>
-            <span class="value">{{
-              totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-            }}</span>
-          </div>
-          <div class="detail-row">
-            <span class="label">Net Amount:</span>
-            <span class="value">{{ netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
-          </div>
-        }
+        <div class="status-badge-container">
+          <span class="status-pill status-{{ displayStatus.key }}">
+            {{ displayStatus.label }}
+          </span>
+        </div>
       </div>
     </div>
 
-    <p-accordion [multiple]="true" [value]="['0', '1', '2']">
-      <p-accordion-panel value="0">
-        <p-accordion-header>Transaction Timeline</p-accordion-header>
-        <p-accordion-content>
-          <div class="timeline-container">
-            @for (item of getTimeline(); track $index) {
-              <div class="timeline-item">
-                <div class="timeline-label">{{ item.label }}</div>
-                <div class="timeline-date">{{ item.date }}</div>
-              </div>
-            }
+    <!-- ══════════════ MAIN CONTENT TWO-COLUMN GRID ══════════════ -->
+    <div class="history-content-grid">
+      <!-- Left Column: Status History Timeline -->
+      <div class="card timeline-card">
+        <div class="card-header">
+          <div class="header-icon-title">
+            <i class="pi pi-history"></i>
+            <h2>Order Status Timeline</h2>
           </div>
-        </p-accordion-content>
-      </p-accordion-panel>
+          <span class="events-count">{{ timelineEvents.length }} {{ timelineEvents.length === 1 ? 'Milestone' : 'Milestones' }}</span>
+        </div>
 
-      <p-accordion-panel value="1">
-        <p-accordion-header>Item Ordered</p-accordion-header>
-        <p-accordion-content>
-          <div class="items-container">
+        <div class="timeline-stepper">
+          @for (event of timelineEvents; track event.id; let last = $last) {
+            <div class="timeline-step" [class.latest]="event.isLatest">
+              <div class="step-rail">
+                <div class="step-node step-node-{{ event.variant }}">
+                  <i class="pi {{ event.icon }}"></i>
+                </div>
+                @if (!last) {
+                  <div class="step-line"></div>
+                }
+              </div>
+
+              <div class="step-content">
+                <div class="step-header">
+                  <div class="step-title-wrap">
+                    <h3 class="step-title">{{ event.title }}</h3>
+                    @if (event.isLatest) {
+                      <span class="badge-current">CURRENT STATUS</span>
+                    }
+                  </div>
+                  <span class="step-time">{{ event.date }}</span>
+                </div>
+                <p class="step-description">{{ event.description }}</p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Right Column: Ordered Items & Payment Details -->
+      <div class="history-side-panel">
+        <!-- Items Card -->
+        <div class="card items-card">
+          <div class="card-header">
+            <div class="header-icon-title">
+              <i class="pi pi-box"></i>
+              <h2>Items Ordered ({{ totalItemCount }})</h2>
+            </div>
+          </div>
+
+          <div class="items-list">
             @for (item of order.items; track item.id) {
-              <div class="item-card">
-                <div class="item-info">
-                  <h3>{{ item.variation?.product?.name }}</h3>
+              <div class="order-item-row">
+                <div class="item-details">
+                  <h4 class="item-name">{{ item.variation?.product?.name || 'Product Item' }}</h4>
                   <p class="item-attributes">
-                    @for (
-                      attr of item.variation?.attributeValues;
-                      track attr.id;
-                      let last = $last
-                    ) {
-                      {{ attr.attribute?.name }}: {{ attr.value }}{{ !last ? ', ' : '' }}
+                    @for (attr of item.variation?.attributeValues; track attr.id; let last = $last) {
+                      <span>{{ attr.attribute?.name }}: <strong>{{ attr.value }}</strong>{{ !last ? ' • ' : '' }}</span>
                     }
                   </p>
+                  <div class="item-qty-price">
+                    <span>Qty: {{ item.quantity }}</span>
+                    <span>×</span>
+                    <span>{{ calculatePrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+                  </div>
                 </div>
-                <div class="item-stats">
-                  <div class="stat-col">
-                    <span class="stat-label">Quantity</span>
-                    <span class="stat-value">{{ item.quantity }}</span>
-                    @if (isInRefundProcess || isRefunded) {
-                      <span class="stat-sub-value refunded">5 Refunded</span>
-                    }
-                  </div>
-                  <div class="stat-col">
-                    <span class="stat-label">Unit Price</span>
-                    <span class="stat-value">{{
-                      calculatePrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                    }}</span>
-                  </div>
-                  <div class="stat-col">
-                    <span class="stat-label">Subtotal</span>
-                    <span class="stat-value">{{
-                      calculateSubtotal(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                    }}</span>
-                    @if (isRefunded) {
-                      <span class="stat-sub-value refunded"
-                        >-{{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span
-                      >
-                    }
-                  </div>
+                <div class="item-subtotal">
+                  {{ calculateSubtotal(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}
                 </div>
               </div>
             }
           </div>
-        </p-accordion-content>
-      </p-accordion-panel>
+        </div>
 
-      <p-accordion-panel value="2">
-        <p-accordion-header>Payment Details</p-accordion-header>
-        <p-accordion-content>
-          <div class="payment-details-content">
-            <div class="payment-info">
-              <div class="info-row">
-                <span class="label">Payment Method:</span>
-                <span class="value">{{ paymentChannelLabel }}</span>
-              </div>
-              @if (isInRefundProcess || isRefunded) {
-                <div class="info-row">
-                  <span class="label">Refund Method:</span>
-                  <span class="value">{{ refundMethodLabel }}</span>
-                </div>
-              }
-            </div>
-
-            <div class="summary-table">
-              <div class="summary-row">
-                <span class="label"
-                  >Subtotal ({{ totalItemCount }}
-                  {{ totalItemCount === 1 ? 'item' : 'items' }})</span
-                >
-                <span class="value">{{
-                  subtotalAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                }}</span>
-              </div>
-              <div class="summary-row">
-                <span class="label">Delivery Charge</span>
-                <span class="value">{{
-                  deliveryCharge | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                }}</span>
-              </div>
-              @if (isRefunded) {
-                <div class="summary-row refund">
-                  <span class="label">Refund</span>
-                  <span class="value"
-                    >- {{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span
-                  >
-                </div>
-              }
-              <div class="summary-row">
-                <span class="label">VAT (12%)</span>
-                <span class="value">{{
-                  (order.vatAmount ? +order.vatAmount : 0)
-                    | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                }}</span>
-              </div>
-              <hr class="divider" />
-              <div class="summary-row total">
-                <span class="label">Total</span>
-                <span class="value">{{
-                  netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-                }}</span>
-              </div>
+        <!-- Payment Details Card -->
+        <div class="card payment-summary-card">
+          <div class="card-header">
+            <div class="header-icon-title">
+              <i class="pi pi-credit-card"></i>
+              <h2>Payment Breakdown</h2>
             </div>
           </div>
-        </p-accordion-content>
-      </p-accordion-panel>
-    </p-accordion>
+
+          <div class="payment-method-row">
+            <span class="label">Payment Channel</span>
+            <span class="value">{{ paymentChannelLabel }}</span>
+          </div>
+
+          @if (isInRefundProcess || isRefunded) {
+            <div class="payment-method-row">
+              <span class="label">Refund Channel</span>
+              <span class="value">{{ refundMethodLabel }}</span>
+            </div>
+          }
+
+          <div class="summary-breakdown">
+            <div class="breakdown-row">
+              <span>Subtotal</span>
+              <span>{{ subtotalAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+            </div>
+            <div class="breakdown-row">
+              <span>Delivery Fee</span>
+              <span>{{ deliveryCharge | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+            </div>
+            @if (isRefunded) {
+              <div class="breakdown-row refund-highlight">
+                <span>Refund</span>
+                <span>- {{ totalRefunded | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+              </div>
+            }
+            <div class="breakdown-row">
+              <span>VAT (12%)</span>
+              <span>{{ (order.vatAmount ? +order.vatAmount : 0) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+            </div>
+            <hr class="summary-divider" />
+            <div class="breakdown-row total-row">
+              <span>Total Paid</span>
+              <span class="total-amount">{{ netAmount | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
   } @else {
-    <div class="error-state">
-      <p>Order not found.</p>
-      <p-button label="Back to Orders" (click)="navigateToPreviousPage()" />
+    <div class="error-state card">
+      <i class="pi pi-exclamation-circle text-orange-500" style="font-size: 2.5rem"></i>
+      <h2>Order History Not Found</h2>
+      <p>Unable to retrieve status history for this order.</p>
+      <p-button label="Back to Orders" severity="primary" [rounded]="true" (click)="navigateToPreviousPage()" />
     </div>
   }
 </div>
+

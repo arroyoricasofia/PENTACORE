@@ -94,6 +94,156 @@
       .box-content {
         padding: 1.15rem;
       }
+
+      .warehouse-source-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        font-size: 0.95rem;
+        line-height: 1.4;
+
+        .warehouse-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 1.15rem;
+          color: var(--p-primary-500);
+          flex-shrink: 0;
+          line-height: 1;
+        }
+
+        .warehouse-name {
+          font-weight: 700;
+          color: var(--p-grey-900, #0f172a);
+          display: inline-flex;
+          align-items: center;
+          line-height: 1.2;
+        }
+
+        .status-pill {
+          margin-left: 0.25rem;
+        }
+      }
+    }
+
+    &.payment-method-box {
+      border: 1.5px solid var(--p-grey-200);
+      background: var(--p-white-50);
+      overflow: hidden;
+
+      .box-header {
+        background: var(--p-grey-50, #f8fafc);
+        padding: 0.85rem 1.15rem;
+        border-bottom: 1px solid var(--p-grey-200, #e2e8f0);
+        border-top-left-radius: 9px;
+        border-top-right-radius: 9px;
+      }
+
+      .box-content {
+        padding: 1.15rem;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        box-sizing: border-box;
+      }
+
+      .payment-option-card {
+        display: flex;
+        flex-direction: column;
+        border: 1.5px solid var(--p-grey-200, #e2e8f0);
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        cursor: pointer;
+        transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        background: #ffffff;
+        width: 100%;
+        box-sizing: border-box;
+
+        &:hover {
+          border-color: var(--p-primary-300, #93c5fd);
+          background: var(--p-grey-50, #f8fafc);
+        }
+
+        &.selected {
+          border-color: var(--p-primary-500, #2563eb);
+          background: var(--p-primary-50, #eff6ff);
+          box-shadow: 0 2px 8px rgba(37, 99, 235, 0.08);
+        }
+
+        .option-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          width: 100%;
+          gap: 1rem;
+        }
+
+        .wallet-status-details {
+          width: 100%;
+          display: block;
+          margin-top: 0.85rem;
+          padding-top: 0.85rem;
+          border-top: 1px solid rgba(37, 99, 235, 0.15);
+
+          .sufficient-alert-bar,
+          .insufficient-alert-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            padding: 0.65rem 0.85rem;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            width: 100%;
+            box-sizing: border-box;
+
+            .alert-text-group {
+              display: inline-flex;
+              align-items: center;
+              gap: 0.5rem;
+              line-height: 1.2;
+            }
+          }
+
+          .sufficient-alert-bar {
+            background-color: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #15803d;
+          }
+
+          .insufficient-alert-bar {
+            background-color: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+
+            :deep(.p-button) {
+              padding: 0.35rem 0.75rem !important;
+              font-size: 0.75rem !important;
+              line-height: 1 !important;
+              height: auto !important;
+              display: inline-flex !important;
+              align-items: center !important;
+              border-radius: 6px !important;
+              font-weight: 600 !important;
+            }
+          }
+        }
+
+        .badge-default {
+          white-space: nowrap;
+          height: fit-content;
+          border-radius: 6px;
+          padding: 0.25rem 0.65rem;
+          background: #f1f5f9;
+          color: #64748b;
+          font-size: 0.75rem;
+          font-weight: 600;
+          flex-shrink: 0;
+          line-height: 1.2;
+        }
+      }
     }
 
     .box-header {

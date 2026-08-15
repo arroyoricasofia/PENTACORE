@@ -45,7 +45,9 @@ test.group('BrandFaviconService', (group) => {
 
     // 1. Check all variants present
     assert.isDefined(result.url)
+    assert.isTrue(result.url.includes('?v='))
     assert.isDefined(result.ico)
+    assert.isTrue(result.ico!.url.includes('?v='))
     assert.isDefined(result.png16)
     assert.isDefined(result.png32)
     assert.isDefined(result.png48)
@@ -56,6 +58,13 @@ test.group('BrandFaviconService', (group) => {
 
     // 2. Check total uploaded files: 7 PNGs + 1 ICO = 8 files
     assert.lengthOf(uploadedFiles, 8)
+    // Check that filenames are canonical and deterministic without timestamps in the name
+    assert.isTrue(
+      uploadedFiles.some((f) => f.fileName === 'brand-assets/favicons/store/favicon-32x32.png')
+    )
+    assert.isTrue(
+      uploadedFiles.some((f) => f.fileName === 'brand-assets/favicons/store/favicon.ico')
+    )
 
     // 3. Verify .ico file structure:
     const icoUpload = uploadedFiles.find((f) => f.fileName.endsWith('.ico'))

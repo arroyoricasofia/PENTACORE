@@ -1,9 +1,10 @@
 import { Title } from '@angular/platform-browser';
-import { Component, effect, inject, input, OnInit, untracked, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, effect, inject, input, OnInit, OnDestroy, untracked, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
 import { NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
 import { FormsModule } from '@angular/forms';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -11,15 +12,16 @@ import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { PopoverModule } from 'primeng/popover';
 import { ActivatedRoute, Router } from '@angular/router';
-import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier-modal';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface InventoryRow {
   id?: number;
@@ -49,6 +51,7 @@ interface InventoryRow {
   imports: [
     InputGroupModule,
     InputGroupAddonModule,
+    InputTextModule,
     ButtonModule,
     SelectModule,
     FormsModule,
@@ -56,7 +59,6 @@ interface InventoryRow {
     TableModule,
     TagModule,
     PopoverModule,
-    AutoCompleteModule,
     PaginatorModule,
     MessageModule,
     SkeletonModule,
@@ -66,7 +68,7 @@ interface InventoryRow {
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
 })
-export class InventoryPage implements OnInit, AfterViewInit {
+export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
 
@@ -236,11 +238,20 @@ export class InventoryPage implements OnInit, AfterViewInit {
   ];
 
   inventorySearchQuery = '';
-  inventorySearchSuggestions: string[] = [];
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
 
   ngOnInit(): void {
     this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
     this.store.load(this.store.loadParams);
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.applyFilters();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
   }
 
   applyFilters(overrides: Record<string, unknown> = {}): void {
@@ -261,31 +272,8 @@ export class InventoryPage implements OnInit, AfterViewInit {
     });
   }
 
-  onInventorySearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    const items = this.store.items() as {
-      variation?: {
-        product?: { name?: string };
-        sku?: string;
-      };
-    }[];
-
-    this.inventorySearchSuggestions = [
-      ...new Set(
-        items
-          .filter(
-            i =>
-              i.variation?.product?.name?.toLowerCase().includes(q) ||
-              i.variation?.sku?.toLowerCase().includes(q)
-          )
-          .flatMap(i => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
-          .filter((s): s is string => Boolean(s))
-      ),
-    ];
-  }
-
-  applyInventorySearch(): void {
-    this.applyFilters();
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
   onInventorySearchClear(): void {

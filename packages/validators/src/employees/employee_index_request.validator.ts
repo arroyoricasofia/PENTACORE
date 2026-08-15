@@ -13,6 +13,8 @@ export const EmployeeIndexRequestRawSchema = z.object({
   pageSize: z.coerce.number().positive().optional(),
   search: z.string().optional(),
   status: z.string().optional(),
+  sort_by: z.enum(['name_asc', 'name_desc', 'date_asc', 'date_desc', 'login_desc']).optional(),
+  sortBy: z.enum(['name_asc', 'name_desc', 'date_asc', 'date_desc', 'login_desc']).optional(),
 })
 
 export const EmployeeIndexRequestSchema = EmployeeIndexRequestRawSchema.transform((data) => {
@@ -26,6 +28,7 @@ export const EmployeeIndexRequestSchema = EmployeeIndexRequestRawSchema.transfor
     pageSize: data.pageSize ?? data.page_size ?? 10,
     search: data.search,
     status: data.status,
+    sortBy: data.sortBy ?? data.sort_by,
   }
 })
 
@@ -41,4 +44,5 @@ export interface EmployeeIndexRequest {
   pageSize?: number
   search?: string
   status?: string
+  sortBy?: 'name_asc' | 'name_desc' | 'date_asc' | 'date_desc' | 'login_desc'
 }

@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
+import { CustomerOrder } from '@pentacore/models';
 import { OrdersDetailsPage } from './orders-details-page';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 
@@ -56,5 +57,70 @@ describe('OrdersDetailsPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should format address with street, barangay, city, province, postal code', () => {
+    const address = {
+      street: '123 Mahogany St.',
+      addressLine: 'Building A, Unit 4B',
+      barangay: 'San Jose',
+      cityMunicipality: 'Dasmarinas',
+      province: 'Cavite',
+      postalCode: '4114',
+      country: { name: 'Philippines' },
+    };
+
+    const formatted = component.formatAddress(address);
+    expect(formatted).toContain('123 Mahogany St.');
+    expect(formatted).toContain('Building A, Unit 4B');
+    expect(formatted).toContain('Brgy. San Jose');
+    expect(formatted).toContain('Dasmarinas');
+    expect(formatted).toContain('Cavite');
+    expect(formatted).toContain('4114');
+    expect(formatted).toContain('Philippines');
+  });
+
+  it('should return string as-is if address is already a string', () => {
+    const str = 'Unit 401, Oak St., Cavite';
+    expect(component.formatAddress(str)).toBe(str);
+  });
+
+  it('should return latestPaymentApprovalId and hasTransactionDetails if payment approvals exist', () => {
+    component.order = {
+      id: 'order-123',
+      paymentApprovals: [{ id: 456, status: 'approved' }],
+    } as unknown as CustomerOrder;
+
+    expect(component.latestPaymentApprovalId).toBe('456');
+    expect(component.hasTransactionDetails).toBe(true);
+  });
+
+  it('should navigate to transaction details page on onViewTransactionDetails', () => {
+    component.order = {
+      id: 'order-123',
+      paymentApprovals: [{ id: 456, status: 'approved' }],
+    } as unknown as CustomerOrder;
+
+    component.onViewTransactionDetails();
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/account/transactions', '456']);
+  });
+
+  it('should navigate to order history page on onViewHistory', () => {
+    component.order = {
+      id: 'order-123',
+    } as unknown as CustomerOrder;
+
+    component.onViewHistory();
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/account/orders', 'order-123', 'transaction-history']);
+  });
+
+  it('should correctly determine isPickupOrder and fulfillmentMethodLabel', () => {
+    component.order = { id: 'order-1', shippingMethod: 'pickup' } as unknown as CustomerOrder;
+    expect(component.isPickupOrder).toBe(true);
+    expect(component.fulfillmentMethodLabel).toBe('Warehouse Pickup');
+
+    component.order = { id: 'order-2', shippingMethod: 'delivery' } as unknown as CustomerOrder;
+    expect(component.isPickupOrder).toBe(false);
+    expect(component.fulfillmentMethodLabel).toBe('Company Delivery');
   });
 });

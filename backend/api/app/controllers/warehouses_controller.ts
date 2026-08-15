@@ -97,7 +97,9 @@ export default class WarehousesController {
       return response.badRequest(validateId.error)
     }
 
-    await bouncer.with(UnifiedPolicy).authorize('warehouseAction', validateId.data.id)
+    await bouncer
+      .with(UnifiedPolicy)
+      .authorize('warehouseAction', validateId.data.id, PermissionAction.WAREHOUSE_READ)
 
     const validateParams = WarehouseShowParamsSchema.safeParse(request.qs())
     if (!validateParams.success) {

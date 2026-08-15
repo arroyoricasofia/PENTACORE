@@ -4,7 +4,7 @@ import {
   CreateCustomerOrderReleaseRequest,
   CustomerOrderReleaseIndex,
 } from '@pentacore/validators';
-import { CustomerOrder, Meta, ReleaseForm, WarehouseReleaseQueueDto } from '@pentacore/models';
+import { CustomerOrder, Meta, ReleaseForm, User, WarehouseReleaseQueueDto } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 import { TransmitService } from '../../../shared/services/transmit.service';
@@ -83,5 +83,9 @@ export class ReleasingApiService {
 
   cancelQueue(queueId: number): Observable<void> {
     return this.http.patch<void>(`${this.base}/queue/${queueId}/cancel`, {});
+  }
+
+  getEligibleCheckers(warehouseId: string): Observable<User[]> {
+    return this.http.get<User[]>(`${this.base}/warehouse/${warehouseId}/checkers`);
   }
 }

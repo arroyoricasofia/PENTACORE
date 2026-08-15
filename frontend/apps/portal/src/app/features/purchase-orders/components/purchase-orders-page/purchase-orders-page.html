@@ -10,19 +10,21 @@
     <div class="searchContainer">
       <p-inputgroup styleClass="p-inputtext-sm">
         <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
+          <i class="pi pi-search"></i>
         </p-inputgroup-addon>
         <input
           pInputText
+          type="text"
           [(ngModel)]="searchQuery"
-          (keydown.enter)="applyFilters()"
-          (ngModelChange)="onSearchChange($event)"
+          (ngModelChange)="onSearchInput()"
           placeholder="Search Requisitions"
-          [fluid]="true"
+          class="w-full"
         />
-        <p-inputgroup-addon class="clearAddon" [style.display]="searchQuery ? 'flex' : 'none'">
-          <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
-        </p-inputgroup-addon>
+        @if (searchQuery) {
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" size="small" />
+          </p-inputgroup-addon>
+        }
       </p-inputgroup>
     </div>
 

@@ -6,6 +6,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { AuthService } from '../../../../core/services/auth-service';
 
 describe('ReceivingPage', () => {
   let component: ReceivingPage;
@@ -23,6 +24,13 @@ describe('ReceivingPage', () => {
 
     const mockWarehouseApi = {
       getAll: () => of([]),
+      getMyWarehouses: () => of([]),
+    };
+
+    const mockAuthService = {
+      hasPermission: () => true,
+      isWarehouseRestricted: () => false,
+      allowedWarehouseIds: () => [],
     };
 
     await TestBed.configureTestingModule({
@@ -32,6 +40,7 @@ describe('ReceivingPage', () => {
         provideNoopAnimations(),
         { provide: InventoryOrderApiService, useValue: mockInventoryOrderApi },
         { provide: WarehouseApiService, useValue: mockWarehouseApi },
+        { provide: AuthService, useValue: mockAuthService },
       ],
     }).compileComponents();
 

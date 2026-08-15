@@ -1,3 +1,25 @@
+<!-- Search -->
+<div class="searchSection">
+  <p-inputgroup class="p-inputtext-sm">
+    <p-inputgroup-addon>
+      <i class="pi pi-search"></i>
+    </p-inputgroup-addon>
+    <input
+      pInputText
+      type="text"
+      [(ngModel)]="searchQuery"
+      (ngModelChange)="onSearchInput()"
+      placeholder="Search by product name, SKU or warehouse..."
+      class="w-full"
+    />
+    @if (searchQuery) {
+      <p-inputgroup-addon>
+        <p-button icon="pi pi-times" variant="text" (onClick)="onSearchClear()" />
+      </p-inputgroup-addon>
+    }
+  </p-inputgroup>
+</div>
+
 <!-- Date range filter -->
 <div class="dateRangeSection">
   <div><p>Date Range</p></div>

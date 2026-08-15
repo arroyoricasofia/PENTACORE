@@ -9,19 +9,21 @@
     <div class="searchContainer">
       <p-inputgroup class="p-inputtext-sm">
         <p-inputgroup-addon>
-          <p-button icon="pi pi-search" variant="text" />
+          <i class="pi pi-search"></i>
         </p-inputgroup-addon>
-        <p-autocomplete
+        <input
+          pInputText
+          type="text"
           [(ngModel)]="warehouseSearchQuery"
-          [suggestions]="warehouseSearchSuggestions"
-          (completeMethod)="onWarehouseSearch($event)"
-          (onSelect)="applyWarehouseSearch()"
-          (keyup.enter)="applyWarehouseSearch()"
-          (onClear)="onWarehouseSearchClear()"
-          [showClear]="true"
+          (ngModelChange)="onSearchInput()"
           placeholder="Search warehouse config..."
-          [fluid]="true"
+          class="w-full"
         />
+        @if (warehouseSearchQuery) {
+          <p-inputgroup-addon>
+            <p-button icon="pi pi-times" variant="text" (onClick)="onWarehouseSearchClear()" />
+          </p-inputgroup-addon>
+        }
       </p-inputgroup>
     </div>
     <div class="inventoryFilters">

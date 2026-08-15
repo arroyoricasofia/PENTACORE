@@ -8,15 +8,16 @@ import {
   untracked,
   ViewChild,
   OnInit,
+  OnDestroy,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { Popover, PopoverModule } from 'primeng/popover';
-import { AutoCompleteModule, AutoCompleteCompleteEvent } from 'primeng/autocomplete';
 import { ActivatedRoute, Router } from '@angular/router';
 import { InventoryStore } from '../../store/inventory.store';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
@@ -30,6 +31,8 @@ import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 
 interface FilterCategory {
   key?: string;
@@ -37,7 +40,7 @@ interface FilterCategory {
 }
 
 import { SelectModule } from 'primeng/select';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-warehouse-configuration-page',
@@ -50,7 +53,7 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     TableModule,
     InputNumberModule,
     PopoverModule,
-    AutoCompleteModule,
+    InputTextModule,
     PaginatorModule,
     TagModule,
     InventoryFilterModal,
@@ -64,13 +67,20 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
   templateUrl: './warehouse-configuration-page.html',
   styleUrl: './warehouse-configuration-page.scss',
 })
-export class WarehouseConfigurationPage implements OnInit {
+export class WarehouseConfigurationPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
 
   ngOnInit(): void {
     this.titleService.setTitle(`Warehouse Configuration | ${this.brandThemeService.companyName()}`);
     this.store.patch({ includeAll: true });
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.applyFilters({ query: this.warehouseSearchQuery || null });
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
   }
 
   private cdr = inject(ChangeDetectorRef);
@@ -104,7 +114,8 @@ export class WarehouseConfigurationPage implements OnInit {
   page_size = input<number>(10);
 
   warehouseSearchQuery = '';
-  warehouseSearchSuggestions: string[] = [];
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
   showFilterModal = false;
   selectedCategoryId: string | null = null;
 
@@ -164,25 +175,8 @@ export class WarehouseConfigurationPage implements OnInit {
     });
   }
 
-  onWarehouseSearch(event: AutoCompleteCompleteEvent): void {
-    const q = event.query.toLowerCase();
-    this.warehouseSearchSuggestions = [
-      ...new Set(
-        this.store
-          .items()
-          .filter(
-            i =>
-              i.variation?.product?.name?.toLowerCase().includes(q) ||
-              i.variation?.sku?.toLowerCase().includes(q)
-          )
-          .flatMap(i => [i.variation?.product?.name ?? '', i.variation?.sku ?? ''])
-          .filter(Boolean)
-      ),
-    ];
-  }
-
-  applyWarehouseSearch(): void {
-    this.applyFilters({ query: this.warehouseSearchQuery || null });
+  onSearchInput(): void {
+    this.searchSubject.next();
   }
 
   onWarehouseSearchClear(): void {

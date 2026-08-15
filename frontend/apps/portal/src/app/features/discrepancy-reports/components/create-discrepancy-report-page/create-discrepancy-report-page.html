@@ -76,7 +76,7 @@
 
       <div class="formCol">
         <div class="fieldGroup">
-          <label class="fieldLabel" for="pallet">Pallet Number</label>
+          <label class="fieldLabel" for="pallet">Pallet Number (Optional)</label>
           <p-inputnumber
             id="pallet"
             [(ngModel)]="pallet"
@@ -142,15 +142,20 @@
             </div>
           </td>
           <td class="colSource">
-            <p-select
-              [(ngModel)]="item.sourceSupply"
-              [options]="[{ label: 'Good Supplies', value: 'good' }, { label: 'Semi-Damaged', value: 'semi_damaged' }]"
-              optionLabel="label"
-              optionValue="value"
-              (onChange)="item.sourceSupply === 'semi_damaged' ? (item.semiDamaged = 0) : null"
-              styleClass="w-full"
-              appendTo="body"
-            />
+            <div class="source-cell-wrap">
+              <p-select
+                [(ngModel)]="item.sourceSupply"
+                [options]="[{ label: 'Good Supplies', value: 'good' }, { label: 'Semi-Damaged', value: 'semi_damaged' }]"
+                optionLabel="label"
+                optionValue="value"
+                (onChange)="item.sourceSupply === 'semi_damaged' ? (item.semiDamaged = 0) : null"
+                styleClass="w-full source-select"
+                appendTo="body"
+              />
+              <div class="available-stock-text">
+                Available: <strong [class.text-red-500]="(item.sourceSupply === 'semi_damaged' ? (item.stockSemiDamaged || 0) : (item.stockGood || 0)) === 0">{{ item.sourceSupply === 'semi_damaged' ? (item.stockSemiDamaged || 0) : (item.stockGood || 0) }}</strong> {{ item.unit || 'units' }}
+              </div>
+            </div>
           </td>
           <td class="colQty">
             <p-inputnumber

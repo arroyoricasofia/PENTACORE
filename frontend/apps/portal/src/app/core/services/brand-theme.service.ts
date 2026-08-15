@@ -304,9 +304,13 @@ export class BrandThemeService {
 
     // 1. Root / ICO fallback
     if (faviconData.ico?.url) {
-      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.ico.url));
+      const icoUrl = getImageUrl(faviconData.ico.url);
+      this.setLinkTag('shortcut icon', 'image/x-icon', icoUrl);
+      this.setLinkTag('icon', 'image/x-icon', icoUrl);
     } else if (faviconData.url) {
-      this.setLinkTag('shortcut icon', 'image/x-icon', getImageUrl(faviconData.url));
+      const mainUrl = getImageUrl(faviconData.url);
+      this.setLinkTag('shortcut icon', 'image/x-icon', mainUrl);
+      this.setLinkTag('icon', 'image/x-icon', mainUrl);
     }
 
     // 2. PNG sizes
@@ -318,6 +322,12 @@ export class BrandThemeService {
     }
     if (faviconData.png48?.url) {
       this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png48.url), '48x48');
+    }
+    if (faviconData.androidChrome192?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.androidChrome192.url), '192x192');
+    }
+    if (faviconData.androidChrome512?.url) {
+      this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.androidChrome512.url), '512x512');
     }
 
     // 3. Apple Touch Icon
@@ -331,8 +341,13 @@ export class BrandThemeService {
     let selector = `link[rel='${rel}']`;
     if (sizes) {
       selector += `[sizes='${sizes}']`;
+    } else {
+      selector += `:not([sizes])`;
     }
     let link = document.querySelector<HTMLLinkElement>(selector);
+    if (!link) {
+      link = document.querySelector<HTMLLinkElement>(`link[rel='${rel}']`);
+    }
     if (!link) {
       link = document.createElement('link');
       link.rel = rel;
@@ -341,6 +356,11 @@ export class BrandThemeService {
         link.setAttribute('sizes', sizes);
       }
       document.getElementsByTagName('head')[0]?.appendChild(link);
+    } else {
+      link.type = type;
+      if (sizes) {
+        link.setAttribute('sizes', sizes);
+      }
     }
     link.href = href;
   }

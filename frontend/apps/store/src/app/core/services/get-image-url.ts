@@ -4,12 +4,14 @@ export function getImageUrl(path: string | undefined): string {
   if (!path) return 'https://placehold.co/64x64/e5e7eb/9ca3af?text=IMG';
   if (path.startsWith('http://') || path.startsWith('https://')) return path;
 
-  const cleanPath = path.startsWith('/') ? path.substring(1) : path;
+  const [pathOnly, queryString] = path.split('?');
+  const cleanPath = pathOnly.startsWith('/') ? pathOnly.substring(1) : pathOnly;
 
   const encodedPath = cleanPath
     .split('/')
     .map(segment => encodeURIComponent(segment))
     .join('/');
 
-  return `${environment.apiUrl}/${encodedPath}`;
+  const fullUrl = `${environment.apiUrl}/${encodedPath}`;
+  return queryString ? `${fullUrl}?${queryString}` : fullUrl;
 }

@@ -24,30 +24,16 @@
         </div>
 
         <div class="filter-item">
-          <label class="filter-label" for="fromDateFilter">From:</label>
+          <label class="filter-label" for="dateRangeFilter">Date Range:</label>
           <p-datepicker
-            inputId="fromDateFilter"
-            [(ngModel)]="dateFrom"
-            (ngModelChange)="onDateFromChange()"
-            placeholder="From"
+            inputId="dateRangeFilter"
+            [(ngModel)]="dateRange"
+            selectionMode="range"
+            (ngModelChange)="onDateRangeChange($event)"
+            placeholder="Date Range"
             [showIcon]="true"
+            [showClear]="true"
             dateFormat="M d, yy"
-            [maxDate]="dateTo || undefined"
-            appendTo="body"
-            styleClass="w-full"
-          />
-        </div>
-
-        <div class="filter-item">
-          <label class="filter-label" for="toDateFilter">To:</label>
-          <p-datepicker
-            inputId="toDateFilter"
-            [(ngModel)]="dateTo"
-            (ngModelChange)="onDateToChange()"
-            placeholder="To"
-            [showIcon]="true"
-            dateFormat="M d, yy"
-            [minDate]="dateFrom || undefined"
             appendTo="body"
             styleClass="w-full"
           />

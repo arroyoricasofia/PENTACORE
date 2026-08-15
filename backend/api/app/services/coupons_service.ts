@@ -29,7 +29,10 @@ export class CouponsService {
       .orderBy('createdAt', 'desc')
 
     if (request.query) {
-      query.whereILike('code', request.query).orWhereILike('name', request.query)
+      const q = `%${request.query.trim()}%`
+      query.where((subQuery) => {
+        subQuery.whereILike('code', q).orWhereILike('name', q)
+      })
     }
 
     if (request.type) {

@@ -177,7 +177,7 @@ export default class WarehousesService {
           .orWhere('warehouse_scopes.expires_at', '>', DateTime.utc().toSQL()!)
       })
       .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
-      .preload('roles')
+      .preload('roles', (q) => q.preload('permissions'))
       .preload('warehouseScopes', (q) => {
         q.where('warehouse_id', id)
           .whereNull('revoked_at')
@@ -201,7 +201,7 @@ export default class WarehousesService {
         .where('isActive', true)
         .whereNotIn('user_type', [UserType.ROOT, UserType.SYSTEM_ADMIN])
         .select('id', 'first_name', 'last_name', 'email', 'user_type', 'warehouse_scope')
-        .preload('roles')
+        .preload('roles', (q) => q.preload('permissions'))
         .preload('warehouseScopes', (q) => {
           q.where('warehouse_id', id)
             .whereNull('revoked_at')
