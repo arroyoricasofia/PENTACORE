@@ -299,7 +299,8 @@ export class AuthService {
     user.passwordResetTokenExpiresAt = expiresAt
     await user.save()
 
-    const resetUrl = `${frontendUrl || env.get('FRONTEND_URL')}/auth/reset-password?token=${token}`
+    const base = (frontendUrl || env.get('FRONTEND_URL')).replace(/\/+$/, '')
+    const resetUrl = `${base}/auth/reset-password?token=${token}`
 
     await this.emailQueue.enqueue({
       type: 'password_reset',
@@ -324,7 +325,8 @@ export class AuthService {
       await user.save()
     }
 
-    const verifyUrl = `${frontendUrl}/auth/verify-email?token=${user.emailVerificationToken}`
+    const base = (frontendUrl || env.get('FRONTEND_URL')).replace(/\/+$/, '')
+    const verifyUrl = `${base}/auth/verify-email?token=${user.emailVerificationToken}`
 
     await this.emailQueue.enqueue({
       type: 'email_verification',

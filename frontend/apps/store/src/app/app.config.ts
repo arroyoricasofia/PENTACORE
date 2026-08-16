@@ -19,6 +19,7 @@ import {
 import { catchError, of, switchMap } from 'rxjs';
 import { apiInterceptor } from './core/interceptors/api-interceptor';
 import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
+import { ssrCookieInterceptor } from './core/interceptors/ssr-cookie-interceptor';
 import { AuthService } from './core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -41,7 +42,7 @@ export const appConfig: ApplicationConfig = {
     ),
     provideHttpClient(
       withFetch(),
-      withInterceptors([apiInterceptor, apiResponseInterceptor]),
+      withInterceptors([apiInterceptor, ssrCookieInterceptor, apiResponseInterceptor]),
       withXsrfConfiguration({
         cookieName: 'XSRF-TOKEN',
         headerName: 'X-XSRF-TOKEN',

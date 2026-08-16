@@ -220,7 +220,13 @@ export default class User extends compose(BaseModel, AuthFinder) {
     pivotRelatedForeignKey: 'role_id',
     pivotTimestamps: true,
     onQuery: (query) => {
-      query.whereNull('user_roles.revoked_at').whereNull('user_roles.expires_at')
+      const now = DateTime.utc().toSQL()!
+      query
+        .whereNull('user_roles.revoked_at')
+        .where('user_roles.starts_at', '<=', now)
+        .where((q) =>
+          q.whereNull('user_roles.expires_at').orWhere('user_roles.expires_at', '>', now)
+        )
     },
   })
   declare roles: ManyToMany<typeof Role>

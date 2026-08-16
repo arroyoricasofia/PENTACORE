@@ -381,7 +381,7 @@ export default class FulfillmentService {
 
     const warehouse = order.warehouseId ? await Warehouse.find(order.warehouseId) : null
 
-    const storeUrl = env.get('STORE_URL', 'http://localhost:4200')
+    const storeUrl = env.get('FRONTEND_URL').replace(/\/+$/, '')
     const actionUrl = `${storeUrl}/account/orders/${order.id}/details`
 
     await this.emailQueue.enqueue({
