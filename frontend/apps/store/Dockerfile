@@ -3,6 +3,8 @@ RUN apk add --no-cache bash
 RUN corepack enable && corepack prepare pnpm@10.24.0 --activate
 RUN npm install -g @moonrepo/cli
 
+ENV NODE_OPTIONS="--max-old-space-size=2048"
+
 # ── deps: install the full monorepo so workspace:* links resolve ──────────────
 FROM base AS deps
 WORKDIR /app
@@ -16,8 +18,9 @@ COPY frontend/ ./frontend/
 COPY backend/ ./backend/
 COPY docs/ ./docs/
 
-# 1. Install ALL workspace dependencies (resolves workspace:* symlinks)
-RUN pnpm install --frozen-lockfile
+# 1. Install ALL workspace dependencies with BuildKit pnpm store cache
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # 2. Build shared packages in dependency order
 RUN moon run models:build \
@@ -36,7 +39,8 @@ RUN moon run ui:build
 RUN moon run store:build
 
 # Ensure lockfile is up-to-date with current overrides config before copying to runner
-RUN pnpm install --no-frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --no-frozen-lockfile
 
 # ── runner: lean SSR production image ─────────────────────────────────────────
 FROM node:24-alpine AS runner

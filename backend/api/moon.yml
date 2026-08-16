@@ -29,10 +29,6 @@ tasks:
       cache: false
     outputs:
       - 'bin/**/*'
-    deps:
-      - 'models:build'
-      - 'utils:build'
-      - 'validators:build'
 
   install:
     script: 'cd build && pnpm  i --prod'

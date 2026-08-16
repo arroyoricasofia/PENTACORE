@@ -15,11 +15,6 @@ dependsOn:
 
 tasks:
   typecheck:
-    deps:
-      - 'models:build'
-      - 'utils:build'
-      - 'validators:build'
-      - 'ui:build'
 
   ng:
     command: 'pnpm exec ng'
@@ -28,10 +23,6 @@ tasks:
     command: 'pnpm exec ng build store'
     options:
       cache: false
-    deps:
-      - 'models:build'
-      - 'utils:build'
-      - 'validators:build'
 
   start:
     command: 'pnpm exec ng serve store'
