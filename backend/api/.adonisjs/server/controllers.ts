@@ -23,6 +23,7 @@ export const controllers = {
   CustomerOrderReleases: () => import('#controllers/customer_order_releases_controller'),
   CustomerOrders: () => import('#controllers/customer_orders_controller'),
   CustomerPaymentMethods: () => import('#controllers/customer_payment_methods_controller'),
+  CustomerProductDiscounts: () => import('#controllers/customer_product_discounts_controller'),
   CustomerSocials: () => import('#controllers/customer_socials_controller'),
   Customers: () => import('#controllers/customers_controller'),
   DiscrepancyReports: () => import('#controllers/discrepancy_reports_controller'),

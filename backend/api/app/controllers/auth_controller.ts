@@ -362,11 +362,8 @@ export default class AuthController {
           failureReason: 'EMAIL_NOT_VERIFIED',
           ctx,
         })
-        const frontendUrl =
-          (request.input('frontendUrl') as string) ||
-          env.get('EMPLOYEE_FRONTEND_URL', env.get('FRONTEND_URL'))
         try {
-          await this.users.sendVerificationEmail(user, frontendUrl)
+          await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
         } catch (e) {
           logger.error('Failed to send verification email', e)
         }
@@ -604,7 +601,7 @@ export default class AuthController {
     }
   }
 
-  async sendResetPasswordEmail({ logger, params, request, response }: HttpContext) {
+  async sendResetPasswordEmail({ logger, params, response }: HttpContext) {
     logger.info('Sending change password email to user', params.email)
     const validateEmail = z.email().safeParse(params.email)
 
@@ -616,8 +613,7 @@ export default class AuthController {
       })
     }
 
-    const frontendUrl = (request.input('frontendUrl') as string) || undefined
-    await this.users.sendResetPasswordEmail(validateEmail.data, frontendUrl)
+    await this.users.sendResetPasswordEmail(validateEmail.data, env.get('FRONTEND_URL'))
     logger.info('Successfully sent change password email to user', validateEmail.data)
     return response.noContent()
   }
@@ -703,16 +699,15 @@ export default class AuthController {
     }
   }
 
-  async sendVerificationEmail({ logger, auth, request, response }: HttpContext) {
+  async sendVerificationEmail({ logger, auth, response }: HttpContext) {
     const user = auth.use('web').getUserOrFail()
 
     if (user.isEmailVerified) {
       return response.badRequest({ message: 'Email is already verified.' })
     }
 
-    const frontendUrl = (request.input('frontendUrl') as string) || env.get('FRONTEND_URL')
     logger.info('Sending verification email for authenticated user', { email: user.email })
-    await this.users.sendVerificationEmail(user, frontendUrl)
+    await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
     return response.noContent()
   }
 
@@ -735,12 +730,9 @@ export default class AuthController {
       return response.badRequest({ message: 'Customers must log in to resend verification.' })
     }
 
-    const frontendUrl =
-      (request.input('frontendUrl') as string) ||
-      env.get('EMPLOYEE_FRONTEND_URL', env.get('FRONTEND_URL'))
     logger.info('Resending verification email', { email })
     try {
-      await this.users.sendVerificationEmail(user, frontendUrl)
+      await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
     } catch (e) {
       logger.error('Failed to resend verification email', e)
     }

@@ -6,22 +6,26 @@
   [modal]="true"
   [closable]="true"
   [draggable]="false"
-  [style]="{ width: '700px' }"
+  [resizable]="false"
+  [style]="{ width: 'min(640px, 94vw)', maxWidth: '640px' }"
+  styleClass="createCustomerDialog"
   header="Create Guest Customer"
 >
   <form [formGroup]="form" class="modal-body">
     @if (errorMessage()) {
-      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-4" />
+      <p-message severity="error" [text]="errorMessage()!" styleClass="w-full mb-3" />
     }
 
+    <!-- First & Last Name Row -->
     <div class="form-row">
       <div class="form-group">
-        <label for="firstName">First Name: <span class="required">*</span></label>
+        <label for="firstName">First Name <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="firstName"
             pInputText
             formControlName="firstName"
+            placeholder="First name"
             [class.ng-invalid]="isInvalid('firstName')"
           />
           @if (isInvalid('firstName')) {
@@ -31,12 +35,13 @@
       </div>
 
       <div class="form-group">
-        <label for="lastName">Last Name: <span class="required">*</span></label>
+        <label for="lastName">Last Name <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="lastName"
             pInputText
             formControlName="lastName"
+            placeholder="Last name"
             [class.ng-invalid]="isInvalid('lastName')"
           />
           @if (isInvalid('lastName')) {
@@ -46,23 +51,30 @@
       </div>
     </div>
 
+    <!-- Company Name -->
     <div class="form-group">
-      <label for="companyName">Company Name:</label>
+      <label for="companyName">Company Name <span class="optional-label">(Optional)</span></label>
       <div class="input-wrapper">
-        <input id="companyName" pInputText formControlName="companyName" />
+        <input
+          id="companyName"
+          pInputText
+          formControlName="companyName"
+          placeholder="Company or business name"
+        />
       </div>
     </div>
 
     <!-- Email & Contact Row -->
     <div class="form-row">
       <div class="form-group">
-        <label for="emailAddress">Email Address: <span class="required">*</span></label>
+        <label for="emailAddress">Email Address <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="emailAddress"
             pInputText
             type="email"
             formControlName="emailAddress"
+            placeholder="email@example.com"
             [class.ng-invalid]="isInvalid('emailAddress')"
           />
           @if (isInvalid('emailAddress')) {
@@ -72,13 +84,14 @@
       </div>
 
       <div class="form-group">
-        <label for="contactNo">Contact Number: <span class="required">*</span></label>
+        <label for="contactNo">Contact Number <span class="required">*</span></label>
         <div class="input-wrapper">
           <input
             id="contactNo"
             pInputText
             type="tel"
             formControlName="contactNo"
+            placeholder="09XXXXXXXXX"
             [class.ng-invalid]="isInvalid('contactNo')"
           />
           @if (isInvalid('contactNo')) {
@@ -90,8 +103,9 @@
 
     <div class="form-section-label">Address</div>
 
+    <!-- Address Line -->
     <div class="form-group">
-      <label for="addressLine">Address Line: <span class="required">*</span></label>
+      <label for="addressLine">Address Line <span class="required">*</span></label>
       <div class="input-wrapper">
         <input
           id="addressLine"
@@ -105,9 +119,10 @@
       </div>
     </div>
 
+    <!-- Province & City Row -->
     <div class="form-row">
       <div class="form-group">
-        <label for="province">Province:</label>
+        <label for="province">Province <span class="optional-label">(Optional)</span></label>
         <div class="input-wrapper">
           <p-select
             inputId="province"
@@ -127,7 +142,7 @@
       </div>
 
       <div class="form-group">
-        <label for="cityMunicipality">City / Municipality: <span class="required">*</span></label>
+        <label for="cityMunicipality">City / Municipality <span class="required">*</span></label>
         <div class="input-wrapper">
           <p-select
             inputId="cityMunicipality"
@@ -154,7 +169,7 @@
 
   <ng-template pTemplate="footer">
     <div class="modal-footer">
-      <p-button label="Cancel" [outlined]="true" (click)="cancel()" />
+      <p-button label="Cancel" [outlined]="true" severity="secondary" (click)="cancel()" />
       <p-button label="Create Customer" severity="primary" (click)="createCustomer()" />
     </div>
   </ng-template>

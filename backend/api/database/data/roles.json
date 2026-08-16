@@ -22,8 +22,7 @@
       "adjustments:read",
       "discrepancies:read",
       "discrepancies:create",
-      "employees:read",
-      "employees:manage"
+      "employees:read"
     ]
   },
   {
@@ -32,7 +31,9 @@
     "permissions": [
       "inventory:read",
       "inventory:update",
+      "orders:read",
       "releasing:read",
+      "releasing:manage",
       "receiving:read",
       "adjustments:read",
       "discrepancies:read",
