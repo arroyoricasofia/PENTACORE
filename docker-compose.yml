@@ -1,5 +1,6 @@
 services:
   nginx:
+    image: ghcr.io/marcus401/pentacore-nginx:latest
     build:
       context: .
       dockerfile: nginx/Dockerfile
@@ -17,8 +18,9 @@ services:
     restart: unless-stopped
 
   model:
+    image: ghcr.io/marcus401/pentacore-model:latest
     build:
-      context: ./backend/model      # path to your python service
+      context: ./backend/model
       dockerfile: Dockerfile
     expose:
       - "8000"
@@ -45,6 +47,7 @@ services:
     restart: "no"
 
   store:
+    image: ghcr.io/marcus401/pentacore-store:latest
     build:
       context: .
       dockerfile: frontend/apps/store/Dockerfile
@@ -58,6 +61,7 @@ services:
     restart: unless-stopped
 
   api:
+    image: ghcr.io/marcus401/pentacore-api:latest
     build:
       context: .
       dockerfile: backend/api/Dockerfile
@@ -72,6 +76,7 @@ services:
       - api-uploads:/app/backend/api/build/uploads
 
   api-db-init:
+    image: ghcr.io/marcus401/pentacore-api:latest
     build:
       context: .
       dockerfile: backend/api/Dockerfile
