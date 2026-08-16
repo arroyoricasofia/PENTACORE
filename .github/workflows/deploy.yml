@@ -1,4 +1,4 @@
-﻿name: Deploy to DigitalOcean
+name: Build and Deploy
 
 on:
   push:
@@ -10,13 +10,77 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    runs-on:  ubuntu-latest
+  # ── Job 1: Build all Docker images on GitHub's fast runners and push to GHCR ─
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write  # Required to push to ghcr.io
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build nginx image (Portal + Internal SPAs + User Docs)
+      - name: Build & Push nginx image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: nginx/Dockerfile
+          push: true
+          tags: ghcr.io/marcus401/pentacore-nginx:latest
+          cache-from: type=gha,scope=nginx
+          cache-to: type=gha,mode=max,scope=nginx
+
+      # Build store SSR image
+      - name: Build & Push store image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/apps/store/Dockerfile
+          push: true
+          tags: ghcr.io/marcus401/pentacore-store:latest
+          cache-from: type=gha,scope=store
+          cache-to: type=gha,mode=max,scope=store
+
+      # Build AdonisJS API image
+      - name: Build & Push api image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/api/Dockerfile
+          push: true
+          tags: ghcr.io/marcus401/pentacore-api:latest
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,mode=max,scope=api
+
+      # Build Python model service image
+      - name: Build & Push model image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend/model
+          file: ./backend/model/Dockerfile
+          push: true
+          tags: ghcr.io/marcus401/pentacore-model:latest
+          cache-from: type=gha,scope=model
+          cache-to: type=gha,mode=max,scope=model
+
+  # ── Job 2: Deploy on VPS — only pull pre-built images, no compilation ─────────
+  deploy:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+
+    steps:
       - name: Set up SSH
         run: |
           mkdir -p ~/.ssh
@@ -24,26 +88,34 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -H ${{ secrets.DO_HOST }} >> ~/.ssh/known_hosts
 
-      - name: Deploy
+      - name: Deploy on VPS
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
         run: |
           ssh -i ~/.ssh/deploy_key \
               -o ServerAliveInterval=60 \
               -o ServerAliveCountMax=10 \
-              ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} << 'EOF'
+              ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} \
+              GITHUB_TOKEN="$GITHUB_TOKEN" GITHUB_ACTOR="$GITHUB_ACTOR" \
+              bash << 'EOF'
             cd /opt/pentacore
 
+            # Pull latest compose file from git
             git pull origin main
 
-            docker compose pull
-          
-            docker compose build --no-cache nginx
-            docker compose build --no-cache store
-            docker compose build --no-cache api
-            docker compose build --no-cache model
+            # Log into GHCR so docker compose pull can access our private images
+            echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
 
+            # Pull pre-built images from GHCR (seconds, not minutes)
+            docker compose pull
+
+            # Recreate containers with new images, remove orphaned containers
             docker compose up -d --remove-orphans
 
+            # Run database migrations
             docker compose exec -T api node ace migration:run --force
 
+            # Clean up dangling old images to reclaim disk space
             docker image prune -f
           EOF
