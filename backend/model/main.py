@@ -226,8 +226,10 @@ def get_pipeline_status():
     query = text("""
         SELECT id, started_at, completed_at, status, error_message,
                validation_wmape, validation_coverage_rate,
-               validation_pinball_loss, validation_rmse
+               validation_pinball_loss,
+               training_type, is_promoted, model_role, model_version
         FROM pipeline_runs
+        WHERE model_role = 'champion' OR model_role IS NULL
         ORDER BY id DESC
         LIMIT 1
     """)
@@ -238,6 +240,7 @@ def get_pipeline_status():
         "is_active": is_pipeline_running,
         "latest_run": dict(result) if result else None,
     }
+
 
 
 # ---------------------------------------------------------------------------

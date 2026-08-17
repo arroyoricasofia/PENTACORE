@@ -1,5 +1,6 @@
 [
   {
+    "storeId": "STORE_BULACAN",
     "name": "Bulacan Warehouse",
     "isActive": true,
     "isDefault": true,
@@ -14,6 +15,7 @@
     }
   },
   {
+    "storeId": "STORE_CAVITE",
     "name": "Cavite Warehouse",
     "isActive": true,
     "isDefault": false,

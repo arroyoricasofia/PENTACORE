@@ -14,13 +14,48 @@ export class SalesService {
     CustomerOrderStatus.FAILED_TRANSIT,
   ]
 
+  /**
+   * Helper: Resolve warehouse UUIDs and human-readable store_ids (e.g. 'STORE_BULACAN')
+   * into a unified list containing both forms so lookups in `model_predictions`
+   * match regardless of whether predictions were saved with UUID or store code.
+   */
+  private async resolveStoreIdentifiers(
+    storeIdOrWarehouseIds?: string | string[] | null
+  ): Promise<string[]> {
+    if (!storeIdOrWarehouseIds) return []
+    const inputIds = Array.isArray(storeIdOrWarehouseIds)
+      ? storeIdOrWarehouseIds
+      : [storeIdOrWarehouseIds]
+    if (inputIds.length === 0) return []
+
+    // Cast id::text to avoid PostgreSQL throwing "invalid input syntax for type uuid"
+    // when store code strings (e.g. 'STORE_BULACAN') are passed into a UUID column filter.
+    const warehouses = await db
+      .from('warehouses')
+      .whereRaw(`id::text = ANY(?)`, [inputIds])
+      .orWhereIn('store_id', inputIds)
+      .select('id', 'store_id')
+
+    const identifierSet = new Set<string>(inputIds.map((id) => String(id)))
+    for (const w of warehouses) {
+      if (w.id) identifierSet.add(String(w.id))
+      if (w.store_id) identifierSet.add(String(w.store_id))
+    }
+
+    return Array.from(identifierSet)
+  }
+
   // ---------------------------------------------------------------------------
   // Global Model Reliability Banner
   // GET /api/v1/sales/predictions/status
   // ---------------------------------------------------------------------------
   async getPredictionsStatus() {
     try {
-      const latestRun = await PipelineRun.query().orderBy('id', 'desc').first()
+      // Show the currently active champion (or the most recent run if no champion yet)
+      const latestRun = await PipelineRun.query()
+        .where((q) => q.where('model_role', 'champion').orWhereNull('model_role'))
+        .orderBy('id', 'desc')
+        .first()
 
       if (!latestRun) {
         return { isActive: false, latestRun: null }
@@ -42,6 +77,10 @@ export class SalesService {
           globalAccuracyPct,
           validationCoverageRate: latestRun.validationCoverageRate ?? null,
           validationPinballLoss: latestRun.validationPinballLoss ?? null,
+          trainingType: latestRun.trainingType ?? null,
+          isPromoted: latestRun.isPromoted ?? null,
+          modelRole: latestRun.modelRole ?? null,
+          modelVersion: latestRun.modelVersion ?? null,
         },
       }
     } catch (error) {
@@ -62,7 +101,7 @@ export class SalesService {
       // Past 4 completed weeks (t-4 to t-1) used to evaluate prediction accuracy
       const weekStarts: string[] = []
       for (let i = 4; i >= 1; i--) {
-        weekStarts.push(currentWeekStart.minus({ weeks: i }).toISO()!)
+        weekStarts.push(currentWeekStart.minus({ weeks: i }).toISODate()!)
       }
 
       // Step 1: all active variations joined to warehouses so each (sku, store) pair
@@ -78,6 +117,7 @@ export class SalesService {
           'p.name as productName',
           'p.type as movementType',
           'ws.warehouse_id as storeId',
+          'w.store_id as storeCode',
           'w.name as storeName',
           'ws.critical_level as activeCriticalLevel',
           'ws.low_stock_level as activeLowStockLevel',
@@ -90,6 +130,7 @@ export class SalesService {
           'p.name',
           'p.type',
           'ws.warehouse_id',
+          'w.store_id',
           'w.name',
           'ws.critical_level',
           'ws.low_stock_level',
@@ -106,6 +147,7 @@ export class SalesService {
         productName: string
         movementType: string | null
         storeId: string
+        storeCode: string | null
         storeName: string
         onHandStock: string | number
         activeCriticalLevel: string | number
@@ -117,9 +159,18 @@ export class SalesService {
         return []
       }
 
-      const allSkuStorePairs = variations.map((v) => ({ skuId: v.skuId, storeId: v.storeId }))
+      const allSkuStorePairs = variations.map((v) => ({
+        skuId: v.skuId,
+        storeId: v.storeId,
+        storeCode: v.storeCode,
+      }))
       const allSkuIds = [...new Set(allSkuStorePairs.map((p) => p.skuId))]
-      const allStoreIds = [...new Set(allSkuStorePairs.map((p) => p.storeId))]
+      const rawStoreIds = [
+        ...new Set(
+          allSkuStorePairs.flatMap((p) => [p.storeId, p.storeCode].filter(Boolean) as string[])
+        ),
+      ]
+      const allResolvedStoreIds = await this.resolveStoreIdentifiers(rawStoreIds)
 
       // Step 2: on-order stock from confirmed purchase orders
       const onOrderQuery = db
@@ -150,11 +201,11 @@ export class SalesService {
       }
 
       // Step 3: future 4-week forecasts (P10, P50, P90) to classify 5-tier stockout risk
-      const futureWeeks = [1, 2, 3, 4].map((i) => currentWeekStart.plus({ weeks: i }).toISO()!)
+      const futureWeeks = [1, 2, 3, 4].map((i) => currentWeekStart.plus({ weeks: i }).toISODate()!)
       const futurePredQuery = db
         .from('model_predictions as mp')
         .whereIn('mp.sku_id', allSkuIds)
-        .whereIn('mp.store_id', allStoreIds)
+        .whereIn('mp.store_id', allResolvedStoreIds)
         .whereIn('mp.week_start', futureWeeks)
         .select(
           'mp.sku_id as skuId',
@@ -164,10 +215,6 @@ export class SalesService {
           db.raw('SUM(COALESCE(mp.predicted_demand_p90, 0)) as d_p90')
         )
         .groupBy('mp.sku_id', 'mp.store_id')
-
-      if (allowedWarehouseIds) {
-        futurePredQuery.whereIn('mp.store_id', allowedWarehouseIds)
-      }
 
       const futurePredRows: {
         skuId: string
@@ -190,7 +237,7 @@ export class SalesService {
       const predQuery = db
         .from('model_predictions as mp')
         .whereIn('mp.sku_id', allSkuIds)
-        .whereIn('mp.store_id', allStoreIds)
+        .whereIn('mp.store_id', allResolvedStoreIds)
         .whereIn('mp.week_start', weekStarts)
         .select(
           'mp.sku_id as skuId',
@@ -240,13 +287,13 @@ export class SalesService {
       // Step 6: build maps and calculate metrics per item
       const predMap = new Map<string, number>()
       for (const r of predRows as any[]) {
-        const ws = DateTime.fromJSDate(new Date(r.weekStart)).toUTC().startOf('week').toISO()!
+        const ws = DateTime.fromJSDate(new Date(r.weekStart)).toUTC().startOf('week').toISODate()!
         predMap.set(`${r.skuId}|${r.storeId}|${ws}`, Number(r.p50 ?? 0))
       }
 
       const actualMap = new Map<string, number>()
       for (const r of actualRows as any[]) {
-        const ws = DateTime.fromJSDate(new Date(r.weekStart)).toUTC().startOf('week').toISO()!
+        const ws = DateTime.fromJSDate(new Date(r.weekStart)).toUTC().startOf('week').toISODate()!
         actualMap.set(`${r.skuId}|${r.storeId}|${ws}`, Number(r.actualDemand ?? 0))
       }
 
@@ -255,7 +302,14 @@ export class SalesService {
         const onOrderStock = onOrderMap.get(`${v.skuId}|${v.storeId}`) ?? 0
         const inventoryPosition = onHandStock + onOrderStock
 
-        const fPred = futurePredMap.get(`${v.skuId}|${v.storeId}`) ?? { p10: 0, p50: 0, p90: 0 }
+        // Try both warehouse UUID storeId and storeCode (e.g. STORE_BULACAN)
+        const fPred = futurePredMap.get(`${v.skuId}|${v.storeId}`) ??
+          (v.storeCode ? futurePredMap.get(`${v.skuId}|${v.storeCode}`) : undefined) ?? {
+            p10: 0,
+            p50: 0,
+            p90: 0,
+          }
+
         let riskStatus: 'Critical' | 'High Risk' | 'Moderate Risk' | 'Stable' | 'Overstock' =
           'Stable'
 
@@ -273,9 +327,11 @@ export class SalesService {
 
         const errors: { actual: number; predicted: number }[] = []
         for (const ws of weekStarts) {
-          const key = `${v.skuId}|${v.storeId}|${ws}`
-          const predicted = predMap.get(key) ?? 0
-          const actual = actualMap.get(key) ?? 0
+          const predicted =
+            predMap.get(`${v.skuId}|${v.storeId}|${ws}`) ??
+            (v.storeCode ? predMap.get(`${v.skuId}|${v.storeCode}|${ws}`) : undefined) ??
+            0
+          const actual = actualMap.get(`${v.skuId}|${v.storeId}|${ws}`) ?? 0
           errors.push({ actual, predicted })
         }
 
@@ -332,6 +388,8 @@ export class SalesService {
       const now = DateTime.now().toUTC()
       const currentWeekStart = now.startOf('week')
 
+      const resolvedStoreIds = await this.resolveStoreIdentifiers(storeId)
+
       // Past N weeks (t-historicalWeeks to t-1) — historical weeks strictly before the current week
       const historicalWeekStarts = Array.from({ length: historicalWeeks }, (_, i) =>
         currentWeekStart.minus({ weeks: historicalWeeks - i })
@@ -368,16 +426,16 @@ export class SalesService {
       const histRows: { week_start: Date; actual_demand: string | null }[] = await histQuery
       const histMap = new Map<string, number>()
       for (const r of histRows as any[]) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         histMap.set(key, Number(r.actual_demand ?? 0))
       }
 
       // --- Past predictions overlay (P10, P50, P90) for historical backtesting ---
-      const historicalWeekIsos = historicalWeekStarts.map((wk) => wk.toISO()!)
+      const historicalWeekDates = historicalWeekStarts.map((wk) => wk.toISODate()!)
       const pastPredQuery = db
         .from('model_predictions as mp')
         .where('mp.sku_id', skuId)
-        .whereIn('mp.week_start', historicalWeekIsos)
+        .whereIn('mp.week_start', historicalWeekDates)
         .select(
           'mp.week_start',
           'mp.predicted_demand_p10',
@@ -387,7 +445,10 @@ export class SalesService {
         .orderBy('mp.week_start', 'asc')
 
       if (storeId) {
-        pastPredQuery.where('mp.store_id', storeId)
+        pastPredQuery.whereIn(
+          'mp.store_id',
+          resolvedStoreIds.length > 0 ? resolvedStoreIds : [storeId]
+        )
       }
 
       const pastPredRows: any[] = await pastPredQuery
@@ -396,7 +457,7 @@ export class SalesService {
         { p10: number | null; p50: number | null; p90: number | null }
       >()
       for (const r of pastPredRows) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         // If multiple pipeline runs exist for the same week, use the latest (last inserted)
         pastPredMap.set(key, {
           p10: r.predicted_demand_p10 !== null ? Number(r.predicted_demand_p10) : null,
@@ -407,10 +468,10 @@ export class SalesService {
 
       // Build historical demand array with optional past prediction overlay
       const historicalDemand = historicalWeekStarts.map((wk) => {
-        const key = wk.toISO()!
+        const key = wk.toISODate()!
         const pastPred = pastPredMap.get(key)
         return {
-          weekStart: wk.toISODate()!,
+          weekStart: key,
           actualDemand: histMap.get(key) ?? 0,
           p10: pastPred?.p10 ?? null,
           p50: pastPred?.p50 ?? null,
@@ -419,11 +480,11 @@ export class SalesService {
       })
 
       // --- Forecast multi-quantile demand ---
-      const forecastWeekStarts = forecastWeeks.map((wk) => wk.toISO()!)
+      const forecastWeekDates = forecastWeeks.map((wk) => wk.toISODate()!)
       const forecastQuery = db
         .from('model_predictions as mp')
         .where('mp.sku_id', skuId)
-        .whereIn('mp.week_start', forecastWeekStarts)
+        .whereIn('mp.week_start', forecastWeekDates)
         .select(
           'mp.week_start',
           'mp.predicted_demand_p10',
@@ -433,21 +494,24 @@ export class SalesService {
         )
 
       if (storeId) {
-        forecastQuery.where('mp.store_id', storeId)
+        forecastQuery.whereIn(
+          'mp.store_id',
+          resolvedStoreIds.length > 0 ? resolvedStoreIds : [storeId]
+        )
       }
 
       const forecastRows: any[] = await forecastQuery
       const forecastMap = new Map<string, any>()
       for (const r of forecastRows) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         forecastMap.set(key, r)
       }
 
       const forecastDemand = forecastWeeks.map((wk) => {
-        const key = wk.toISO()!
+        const key = wk.toISODate()!
         const r = forecastMap.get(key)
         return {
-          weekStart: wk.toISODate()!,
+          weekStart: key,
           p10: r ? Number(r.predicted_demand_p10 ?? 0) : 0,
           p50: r ? Number(r.predicted_demand_p50 ?? 0) : 0,
           p90: r ? Number(r.predicted_demand_p90 ?? 0) : 0,
@@ -484,7 +548,9 @@ export class SalesService {
       const query = db
         .from('model_predictions as mp')
         .leftJoin('variations as v', 'v.sku', 'mp.sku_id')
-        .joinRaw('LEFT JOIN warehouses as w ON w.id = mp.store_id::uuid')
+        .joinRaw(
+          'LEFT JOIN warehouses as w ON w.id = mp.store_id::uuid OR w.store_id = mp.store_id'
+        )
         .select(
           'mp.id',
           'mp.sku_id as skuId',
@@ -501,11 +567,13 @@ export class SalesService {
         )
 
       if (isRestricted && allowedWarehouses) {
-        query.whereIn('mp.store_id', allowedWarehouses)
+        const resolvedAllowed = await this.resolveStoreIdentifiers(allowedWarehouses)
+        query.whereIn('mp.store_id', resolvedAllowed)
       }
 
       if (request.storeId) {
-        query.where('mp.store_id', request.storeId)
+        const resolvedReq = await this.resolveStoreIdentifiers(request.storeId)
+        query.whereIn('mp.store_id', resolvedReq)
       }
       if (request.skuId) {
         query.where('mp.sku_id', request.skuId)
@@ -567,7 +635,7 @@ export class SalesService {
 
       const salesMap = new Map<string, number>()
       for (const r of rows as any[]) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         salesMap.set(key, Number(r.actual_demand))
       }
 
@@ -577,9 +645,9 @@ export class SalesService {
 
       for (let i = 3; i >= 0; i--) {
         const weekStart = currentWeekStart.minus({ weeks: i })
-        const key = weekStart.toISO()!
+        const key = weekStart.toISODate()!
         paddedRows.push({
-          weekStart: weekStart.toJSDate().toISOString(),
+          weekStart: key,
           actualDemand: salesMap.get(key) ?? 0,
         })
       }
@@ -602,10 +670,11 @@ export class SalesService {
     try {
       const now = DateTime.now().toUTC()
       const currentWeekStart = now.startOf('week')
+      const resolvedStoreIds = await this.resolveStoreIdentifiers(storeId)
 
       const weekStarts: string[] = []
       for (let i = 4; i >= 1; i--) {
-        weekStarts.push(currentWeekStart.minus({ weeks: i }).toISO()!)
+        weekStarts.push(currentWeekStart.minus({ weeks: i }).toISODate()!)
       }
 
       // P50 predictions for the past 4 weeks
@@ -616,13 +685,13 @@ export class SalesService {
         .select('mp.week_start', 'mp.predicted_demand_p50 as p50')
 
       if (storeId) {
-        predQuery.where('mp.store_id', storeId)
+        predQuery.whereIn('mp.store_id', resolvedStoreIds.length > 0 ? resolvedStoreIds : [storeId])
       }
 
       const predRows = await predQuery
       const predMap = new Map<string, number>()
       for (const r of predRows as any[]) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         predMap.set(key, (predMap.get(key) ?? 0) + Number(r.p50 ?? 0))
       }
 
@@ -654,7 +723,7 @@ export class SalesService {
       const actualRows = await actualQuery
       const actualMap = new Map<string, number>()
       for (const r of actualRows as any[]) {
-        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISO()!
+        const key = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week').toISODate()!
         actualMap.set(key, Number(r.actual_demand))
       }
 

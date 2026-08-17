@@ -55,6 +55,18 @@ tasks:
 
   test:
     command: 'node ace test'
+    options:
+      timeout: 120
+    inputs:
+      - 'app/**/*.ts'
+      - 'tests/**/*.ts'
+      - 'start/**/*.ts'
+      - 'config/**/*.ts'
+      - 'providers/**/*.ts'
+      - 'database/schema.ts'
+      - 'adonisrc.ts'
+      - 'tsconfig.json'
+      - 'package.json'
 
   test-e2e:
     command: 'npx playwright test'

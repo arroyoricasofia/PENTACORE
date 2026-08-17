@@ -11,7 +11,9 @@ export default class WarehouseSeeder extends BaseSeeder {
     }
 
     for (const data of warehouseData) {
-      let warehouse = await Warehouse.findBy('name', data.name)
+      let warehouse =
+        (await Warehouse.findBy('storeId', data.storeId)) ||
+        (await Warehouse.findBy('name', data.name))
       let address: Address
 
       if (warehouse) {
@@ -26,6 +28,15 @@ export default class WarehouseSeeder extends BaseSeeder {
           countryId: data.address.countryId,
         })
         await address.save()
+
+        warehouse.merge({
+          storeId: data.storeId,
+          name: data.name,
+          addressId: address.id,
+          isActive: data.isActive,
+          isDefault: data.isDefault,
+        })
+        await warehouse.save()
       } else {
         address = await Address.create({
           addressLine: data.address.addressLine,
@@ -36,17 +47,15 @@ export default class WarehouseSeeder extends BaseSeeder {
           postalCode: data.address.postalCode,
           countryId: data.address.countryId,
         })
-      }
 
-      await Warehouse.updateOrCreate(
-        { name: data.name },
-        {
+        await Warehouse.create({
+          storeId: data.storeId,
           name: data.name,
           addressId: address.id,
           isActive: data.isActive,
           isDefault: data.isDefault,
-        }
-      )
+        })
+      }
     }
   }
 }

@@ -30,6 +30,9 @@ export default class Warehouse extends BaseModel {
   declare id: string
 
   @column()
+  declare storeId: string | null
+
+  @column()
   declare name: string
 
   @column()
@@ -52,7 +55,9 @@ export default class Warehouse extends BaseModel {
 
   @beforeCreate()
   static assignUuid(warehouse: Warehouse) {
-    warehouse.id = randomUUID()
+    if (!warehouse.id) {
+      warehouse.id = randomUUID()
+    }
   }
 
   static ignoreDeleted = scope((query) => {
