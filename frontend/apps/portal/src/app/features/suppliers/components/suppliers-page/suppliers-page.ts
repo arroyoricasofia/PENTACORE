@@ -201,38 +201,8 @@ export class SuppliersPage implements OnInit, OnDestroy {
     this.router.navigate(['/suppliers/create']);
   }
 
-  onEditSupplier(supplier: Supplier): void {
-    this.router.navigate([`/suppliers/${supplier.id}/edit`]);
-  }
-
-  onDeleteSupplier(supplier: Supplier): void {
-    this.confirmationService.confirm({
-      message: `Are you sure you want to delete supplier "${supplier.name}"?`,
-      header: 'Confirm Deletion',
-      icon: 'pi pi-exclamation-triangle',
-      acceptButtonStyleClass: 'p-button-danger',
-      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => {
-        this.supplierApi.delete(supplier.id).subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Success',
-              detail: 'Supplier deleted successfully.',
-            });
-            this.loadSuppliers();
-          },
-          error: (err: HttpErrorResponse) => {
-            const detail = err.error?.message || 'Failed to delete supplier.';
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Error',
-              detail,
-            });
-          },
-        });
-      },
-    });
+  onSupplierDetails(supplier: Supplier): void {
+    this.router.navigate([`/suppliers/${supplier.id}`]);
   }
 
   formatAddress(supplier: Supplier): string {
