@@ -202,7 +202,7 @@ export class SuppliersPage implements OnInit, OnDestroy {
   }
 
   onEditSupplier(supplier: Supplier): void {
-    this.router.navigate(['/suppliers/edit', supplier.id]);
+    this.router.navigate([`/suppliers/${supplier.id}/edit`]);
   }
 
   onDeleteSupplier(supplier: Supplier): void {

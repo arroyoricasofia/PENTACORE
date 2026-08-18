@@ -124,6 +124,8 @@ export * from './adjustment_item/adjustment_item_create_request.validator.js';
 export * from './supplier/suppliers_index_request.validator.js';
 export * from './supplier/create_supplier_request.validator.js';
 export * from './supplier/update_supplier_request.validator.js';
+export * from './supplier/update_supplier_stock_request.validator.js';
+export * from './supplier/supplier_stock_index_request.validator.js';
 
 // customers
 export * from './customers/customer_address_params.validator.js';

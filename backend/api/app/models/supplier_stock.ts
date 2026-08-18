@@ -5,7 +5,7 @@ import Variation from '#models/variation'
 import Supplier from '#models/supplier'
 import User from '#models/user'
 
-export default class SupplierItemCommitment extends BaseModel {
+export default class SupplierStock extends BaseModel {
   @column({ isPrimary: true })
   declare id: string
 
@@ -17,6 +17,11 @@ export default class SupplierItemCommitment extends BaseModel {
 
   @column()
   declare status: string
+
+  @column({
+    consume: (value) => Number.parseFloat(value),
+  })
+  declare price: number
 
   @column()
   declare quantityPromised: number | null

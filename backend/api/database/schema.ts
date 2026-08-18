@@ -2209,7 +2209,7 @@ export class SubCategorySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class SupplierItemCommitmentSchema extends BaseModel {
+export class SupplierStockSchema extends BaseModel {
   static $columns = [
     'id',
     'variationId',
@@ -2219,8 +2219,9 @@ export class SupplierItemCommitmentSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'updatedByUserId',
+    'price',
   ] as const
-  $columns = SupplierItemCommitmentSchema.$columns
+  $columns = SupplierStockSchema.$columns
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -2237,6 +2238,8 @@ export class SupplierItemCommitmentSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare updatedByUserId: string | null
+  @column()
+  declare price: string | null
 }
 
 export class SupplierSchema extends BaseModel {

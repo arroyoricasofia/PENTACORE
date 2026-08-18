@@ -1,5 +1,5 @@
 import { Component, effect, inject, input, model, output, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -12,6 +12,7 @@ import { SelectModule } from 'primeng/select';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { Supplier, InventoryStatus, PurchaseOrderType } from '@pentacore/models';
+import { UpdateSupplierStocksRequestRaw } from '@pentacore/validators';
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 
 export type SupplierContactStatus = 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
@@ -20,6 +21,7 @@ export interface SupplierContactEntry {
   supplier: Supplier;
   status: SupplierContactStatus;
   quantityPromised: number | null;
+  price: number | null;
   updatedAt?: string | null;
 }
 
@@ -51,6 +53,7 @@ interface InventoryItem {
     SkeletonModule,
     TooltipModule,
     DatePipe,
+    DecimalPipe,
   ],
   templateUrl: './contact-supplier-modal.html',
   styleUrls: ['./contact-supplier-modal.scss'],
@@ -64,7 +67,7 @@ export class ContactSupplierModal {
   warehouseId = input<string | null>(null);
   readOnly = input<boolean>(false);
 
-  commitmentsUpdated = output<{ variationId: number; totalSupplierStocks: number }>();
+  stocksUpdated = output<{ variationId: number; totalSupplierStocks: number }>();
 
   loading = signal(false);
   saving = signal(false);
@@ -77,17 +80,18 @@ export class ContactSupplierModal {
 
     this.savingRowId.set(entry.supplier.id);
 
-    const payload = {
+    const payload: UpdateSupplierStocksRequestRaw = {
       commitments: [
         {
           supplier_id: entry.supplier.id,
           status: entry.status,
           quantity_promised: entry.quantityPromised,
+          price: entry.price,
         },
       ],
     };
 
-    this.supplierApi.saveSupplierCommitments(varId, payload).subscribe({
+    this.supplierApi.saveSupplierStocks(varId, payload).subscribe({
       next: ({ lastUpdated, lastUpdatedBy }) => {
         this.savingRowId.set(null);
         const nowIso = new Date().toISOString();
@@ -103,10 +107,11 @@ export class ContactSupplierModal {
         this.originalMap.set(entry.supplier.id, {
           status: entry.status,
           quantityPromised: entry.quantityPromised,
+          price: entry.price,
         });
 
         const totalSupplierStocks = this.entries().reduce((sum, e) => sum + (e.quantityPromised || 0), 0);
-        this.commitmentsUpdated.emit({ variationId: varId, totalSupplierStocks });
+        this.stocksUpdated.emit({ variationId: varId, totalSupplierStocks });
       },
       error: () => this.savingRowId.set(null),
     });
@@ -115,7 +120,7 @@ export class ContactSupplierModal {
   lastUpdated = signal<string | null>(null);
   lastUpdatedBy = signal<string | null>(null);
 
-  private originalMap = new Map<string, { status: SupplierContactStatus; quantityPromised: number | null }>();
+  private originalMap = new Map<string, { status: SupplierContactStatus; quantityPromised: number | null; price: number | null }>();
 
   readonly contactStatusOptions: { label: string; value: SupplierContactStatus }[] = [
     { label: 'Not Contacted', value: 'NOT_CONTACTED' },
@@ -154,11 +159,12 @@ export class ContactSupplierModal {
             const list = Array.isArray(suppliers) ? suppliers : [];
             this.entries.set(
               list.map(s => {
-                this.originalMap.set(s.id, { status: 'NOT_CONTACTED', quantityPromised: null });
+                this.originalMap.set(s.id, { status: 'NOT_CONTACTED', quantityPromised: null, price: null });
                 return {
                   supplier: s,
                   status: 'NOT_CONTACTED' as SupplierContactStatus,
                   quantityPromised: null,
+                  price: null,
                 };
               })
             );
@@ -169,30 +175,38 @@ export class ContactSupplierModal {
     }
 
     this.supplierApi
-      .getSupplierCommitments(varId)
+      .getSupplierStocks(varId)
       .pipe(finalize(() => this.loading.set(false)))
       .subscribe({
         next: ({ commitments, lastUpdated, lastUpdatedBy }) => {
           this.originalMap.clear();
           this.lastUpdated.set(lastUpdated ?? null);
           this.lastUpdatedBy.set(lastUpdatedBy ?? null);
+
           const list = Array.isArray(commitments) ? commitments : [];
           this.entries.set(
             list.map(item => {
-              this.originalMap.set(item.supplier.id, {
-                status: item.status,
-                quantityPromised: item.quantityPromised,
-              });
+              const status = (item.status || 'NOT_CONTACTED') as SupplierContactStatus;
+              if (item.supplier?.id) {
+                this.originalMap.set(item.supplier.id, {
+                  status,
+                  quantityPromised: item.quantityPromised ?? null,
+                  price: item.price ?? null,
+                });
+              }
               return {
                 supplier: item.supplier,
-                status: item.status,
-                quantityPromised: item.quantityPromised,
+                status,
+                quantityPromised: item.quantityPromised ?? null,
+                price: item.price ?? null,
                 updatedAt: item.updatedAt ?? null,
               };
             })
           );
         },
-        error: err => console.error(err),
+        error: err => {
+          console.error('Failed to load supplier stocks:', err);
+        },
       });
   }
 
@@ -239,7 +253,11 @@ export class ContactSupplierModal {
   isEntryChanged(entry: SupplierContactEntry): boolean {
     const orig = this.originalMap.get(entry.supplier.id);
     if (!orig) return false;
-    return orig.status !== entry.status || orig.quantityPromised !== entry.quantityPromised;
+    return (
+      orig.status !== entry.status ||
+      orig.quantityPromised !== entry.quantityPromised ||
+      orig.price !== entry.price
+    );
   }
 
   onUndoStep(entry: SupplierContactEntry): void {
@@ -247,6 +265,7 @@ export class ContactSupplierModal {
     if (orig) {
       entry.status = orig.status;
       entry.quantityPromised = orig.quantityPromised;
+      entry.price = orig.price;
     }
   }
 
@@ -307,7 +326,8 @@ export class ContactSupplierModal {
         variation_id: varId || undefined,
         shortfall: requestAmount,
         supplier_id: targetSupplierId || undefined,
-        po_type: this.getPoType(),
+        po_type: 'BACKORDER',
+        unit_price: chosenEntry?.price != null ? chosenEntry.price : undefined,
       },
     });
   }

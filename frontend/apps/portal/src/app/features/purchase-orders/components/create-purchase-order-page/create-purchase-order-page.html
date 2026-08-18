@@ -46,22 +46,6 @@
       </div>
 
       <div class="formRow">
-        <span class="formLabel">Supplier:</span>
-        <div class="field-wrap">
-          <p-select
-            [options]="supplierOptions"
-            [(ngModel)]="selectedSupplier"
-            optionLabel="label"
-            optionValue="value"
-            class="warehouseSelect"
-            [fluid]="true"
-            placeholder="Select supplier..."
-            appendTo="body"
-          />
-        </div>
-      </div>
-
-      <div class="formRow">
         <span class="formLabel">Purchase Order Type:</span>
         <div class="field-wrap">
           <p-select
@@ -79,6 +63,22 @@
       </div>
 
       <div class="formRow">
+        <span class="formLabel">Supplier:</span>
+        <div class="field-wrap">
+          <p-select
+            [options]="supplierOptions"
+            [(ngModel)]="selectedSupplier"
+            optionLabel="label"
+            optionValue="value"
+            class="warehouseSelect"
+            [fluid]="true"
+            placeholder="Select supplier..."
+            appendTo="body"
+          />
+        </div>
+      </div>
+
+      <div class="formRow">
         <span class="formLabel">Expected Delivery Date:</span>
         <div class="field-wrap">
           <p-datepicker
@@ -89,6 +89,7 @@
             appendTo="body"
             [fluid]="true"
             styleClass="w-full"
+            [minDate]="today"
           />
         </div>
       </div>
