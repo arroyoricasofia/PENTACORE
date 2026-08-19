@@ -36,6 +36,7 @@ export class CustomersService {
       )
       .preload('customerProfile')
       .preload('addresses')
+      .preload('customerProductDiscounts')
 
     if (hasTimeline) {
       customersQuery
@@ -161,6 +162,7 @@ export class CustomersService {
         address.preload('country')
       })
       .preload('customerSocials')
+      .preload('customerProductDiscounts')
       .firstOrFail()
 
     logger.info('retrieved customer', customer)

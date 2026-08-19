@@ -25,6 +25,7 @@ export class GuestCustomersService {
         q.preload('shippingAddress')
       })
       .preload('customerSocials')
+      .preload('customerProductDiscounts')
       .select('id', 'first_name', 'last_name', 'email', 'contact_no')
       .where('userType', UserType.GUEST_CUSTOMER)
 
@@ -98,10 +99,10 @@ export class GuestCustomersService {
             .related('addresses')
             .create({
               addressLine: payload.addressLine || '',
+              barangay: '',
               cityMunicipality: payload.cityMunicipality || '',
               province: payload.province || '',
-              countryId: 1,
-              barangay: '',
+              countryId: 1, // Default PH mapping
               street: '',
               postalCode: '0000',
             })
@@ -111,8 +112,8 @@ export class GuestCustomersService {
         }
 
         if (payload.socials && payload.socials.length > 0) {
-          logger.info('Adding socials to customer...', { count: payload.socials.length })
-          await user.related('customerSocials').createMany(payload.socials)
+          logger.info('Creating socials for guest customer...', { userId: user.id })
+          await user.useTransaction(trx).related('customerSocials').createMany(payload.socials)
         }
 
         logger.info('Loading relations for return object...')
@@ -188,6 +189,7 @@ export class GuestCustomersService {
       .where('userType', UserType.GUEST_CUSTOMER)
       .preload('customerProfile', (p) => p.preload('shippingAddress'))
       .preload('customerSocials')
+      .preload('customerProductDiscounts')
       .firstOrFail()
 
     logger.info(`Successfully retrieved guest customer id: ${id}`)

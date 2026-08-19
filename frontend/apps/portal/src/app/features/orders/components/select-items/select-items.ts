@@ -71,6 +71,7 @@ export class SelectItems implements OnInit {
   }
 
   @Input() warehouseId: string | null = null;
+  @Input() customerDiscountsMap = new Map<number, number>();
   private _visible = false;
 
   @Input()
@@ -164,6 +165,15 @@ export class SelectItems implements OnInit {
 
   getVariationPrice(variation: Variation | null | undefined, warehouseId: string | null): number {
     if (!variation) return 0;
+
+    const varId = Number(variation.id);
+    if (!isNaN(varId) && this.customerDiscountsMap && this.customerDiscountsMap.has(varId)) {
+      const discountPrice = this.customerDiscountsMap.get(varId);
+      if (discountPrice !== undefined && discountPrice !== null && !isNaN(discountPrice)) {
+        return discountPrice;
+      }
+    }
+
     if (variation.prices && variation.prices.length > 0) {
       if (warehouseId) {
         const customPrice = variation.prices.find(
@@ -183,7 +193,13 @@ export class SelectItems implements OnInit {
         return Number(defaultPrice.price);
       }
     }
-    return 0;
+    return Number(variation.srp ?? 0);
+  }
+
+  hasCustomerDiscount(variationId?: number | string | null): boolean {
+    if (!variationId) return false;
+    const varId = Number(variationId);
+    return !isNaN(varId) && (this.customerDiscountsMap?.has(varId) ?? false);
   }
 
   calculateTotal() {
