@@ -68,6 +68,7 @@ export * from './enums/user_login_status.js'
 export * from './enums/roles.js'
 export * from './enums/payment_channel.js'
 export * from './enums/payment_destination.js'
+export * from './enums/customer_product_discount_status.js'
 
 // dtos
 export * from './Dtos/product/product.dto.js'
@@ -136,4 +137,5 @@ export * from './Dtos/customer-payment-method/customer-payment-method.dto.js'
 export * from './Dtos/discrepancy-report/discrepancy-report.dto.js'
 export * from './Dtos/shared/warehouse_price.dto.js'
 export * from './Dtos/payment-approval/payment-approval.dto.js'
+export * from './Dtos/customer-product-discount/customer-product-discount.dto.js'
 

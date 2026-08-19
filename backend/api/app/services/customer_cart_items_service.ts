@@ -3,6 +3,7 @@ import { type AddCartItemsRequest } from '@pentacore/validators'
 import CartItem from '#models/cart_item'
 import Variation from '#models/variation'
 import db from '@adonisjs/lucid/services/db'
+import { CustomerProductDiscountStatus } from '@pentacore/models'
 
 export class CustomerCartItemsService {
   async getCartItems(userId: string) {
@@ -17,6 +18,14 @@ export class CustomerCartItemsService {
         variationQuery.preload('image')
         variationQuery.preload('attributeValues', (avQuery) => {
           avQuery.preload('attribute')
+        })
+        variationQuery.preload('customerProductDiscounts', (cdq) => {
+          cdq
+            .where('user_id', userId)
+            .whereIn('status', [
+              CustomerProductDiscountStatus.APPROVED,
+              CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+            ])
         })
         variationQuery.preload('prices', (pq) => {
           pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))

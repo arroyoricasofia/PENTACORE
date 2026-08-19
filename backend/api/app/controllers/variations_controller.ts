@@ -346,7 +346,7 @@ export default class VariationsController {
     }
   }
 
-  async getStocks({ logger, request, response }: HttpContext) {
+  async getStocks({ logger, auth, request, response }: HttpContext) {
     logger.trace('Fetching stocks for variations via query params')
     const validateRequest = z
       .object({
@@ -367,9 +367,12 @@ export default class VariationsController {
       return response.badRequest(validateRequest.error.message)
     }
 
+    await auth.check()
+    const customerId = auth.user?.id
     const variations = await this.variations.getStocks(
       validateRequest.data.ids,
-      validateRequest.data.include_inactive
+      validateRequest.data.include_inactive,
+      customerId
     )
     return response.ok(variations)
   }

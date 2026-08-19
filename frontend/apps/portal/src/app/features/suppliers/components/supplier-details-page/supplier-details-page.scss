@@ -539,3 +539,43 @@ $lg: 1024px;
     margin: 0 0 0.5rem;
   }
 }
+
+.action-popover-menu {
+  min-width: 190px;
+  padding: 0.25rem 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.action-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  width: 100%;
+  background: none;
+  border: none;
+  text-align: left;
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #374151;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+
+  i {
+    font-size: 0.875rem;
+    color: #6b7280;
+    transition: color 0.15s ease;
+  }
+
+  &:hover {
+    background-color: #f3f4f6;
+    color: var(--p-primary-color, #6366f1);
+
+    i {
+      color: var(--p-primary-color, #6366f1);
+    }
+  }
+}

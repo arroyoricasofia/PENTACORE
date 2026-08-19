@@ -34,12 +34,18 @@ import {
   CustomerOrder,
   CustomerCouponWithDetails,
   CustomerOrderStatus,
+  CustomerProductDiscount,
   DeliveryMethod,
   PaymentMethod,
   PaymentMethodType,
   Psgc,
   PsgcCityMunicipality,
+  Variation,
 } from '@pentacore/models';
+
+type VariationWithCustomerDiscounts = Variation & {
+  customerProductDiscounts?: CustomerProductDiscount[] | CustomerProductDiscount | null;
+};
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
@@ -456,16 +462,34 @@ export class CheckoutPage implements OnInit {
     const user = this.authService.currentUser();
     return user ? user.name || `${user.firstName} ${user.lastName}` : '';
   });
-  userEmail = linkedSignal(() => this.authService.currentUser()?.email || '');
-  userPhone = linkedSignal(() => {
-    const user = this.authService.currentUser();
-    const fromUser =
-      user?.contactNo ||
-      ((user as unknown as Record<string, unknown>)?.['contact_no'] as string | undefined) ||
-      '';
-    const fromStore = this.checkoutStore.userContactNo() || '';
-    return fromStore || fromUser;
+  userEmail = linkedSignal<string, string>({
+    source: () => this.authService.currentUser()?.email || '',
+    computation: (sourceValue, previous) => {
+      if (previous && previous.value && !sourceValue) {
+        return previous.value;
+      }
+      return sourceValue || previous?.value || '';
+    },
   });
+
+  userPhone = linkedSignal<string, string>({
+    source: () => {
+      const user = this.authService.currentUser();
+      const fromUser =
+        user?.contactNo ||
+        ((user as unknown as Record<string, unknown>)?.['contact_no'] as string | undefined) ||
+        '';
+      const fromStore = this.checkoutStore.userContactNo() || '';
+      return fromStore || fromUser || '';
+    },
+    computation: (sourceValue, previous) => {
+      if (previous && previous.value && !sourceValue) {
+        return previous.value;
+      }
+      return sourceValue || previous?.value || '';
+    },
+  });
+
   formatFullAddress(address?: Address | null): string {
     if (!address) return '';
     const parts: string[] = [];
@@ -478,14 +502,14 @@ export class CheckoutPage implements OnInit {
     const postal = address.postalCode ? String(address.postalCode).trim() : '';
     const country = address.country?.name?.trim() || 'Philippines';
 
-    if (street) {
-      parts.push(street);
-    }
-    if (addressLine && (!street || !addressLine.toLowerCase().includes(street.toLowerCase()))) {
+    if (addressLine) {
       parts.push(addressLine);
     }
-    if (barangay) {
-      parts.push(barangay.toLowerCase().startsWith('brgy') ? barangay : `Brgy. ${barangay}`);
+    if (street && (!addressLine || !addressLine.toLowerCase().includes(street.toLowerCase()))) {
+      parts.push(street);
+    }
+    if (barangay && (!addressLine || !addressLine.toLowerCase().includes(barangay.toLowerCase()))) {
+      parts.push(barangay);
     }
     if (city) {
       parts.push(city);
@@ -508,17 +532,25 @@ export class CheckoutPage implements OnInit {
     return this.formatFullAddress(addr);
   });
 
-  userCompany = linkedSignal(() => {
-    const fromStore = this.checkoutStore.customerProfile()?.companyName;
-    const user = this.authService.currentUser();
-    const userProfile = user?.customerProfile as (Record<string, unknown> | undefined);
-    const fromUser =
-      (userProfile?.['companyName'] as string | undefined) ||
-      (userProfile?.['company_name'] as string | undefined) ||
-      (user as unknown as Record<string, unknown>)?.['companyName'] as string ||
-      (user as unknown as Record<string, unknown>)?.['company_name'] as string ||
-      '';
-    return fromStore || fromUser || '';
+  userCompany = linkedSignal<string, string>({
+    source: () => {
+      const fromStore = this.checkoutStore.customerProfile()?.companyName;
+      const user = this.authService.currentUser();
+      const userProfile = user?.customerProfile as (Record<string, unknown> | undefined);
+      const fromUser =
+        (userProfile?.['companyName'] as string | undefined) ||
+        (userProfile?.['company_name'] as string | undefined) ||
+        (user as unknown as Record<string, unknown>)?.['companyName'] as string ||
+        (user as unknown as Record<string, unknown>)?.['company_name'] as string ||
+        '';
+      return fromStore || fromUser || '';
+    },
+    computation: (sourceValue, previous) => {
+      if (previous && previous.value && !sourceValue) {
+        return previous.value;
+      }
+      return sourceValue || previous?.value || '';
+    },
   });
   defaultShippingAddressId = computed(
     () => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null
@@ -580,7 +612,23 @@ export class CheckoutPage implements OnInit {
             .find(v => v.id === i.variationId);
 
           if (variationStock) {
-            if (variationStock.prices && variationStock.prices.length > 0) {
+            const vWithDiscounts = variationStock as VariationWithCustomerDiscounts;
+            const rawDiscounts = vWithDiscounts.customerProductDiscounts;
+            const activeDiscount = Array.isArray(rawDiscounts)
+              ? rawDiscounts.find(
+                  (d: CustomerProductDiscount) =>
+                    d.status === 'APPROVED' || d.status === 'PENDING_ADJUSTMENT'
+                )
+              : rawDiscounts;
+
+            if (
+              activeDiscount &&
+              (activeDiscount.status === 'APPROVED' ||
+                activeDiscount.status === 'PENDING_ADJUSTMENT') &&
+              activeDiscount.price != null
+            ) {
+              resolvedPrice = Number(activeDiscount.price);
+            } else if (variationStock.prices && variationStock.prices.length > 0) {
               const whPrice = variationStock.prices.find(p => p.warehouseId === warehouse.id);
               if (whPrice && whPrice.price != null) {
                 resolvedPrice = whPrice.price;

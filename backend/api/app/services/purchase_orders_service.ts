@@ -13,12 +13,15 @@ import InventoryOrdersService from '#services/inventory_orders_service'
 import {
   InventoryOrderStatus,
   InventoryOrderType,
+  PurchaseOrderType,
   PurchaseRequisitionStatus,
   StockMovementTransaction,
   StockMovementReference,
 } from '@pentacore/models'
 import PurchaseOrder from '#models/purchase_order'
 import PurchaseRequisition from '#models/purchase_requisition'
+import Supplier from '#models/supplier'
+import SupplierStock from '#models/supplier_stock'
 import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
 import File from '#models/file'
@@ -117,6 +120,45 @@ export default class PurchaseOrdersService {
         purchaseRequisitionId: request.purchaseRequisitionId,
         purchaseOrderId: purchaseOrder.id,
       })
+
+      // If the supplier is a backorder supplier, deduct the confirmed order quantities from supplier stocks
+      if (requisition.supplierId) {
+        const supplier = await Supplier.find(requisition.supplierId, { client: trx })
+        const isBackorder =
+          supplier?.purchaseType === PurchaseOrderType.BACKORDER ||
+          requisition.type === PurchaseOrderType.BACKORDER
+
+        if (isBackorder) {
+          for (const item of request.items) {
+            const supplierStock = await SupplierStock.query({ client: trx })
+              .where('variation_id', item.variationId)
+              .where('supplier_id', requisition.supplierId)
+              .first()
+
+            if (
+              supplierStock &&
+              supplierStock.quantityPromised !== null &&
+              supplierStock.quantityPromised !== undefined
+            ) {
+              const previousQty = Number(supplierStock.quantityPromised) || 0
+              const remaining = Math.max(0, previousQty - Number(item.amount || 0))
+
+              supplierStock.quantityPromised = remaining
+              supplierStock.updatedByUserId = userId
+              supplierStock.useTransaction(trx)
+              await supplierStock.save()
+
+              logger.info('Deducted supplier stock for backorder supplier', {
+                supplierId: requisition.supplierId,
+                variationId: item.variationId,
+                previousQuantityPromised: previousQty,
+                deductedAmount: item.amount,
+                remainingQuantityPromised: remaining,
+              })
+            }
+          }
+        }
+      }
 
       logger.info('Purchase order record persisted', {
         purchaseOrderId: purchaseOrder.id,

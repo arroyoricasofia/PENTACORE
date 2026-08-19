@@ -1,5 +1,10 @@
 import { VariationCreateRequest, VariationSetPriceRequest } from '@pentacore/validators'
-import { WarehouseAvailabilityStatus, WarehouseItemStatus, ProductType } from '@pentacore/models'
+import {
+  WarehouseAvailabilityStatus,
+  WarehouseItemStatus,
+  ProductType,
+  CustomerProductDiscountStatus,
+} from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Product from '#models/product'
 import { inject } from '@adonisjs/core'
@@ -385,9 +390,9 @@ export default class VariationsService {
     }
   }
 
-  async getStocks(ids: number[], includeInactive: boolean = false) {
+  async getStocks(ids: number[], includeInactive: boolean = false, customerId?: string) {
     logger.info(`Fetching stocks for variations: ${ids.join(', ')}`)
-    return Variation.query()
+    const query = Variation.query()
       .whereIn('id', ids)
       .preload('product', (productQuery) => {
         productQuery.preload('category')
@@ -403,6 +408,19 @@ export default class VariationsService {
           warehouseQuery.preload('address')
         })
       })
+
+    if (customerId) {
+      query.preload('customerProductDiscounts', (cdq) => {
+        cdq
+          .where('user_id', customerId)
+          .whereIn('status', [
+            CustomerProductDiscountStatus.APPROVED,
+            CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+          ])
+      })
+    }
+
+    return query
   }
 
   async getPickupAvailability(requirements: { variationId: number; quantity: number }[]) {

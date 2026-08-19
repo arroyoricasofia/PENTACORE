@@ -97,6 +97,33 @@
       }
     }
 
+    .customer-price-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(135deg, var(--p-indigo-600), var(--p-purple-600));
+      padding: 0.15rem 0.55rem;
+      border-radius: 6px;
+      margin-top: 0.15rem;
+      width: fit-content;
+      letter-spacing: 0.01em;
+
+      i {
+        font-size: 0.75rem;
+      }
+    }
+
+    .original-price-modal {
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--p-grey-400);
+      margin: 0;
+      text-decoration: line-through;
+    }
+
     .availability-status {
       margin-top: 0.2rem;
       display: flex;

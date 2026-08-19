@@ -231,3 +231,6 @@ export * from './discrepancy_report/update_discrepancy_report_request.validator.
 
 // Brand Settings
 export * from './brand_setting/brand_setting_request.validator.js';
+
+// Customer Product Discounts
+export * from './customer_product_discount/customer_product_discount.validator.js';

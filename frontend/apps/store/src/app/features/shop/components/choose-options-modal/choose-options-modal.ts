@@ -19,7 +19,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
-import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
+import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../../shared/utils/get-default-price';
 
 export interface DirectCheckoutItem {
   productId: number;
@@ -62,6 +62,8 @@ export class ChooseOptionsModal implements OnChanges {
   private confirmationService = inject(ConfirmationService);
   readonly ProductType = ProductType;
   readonly getDefaultPrice = getDefaultPrice;
+  readonly hasCustomerDiscount = hasCustomerDiscount;
+  readonly getOriginalRetailPrice = getOriginalRetailPrice;
 
   selectedVariation: Variation | null = null;
   quantity = 1;
@@ -99,6 +101,14 @@ export class ChooseOptionsModal implements OnChanges {
 
   get isSlowMoving(): boolean {
     return this.product?.type === ProductType.SLOW;
+  }
+
+  get hasDiscount(): boolean {
+    return hasCustomerDiscount(this.selectedVariation ?? this.product?.defaultVariation);
+  }
+
+  get originalRetailPriceValue(): number | null {
+    return getOriginalRetailPrice(this.selectedVariation ?? this.product?.defaultVariation);
   }
 
   ngOnChanges(changes: SimpleChanges) {

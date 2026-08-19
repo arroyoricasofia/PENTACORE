@@ -31,7 +31,8 @@ export default class PurchaseOrdersController {
     try {
       const purchaseOrder = await this.purchaseOrders.createPurchaseOrder(
         validateRequest.data,
-        auth.user!.id
+        auth.user!.id,
+        auth.user
       )
       logger.trace('Purchase order created successfully', purchaseOrder)
       return response.ok({ data: purchaseOrder })

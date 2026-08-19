@@ -105,12 +105,18 @@
           </p>
         }
         <h2 class="price-tag">
+          @if (store.hasCustomerDiscount()) {
+            <span class="special-discount-badge"><i class="pi pi-tag"></i> Special Customer Price</span>
+          }
+          @if (store.hasCustomerDiscount() && store.originalRetailPrice() && store.originalRetailPrice()! > store.unitPrice()) {
+            <span class="original-price">Retail: <s>Php {{ store.originalRetailPrice()! * store.productIncrement() | number: '1.2-2' }}</s></span>
+          }
           Php {{ store.unitPrice() * store.productIncrement() | number: '1.2-2' }}/{{
             store.product()?.measurement | formatMeasurement: store.productIncrement()
           }}
         </h2>
 
-        @if (store.availableWarehouses().length > 0) {
+        @if (store.availableWarehouses().length > 0 && !store.hasCustomerDiscount()) {
           <div class="warehouse-selection-field">
             <div class="field-header">
               <p><i class="pi pi-map-marker"></i> Select Fulfillment Warehouse</p>

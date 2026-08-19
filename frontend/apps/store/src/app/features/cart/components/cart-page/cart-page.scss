@@ -104,6 +104,19 @@
   padding: 1rem;
   margin-bottom: 0.6rem;
   align-items: center;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+
+  &:hover:not(.is-updating) {
+    border-color: var(--p-primary-300, #93c5fd);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--p-primary-500, #3b82f6);
+    outline-offset: 2px;
+  }
 
   @media (max-width: 640px) {
     grid-template-columns: 35px 80px 1fr;
@@ -127,10 +140,12 @@
 
   &.is-selected {
     background-color: var(--p-primary-50);
+    border-color: var(--p-primary-200, #bfdbfe);
   }
   &.is-updating {
     opacity: 0.5;
     pointer-events: none;
+    cursor: default;
     transition: opacity 0.2s ease;
   }
 }
@@ -189,6 +204,7 @@
   width: fit-content;
   height: 32px;
   overflow: hidden;
+  cursor: default;
 
   button {
     border: none;

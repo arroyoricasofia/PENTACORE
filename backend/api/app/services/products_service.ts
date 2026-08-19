@@ -20,7 +20,7 @@ import { createSlug } from '@pentacore/utils'
 import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
 import DOMPurify from 'isomorphic-dompurify'
-import { ProductStatus, ProductType } from '@pentacore/models'
+import { ProductStatus, ProductType, CustomerProductDiscountStatus } from '@pentacore/models'
 import ReturnPolicy from '#models/return_policy'
 import ReturnPoliciesService from '#services/return_policies_service'
 
@@ -150,7 +150,7 @@ export default class ProductsService {
     }
   }
 
-  async productsIndex(request: ProductIndexParams) {
+  async productsIndex(request: ProductIndexParams, customerId?: string) {
     logger.info('fetching products by category', { request })
 
     const query = Product.query()
@@ -183,6 +183,14 @@ export default class ProductsService {
             stocksQuery.select('good', 'variationId')
           })
           .preload('prices')
+        if (customerId) {
+          variationQuery.preload('customerProductDiscounts', (dq) => {
+            dq.where('user_id', customerId).whereIn('status', [
+              CustomerProductDiscountStatus.APPROVED,
+              CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+            ])
+          })
+        }
       })
       .preload('thumbnail', (thumbnailQuery) => {
         thumbnailQuery.select('id', 'url', 'disk', 'mimeType', 'key', 'originalFilename')
@@ -368,7 +376,11 @@ export default class ProductsService {
     return products.serialize()
   }
 
-  async getProduct(id: number | string, includeInactiveVariations: boolean = false) {
+  async getProduct(
+    id: number | string,
+    includeInactiveVariations: boolean = false,
+    customerId?: string
+  ) {
     logger.info('fetching product', { id })
 
     const query = Product.query()
@@ -392,6 +404,14 @@ export default class ProductsService {
         variationQuery.preload('prices', (pq) => {
           pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
+        if (customerId) {
+          variationQuery.preload('customerProductDiscounts', (dq) => {
+            dq.where('user_id', customerId).whereIn('status', [
+              CustomerProductDiscountStatus.APPROVED,
+              CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+            ])
+          })
+        }
       })
       .preload('imagesRelation', (q) => {
         q.orderBy('sortOrder', 'asc')
@@ -424,6 +444,14 @@ export default class ProductsService {
         q.preload('prices', (pq) => {
           pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
+        if (customerId) {
+          q.preload('customerProductDiscounts', (dq) => {
+            dq.where('user_id', customerId).whereIn('status', [
+              CustomerProductDiscountStatus.APPROVED,
+              CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+            ])
+          })
+        }
       })
       .withCount('variations', (q) => {
         q.as('variationsCount')

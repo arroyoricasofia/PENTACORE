@@ -1,20 +1,35 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import {
+  ChangeDetectorRef,
+  Component,
+  inject,
+  OnDestroy,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { CommonModule, CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MessageModule } from 'primeng/message';
 import { ButtonModule } from 'primeng/button';
-import { TableModule } from 'primeng/table';
+import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { TextareaModule } from 'primeng/textarea';
 import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
+import { SelectModule } from 'primeng/select';
+import { TagModule } from 'primeng/tag';
+import { TooltipModule } from 'primeng/tooltip';
+import { PopoverModule } from 'primeng/popover';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { CustomersApiService } from '../../services/customers-api';
 import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 import { CustomerDiscountsApiService } from '../../services/customer-discounts-api';
 import { CustomerNotesApiService } from '../../services/customer-notes-api';
+import { CustomerProductDiscountsApiService } from '../../services/customer-product-discounts-api';
+import { CategoriesApiService } from '../../../categories/services/categories-api';
 import {
   CustomerOrder,
   CustomerSocial,
@@ -22,10 +37,20 @@ import {
   User,
   UserType,
   PermissionAction,
+  Category,
+  SubCategory,
+  CustomerProductDiscountIndexRow,
+  CustomerProductDiscountStatus,
 } from '@pentacore/models';
+import {
+  CustomerProductDiscountIndexRequestRaw,
+  CustomerProductDiscountCreateRequestRaw,
+  CustomerProductDiscountUpdateRequestRaw,
+} from '@pentacore/validators';
 import { AuthService } from '../../../../core/services/auth-service';
-import { forkJoin } from 'rxjs';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { forkJoin, Subject, Subscription, finalize, takeUntil } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
 
 export interface MappedCustomerDetail {
   id: string;
@@ -55,12 +80,24 @@ export interface MappedCustomerDetail {
   }[];
 }
 
+export interface EditableCustomerProductDiscountRow extends CustomerProductDiscountIndexRow {
+  isEditing?: boolean;
+  editPrice?: number | null;
+  isSaving?: boolean;
+  isApproving?: boolean;
+  isRejecting?: boolean;
+  isDeleting?: boolean;
+}
+
 @Component({
   selector: 'app-customer-details-page',
   standalone: true,
   imports: [
     CommonModule,
     FormsModule,
+    DatePipe,
+    DecimalPipe,
+    CurrencyPipe,
     ButtonModule,
     TableModule,
     MessageModule,
@@ -68,12 +105,17 @@ export interface MappedCustomerDetail {
     InputNumberModule,
     TextareaModule,
     ToastModule,
+    SelectModule,
+    TagModule,
+    TooltipModule,
+    PopoverModule,
+    ConfirmDialogModule,
   ],
-  providers: [DatePipe, MessageService],
+  providers: [DatePipe, MessageService, ConfirmationService],
   templateUrl: './customer-details-page.html',
   styleUrl: './customer-details-page.scss',
 })
-export class CustomerDetailsPage implements OnInit {
+export class CustomerDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
   private route = inject(ActivatedRoute);
@@ -82,11 +124,18 @@ export class CustomerDetailsPage implements OnInit {
   private ordersApi = inject(CustomerOrdersApiService);
   private discountsApi = inject(CustomerDiscountsApiService);
   private notesApi = inject(CustomerNotesApiService);
+  private productDiscountsApi = inject(CustomerProductDiscountsApiService);
+  private categoriesApi = inject(CategoriesApiService);
   private messageService = inject(MessageService);
+  private confirmationService = inject(ConfirmationService);
   private datePipe = inject(DatePipe);
+  private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly CustomerProductDiscountStatus = CustomerProductDiscountStatus;
+
+  private destroy$ = new Subject<void>();
 
   loading = signal(true);
   customerId: string | null = null;
@@ -99,13 +148,60 @@ export class CustomerDetailsPage implements OnInit {
   noteInput = signal<string>('');
   savingNote = signal(false);
 
+  // Product Discounts Table State
+  productDiscounts: EditableCustomerProductDiscountRow[] = [];
+  isLoadingProductDiscounts = false;
+  productDiscountsTotalRecords = 0;
+  productDiscountsPageSize = 10;
+  productDiscountsCurrentPage = 0;
+  private latestProductDiscountsRequestId = 0;
+
+  activeActionRow: EditableCustomerProductDiscountRow | null = null;
+
+  categories: Category[] = [];
+  subCategories: SubCategory[] = [];
+  isLoadingSubCategories = false;
+
+  selectedCategoryId: number | null = null;
+  selectedSubCategoryId: number | null = null;
+  selectedStatus: CustomerProductDiscountIndexRequestRaw['status'] | null = null;
+
+  readonly statusFilterOptions: {
+    label: string;
+    value: CustomerProductDiscountIndexRequestRaw['status'] | null;
+  }[] = [
+    { label: 'All Statuses', value: null },
+    { label: 'Active', value: 'APPROVED' },
+    { label: 'Pending Approval', value: 'PENDING' },
+    { label: 'Pending Adjustment', value: 'PENDING_ADJUSTMENT' },
+    { label: 'No Discount', value: 'NO_RECORD' },
+  ];
+
+  productsSearchQuery = '';
+  private searchSubject = new Subject<void>();
+  private searchSub?: Subscription;
+
   ngOnInit() {
     this.titleService.setTitle(`Customer Details | ${this.brandThemeService.companyName()}`);
-    this.customerId = this.route.snapshot.paramMap.get('customer_id');
+    this.customerId =
+      this.route.snapshot.paramMap.get('customer_id') ??
+      this.route.snapshot.paramMap.get('id');
 
     if (this.customerId) {
       this.fetchData(this.customerId);
+      this.loadCategories();
     }
+
+    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
+      this.productDiscountsCurrentPage = 0;
+      this.loadProductDiscounts();
+    });
+  }
+
+  ngOnDestroy(): void {
+    this.searchSub?.unsubscribe();
+    this.destroy$.next();
+    this.destroy$.complete();
   }
 
   fetchData(id: string) {
@@ -187,6 +283,500 @@ export class CustomerDetailsPage implements OnInit {
     });
   }
 
+  loadCategories(): void {
+    this.categoriesApi
+      .getAll()
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: cats => {
+          this.categories = cats;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          /* non-critical */
+        },
+      });
+  }
+
+  onCategoryChange(categoryId: number | null): void {
+    this.selectedCategoryId = categoryId;
+    this.selectedSubCategoryId = null;
+    this.subCategories = [];
+    this.productDiscountsCurrentPage = 0;
+
+    if (categoryId !== null) {
+      this.isLoadingSubCategories = true;
+      this.categoriesApi
+        .getSubCategories(categoryId)
+        .pipe(
+          finalize(() => {
+            this.isLoadingSubCategories = false;
+            this.cdr.markForCheck();
+          }),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: subs => {
+            this.subCategories = subs;
+          },
+          error: () => {
+            /* non-critical */
+          },
+        });
+    }
+
+    this.loadProductDiscounts();
+  }
+
+  onSubCategoryChange(subCategoryId: number | null): void {
+    this.selectedSubCategoryId = subCategoryId;
+    this.productDiscountsCurrentPage = 0;
+    this.loadProductDiscounts();
+  }
+
+  onStatusFilterChange(): void {
+    this.productDiscountsCurrentPage = 0;
+    this.loadProductDiscounts();
+  }
+
+  clearProductFilters(): void {
+    this.selectedCategoryId = null;
+    this.selectedSubCategoryId = null;
+    this.selectedStatus = null;
+    this.subCategories = [];
+    this.productsSearchQuery = '';
+    this.productDiscountsCurrentPage = 0;
+    this.loadProductDiscounts();
+  }
+
+  get hasActiveProductFilters(): boolean {
+    return (
+      this.selectedCategoryId !== null ||
+      this.selectedSubCategoryId !== null ||
+      this.selectedStatus !== null ||
+      !!this.productsSearchQuery.trim()
+    );
+  }
+
+  get categoryOptions(): { label: string; value: number | null }[] {
+    return [
+      { label: 'All Categories', value: null },
+      ...this.categories.map(c => ({ label: c.name, value: c.id })),
+    ];
+  }
+
+  get subCategoryOptions(): { label: string; value: number | null }[] {
+    return [
+      { label: 'All Subcategories', value: null },
+      ...this.subCategories.map(s => ({ label: s.name, value: s.id })),
+    ];
+  }
+
+  onProductsSearchInput(): void {
+    this.searchSubject.next();
+  }
+
+  onProductsSearchClear(): void {
+    this.productsSearchQuery = '';
+    this.productDiscountsCurrentPage = 0;
+    this.loadProductDiscounts();
+  }
+
+  onProductsPageChange(event: TableLazyLoadEvent): void {
+    const rows = event.rows ?? this.productDiscountsPageSize;
+    const first = event.first ?? 0;
+    this.productDiscountsPageSize = rows;
+    this.productDiscountsCurrentPage = Math.floor(first / rows);
+    this.loadProductDiscounts();
+  }
+
+  loadProductDiscounts(): void {
+    if (!this.customerId) return;
+
+    const requestId = ++this.latestProductDiscountsRequestId;
+    this.isLoadingProductDiscounts = true;
+    this.cdr.detectChanges();
+
+    const params: Partial<CustomerProductDiscountIndexRequestRaw> = {
+      page: this.productDiscountsCurrentPage + 1,
+      page_size: this.productDiscountsPageSize,
+      query: this.productsSearchQuery.trim() || undefined,
+      category: this.selectedCategoryId ?? undefined,
+      sub_category: this.selectedSubCategoryId ?? undefined,
+      status: this.selectedStatus ?? 'ALL',
+    };
+
+    this.productDiscountsApi
+      .getDiscounts(this.customerId, params)
+      .pipe(
+        finalize(() => {
+          if (requestId !== this.latestProductDiscountsRequestId) return;
+          this.isLoadingProductDiscounts = false;
+          this.cdr.detectChanges();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: response => {
+          if (requestId !== this.latestProductDiscountsRequestId) return;
+          this.productDiscounts = (response.discounts ?? []).map(r => this.toEditableRow(r));
+          this.productDiscountsTotalRecords = response.meta?.total ?? 0;
+          this.cdr.detectChanges();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (requestId !== this.latestProductDiscountsRequestId) return;
+          console.error('Failed to load customer product discounts', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error?.message || 'Failed to load customer product discounts.',
+          });
+        },
+      });
+  }
+
+  private toEditableRow(row: CustomerProductDiscountIndexRow): EditableCustomerProductDiscountRow {
+    const discount = row.customerProductDiscount;
+    const currentPrice = discount?.adjustedPrice ?? discount?.price ?? row.defaultPrice;
+    return {
+      ...row,
+      isEditing: false,
+      editPrice: currentPrice,
+      isSaving: false,
+      isApproving: false,
+      isRejecting: false,
+      isDeleting: false,
+    };
+  }
+
+  onStartRowEdit(row: EditableCustomerProductDiscountRow): void {
+    const discount = row.customerProductDiscount;
+    const editPrice = discount?.adjustedPrice ?? discount?.price ?? row.defaultPrice;
+    this.productDiscounts = this.productDiscounts.map(item =>
+      item.id === row.id
+        ? {
+            ...item,
+            isEditing: true,
+            isSaving: false,
+            editPrice,
+          }
+        : item
+    );
+    this.cdr.detectChanges();
+  }
+
+  onCancelRowEdit(row: EditableCustomerProductDiscountRow): void {
+    const discount = row.customerProductDiscount;
+    const editPrice = discount?.adjustedPrice ?? discount?.price ?? row.defaultPrice;
+    this.productDiscounts = this.productDiscounts.map(item =>
+      item.id === row.id
+        ? {
+            ...item,
+            isEditing: false,
+            isSaving: false,
+            editPrice,
+          }
+        : item
+    );
+    this.cdr.detectChanges();
+  }
+
+  onSaveRow(row: EditableCustomerProductDiscountRow): void {
+    if (!this.customerId || !row.id || row.isSaving) return;
+
+    if (row.editPrice === null || row.editPrice === undefined || row.editPrice < 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Price',
+        detail: 'Price must be a valid non-negative number.',
+      });
+      return;
+    }
+
+    if (row.editPrice >= row.defaultPrice) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Price',
+        detail: 'Special price must be lower than the default price.',
+      });
+      return;
+    }
+
+    const existingPrice = this.getExistingDiscountPrice(row);
+    if (existingPrice !== null && this.isSamePrice(row.editPrice, existingPrice)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'No Changes',
+        detail: 'Enter a price different from the existing special price.',
+      });
+      return;
+    }
+
+    const priceValue = row.editPrice;
+
+    this.productDiscounts = this.productDiscounts.map(item =>
+      item.id === row.id ? { ...item, isSaving: true } : item
+    );
+    this.cdr.detectChanges();
+
+    if (!row.customerProductDiscount) {
+      // Create new discount
+      const payload: CustomerProductDiscountCreateRequestRaw = {
+        variationId: row.id,
+        price: priceValue,
+      };
+
+      this.productDiscountsApi
+        .create(this.customerId, payload)
+        .pipe(
+          finalize(() => {
+            this.productDiscounts = this.productDiscounts.map(item =>
+              item.id === row.id ? { ...item, isSaving: false } : item
+            );
+            this.cdr.detectChanges();
+          }),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Discount Submitted',
+              detail: 'New product discount submitted for approval.',
+            });
+            this.loadProductDiscounts();
+          },
+          error: (err: HttpErrorResponse) => {
+            console.error('Failed to create product discount', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to submit product discount.',
+            });
+          },
+        });
+    } else {
+      // Update existing discount
+      const payload: CustomerProductDiscountUpdateRequestRaw = {
+        price: priceValue,
+      };
+
+      this.productDiscountsApi
+        .update(this.customerId, row.id, payload)
+        .pipe(
+          finalize(() => {
+            this.productDiscounts = this.productDiscounts.map(item =>
+              item.id === row.id ? { ...item, isSaving: false } : item
+            );
+            this.cdr.detectChanges();
+          }),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Adjustment Submitted',
+              detail: 'Price adjustment submitted for approval.',
+            });
+            this.loadProductDiscounts();
+          },
+          error: (err: HttpErrorResponse) => {
+            console.error('Failed to update product discount', err);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to update product discount.',
+            });
+          },
+        });
+    }
+  }
+
+  onApproveDiscount(row: EditableCustomerProductDiscountRow): void {
+    if (!this.customerId || !row.id || row.isApproving) return;
+
+    this.productDiscounts = this.productDiscounts.map(item =>
+      item.id === row.id ? { ...item, isApproving: true } : item
+    );
+    this.cdr.detectChanges();
+
+    this.productDiscountsApi
+      .approve(this.customerId, row.id)
+      .pipe(
+        finalize(() => {
+          this.productDiscounts = this.productDiscounts.map(item =>
+            item.id === row.id ? { ...item, isApproving: false } : item
+          );
+          this.cdr.detectChanges();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Discount Approved',
+            detail: 'Special price discount has been approved.',
+          });
+          this.loadProductDiscounts();
+        },
+        error: (err: HttpErrorResponse) => {
+          console.error('Failed to approve discount', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error?.message || 'Failed to approve discount.',
+          });
+        },
+      });
+  }
+
+  onRejectDiscount(row: EditableCustomerProductDiscountRow): void {
+    if (!this.customerId || !row.id || row.isRejecting) return;
+
+    this.productDiscounts = this.productDiscounts.map(item =>
+      item.id === row.id ? { ...item, isRejecting: true } : item
+    );
+    this.cdr.detectChanges();
+
+    this.productDiscountsApi
+      .reject(this.customerId, row.id)
+      .pipe(
+        finalize(() => {
+          this.productDiscounts = this.productDiscounts.map(item =>
+            item.id === row.id ? { ...item, isRejecting: false } : item
+          );
+          this.cdr.detectChanges();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Discount Rejected',
+            detail: 'Pending discount has been rejected.',
+          });
+          this.loadProductDiscounts();
+        },
+        error: (err: HttpErrorResponse) => {
+          console.error('Failed to reject discount', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error?.message || 'Failed to reject discount.',
+          });
+        },
+      });
+  }
+
+  onDeleteDiscount(row: EditableCustomerProductDiscountRow): void {
+    if (!this.customerId || !row.id || row.isDeleting) return;
+
+    this.confirmationService.confirm({
+      message: `Are you sure you want to remove the special discount for "${row.product?.name || row.name}"?`,
+      header: 'Confirm Removal',
+      icon: 'pi pi-exclamation-triangle',
+      acceptButtonStyleClass: 'p-button-danger p-button-sm',
+      rejectButtonStyleClass: 'p-button-secondary p-button-text p-button-sm',
+      accept: () => {
+        this.productDiscounts = this.productDiscounts.map(item =>
+          item.id === row.id ? { ...item, isDeleting: true } : item
+        );
+        this.cdr.detectChanges();
+
+        this.productDiscountsApi
+          .delete(this.customerId!, row.id)
+          .pipe(
+            finalize(() => {
+              this.productDiscounts = this.productDiscounts.map(item =>
+                item.id === row.id ? { ...item, isDeleting: false } : item
+              );
+              this.cdr.detectChanges();
+            }),
+            takeUntil(this.destroy$)
+          )
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'info',
+                summary: 'Discount Removed',
+                detail: 'Special product discount has been removed.',
+              });
+              this.loadProductDiscounts();
+            },
+            error: (err: HttpErrorResponse) => {
+              console.error('Failed to delete product discount', err);
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Error',
+                detail: err.error?.message || 'Failed to remove discount.',
+              });
+            },
+          });
+      },
+    });
+  }
+
+  getStatusBadgeClass(status?: CustomerProductDiscountStatus | null): string {
+    switch (status) {
+      case CustomerProductDiscountStatus.APPROVED:
+        return 'status-badge-active';
+      case CustomerProductDiscountStatus.PENDING:
+        return 'status-badge-pending';
+      case CustomerProductDiscountStatus.PENDING_ADJUSTMENT:
+        return 'status-badge-adjustment';
+      case CustomerProductDiscountStatus.REJECTED:
+        return 'status-badge-rejected';
+      default:
+        return 'status-badge-none';
+    }
+  }
+
+  getStatusLabel(status?: CustomerProductDiscountStatus | null): string {
+    switch (status) {
+      case CustomerProductDiscountStatus.APPROVED:
+        return 'Active';
+      case CustomerProductDiscountStatus.PENDING:
+        return 'Pending Approval';
+      case CustomerProductDiscountStatus.PENDING_ADJUSTMENT:
+        return 'Pending Adjustment';
+      case CustomerProductDiscountStatus.REJECTED:
+        return 'Rejected';
+      default:
+        return 'No Discount';
+    }
+  }
+
+  hasCustomDiscount(row: EditableCustomerProductDiscountRow): boolean {
+    return !!row.customerProductDiscount;
+  }
+
+  isRowSaveDisabled(row: EditableCustomerProductDiscountRow): boolean {
+    if (row.isSaving || row.editPrice === null || row.editPrice === undefined || row.editPrice < 0) {
+      return true;
+    }
+
+    if (row.editPrice >= row.defaultPrice) {
+      return true;
+    }
+
+    const existingPrice = this.getExistingDiscountPrice(row);
+    return existingPrice !== null && this.isSamePrice(row.editPrice, existingPrice);
+  }
+
+  private getExistingDiscountPrice(row: EditableCustomerProductDiscountRow): number | null {
+    const discount = row.customerProductDiscount;
+    if (!discount) return null;
+    const current = discount.adjustedPrice ?? discount.price;
+    return current === null || current === undefined ? null : Number(current);
+  }
+
+  private isSamePrice(left: number, right: number): boolean {
+    return Math.abs(left - right) < 0.0001;
+  }
+
   saveDiscount(): void {
     if (!this.customerId) return;
     const val = this.discountInput();
@@ -204,7 +794,7 @@ export class CustomerDetailsPage implements OnInit {
       next: () => {
         this.savingDiscount.set(false);
         if (this.customer()) {
-          this.customer.update(c => c ? { ...c, discount: val } : null);
+          this.customer.update(c => (c ? { ...c, discount: val } : null));
         }
         this.messageService.add({
           severity: 'success',
@@ -232,7 +822,7 @@ export class CustomerDetailsPage implements OnInit {
         this.savingDiscount.set(false);
         this.discountInput.set(0);
         if (this.customer()) {
-          this.customer.update(c => c ? { ...c, discount: 0 } : null);
+          this.customer.update(c => (c ? { ...c, discount: 0 } : null));
         }
         this.messageService.add({
           severity: 'info',
@@ -261,7 +851,7 @@ export class CustomerDetailsPage implements OnInit {
       next: () => {
         this.savingNote.set(false);
         if (this.customer()) {
-          this.customer.update(c => c ? { ...c, note: val } : null);
+          this.customer.update(c => (c ? { ...c, note: val } : null));
         }
         this.messageService.add({
           severity: 'success',
@@ -289,7 +879,7 @@ export class CustomerDetailsPage implements OnInit {
         this.savingNote.set(false);
         this.noteInput.set('');
         if (this.customer()) {
-          this.customer.update(c => c ? { ...c, note: '' } : null);
+          this.customer.update(c => (c ? { ...c, note: '' } : null));
         }
         this.messageService.add({
           severity: 'info',

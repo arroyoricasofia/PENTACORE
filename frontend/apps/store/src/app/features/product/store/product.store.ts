@@ -5,7 +5,7 @@ import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
 import { ProductsApi, ProductDetailResponse, EdgebandingOption } from '../services/products-api';
 import { AttributeValue } from '@pentacore/models';
-import { getDefaultPrice } from '../../../shared/utils/get-default-price';
+import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../shared/utils/get-default-price';
 
 export interface ProductState {
   product: ProductDetailResponse | null;
@@ -105,6 +105,8 @@ export const ProductStore = signalStore(
 
   withComputed(store => ({
     productIncrement: computed(() => store.product()?.increment ?? 1),
+    hasCustomerDiscount: computed(() => hasCustomerDiscount(store.currentVariation())),
+    originalRetailPrice: computed(() => getOriginalRetailPrice(store.currentVariation())),
     currentStock: computed(() => {
       const v = store.currentVariation();
       const selectedWhId = store.selectedWarehouseId();
@@ -123,8 +125,12 @@ export const ProductStore = signalStore(
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      const selectedWhId = store.selectedWarehouseId();
       if (v) {
+        // If customer has an active discount, it takes priority over warehouse price
+        if (hasCustomerDiscount(v)) {
+          return getDefaultPrice(v);
+        }
+        const selectedWhId = store.selectedWarehouseId();
         if (selectedWhId && v.prices) {
           const match = v.prices.find(price => price.warehouseId === selectedWhId);
           if (match && match.price != null) {
@@ -139,18 +145,19 @@ export const ProductStore = signalStore(
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      const selectedWhId = store.selectedWarehouseId();
       let price = 0;
       if (v) {
-        if (selectedWhId && v.prices) {
-          const match = v.prices.find(pObj => pObj.warehouseId === selectedWhId);
-          if (match && match.price != null) {
-            price = match.price;
+        // If customer has an active discount, it takes priority over warehouse price
+        if (hasCustomerDiscount(v)) {
+          price = getDefaultPrice(v);
+        } else {
+          const selectedWhId = store.selectedWarehouseId();
+          if (selectedWhId && v.prices) {
+            const match = v.prices.find(pObj => pObj.warehouseId === selectedWhId);
+            price = match && match.price != null ? match.price : getDefaultPrice(v);
           } else {
             price = getDefaultPrice(v);
           }
-        } else {
-          price = getDefaultPrice(v);
         }
       } else {
         price = p.price ?? 0;

@@ -685,7 +685,15 @@ export class CustomerPaymentMethodSchema extends BaseModel {
 }
 
 export class CustomerProductDiscountSchema extends BaseModel {
-  static $columns = ['userId', 'variationId', 'price', 'createdAt', 'updatedAt'] as const
+  static $columns = [
+    'userId',
+    'variationId',
+    'price',
+    'adjustedPrice',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ] as const
   $columns = CustomerProductDiscountSchema.$columns
   @column()
   declare userId: string
@@ -693,6 +701,10 @@ export class CustomerProductDiscountSchema extends BaseModel {
   declare variationId: number
   @column()
   declare price: string
+  @column()
+  declare adjustedPrice: string | null
+  @column()
+  declare status: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })

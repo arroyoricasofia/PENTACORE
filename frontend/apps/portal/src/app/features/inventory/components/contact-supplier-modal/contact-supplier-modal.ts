@@ -123,9 +123,9 @@ export class ContactSupplierModal {
   private originalMap = new Map<string, { status: SupplierContactStatus; quantityPromised: number | null; price: number | null }>();
 
   readonly contactStatusOptions: { label: string; value: SupplierContactStatus }[] = [
-    { label: 'Not Contacted', value: 'NOT_CONTACTED' },
+    { label: 'No Record', value: 'NOT_CONTACTED' },
     { label: 'Contacted', value: 'CONTACTED' },
-    { label: 'Responded', value: 'RESPONDED' },
+    { label: 'Active', value: 'RESPONDED' },
   ];
 
   constructor() {
@@ -229,8 +229,8 @@ export class ContactSupplierModal {
   getStatusLabel(status: SupplierContactStatus): string {
     switch (status) {
       case 'CONTACTED': return 'Contacted';
-      case 'RESPONDED': return 'Responded';
-      default: return 'Not Contacted';
+      case 'RESPONDED': return 'Active';
+      default: return 'No Record';
     }
   }
 

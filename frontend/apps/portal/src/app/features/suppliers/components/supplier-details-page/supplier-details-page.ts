@@ -23,6 +23,7 @@ import { TagModule } from 'primeng/tag';
 import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
+import { PopoverModule } from 'primeng/popover';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -74,6 +75,7 @@ type TagSeverity = 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contr
     SkeletonModule,
     TooltipModule,
     MenuModule,
+    PopoverModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './supplier-details-page.html',
@@ -101,6 +103,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
   isLoadingSupplier = true;
   apiError: string | null = null;
   isDeleting = false;
+  activeActionRow: EditableSupplierStockRow | null = null;
 
   products: EditableSupplierStockRow[] = [];
   isLoadingProducts = false;
@@ -118,9 +121,8 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
 
   readonly statusFilterOptions = [
     { label: 'All Statuses', value: null },
-    { label: 'Responded', value: 'RESPONDED' },
-    { label: 'Contacted', value: 'CONTACTED' },
-    { label: 'Not Contacted', value: 'NOT_CONTACTED' },
+    { label: 'Active', value: 'RESPONDED' },
+    { label: 'No Record', value: 'NOT_CONTACTED' },
   ];
 
   productsSearchQuery = '';
@@ -623,9 +625,9 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
       case 'CONTACTED':
         return 'Contacted';
       case 'RESPONDED':
-        return 'Responded';
+        return 'Active';
       case 'NOT_CONTACTED':
-        return 'Not Contacted';
+        return 'No Record';
       default:
         return status ? status.replace(/_/g, ' ') : 'Not Contacted';
     }
@@ -648,7 +650,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
 
     if (this.hasStockOrPrice(row)) {
       items.push({
-        label: 'Create PO',
+        label: 'Create Purchase Order',
         icon: 'pi pi-shopping-cart',
         command: () => this.onCreatePurchaseOrder(row),
       });

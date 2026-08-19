@@ -155,7 +155,33 @@ router
       .apiOnly()
       .only(['update', 'destroy'])
 
-    // Customer Discounts
+    // Customer Product Discounts
+    router.get('customers/:customer_id/product-discounts', [
+      controllers.CustomerProductDiscounts,
+      'index',
+    ])
+    router.post('customers/:customer_id/product-discounts', [
+      controllers.CustomerProductDiscounts,
+      'store',
+    ])
+    router.patch('customers/:customer_id/product-discounts/:variation_id', [
+      controllers.CustomerProductDiscounts,
+      'update',
+    ])
+    router.patch('customers/:customer_id/product-discounts/:variation_id/approve', [
+      controllers.CustomerProductDiscounts,
+      'approve',
+    ])
+    router.patch('customers/:customer_id/product-discounts/:variation_id/reject', [
+      controllers.CustomerProductDiscounts,
+      'reject',
+    ])
+    router.delete('customers/:customer_id/product-discounts/:variation_id', [
+      controllers.CustomerProductDiscounts,
+      'destroy',
+    ])
+
+    // Customer Notes
     router
       .resource('customer-notes', controllers.CustomerNotes)
       .apiOnly()

@@ -33,6 +33,7 @@ import CustomerSocial from '#models/customer_social'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
 import UserRole from '#models/user_role'
+import CustomerProductDiscount from '#models/customer_product_discount'
 import WarehouseScopeModel from '#models/warehouse_scope'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
@@ -349,6 +350,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'agentId',
   })
   declare agentOrders: HasMany<typeof CustomerOrder>
+
+  @hasMany(() => CustomerProductDiscount, {
+    foreignKey: 'userId',
+  })
+  declare customerProductDiscounts: HasMany<typeof CustomerProductDiscount>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

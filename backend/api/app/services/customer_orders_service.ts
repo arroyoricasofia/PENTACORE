@@ -16,9 +16,11 @@ import { CustomerCartItemsService } from '#services/customer_cart_items_service'
 import { FilesService } from '#services/files_service'
 import { NotificationsService } from '#services/notifications_service'
 import CustomerProfile from '#models/customer_profile'
+import CustomerProductDiscount from '#models/customer_product_discount'
 import WalletTransaction from '#models/wallet_transaction'
 import {
   CustomerOrderStatus,
+  CustomerProductDiscountStatus,
   CouponType,
   PaymentApprovalStatus,
   PaymentApprovalType,
@@ -315,7 +317,23 @@ export class CustomerOrdersService {
     }
   }
 
-  private resolveVariationUnitPrice(variation: Variation, warehouseId?: string | null): number {
+  private resolveVariationUnitPrice(
+    variation: Variation,
+    warehouseId?: string | null,
+    customerDiscount?: CustomerProductDiscount | null
+  ): number {
+    // 1. Customer Product Discount (Approved or Pending Adjustment)
+    if (
+      customerDiscount &&
+      (customerDiscount.status === CustomerProductDiscountStatus.APPROVED ||
+        customerDiscount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+      customerDiscount.price !== null &&
+      customerDiscount.price !== undefined
+    ) {
+      return Number(customerDiscount.price)
+    }
+
+    // 2. Warehouse-specific or Default Warehouse Price
     if (variation.prices && variation.prices.length > 0) {
       if (warehouseId) {
         const match = variation.prices.find((p) => p.warehouseId === warehouseId)
@@ -329,6 +347,8 @@ export class CustomerOrdersService {
         return Number(defaultWhPrice.price)
       }
     }
+
+    // 3. Fallback SRP / Base Price
     return Number(variation.srp) || Number(variation.price) || 0
   }
 
@@ -349,6 +369,21 @@ export class CustomerOrdersService {
           pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
 
+      // Batch-fetch active Customer Product Discounts for this customer
+      const customerDiscountsMap = new Map<number, CustomerProductDiscount>()
+      if (userId) {
+        const discounts = await CustomerProductDiscount.query({ client: trx })
+          .where('user_id', userId)
+          .whereIn('status', [
+            CustomerProductDiscountStatus.APPROVED,
+            CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+          ])
+          .whereIn('variation_id', variationIds)
+        for (const d of discounts) {
+          customerDiscountsMap.set(d.variationId, d)
+        }
+      }
+
       let subtotal = 0
       const orderItemsData = data.items.map((item: { variationId: number; quantity: number }) => {
         const variation = variations.find((v) => v.id === item.variationId)
@@ -364,7 +399,12 @@ export class CustomerOrdersService {
           )
         }
 
-        const price = this.resolveVariationUnitPrice(variation, resolvedWarehouseId)
+        const customerDiscount = customerDiscountsMap.get(variation.id) ?? null
+        const price = this.resolveVariationUnitPrice(
+          variation,
+          resolvedWarehouseId,
+          customerDiscount
+        )
 
         // Guard: reject checkout if the resolved selling price is zero.
         // This prevents ₱0 orders from accidental unpriced variations reaching checkout.
@@ -948,7 +988,22 @@ export class CustomerOrdersService {
               })
               .firstOrFail()
 
-            const unitPriceVal = this.resolveVariationUnitPrice(variation, trxOrder.warehouseId)
+            const customerDiscount = trxOrder.userId
+              ? await CustomerProductDiscount.query({ client: trx })
+                  .where('user_id', trxOrder.userId)
+                  .where('variation_id', newItem.variationId)
+                  .whereIn('status', [
+                    CustomerProductDiscountStatus.APPROVED,
+                    CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+                  ])
+                  .first()
+              : null
+
+            const unitPriceVal = this.resolveVariationUnitPrice(
+              variation,
+              trxOrder.warehouseId,
+              customerDiscount
+            )
             const subtotal = unitPriceVal * newItem.quantity
             totalAmount += subtotal
 

@@ -68,4 +68,48 @@ describe('PaymentApprovalDetailsPage', () => {
     } as unknown as PaymentApproval;
     expect(component.isCustomerOrder).toBe(false);
   });
+
+  it('should return human-readable target labels and proper router links', () => {
+    // Customer order with tracking number
+    component.approval = {
+      id: 'app-10',
+      targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+      targetId: 'uuid-ord-1',
+      customerOrder: { trackingIdNumber: 42 },
+    } as unknown as PaymentApproval;
+    expect(component.targetDisplayLabel).toBe('Customer Order (ORD-000042)');
+    expect(component.targetRouterLink).toEqual(['/orders', 'uuid-ord-1']);
+    expect(component.targetIcon).toBe('pi pi-shopping-bag');
+
+    // Customer order without tracking number
+    component.approval = {
+      id: 'app-11',
+      targetType: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+      targetId: 'uuid-ord-2',
+    } as unknown as PaymentApproval;
+    expect(component.targetDisplayLabel).toBe('Customer Order');
+    expect(component.targetRouterLink).toEqual(['/orders', 'uuid-ord-2']);
+
+    // Wallet Cash-In
+    component.approval = {
+      id: 'app-12',
+      targetType: PaymentApprovalType.WALLET_CASH_IN,
+      targetId: 'uuid-topup-1',
+      requestedByUserId: 'usr-1',
+    } as unknown as PaymentApproval;
+    expect(component.targetDisplayLabel).toBe('E-Wallet Cash-In');
+    expect(component.targetRouterLink).toEqual(['/customers', 'usr-1']);
+    expect(component.targetIcon).toBe('pi pi-wallet');
+
+    // Refund
+    component.approval = {
+      id: 'app-13',
+      targetType: PaymentApprovalType.REFUND,
+      targetId: 'uuid-ref-1',
+    } as unknown as PaymentApproval;
+    expect(component.targetDisplayLabel).toBe('Refund Request');
+    expect(component.targetRouterLink).toEqual(['/requests/refunds', 'uuid-ref-1']);
+    expect(component.targetIcon).toBe('pi pi-replay');
+  });
 });
+
