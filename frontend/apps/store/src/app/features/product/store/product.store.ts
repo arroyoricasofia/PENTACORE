@@ -227,6 +227,46 @@ export const ProductStore = signalStore(
 
     resetState: () => patchState(store, { ...initialState }),
 
+    setProduct: (response: ProductDetailResponse) => {
+      const initialAttributes: Record<string, string> = {};
+      response.attributes?.forEach(attr => {
+        if (attr.values.length > 0) {
+          initialAttributes[attr.name] = attr.values[0];
+        }
+      });
+
+      // Auto select default warehouse
+      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+      if (response.variations) {
+        for (const v of response.variations) {
+          if (v.prices) {
+            for (const p of v.prices) {
+              if (p.warehouseId && !map.has(p.warehouseId)) {
+                map.set(p.warehouseId, {
+                  id: p.warehouseId,
+                  name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
+                  isDefault: p.warehouse?.isDefault ?? false,
+                });
+              }
+            }
+          }
+        }
+      }
+      const warehouses = Array.from(map.values()).sort(
+        (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
+      );
+      const defaultWh = warehouses[0] ?? null;
+
+      patchState(store, {
+        product: response,
+        selectedAttributes: initialAttributes,
+        selectedWarehouseId: defaultWh ? defaultWh.id : null,
+        quantity: response.increment ?? 1,
+        loading: false,
+        error: null,
+      });
+    },
+
     loadProduct: rxMethod<string | number>(
       pipe(
         tap(_id => {
@@ -271,6 +311,7 @@ export const ProductStore = signalStore(
                   selectedWarehouseId: defaultWh ? defaultWh.id : null,
                   quantity: response.increment ?? 1,
                   loading: false,
+                  error: null,
                 });
               },
               error: (err: unknown) => {

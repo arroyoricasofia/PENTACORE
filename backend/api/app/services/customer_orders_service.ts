@@ -166,12 +166,12 @@ export class CustomerOrdersService {
       query.where('created_at', '<=', request.to)
     }
 
-    if (request.status) {
+    if (request.status && request.status.length > 0) {
       query.whereIn('id', (subquery) => {
         subquery
           .select('order_id')
           .from('order_status_histories as osh1')
-          .where('osh1.status', request.status!)
+          .whereIn('osh1.status', request.status!)
           .whereRaw(
             'osh1.created_at = (SELECT MAX(created_at) FROM order_status_histories as osh2 WHERE osh2.order_id = osh1.order_id)'
           )

@@ -87,7 +87,10 @@ export class ProductPage implements OnInit {
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('slug-and-id');
     if (id) {
-      this.store.loadProduct(id);
+      const currentProduct = this.store.product();
+      if (!currentProduct || (currentProduct.slug !== id && String(currentProduct.id) !== id)) {
+        this.store.loadProduct(id);
+      }
     } else {
       console.warn('[ProductPage] No slug-and-id found in route params');
     }

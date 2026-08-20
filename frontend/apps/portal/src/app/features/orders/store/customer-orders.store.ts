@@ -13,7 +13,8 @@ interface CustomerOrdersState {
   loading: boolean;
   error: string | null;
   search: string;
-  status: CustomerOrderStatus | null;
+  status: CustomerOrderStatus | CustomerOrderStatus[] | null;
+  statusGroup: string | null;
   warehouseId: string | null;
   userId: string | null;
   from: Date | null;
@@ -29,6 +30,7 @@ const initialState: CustomerOrdersState = {
   error: null,
   search: '',
   status: null,
+  statusGroup: 'all',
   warehouseId: null,
   userId: null,
   from: null,
@@ -61,7 +63,10 @@ export const CustomerOrdersStore = signalStore(
 
   withMethods((store, api = inject(CustomerOrdersApiService)) => ({
     setSearch: (search: string) => patchState(store, { search, page: 1 }),
-    setStatus: (status: CustomerOrderStatus | null) => patchState(store, { status, page: 1 }),
+    setStatus: (status: CustomerOrderStatus | CustomerOrderStatus[] | null) =>
+      patchState(store, { status, page: 1 }),
+    setStatusGroup: (statusGroup: string | null, statuses: CustomerOrderStatus[] | null) =>
+      patchState(store, { statusGroup, status: statuses, page: 1 }),
     setWarehouseId: (warehouseId: string | null) => patchState(store, { warehouseId, page: 1 }),
     setUserId: (userId: string | null) => patchState(store, { userId, page: 1 }),
     setFrom: (from: Date | null) => patchState(store, { from, page: 1 }),

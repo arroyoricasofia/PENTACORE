@@ -12,9 +12,10 @@ export const CustomerIndexRequestSchema =
         query: z.string().optional(),
         inactivity: z.enum(['active', 'inactive']).optional(),
         inactivityReason: z.enum(['no_orders_ever', 'no_order_in_last_14_days']).optional(),
+        hasPendingDiscounts: z.coerce.boolean().optional(),
         orderStartDate: z.string().optional(),
         orderEndDate: z.string().optional(),
-        sort: z.enum(['createdAt', 'lastOrderAt', 'ordersCount']).optional().default('createdAt'),
+        sort: z.enum(['createdAt', 'lastOrderAt', 'ordersCount', 'pendingDiscounts']).optional().default('createdAt'),
         direction: z.enum(['asc', 'desc']).optional().default('desc'),
     })
 

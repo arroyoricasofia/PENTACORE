@@ -44,6 +44,7 @@ export interface User {
     customerProductDiscounts?: CustomerProductDiscount[] | null
     ordersCount?: number | null
     lastOrderAt?: string | null
+    pendingDiscountsCount?: number | null
     isInactive?: boolean
     inactivityReason?: CustomerActivityReason | null
     temporaryRoleAssignments?: TemporaryRoleAssignment[]

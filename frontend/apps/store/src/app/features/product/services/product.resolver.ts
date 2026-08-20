@@ -2,16 +2,16 @@ import { ResolveFn } from '@angular/router';
 import { inject } from '@angular/core';
 import { Title, Meta } from '@angular/platform-browser';
 import { DOCUMENT } from '@angular/common';
-import { catchError, filter, map, of, take, timeout } from 'rxjs';
+import { catchError, map, of } from 'rxjs';
 import { ProductStore } from '../store/product.store';
-import { ProductDetailResponse } from './products-api';
+import { ProductsApi, ProductDetailResponse } from './products-api';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
-import { toObservable } from '@angular/core/rxjs-interop';
 import { getImageUrl } from '../../../core/services/get-image-url';
 import { getDefaultPrice } from '../../../shared/utils/get-default-price';
 
 export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) => {
   const store = inject(ProductStore);
+  const productsApi = inject(ProductsApi);
   const titleService = inject(Title);
   const meta = inject(Meta);
   const document = inject(DOCUMENT);
@@ -19,23 +19,27 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
 
   const id = route.paramMap.get('slug-and-id');
   if (!id) {
+    const brandName = brandTheme.companyName();
+    titleService.setTitle(`Product Not Found | ${brandName}`);
+    meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     return of(null);
   }
 
-  store.loadProduct(id);
-
-  return toObservable(store.product).pipe(
-    filter((product) => product !== undefined), // adjust to your store's "not yet loaded" sentinel
-    take(1),
-    timeout(8000), // don't block navigation forever if the fetch hangs
+  return productsApi.getProduct(id).pipe(
     map((product) => {
       const brandName = brandTheme.companyName();
 
       if (!product) {
         titleService.setTitle(`Product Not Found | ${brandName}`);
-        meta.updateTag({ name: 'robots', content: 'noindex' });
+        meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
         return null;
       }
+
+      // Explicitly allow search engines to index valid products
+      meta.updateTag({ name: 'robots', content: 'index, follow' });
+
+      // Hydrate the store immediately so UI components render without layout shift or delay
+      store.setProduct(product);
 
       const primaryVariation = product.defaultVariation || product.variations?.[0];
       const pageTitle = `${product.name} | ${brandName}`;
@@ -67,7 +71,7 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
       const productUrl =
         typeof window !== 'undefined'
           ? window.location.href
-          : `https://pentacore.app/product/${product.slug}`;
+          : `https://store.pentacore.ph/product/${product.slug}`;
 
       // canonical link
       let link = document.querySelector<HTMLLinkElement>("link[rel='canonical']");
@@ -84,7 +88,7 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
           '@type': 'ListItem',
           position: 1,
           name: 'Home',
-          item: typeof window !== 'undefined' ? window.location.origin : 'https://pentacore.app',
+          item: typeof window !== 'undefined' ? window.location.origin : 'https://store.pentacore.ph',
         },
       ];
 
@@ -95,7 +99,7 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
           name: product.category.name,
           item: typeof window !== 'undefined'
             ? `${window.location.origin}/?category=${product.category.id}`
-            : `https://pentacore.app/?category=${product.category.id}`,
+            : `https://store.pentacore.ph/?category=${product.category.id}`,
         });
       }
 
@@ -152,6 +156,12 @@ export const productResolver: ResolveFn<ProductDetailResponse | null> = (route) 
 
       return product;
     }),
-    catchError(() => of(null))
+    catchError((err) => {
+      console.error('[productResolver] Failed to load product:', err);
+      const brandName = brandTheme.companyName();
+      titleService.setTitle(`Product Not Found | ${brandName}`);
+      meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
+      return of(null);
+    })
   );
 };

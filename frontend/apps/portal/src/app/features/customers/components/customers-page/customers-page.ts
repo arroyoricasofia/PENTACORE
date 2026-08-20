@@ -57,6 +57,7 @@ export class CustomersPage implements OnInit {
   searchValue = signal('');
   selectedFilter = 'All';
   selectedActivity: 'all' | 'active' | 'inactive' | 'never' = 'all';
+  selectedDiscountsFilter: 'all' | 'pending' = 'all';
   orderDateRange: Date[] | null = null;
   selectedSort = 'createdAt:desc';
   filteredSuggestions: string[] = [];
@@ -65,6 +66,11 @@ export class CustomersPage implements OnInit {
     { label: 'All', value: 'All' },
     { label: 'Registered', value: 'Registered' },
     { label: 'Guest', value: 'Guest' },
+  ];
+
+  discountsFilterOptions = [
+    { label: 'All Discounts', value: 'all' },
+    { label: 'Pending Approvals', value: 'pending' },
   ];
 
   activityOptions = [
@@ -76,6 +82,7 @@ export class CustomersPage implements OnInit {
 
   sortOptions = [
     { label: 'Newest customer', value: 'createdAt:desc' },
+    { label: 'Pending discounts first', value: 'pendingDiscounts:desc' },
     { label: 'Last order: newest', value: 'lastOrderAt:desc' },
     { label: 'Last order: oldest', value: 'lastOrderAt:asc' },
     { label: 'Most orders', value: 'ordersCount:desc' },
@@ -104,6 +111,7 @@ export class CustomersPage implements OnInit {
       orders: c.ordersCount ?? 0,
       isInactive: c.isInactive ?? false,
       inactivityReason: c.inactivityReason ?? null,
+      pendingDiscountsCount: Number(c.pendingDiscountsCount || 0),
       lastOrderAt: c.lastOrderAt
         ? this.datePipe.transform(c.lastOrderAt, 'MMMM d, y, h:mm a')
         : null,
@@ -112,6 +120,11 @@ export class CustomersPage implements OnInit {
 
   onActivityChange() {
     this.store.setActivityFilter(this.selectedActivity);
+    this.store.load();
+  }
+
+  onDiscountsFilterChange() {
+    this.store.setPendingDiscountsFilter(this.selectedDiscountsFilter === 'pending');
     this.store.load();
   }
 
@@ -137,7 +150,7 @@ export class CustomersPage implements OnInit {
 
   onSortChange() {
     const [sort, direction] = this.selectedSort.split(':') as [
-      'createdAt' | 'lastOrderAt' | 'ordersCount',
+      'createdAt' | 'lastOrderAt' | 'ordersCount' | 'pendingDiscounts',
       'asc' | 'desc',
     ];
     this.store.setSort(sort, direction);

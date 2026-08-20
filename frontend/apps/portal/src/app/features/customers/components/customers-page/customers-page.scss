@@ -59,7 +59,13 @@ $md: 768px;
   cursor: pointer;
   transition:
     box-shadow 0.2s,
-    transform 0.2s;
+    transform 0.2s,
+    border-color 0.2s;
+
+  &.has-pending-discounts {
+    border-left: 4px solid #f59e0b;
+    background-color: #fffdfa;
+  }
 
   @media (max-width: $md) {
     flex-direction: column;
@@ -106,6 +112,23 @@ $md: 768px;
       background-color: rgb(218, 225, 228);
       color: var(--p-grey-500);
       border: 1px solid var(--p-grey-50);
+    }
+
+    &.badge-pending-discounts {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+      border-radius: 9999px;
+      padding: 0.2rem 0.65rem;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+      font-weight: 600;
+
+      i {
+        font-size: 0.75rem;
+      }
     }
   }
 

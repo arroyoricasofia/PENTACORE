@@ -32,6 +32,7 @@ import { CustomerProductDiscountsApiService } from '../../services/customer-prod
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import {
   CustomerOrder,
+  CustomerOrderStatus,
   CustomerSocial,
   SocialPlatform,
   User,
@@ -49,8 +50,16 @@ import {
 } from '@pentacore/validators';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
-import { forkJoin, Subject, Subscription, finalize, takeUntil } from 'rxjs';
+import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
+
+export interface MappedCustomerOrder {
+  id: string;
+  trackingId: string;
+  orderDate: string;
+  total: number;
+  status: string;
+}
 
 export interface MappedCustomerDetail {
   id: string;
@@ -71,13 +80,7 @@ export interface MappedCustomerDetail {
   noteUpdatedBy: string | null;
   noteUpdatedAt: string | null;
   noteAuthorName: string | null;
-  orders: {
-    id: string;
-    trackingId: string;
-    orderDate: string;
-    total: number;
-    status: string;
-  }[];
+  orders?: MappedCustomerOrder[];
 }
 
 export interface EditableCustomerProductDiscountRow extends CustomerProductDiscountIndexRow {
@@ -141,6 +144,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   customerId: string | null = null;
   customer = signal<MappedCustomerDetail | null>(null);
   errorMessage = signal<string | null>(null);
+  pendingDiscountsCount = signal<number>(0);
 
   // Edit states
   discountInput = signal<number>(0);
@@ -155,6 +159,14 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   productDiscountsPageSize = 10;
   productDiscountsCurrentPage = 0;
   private latestProductDiscountsRequestId = 0;
+
+  // Orders Table State
+  orders: MappedCustomerOrder[] = [];
+  isLoadingOrders = false;
+  ordersTotalRecords = 0;
+  ordersPageSize = 10;
+  ordersCurrentPage = 0;
+  private latestOrdersRequestId = 0;
 
   activeActionRow: EditableCustomerProductDiscountRow | null = null;
 
@@ -190,12 +202,18 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
     if (this.customerId) {
       this.fetchData(this.customerId);
       this.loadCategories();
+      this.loadProductDiscounts();
+    } else {
+      this.errorMessage.set('Customer ID is missing from route.');
+      this.loading.set(false);
     }
 
-    this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
-      this.productDiscountsCurrentPage = 0;
-      this.loadProductDiscounts();
-    });
+    this.searchSub = this.searchSubject
+      .pipe(debounceTime(300), takeUntil(this.destroy$))
+      .subscribe(() => {
+        this.productDiscountsCurrentPage = 0;
+        this.loadProductDiscounts();
+      });
   }
 
   ngOnDestroy(): void {
@@ -208,79 +226,299 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    forkJoin({
-      customer: this.customersApi.get(id),
-      orders: this.ordersApi.getAll({ userId: id }),
-    }).subscribe({
-      next: (res: {
-        customer: { data: User } | User;
-        orders: { data: CustomerOrder[] } | CustomerOrder[];
-      }) => {
-        const user = 'data' in res.customer ? res.customer.data : res.customer;
-        const orders = 'data' in res.orders ? res.orders.data : res.orders;
+    this.customersApi
+      .get(id)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res: { data: User } | User) => {
+          const user = 'data' in res ? res.data : res;
 
-        const profile = user.customerProfile;
-        const discountVal = profile?.discount ?? 0;
-        const noteVal = profile?.note ?? '';
+          const profile = user.customerProfile;
+          const discountVal = profile?.discount ?? 0;
+          const noteVal = profile?.note ?? '';
 
-        this.discountInput.set(discountVal);
-        this.noteInput.set(noteVal);
+          this.discountInput.set(discountVal);
+          this.noteInput.set(noteVal);
 
-        this.customer.set({
-          id: user.id || '',
-          name: user.name || `${user.firstName} ${user.lastName}`,
-          type: user.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
-          companyName: profile?.companyName || 'N/A',
-          email: user.email || null,
-          lastOnline: user.lastLoginAt
-            ? this.datePipe.transform(user.lastLoginAt, 'MMMM d, y h:mm a') || 'Never'
-            : 'Never',
-          isInactive: user.isInactive ?? false,
-          inactivityReason: user.inactivityReason ?? null,
-          registeredAt: user.createdAt
-            ? this.datePipe.transform(user.createdAt, 'MMMM d, y h:mm a') || 'N/A'
-            : 'N/A',
-          lastOrderAt: user.lastOrderAt
-            ? this.datePipe.transform(user.lastOrderAt, 'MMMM d, y h:mm a') || 'Never'
-            : 'Never',
-          facebook:
-            user.customerSocials?.find(
-              (s: CustomerSocial) => s.platform === SocialPlatform.FACEBOOK
-            )?.url || 'N/A',
-          linkedin:
-            user.customerSocials?.find(
-              (s: CustomerSocial) => s.platform === SocialPlatform.LINKEDIN
-            )?.url || 'N/A',
-          website:
-            user.customerSocials?.find((s: CustomerSocial) => s.platform === SocialPlatform.WEBSITE)
-              ?.url || 'N/A',
-          discount: discountVal,
-          note: noteVal,
-          noteUpdatedBy: profile?.noteUpdatedBy || null,
-          noteUpdatedAt: profile?.noteUpdatedAt
-            ? this.datePipe.transform(profile.noteUpdatedAt, 'MMMM d, y h:mm a')
-            : null,
-          noteAuthorName: profile?.noteAuthor
-            ? `${profile.noteAuthor.firstName || ''} ${profile.noteAuthor.lastName || ''}`.trim() || profile.noteAuthor.email
-            : null,
-          orders: orders.map((o: CustomerOrder) => ({
+          const initialPendingCount = (user.customerProductDiscounts || []).filter(
+            d =>
+              d.status === CustomerProductDiscountStatus.PENDING ||
+              d.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT
+          ).length;
+          this.pendingDiscountsCount.set(initialPendingCount);
+
+          this.customer.set({
+            id: user.id || '',
+            name: user.name || `${user.firstName} ${user.lastName}`,
+            type: user.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
+            companyName: profile?.companyName || 'N/A',
+            email: user.email || null,
+            lastOnline: user.lastLoginAt
+              ? this.datePipe.transform(user.lastLoginAt, 'MMMM d, y h:mm a') || 'Never'
+              : 'Never',
+            isInactive: user.isInactive ?? false,
+            inactivityReason: user.inactivityReason ?? null,
+            registeredAt: user.createdAt
+              ? this.datePipe.transform(user.createdAt, 'MMMM d, y h:mm a') || 'N/A'
+              : 'N/A',
+            lastOrderAt: user.lastOrderAt
+              ? this.datePipe.transform(user.lastOrderAt, 'MMMM d, y h:mm a') || 'Never'
+              : 'Never',
+            facebook:
+              user.customerSocials?.find(
+                (s: CustomerSocial) => s.platform === SocialPlatform.FACEBOOK
+              )?.url || 'N/A',
+            linkedin:
+              user.customerSocials?.find(
+                (s: CustomerSocial) => s.platform === SocialPlatform.LINKEDIN
+              )?.url || 'N/A',
+            website:
+              user.customerSocials?.find((s: CustomerSocial) => s.platform === SocialPlatform.WEBSITE)
+                ?.url || 'N/A',
+            discount: discountVal,
+            note: noteVal,
+            noteUpdatedBy: profile?.noteUpdatedBy || null,
+            noteUpdatedAt: profile?.noteUpdatedAt
+              ? this.datePipe.transform(profile.noteUpdatedAt, 'MMMM d, y h:mm a')
+              : null,
+            noteAuthorName: profile?.noteAuthor
+              ? `${profile.noteAuthor.firstName || ''} ${profile.noteAuthor.lastName || ''}`.trim() ||
+                profile.noteAuthor.email
+              : null,
+          });
+          this.loading.set(false);
+          this.loadOrders();
+        },
+        error: err => {
+          console.error('Failed to load customer details', err);
+          this.errorMessage.set(
+            err.error?.message || err.message || 'Failed to load customer details. Please try again.'
+          );
+          this.loading.set(false);
+        },
+      });
+  }
+
+  onOrdersPageChange(event: TableLazyLoadEvent): void {
+    const rows = event.rows ?? this.ordersPageSize;
+    const first = event.first ?? 0;
+    this.ordersPageSize = rows;
+    this.ordersCurrentPage = Math.floor(first / rows);
+    this.loadOrders();
+  }
+
+  loadOrders(): void {
+    if (!this.customerId) return;
+
+    const requestId = ++this.latestOrdersRequestId;
+    this.isLoadingOrders = true;
+    this.cdr.detectChanges();
+
+    this.ordersApi
+      .getAll({
+        userId: this.customerId,
+        page: this.ordersCurrentPage + 1,
+      })
+      .pipe(
+        finalize(() => {
+          if (requestId !== this.latestOrdersRequestId) return;
+          this.isLoadingOrders = false;
+          this.cdr.detectChanges();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: response => {
+          if (requestId !== this.latestOrdersRequestId) return;
+          const orderList = Array.isArray(response)
+            ? response
+            : 'data' in response && Array.isArray(response.data)
+              ? response.data
+              : [];
+          this.orders = orderList.map((o: CustomerOrder) => ({
             id: o.id,
             trackingId: o.trackingId || o.id,
             orderDate: this.datePipe.transform(o.createdAt, 'MMMM d, y') || '',
             total: parseFloat(o.totalAmount || '0'),
-            status: o.statusHistory?.[0]?.status || 'Unknown',
-          })),
-        });
-        this.loading.set(false);
-      },
-      error: err => {
-        console.error('Failed to load customer details', err);
-        this.errorMessage.set(
-          err.error?.message || err.message || 'Failed to load customer details. Please try again.'
-        );
-        this.loading.set(false);
-      },
-    });
+            status: o.statusHistory?.[0]?.status || (o as unknown as { status?: string }).status || 'Unknown',
+          }));
+          this.ordersTotalRecords = response.meta?.total ?? this.orders.length;
+          this.cdr.detectChanges();
+        },
+        error: (err: HttpErrorResponse) => {
+          if (requestId !== this.latestOrdersRequestId) return;
+          console.error('Failed to load customer orders', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: err.error?.message || 'Failed to load customer orders.',
+          });
+        },
+      });
+  }
+
+  getOrderStatusLabel(status: string | null | undefined): string {
+    if (!status) return 'Unknown';
+    const s = status.toLowerCase().trim();
+    if (s === CustomerOrderStatus.PAYMENT_RESUBMISSION || s === 'payment resubmission') {
+      return 'Payment Resubmission';
+    }
+    if (s === CustomerOrderStatus.PENDING_PAYMENT || s === 'pending payment') {
+      return 'Pending Payment';
+    }
+    if (s === CustomerOrderStatus.IN_TRANSIT || s === 'in transit') {
+      return 'In Transit';
+    }
+    if (s === CustomerOrderStatus.FAILED_TRANSIT || s === 'failed transit') {
+      return 'Failed Transit';
+    }
+    if (s === CustomerOrderStatus.FOR_PICKUP || s === 'for pickup') {
+      return 'For Pickup';
+    }
+    if (s === CustomerOrderStatus.FOR_DELIVERY || s === 'for delivery') {
+      return 'For Delivery';
+    }
+    if (s === CustomerOrderStatus.PARTIALLY_RETURNED || s === 'partially returned') {
+      return 'Partially Returned';
+    }
+    if (s === CustomerOrderStatus.FOR_RETURN || s === 'for return') {
+      return 'For Return';
+    }
+    if (s === CustomerOrderStatus.CANCEL_REQUESTED || s === 'cancel requested') {
+      return 'Cancel Requested';
+    }
+    if (s === CustomerOrderStatus.PARTIALLY_COMPLETED || s === 'partially completed') {
+      return 'Partially Completed';
+    }
+    if (s === CustomerOrderStatus.AWAITING_STOCK || s === 'awaiting stock') {
+      return 'Awaiting Stock';
+    }
+    if (s === CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP || s === 'partially ready for pickup') {
+      return 'Partially Ready for Pickup';
+    }
+    if (s === CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY || s === 'partially ready for delivery') {
+      return 'Partially Ready for Delivery';
+    }
+    if (s === CustomerOrderStatus.COMPLETED || s === 'completed') {
+      return 'Completed';
+    }
+    if (s === CustomerOrderStatus.DELIVERED || s === 'delivered') {
+      return 'Delivered';
+    }
+    if (s === CustomerOrderStatus.PENDING || s === 'pending') {
+      return 'Pending';
+    }
+    if (s === CustomerOrderStatus.CANCELLED || s === 'cancelled') {
+      return 'Cancelled';
+    }
+    if (s === CustomerOrderStatus.RETURNED || s === 'returned') {
+      return 'Returned';
+    }
+    return status
+      .replace(/_/g, ' ')
+      .replace(/\b\w/g, c => c.toUpperCase());
+  }
+
+  getOrderStatusClass(status: string | null | undefined): string {
+    if (!status) return 'order-status-default';
+    const s = status.toLowerCase().trim();
+    switch (s) {
+      case CustomerOrderStatus.COMPLETED:
+      case 'completed':
+        return 'order-status-completed';
+      case CustomerOrderStatus.DELIVERED:
+      case 'delivered':
+        return 'order-status-delivered';
+      case CustomerOrderStatus.IN_TRANSIT:
+      case 'in transit':
+      case CustomerOrderStatus.FOR_DELIVERY:
+      case 'for delivery':
+      case CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY:
+      case 'partially ready for delivery':
+        return 'order-status-transit';
+      case CustomerOrderStatus.FOR_PICKUP:
+      case 'for pickup':
+      case CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP:
+      case 'partially ready for pickup':
+        return 'order-status-pickup';
+      case CustomerOrderStatus.PENDING:
+      case 'pending':
+      case CustomerOrderStatus.PENDING_PAYMENT:
+      case 'pending payment':
+      case 'payment under review':
+        return 'order-status-pending';
+      case CustomerOrderStatus.PAYMENT_RESUBMISSION:
+      case 'payment resubmission':
+      case CustomerOrderStatus.AWAITING_STOCK:
+      case 'awaiting stock':
+        return 'order-status-resubmission';
+      case CustomerOrderStatus.CANCEL_REQUESTED:
+      case 'cancel requested':
+      case CustomerOrderStatus.FOR_RETURN:
+      case 'for return':
+        return 'order-status-warning';
+      case CustomerOrderStatus.CANCELLED:
+      case 'cancelled':
+      case CustomerOrderStatus.FAILED_TRANSIT:
+      case 'failed transit':
+      case CustomerOrderStatus.RETURNED:
+      case 'returned':
+      case CustomerOrderStatus.PARTIALLY_RETURNED:
+      case 'partially returned':
+        return 'order-status-danger';
+      case CustomerOrderStatus.PARTIALLY_COMPLETED:
+      case 'partially completed':
+        return 'order-status-partial';
+      default:
+        return 'order-status-default';
+    }
+  }
+
+  getOrderStatusIcon(status: string | null | undefined): string {
+    if (!status) return 'pi pi-info-circle';
+    const s = status.toLowerCase().trim();
+    switch (s) {
+      case CustomerOrderStatus.COMPLETED:
+      case 'completed':
+        return 'pi pi-check-circle';
+      case CustomerOrderStatus.DELIVERED:
+      case 'delivered':
+        return 'pi pi-box';
+      case CustomerOrderStatus.IN_TRANSIT:
+      case 'in transit':
+      case CustomerOrderStatus.FOR_DELIVERY:
+      case 'for delivery':
+        return 'pi pi-truck';
+      case CustomerOrderStatus.FOR_PICKUP:
+      case 'for pickup':
+        return 'pi pi-building';
+      case CustomerOrderStatus.PENDING:
+      case 'pending':
+      case CustomerOrderStatus.PENDING_PAYMENT:
+      case 'pending payment':
+        return 'pi pi-clock';
+      case CustomerOrderStatus.PAYMENT_RESUBMISSION:
+      case 'payment resubmission':
+        return 'pi pi-exclamation-circle';
+      case CustomerOrderStatus.CANCELLED:
+      case 'cancelled':
+        return 'pi pi-times-circle';
+      case CustomerOrderStatus.CANCEL_REQUESTED:
+      case 'cancel requested':
+        return 'pi pi-question-circle';
+      case CustomerOrderStatus.RETURNED:
+      case 'returned':
+      case CustomerOrderStatus.PARTIALLY_RETURNED:
+      case 'partially returned':
+      case CustomerOrderStatus.FOR_RETURN:
+      case 'for return':
+        return 'pi pi-replay';
+      case CustomerOrderStatus.FAILED_TRANSIT:
+      case 'failed transit':
+        return 'pi pi-times';
+      default:
+        return 'pi pi-circle-fill';
+    }
   }
 
   loadCategories(): void {
@@ -544,6 +782,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
               summary: 'Discount Submitted',
               detail: 'New product discount submitted for approval.',
             });
+            this.pendingDiscountsCount.update(c => c + 1);
             this.loadProductDiscounts();
           },
           error: (err: HttpErrorResponse) => {
@@ -579,6 +818,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
               summary: 'Adjustment Submitted',
               detail: 'Price adjustment submitted for approval.',
             });
+            this.pendingDiscountsCount.update(c => c + 1);
             this.loadProductDiscounts();
           },
           error: (err: HttpErrorResponse) => {
@@ -619,6 +859,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
             summary: 'Discount Approved',
             detail: 'Special price discount has been approved.',
           });
+          this.pendingDiscountsCount.update(c => Math.max(0, c - 1));
           this.loadProductDiscounts();
         },
         error: (err: HttpErrorResponse) => {
@@ -658,6 +899,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
             summary: 'Discount Rejected',
             detail: 'Pending discount has been rejected.',
           });
+          this.pendingDiscountsCount.update(c => Math.max(0, c - 1));
           this.loadProductDiscounts();
         },
         error: (err: HttpErrorResponse) => {
@@ -704,6 +946,12 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
                 summary: 'Discount Removed',
                 detail: 'Special product discount has been removed.',
               });
+              if (
+                row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING ||
+                row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT
+              ) {
+                this.pendingDiscountsCount.update(c => Math.max(0, c - 1));
+              }
               this.loadProductDiscounts();
             },
             error: (err: HttpErrorResponse) => {

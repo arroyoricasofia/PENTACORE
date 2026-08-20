@@ -10,13 +10,14 @@ import { InputTextModule } from 'primeng/inputtext';
 import { AutoCompleteModule } from 'primeng/autocomplete';
 import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TooltipModule } from 'primeng/tooltip';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
-import { CustomerOrderStatus, CustomerOrder, PermissionAction } from '@pentacore/models';
+import { CustomerOrderStatus, CustomerOrder, PermissionAction, ORDER_STATUS_GROUPS } from '@pentacore/models';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../../core/services/brand-theme.service';
 
@@ -34,6 +35,7 @@ import { BrandThemeService } from '../../../../../core/services/brand-theme.serv
     AutoCompleteModule,
     MessageModule,
     SelectModule,
+    SelectButtonModule,
     DatePickerModule,
     TooltipModule,
   ],
@@ -50,18 +52,40 @@ export class OrdersListPage implements OnInit, OnDestroy {
   readonly PermissionAction = PermissionAction;
 
   searchValue = '';
+  selectedStatusGroup = 'all';
   selectedStatus: CustomerOrderStatus | null = null;
   dateRange: (Date | null)[] | null = null;
 
   private searchSubject = new Subject<void>();
   private searchSub?: Subscription;
 
-  statusOptions = Object.values(CustomerOrderStatus).map(s => ({
-    label: this.formatStatusLabel(s),
-    value: s,
-  }));
+  statusGroupOptions = [
+    { label: 'All Orders', value: 'all' },
+    { label: 'Pending Payment', value: 'payment' },
+    { label: 'Ready for Fulfillment', value: 'fulfillment' },
+    { label: 'In Transit', value: 'transit' },
+    { label: 'Completed', value: 'completed' },
+    { label: 'Returns', value: 'returns' },
+    { label: 'Cancelled', value: 'cancelled' },
+  ];
 
-  private formatStatusLabel(status: string): string {
+  get availableStatusOptions() {
+    if (this.selectedStatusGroup && this.selectedStatusGroup !== 'all') {
+      const group = ORDER_STATUS_GROUPS[this.selectedStatusGroup];
+      if (group) {
+        return group.statuses.map(s => ({
+          label: this.formatStatusLabel(s),
+          value: s,
+        }));
+      }
+    }
+    return Object.values(CustomerOrderStatus).map(s => ({
+      label: this.formatStatusLabel(s),
+      value: s,
+    }));
+  }
+
+  formatStatusLabel(status: string): string {
     if (status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
       return 'Payment Resubmission';
     }
@@ -98,9 +122,32 @@ export class OrdersListPage implements OnInit, OnDestroy {
     this.store.load();
   }
 
+  onStatusGroupChange(groupKey: string): void {
+    this.selectedStatusGroup = groupKey || 'all';
+    this.selectedStatus = null;
+    if (!groupKey || groupKey === 'all') {
+      this.store.setStatusGroup('all', null);
+    } else {
+      const group = ORDER_STATUS_GROUPS[groupKey];
+      this.store.setStatusGroup(groupKey, group ? group.statuses : null);
+    }
+    this.store.load();
+  }
+
   onStatusChange(status: CustomerOrderStatus | null): void {
     this.selectedStatus = status;
-    this.store.setStatus(status);
+    if (status) {
+      const foundGroup = Object.values(ORDER_STATUS_GROUPS).find(g =>
+        g.statuses.includes(status)
+      );
+      this.selectedStatusGroup = foundGroup ? foundGroup.key : 'all';
+      this.store.setStatus(status);
+    } else if (this.selectedStatusGroup && this.selectedStatusGroup !== 'all') {
+      const group = ORDER_STATUS_GROUPS[this.selectedStatusGroup];
+      this.store.setStatus(group ? group.statuses : null);
+    } else {
+      this.store.setStatus(null);
+    }
     this.store.load();
   }
 
@@ -116,10 +163,11 @@ export class OrdersListPage implements OnInit, OnDestroy {
 
   clearFilters(): void {
     this.selectedStatus = null;
+    this.selectedStatusGroup = 'all';
     this.dateRange = null;
     this.searchValue = '';
     this.store.setSearch('');
-    this.store.setStatus(null);
+    this.store.setStatusGroup('all', null);
     this.store.setFrom(null);
     this.store.setTo(null);
     this.store.load();
@@ -127,7 +175,12 @@ export class OrdersListPage implements OnInit, OnDestroy {
 
   hasActiveFilters(): boolean {
     const hasDate = Array.isArray(this.dateRange) && (!!this.dateRange[0] || !!this.dateRange[1]);
-    return !!(this.selectedStatus || hasDate || this.searchValue);
+    return !!(
+      (this.selectedStatusGroup && this.selectedStatusGroup !== 'all') ||
+      this.selectedStatus ||
+      hasDate ||
+      this.searchValue
+    );
   }
 
   onPageChange(event: TableLazyLoadEvent) {
