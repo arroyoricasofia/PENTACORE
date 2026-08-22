@@ -8,14 +8,21 @@ import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import cache from '@adonisjs/cache/services/main'
 
 @inject()
 export class AddressService {
   constructor(protected audit: AuditService) {}
 
   async getCountries() {
-    logger.info('fetching countries')
-    return await Country.all()
+    return cache.getOrSet({
+      key: 'psgc_countries',
+      factory: async () => {
+        logger.info('Fetching countries from database')
+        return await Country.all()
+      },
+      ttl: '24h',
+    })
   }
 
   private async resolveDefaultCountryId(countryId?: number): Promise<number> {
@@ -137,16 +144,29 @@ export class AddressService {
   }
 
   async getProvinces() {
-    logger.info('Fetching provinces from local PSGC cache')
-    return PsgcProvince.query().orderBy('name', 'asc')
+    return cache.getOrSet({
+      key: 'psgc_provinces',
+      factory: async () => {
+        logger.info('Fetching provinces from database')
+        return await PsgcProvince.query().orderBy('name', 'asc')
+      },
+      ttl: '24h',
+    })
   }
 
   async getCitiesMunicipalities(provinceCode?: string) {
-    logger.info('Fetching cities/municipalities from local PSGC cache', { provinceCode })
-    const query = PsgcCityMunicipality.query().orderBy('name', 'asc')
-    if (provinceCode) {
-      query.where('province_code', provinceCode)
-    }
-    return query
+    const cacheKey = provinceCode ? `psgc_cities_${provinceCode}` : 'psgc_cities_all'
+    return cache.getOrSet({
+      key: cacheKey,
+      factory: async () => {
+        logger.info('Fetching cities/municipalities from database', { provinceCode })
+        const query = PsgcCityMunicipality.query().orderBy('name', 'asc')
+        if (provinceCode) {
+          query.where('province_code', provinceCode)
+        }
+        return await query
+      },
+      ttl: '24h',
+    })
   }
 }

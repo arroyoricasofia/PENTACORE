@@ -54,22 +54,41 @@
 
           <div class="input-group">
             <label for="cityMunicipality">
-              City / Municipality <span class="optional">(Optional)</span>
+              City / Municipality <span class="required">*</span>
             </label>
             <p-select
               id="cityMunicipality"
               formControlName="cityMunicipality"
               [options]="citiesMunicipalities()"
               optionLabel="name"
-              placeholder="Select City/Municipality (Optional)"
+              placeholder="Select City/Municipality"
               [filter]="true"
               filterBy="name"
               [showClear]="true"
               [loading]="isLoadingCities()"
+              [virtualScroll]="true"
+              [virtualScrollItemSize]="38"
               class="w-full"
               appendTo="body"
               scrollHeight="220px"
-            />
+              [class.ng-invalid]="form.get('cityMunicipality')?.invalid && form.get('cityMunicipality')?.touched"
+            >
+              <ng-template #empty>
+                @if (isLoadingCities()) {
+                  <div class="p-3 text-center text-500 flex align-items-center justify-content-center gap-2">
+                    <i class="pi pi-spin pi-spinner"></i>
+                    <span>Loading cities and municipalities...</span>
+                  </div>
+                } @else {
+                  <div class="p-3 text-center text-500">
+                    <span>No cities found.</span>
+                  </div>
+                }
+              </ng-template>
+            </p-select>
+            @if (form.get('cityMunicipality')?.touched && form.get('cityMunicipality')?.hasError('required')) {
+              <p-message severity="error" size="small" variant="simple" text="City / Municipality is required" />
+            }
           </div>
         </div>
       </div>

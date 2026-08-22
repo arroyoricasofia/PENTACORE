@@ -309,13 +309,10 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCityChange(city: PsgcCityMunicipality | null): void {
-    // Auto-select province when a city is chosen and it carries province info
-    if (city && !this.form.get('province')?.value && city.province) {
-      const matchedProvince = this.provinces().find(p => p.name === city.province);
-      if (matchedProvince) {
-        this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
-      }
-    }
+    const matchedProvince = city?.provinceCode
+      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
+      : null;
+    this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
   }
 
   onCustomerSelected(customer: GuestCustomerIndexResponse) {

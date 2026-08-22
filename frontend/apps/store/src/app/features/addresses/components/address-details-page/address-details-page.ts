@@ -73,7 +73,7 @@ export class AddressDetailsPage implements OnInit, OnDestroy {
   form: FormGroup = this.fb.group({
     addressLine: ['', [Validators.required, Validators.maxLength(255)]],
     province: [null],
-    cityMunicipality: [null],
+    cityMunicipality: [null, [Validators.required]],
     isDefaultShipping: [false],
     isDefaultBilling: [false],
   });
@@ -135,9 +135,9 @@ export class AddressDetailsPage implements OnInit, OnDestroy {
         this.address.set(found);
 
         if (found) {
-          const provObj =
-            this.provinces().find(p => p.name === found.province || p.code === found.provinceCode) ||
-            (found.province ? ({ name: found.province, code: found.provinceCode || '' } as Psgc) : null);
+          const provObj = found.provinceCode
+            ? (this.provinces().find(p => p.code === found.provinceCode) ?? null)
+            : null;
 
           const isDefaultShip = this.defaultShippingAddressId() === targetId;
           const isDefaultBill = this.defaultBillingAddressId() === targetId;

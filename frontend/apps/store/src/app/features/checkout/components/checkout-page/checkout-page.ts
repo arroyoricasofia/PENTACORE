@@ -1081,21 +1081,15 @@ export class CheckoutPage implements OnInit {
   }
 
   onCityChange(city: PsgcCityMunicipality | null) {
-    const current = this.newAddress();
-    let nextProvince = current.province;
+    const province = city?.provinceCode
+      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
+      : null;
 
-    if (city && !nextProvince && city.province) {
-      const match = this.provinces().find(p => p.name === city.province);
-      if (match) {
-        nextProvince = match;
-      }
-    }
-
-    this.newAddress.set({
+    this.newAddress.update(current => ({
       ...current,
       cityMunicipality: city,
-      province: nextProvince,
-    });
+      province,
+    }));
   }
 
   updateNewAddressField(field: 'addressLine', value: string) {

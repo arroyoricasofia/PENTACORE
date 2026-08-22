@@ -45,7 +45,7 @@
       </div>
 
       <div class="fieldGroup provinceField">
-        <p class="fieldLabel" id="provinceLabel">Province <span class="required">*</span></p>
+        <p class="fieldLabel" id="provinceLabel">Province</p>
         <p-select
           inputId="province"
           formControlName="province"
@@ -63,13 +63,10 @@
           (onChange)="onProvinceChange($event.value)"
           ariaLabelledBy="provinceLabel"
         />
-        @if (isProvinceInvalid) {
-          <span class="errorMsg">Province is required</span>
-        }
       </div>
 
       <div class="fieldGroup cityField">
-        <p class="fieldLabel" id="cityLabel">City</p>
+        <p class="fieldLabel" id="cityLabel">City / Municipality <span class="required">*</span></p>
         <p-select
           inputId="city"
           formControlName="cityMunicipality"
@@ -80,13 +77,31 @@
           filterBy="name"
           [showClear]="true"
           [loading]="isLoadingCities()"
+          [virtualScroll]="true"
+          [virtualScrollItemSize]="38"
           class="formSelect"
           styleClass="w-full"
           appendTo="body"
           scrollHeight="220px"
           (onChange)="onCityChange($event.value)"
           ariaLabelledBy="cityLabel"
-        />
+        >
+          <ng-template #empty>
+            @if (isLoadingCities()) {
+              <div class="p-3 text-center text-500 flex align-items-center justify-content-center gap-2">
+                <i class="pi pi-spin pi-spinner"></i>
+                <span>Loading cities and municipalities...</span>
+              </div>
+            } @else {
+              <div class="p-3 text-center text-500">
+                <span>No cities found.</span>
+              </div>
+            }
+          </ng-template>
+        </p-select>
+        @if (isCityInvalid) {
+          <span class="errorMsg">City / Municipality is required</span>
+        }
       </div>
 
       <div class="fieldGroup streetField">
