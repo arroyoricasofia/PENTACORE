@@ -190,9 +190,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     warehouses$.pipe(takeUntil(this.destroy$)).subscribe(warehouses => {
       this.warehouseOptions = warehouses;
 
-      // If the user only has access to a single warehouse, auto-select it and
-      // treat the warehouse context as satisfied — no need to force them through
-      // a URL query param when there's no real choice to make.
       if (!this.hasListWarehouseFilter && warehouses.length === 1) {
         this.selectedWarehouseId = warehouses[0].id;
         this.hasListWarehouseFilter = true;
@@ -240,7 +237,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
             this.loadWarehouseStaff(this.selectedWarehouseId);
           }
 
-          // Determine active queue entry
           const queueEntries = order.queue || [];
           this.activeQueueEntry =
             queueEntries.find(
@@ -249,7 +245,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
                 q.status === WarehouseReleaseQueueStatus.PROCESSING
             ) ?? null;
 
-          // Map items to releasing items
           this.releasingItems = (order.items || []).map(item => ({
             id: item.id,
             variationId: item.variationId,
@@ -281,7 +276,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       });
   }
 
-  // ── Status Helpers ───────────────────────────────────────
   get isRefundOrCancelled(): boolean {
     const blocked = new Set([
       CustomerOrderStatus.CANCEL_REQUESTED,
@@ -414,7 +408,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     return !hasItems || !hasChecker;
   }
 
-  // ── Queue Actions ────────────────────────────────────────
   onAddToQueue(): void {
     if (!this.order || !this.selectedWarehouseId) return;
 
@@ -523,7 +516,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     });
   }
 
-  // ── Receipt ──────────────────────────────────────────────
   private buildReceiptMenuItems(): void {
     this.receiptMenuItemsMap = {};
     this.deliveryReceiptMenuItemsMap = {};
@@ -639,18 +631,15 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
             return;
           }
 
-          // Cleanup only after print lifecycle events; avoid killing iframe early.
           frameWindow.addEventListener('afterprint', cleanup, { once: true });
           frameWindow.addEventListener('pagehide', cleanup, { once: true });
 
-          // Delay slightly so PDF renderer can finish painting before print is called.
           setTimeout(() => {
             frameWindow.focus();
             frameWindow.print();
           }, 250);
         };
 
-        // Final safety fallback in case browser never emits print lifecycle events.
         setTimeout(cleanup, 120000);
       },
       () => {
@@ -665,9 +654,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   onDownloadDeliveryReceipt(releaseId: string): void {
     const history = this.releaseHistory.find(h => h.id === releaseId);
-    const fileName = history?.releaseName
-      ? `${history.releaseName}-delivery-receipt`
-      : `Delivery-Receipt-${releaseId}`;
+    const fileName = this.buildDeliveryReceiptFileName(history, releaseId);
 
     this.apiService.downloadDeliveryReceiptPdf(releaseId).subscribe(blob => {
       if (!blob.size) {
@@ -690,6 +677,11 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       document.body.removeChild(a);
       window.URL.revokeObjectURL(url);
     });
+  }
+
+  private buildDeliveryReceiptFileName(history: ReleaseForm | undefined, releaseId: string): string {
+    if (!history?.releaseName) return `DR-${releaseId}`;
+    return history.releaseName.replace(/^REL-/, 'DR-');
   }
 
   onPrintDeliveryReceipt(releaseId: string): void {
@@ -749,7 +741,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     );
   }
 
-  // ── Item Selection ───────────────────────────────────────
   selectAll(): void {
     this.releasingItems.forEach(item => {
       if (item.totalUnits > item.releasedAlready) {
@@ -774,7 +765,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── Media Upload ─────────────────────────────────────────
   private readonly VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
 
   onReleaseImageUpload(event: Event): void {
@@ -807,7 +797,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     this.cdr.detectChanges();
   }
 
-  // ── Confirmation ─────────────────────────────────────────
   get selectedItems(): ReleasingItem[] {
     return this.releasingItems.filter(i => i.selected && (i.releaseQuantity || 0) > 0);
   }
@@ -903,7 +892,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
               detail: 'Items released successfully',
             });
             this.resetForm();
-            // Reload to show changes
             if (this.orderId) this.loadOrderDetails(this.orderId);
           },
           error: () => {

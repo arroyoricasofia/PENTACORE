@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { CustomerOrder, ConversationDto, User, Meta } from '@pentacore/models';
 import {
-  CustomerOrderIndexRequest,
+  CustomerOrderIndexRequestRaw,
   ConversationsIndexRequest,
   CustomerIndexRequest,
 } from '@pentacore/validators';
@@ -25,7 +25,7 @@ export class DashboardApiService {
   private http = inject(HttpClient);
 
   getOrders(
-    params?: Partial<CustomerOrderIndexRequest>
+    params?: CustomerOrderIndexRequestRaw
   ): Observable<PaginatedResponse<CustomerOrder>> {
     const httpParams = createParams(params);
     return this.http.get<PaginatedResponse<CustomerOrder>>('customer-orders', {

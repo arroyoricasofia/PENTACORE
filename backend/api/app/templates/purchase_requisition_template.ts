@@ -36,7 +36,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
       (item, idx) => `
     <tr${idx % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">${item.amount}</td>
-      <td class="td-unit"></td>
+      <td class="td-unit">${item.variation?.product?.measurement || 'pcs'}</td>
       <td class="td-sku">${item.variation?.sku || 'N/A'}</td>
       <td>${item.variation?.product?.name || 'Unknown Product'} — ${item.variation?.name || 'Unknown Variant'}</td>
     </tr>
@@ -116,7 +116,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         }
         .header-text .tagline {
           font-size: 10px;
-          color: var(--muted);
+          color: var(--muted);x
           letter-spacing: 0.5px;
           margin-top: 2px;
         }
@@ -221,7 +221,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         .td-sku {
           width: 160px;
           font-size: 11px;
-          color: var(--muted);
+          font-weight: bold;
         }
         .totals-row td {
           font-weight: bold;
@@ -258,7 +258,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
       <div class="header">
         ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
         <div class="header-text">
-          <h1>PentaCore</h1>
+          <h1>PENTACORE</h1>
           <div class="tagline">Supplies Construction Corporation</div>
         </div>
         <div class="header-badge">

@@ -2,7 +2,7 @@ import User from '#models/user'
 import Address from '#models/address'
 import logger from '@adonisjs/core/services/logger'
 import { inject } from '@adonisjs/core'
-import { UserType } from '@pentacore/models'
+import { UserType, CustomerProductDiscountStatus } from '@pentacore/models'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import type {
@@ -36,6 +36,7 @@ export class CustomersService {
       )
       .preload('customerProfile')
       .preload('addresses')
+      .preload('customerProductDiscounts')
 
     if (hasTimeline) {
       customersQuery
@@ -50,13 +51,19 @@ export class CustomersService {
             `(SELECT COUNT(*) FROM customer_orders WHERE customer_orders.user_id = users.id${
               request.orderStartDate ? ` AND created_at >= '${request.orderStartDate}'` : ''
             }${request.orderEndDate ? ` AND created_at <= '${request.orderEndDate}'` : ''}) as "ordersCount"`
+          ),
+          db.raw(
+            `(SELECT COUNT(*) FROM customer_product_discounts WHERE customer_product_discounts.user_id = users.id AND customer_product_discounts.status IN ('${CustomerProductDiscountStatus.PENDING}', '${CustomerProductDiscountStatus.PENDING_ADJUSTMENT}')) as "pendingDiscountsCount"`
           )
         )
     } else {
       customersQuery.select(
         'users.*',
         'customer_activity.last_order_at as lastOrderAt',
-        'customer_activity.order_count as ordersCount'
+        'customer_activity.order_count as ordersCount',
+        db.raw(
+          `(SELECT COUNT(*) FROM customer_product_discounts WHERE customer_product_discounts.user_id = users.id AND customer_product_discounts.status IN ('${CustomerProductDiscountStatus.PENDING}', '${CustomerProductDiscountStatus.PENDING_ADJUSTMENT}')) as "pendingDiscountsCount"`
+        )
       )
     }
 
@@ -72,6 +79,18 @@ export class CustomersService {
           .whereILike('first_name', `%${request.query}%`)
           .orWhereILike('last_name', `%${request.query}%`)
           .orWhereILike('email', `%${request.query}%`)
+      })
+    }
+
+    if (request.hasPendingDiscounts) {
+      customersQuery.whereExists((subQuery) => {
+        subQuery
+          .from('customer_product_discounts')
+          .whereRaw('customer_product_discounts.user_id = users.id')
+          .whereIn('customer_product_discounts.status', [
+            CustomerProductDiscountStatus.PENDING,
+            CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+          ])
       })
     }
 
@@ -124,6 +143,8 @@ export class CustomersService {
       } else {
         customersQuery.orderBy('ordersCount', request.direction)
       }
+    } else if (request.sort === 'pendingDiscounts') {
+      customersQuery.orderByRaw(`"pendingDiscountsCount" ${request.direction}`)
     } else {
       customersQuery.orderBy('users.created_at', request.direction)
     }
@@ -161,6 +182,7 @@ export class CustomersService {
         address.preload('country')
       })
       .preload('customerSocials')
+      .preload('customerProductDiscounts')
       .firstOrFail()
 
     logger.info('retrieved customer', customer)

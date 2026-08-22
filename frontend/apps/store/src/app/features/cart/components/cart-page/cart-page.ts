@@ -38,6 +38,41 @@ export class CartPage implements OnInit {
     this.location.back();
   }
 
+  onRowClick(item: CartItem, event: Event): void {
+    if (this.store.updatingItemIds().includes(item.id) || this.store.isGlobalUpdating()) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (
+      target?.closest('button') ||
+      target?.closest('input') ||
+      target?.closest('a') ||
+      target?.closest('.custom-check') ||
+      target?.closest('.qty-bar')
+    ) {
+      return;
+    }
+    this.store.toggleCheck(item.id);
+  }
+
+  onRowKeydown(item: CartItem, event: Event): void {
+    if (this.store.updatingItemIds().includes(item.id) || this.store.isGlobalUpdating()) {
+      return;
+    }
+    const target = event.target as HTMLElement | null;
+    if (
+      target?.closest('button') ||
+      target?.closest('input') ||
+      target?.closest('a') ||
+      target?.closest('.custom-check') ||
+      target?.closest('.qty-bar')
+    ) {
+      return;
+    }
+    event.preventDefault();
+    this.store.toggleCheck(item.id);
+  }
+
   onDeleteSelected(): void {
     const selectedCount = this.store.selectedCount();
     if (selectedCount === 0 || this.store.isAnythingUpdating()) {

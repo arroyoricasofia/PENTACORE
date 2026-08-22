@@ -123,17 +123,13 @@
           <td class="scroll-col numericCell">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
           <td class="scroll-col numericCell">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
           <td class="scroll-col numericCell">
-            @if (authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
-              <button
-                type="button"
-                class="supplier-stocks-link"
-                (click)="selectActiveItem(item); onContactSupplier()"
-              >
-                {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
-              </button>
-            } @else {
+            <button
+              type="button"
+              class="supplier-stocks-link"
+              (click)="selectActiveItem(item); onContactSupplier()"
+            >
               {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
-            }
+            </button>
           </td>
           <td class="scroll-col status-col">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
@@ -196,11 +192,9 @@
 
 <p-popover #actionMenu>
   <div class="action-popover-menu">
-    @if (activeItem && authService.hasPermission(PermissionAction.INVENTORY_UPDATE)) {
-      <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
-        Supplier Stocks
-      </button>
-    }
+    <button class="action-menu-item" (click)="onContactSupplier(); actionMenu.hide()">
+      Supplier Stocks
+    </button>
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
       <button class="action-menu-item" (click)="onIssuePO(); actionMenu.hide()">
         Create Purchase Order
@@ -218,6 +212,6 @@
     [item]="activeItem"
     [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
     (visibleChange)="showSupplierModal = $event"
-    (commitmentsUpdated)="onSupplierCommitmentsUpdated($event)"
+    (stocksUpdated)="onSupplierStocksUpdated($event)"
   />
 }

@@ -5,18 +5,44 @@ import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { CustomerOrdersStore } from '../../../store/customer-orders.store';
 import { signal } from '@angular/core';
+import { CustomerOrderStatus, ORDER_STATUS_GROUPS } from '@pentacore/models';
+import { vi } from 'vitest';
 
 describe('OrdersListPage', () => {
   let component: OrdersListPage;
   let fixture: ComponentFixture<OrdersListPage>;
+  let mockStore: {
+    orders: ReturnType<typeof signal>;
+    loading: ReturnType<typeof signal>;
+    error: ReturnType<typeof signal>;
+    search: ReturnType<typeof signal>;
+    status: ReturnType<typeof signal>;
+    statusGroup: ReturnType<typeof signal>;
+    page: ReturnType<typeof signal>;
+    pageSize: ReturnType<typeof signal>;
+    meta: ReturnType<typeof signal>;
+    apiParams: ReturnType<typeof signal>;
+    totalRecords: ReturnType<typeof signal>;
+    currentPage: ReturnType<typeof signal>;
+    lastPage: ReturnType<typeof signal>;
+    load: ReturnType<typeof vi.fn>;
+    setSearch: ReturnType<typeof vi.fn>;
+    setStatus: ReturnType<typeof vi.fn>;
+    setStatusGroup: ReturnType<typeof vi.fn>;
+    setFrom: ReturnType<typeof vi.fn>;
+    setTo: ReturnType<typeof vi.fn>;
+    setPage: ReturnType<typeof vi.fn>;
+    resetFilters: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(async () => {
-    const mockStore = {
+    mockStore = {
       orders: signal([]),
       loading: signal(false),
       error: signal(null),
       search: signal(''),
       status: signal(null),
+      statusGroup: signal('all'),
       page: signal(1),
       pageSize: signal(20),
       meta: signal(null),
@@ -24,27 +50,14 @@ describe('OrdersListPage', () => {
       totalRecords: signal(0),
       currentPage: signal(1),
       lastPage: signal(1),
-      load: () => {
-        // Intentionally empty
-      },
-      setSearch: () => {
-        // Intentionally empty
-      },
-      setStatus: () => {
-        // Intentionally empty
-      },
-      setFrom: () => {
-        // Intentionally empty
-      },
-      setTo: () => {
-        // Intentionally empty
-      },
-      setPage: () => {
-        // Intentionally empty
-      },
-      resetFilters: () => {
-        // Intentionally empty
-      },
+      load: vi.fn(),
+      setSearch: vi.fn(),
+      setStatus: vi.fn(),
+      setStatusGroup: vi.fn(),
+      setFrom: vi.fn(),
+      setTo: vi.fn(),
+      setPage: vi.fn(),
+      resetFilters: vi.fn(),
     };
 
     await TestBed.configureTestingModule({
@@ -54,7 +67,13 @@ describe('OrdersListPage', () => {
         provideAnimationsAsync('noop'),
         { provide: CustomerOrdersStore, useValue: mockStore },
       ],
-    }).compileComponents();
+    })
+      .overrideComponent(OrdersListPage, {
+        set: {
+          template: '<div></div>',
+        },
+      })
+      .compileComponents();
 
     fixture = TestBed.createComponent(OrdersListPage);
     component = fixture.componentInstance;
@@ -63,5 +82,59 @@ describe('OrdersListPage', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('should filter by status group when onStatusGroupChange is called', () => {
+    component.onStatusGroupChange('payment');
+
+    expect(component.selectedStatusGroup).toBe('payment');
+    expect(component.selectedStatus).toBeNull();
+    expect(mockStore.setStatusGroup).toHaveBeenCalledWith(
+      'payment',
+      ORDER_STATUS_GROUPS['payment'].statuses
+    );
+    expect(mockStore.load).toHaveBeenCalled();
+  });
+
+  it('should reset group filter when onStatusGroupChange is called with all', () => {
+    component.onStatusGroupChange('all');
+
+    expect(component.selectedStatusGroup).toBe('all');
+    expect(mockStore.setStatusGroup).toHaveBeenCalledWith('all', null);
+  });
+
+  it('should set specific status and associate with parent group on onStatusChange', () => {
+    component.onStatusChange(CustomerOrderStatus.PAYMENT_RESUBMISSION);
+
+    expect(component.selectedStatus).toBe(CustomerOrderStatus.PAYMENT_RESUBMISSION);
+    expect(component.selectedStatusGroup).toBe('payment');
+    expect(mockStore.setStatus).toHaveBeenCalledWith(CustomerOrderStatus.PAYMENT_RESUBMISSION);
+    expect(mockStore.load).toHaveBeenCalled();
+  });
+
+  it('should clear all filters on clearFilters', () => {
+    component.selectedStatusGroup = 'payment';
+    component.selectedStatus = CustomerOrderStatus.PENDING_PAYMENT;
+    component.searchValue = 'ORD-001';
+
+    component.clearFilters();
+
+    expect(component.selectedStatusGroup).toBe('all');
+    expect(component.selectedStatus).toBeNull();
+    expect(component.searchValue).toBe('');
+    expect(mockStore.setStatusGroup).toHaveBeenCalledWith('all', null);
+    expect(mockStore.setSearch).toHaveBeenCalledWith('');
+    expect(mockStore.load).toHaveBeenCalled();
+  });
+
+  it('should return contextual availableStatusOptions based on selectedStatusGroup', () => {
+    component.selectedStatusGroup = 'returns';
+    const returnOptions = component.availableStatusOptions;
+    expect(returnOptions.length).toBe(ORDER_STATUS_GROUPS['returns'].statuses.length);
+    expect(returnOptions.map(o => o.value)).toEqual(ORDER_STATUS_GROUPS['returns'].statuses);
+
+    component.selectedStatusGroup = 'all';
+    const allOptions = component.availableStatusOptions;
+    expect(allOptions.length).toBe(Object.values(CustomerOrderStatus).length);
   });
 });

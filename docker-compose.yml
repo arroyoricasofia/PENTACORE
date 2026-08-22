@@ -75,19 +75,6 @@ services:
     volumes:
       - api-uploads:/app/backend/api/build/uploads
 
-  api-db-init:
-    image: ghcr.io/marcus401/pentacore-api:latest
-    build:
-      context: .
-      dockerfile: backend/api/Dockerfile
-    env_file: .env
-    environment:
-      - NODE_ENV=production
-      - HOST=0.0.0.0
-    command: >-
-      sh -c "node ace.js migration:run --force && node ace.js db:seed && node ace.js sync:psgc"
-    restart: "no"
-
 volumes:
   certbot-www:
   certbot-certs:

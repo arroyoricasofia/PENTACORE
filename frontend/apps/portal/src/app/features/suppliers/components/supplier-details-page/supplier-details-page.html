@@ -1,0 +1,554 @@
+<p-toast />
+<p-confirmdialog />
+
+<div class="supplierDetailsPage">
+  <div class="pageHeader">
+    <div class="headerLeft">
+      <p-button
+        variant="text"
+        [rounded]="true"
+        icon="pi pi-angle-left"
+        (onClick)="onBack()"
+        aria-label="Back to Suppliers"
+      />
+      <div class="headerTitleGroup">
+        <h1 class="pageTitle">{{ supplier?.name || 'Supplier Details' }}</h1>
+        @if (supplier) {
+          <p-tag
+            [value]="getPurchaseType(supplier) || 'N/A'"
+            [severity]="getPurchaseTypeSeverity(getPurchaseType(supplier))"
+          />
+        }
+      </div>
+    </div>
+
+    @if (!isLoadingSupplier && !apiError && authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+      <div class="headerActions">
+        <p-button
+          label="Edit Supplier"
+          icon="pi pi-pencil"
+          severity="secondary"
+          [outlined]="true"
+          size="small"
+          (onClick)="onEditSupplier()"
+        />
+        <p-button
+          label="Delete Supplier"
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          size="small"
+          [loading]="isDeleting"
+          (onClick)="onDeleteSupplier()"
+        />
+      </div>
+    }
+  </div>
+
+  @if (isLoadingSupplier) {
+    <div class="cardsGrid">
+      <div class="sectionCard">
+        <div class="sectionHeaderRow">
+          <p-skeleton width="12rem" height="1.5rem" />
+        </div>
+        <div class="infoGrid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="infoItem">
+              <p-skeleton width="50%" height="0.9rem" class="mb-2" />
+              <p-skeleton width="80%" height="1.2rem" />
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="sectionCard">
+        <div class="sectionHeaderRow">
+          <p-skeleton width="12rem" height="1.5rem" />
+        </div>
+        <div class="infoGrid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="infoItem">
+              <p-skeleton width="50%" height="0.9rem" class="mb-2" />
+              <p-skeleton width="80%" height="1.2rem" />
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="sectionCard">
+      <div class="sectionHeaderRow">
+        <p-skeleton width="14rem" height="1.5rem" />
+      </div>
+      <div style="padding: 1.5rem;">
+        <p-skeleton width="100%" height="15rem" />
+      </div>
+    </div>
+  } @else if (apiError) {
+    <div class="errorStateCard">
+      <i class="pi pi-exclamation-circle errorIcon"></i>
+      <h3 class="errorTitle">Unable to Load Supplier</h3>
+      <p class="errorDetail">{{ apiError }}</p>
+      <p-button
+        label="Back to Suppliers"
+        icon="pi pi-arrow-left"
+        severity="secondary"
+        (onClick)="onBack()"
+      />
+    </div>
+  } @else {
+    @if (authService.hasPermission(PermissionAction.SUPPLIER_READ)) {
+      <div class="cardsGrid">
+        <div class="sectionCard">
+          <div class="sectionHeaderRow">
+            <div class="sectionTitleWithIcon">
+              <h2 class="sectionTitle">Basic Information</h2>
+            </div>
+          </div>
+
+          <div class="infoGrid">
+            <div class="infoItem">
+              <span class="infoLabel">Supplier Name</span>
+              <span class="infoValue boldValue">{{ supplier?.name || '-' }}</span>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">Purchase Type</span>
+              <div class="infoValue">
+                <p-tag
+                  [value]="getPurchaseType(supplier) || 'N/A'"
+                  [severity]="getPurchaseTypeSeverity(getPurchaseType(supplier))"
+                />
+              </div>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">Email</span>
+              <div class="infoValue">
+                @if (supplier?.email) {
+                  <a [href]="'mailto:' + supplier?.email" class="contactLink">
+                    {{ supplier?.email }}
+                  </a>
+                } @else {
+                  <span class="mutedValue">-</span>
+                }
+              </div>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">Phone Number</span>
+              <div class="infoValue">
+                @if (getPhoneNumber(supplier)) {
+                  <a [href]="'tel:' + getPhoneNumber(supplier)" class="contactLink">
+                    {{ getPhoneNumber(supplier) }}
+                  </a>
+                } @else {
+                  <span class="mutedValue">-</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sectionCard">
+          <div class="sectionHeaderRow">
+            <div class="sectionTitleWithIcon">
+              <h2 class="sectionTitle">Address Information</h2>
+            </div>
+          </div>
+
+          <div class="infoGrid">
+            <div class="infoItem">
+              <span class="infoLabel">Country</span>
+              <span class="infoValue">{{ formatCountry(supplier) }}</span>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">Province</span>
+              <span class="infoValue">{{ formatProvince(supplier) }}</span>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">City / Municipality</span>
+              <span class="infoValue">{{ formatCity(supplier) }}</span>
+            </div>
+
+            <div class="infoItem">
+              <span class="infoLabel">Street Address</span>
+              <span class="infoValue">{{ formatStreetAddress(supplier) }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="sectionCard productsSection">
+        <div class="sectionHeaderRow">
+          <div class="sectionTitleWithIcon">
+            <div>
+              <h2 class="sectionTitle">Products List</h2>
+              <p class="sectionSubtitle">
+                @if (isBackorder()) {
+                  Manage backorder supplier commitments, stock quantities, and pricing.
+                } @else {
+                  Manage general order supplier catalog and pricing.
+                }
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="filtersBar">
+          <div class="filtersRow">
+            <div class="filterItem filterSearch">
+              <p-inputgroup styleClass="p-inputtext-sm">
+                <p-inputgroup-addon>
+                  <i class="pi pi-search"></i>
+                </p-inputgroup-addon>
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="productsSearchQuery"
+                  (ngModelChange)="onProductsSearchInput()"
+                  placeholder="Search products by name or SKU..."
+                  class="w-full"
+                />
+                @if (productsSearchQuery) {
+                  <p-inputgroup-addon>
+                    <p-button
+                      icon="pi pi-times"
+                      variant="text"
+                      size="small"
+                      (onClick)="onProductsSearchClear()"
+                    />
+                  </p-inputgroup-addon>
+                }
+              </p-inputgroup>
+            </div>
+
+            <div class="filterItem">
+                <p-select
+                    [options]="categoryOptions"
+                    [(ngModel)]="selectedCategoryId"
+                    (onChange)="onCategoryChange($event.value)"
+                    placeholder="All Categories"
+                    styleClass="filterSelect"
+                    [showClear]="selectedCategoryId !== null"
+                />
+            </div>
+
+            <div class="filterItem">
+                <p-select
+                    [options]="subCategoryOptions"
+                    [(ngModel)]="selectedSubCategoryId"
+                    (onChange)="onSubCategoryChange($event.value)"
+                    placeholder="All Subcategories"
+                    styleClass="filterSelect"
+                    [disabled]="selectedCategoryId === null || isLoadingSubCategories"
+                    [showClear]="selectedSubCategoryId !== null"
+                />
+            </div>
+
+            <div class="filterItem">
+              <p-select
+                [options]="statusFilterOptions"
+                [(ngModel)]="selectedStatus"
+                (onChange)="onStatusFilterChange()"
+                placeholder="All Statuses"
+                styleClass="filterSelect"
+                [showClear]="selectedStatus !== null"
+              />
+            </div>
+
+            @if (hasActiveFilters || productsSearchQuery) {
+              <div class="filterItem filterClearBtn">
+                <p-button
+                  label="Clear All"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (onClick)="clearFilters()"
+                />
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="tableContainer">
+          <p-table
+            [value]="products"
+            [loading]="isLoadingProducts"
+            [lazy]="true"
+            (onLazyLoad)="onProductsPageChange($event)"
+            [paginator]="true"
+            paginatorPosition="both"
+            [rows]="productsPageSize"
+            [totalRecords]="productsTotalRecords"
+            [rowsPerPageOptions]="[5, 10, 20, 50]"
+            [scrollable]="true"
+            scrollDirection="horizontal"
+            styleClass="supplier-scrollable-table"
+          >
+            @if (isBackorder()) {
+              <ng-template #header>
+                <tr>
+                  <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 260px; min-width: 260px;">Product</th>
+                  <th class="scroll-col status-header" style="width: 110px; min-width: 110px;">Status</th>
+                  <th class="scroll-col numeric-header" style="width: 260px; min-width: 260px;">Stocks</th>
+                  <th class="scroll-col numeric-header" style="width: 220px; min-width: 220px;">Price</th>
+                  <th class="scroll-col" style="width: 140px; min-width: 140px;">Last Updated</th>
+                  @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+                    <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 180px; min-width: 180px; text-align: center;">Actions</th>
+                  }
+                </tr>
+              </ng-template>
+
+              <ng-template #body let-row>
+                <tr [ngClass]="{ 'row-editing': row.isEditing }">
+                  <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
+                    <div class="productCell">
+                      <span class="productName">{{ row.product?.name || row.name || 'Unnamed Product' }}</span>
+                      @if (row.name && row.product?.name && row.name !== row.product?.name) {
+                        <span class="variationName">{{ row.name }}</span>
+                      }
+                      <span class="skuBadge">SKU: {{ row.sku }}</span>
+                    </div>
+                  </td>
+                  <td class="scroll-col status-col">
+                    <div class="statusDot" [ngClass]="getStatusDotClass(row.supplierStock?.status)"
+                      [pTooltip]="getStockStatusLabel(row.supplierStock?.status)" tooltipPosition="top">
+                    </div>
+                  </td>
+                  <td class="scroll-col numericCell">
+                    @if (row.isEditing) {
+                      <p-inputnumber
+                        [(ngModel)]="row.editQuantityPromised"
+                        [min]="0"
+                        [showButtons]="false"
+                        placeholder="0"
+                        [fluid]="true"
+                        size="small"
+                        styleClass="p-inputtext-sm inlineNumberInput"
+                      />
+                    } @else {
+                      @if (row.supplierStock?.quantityPromised !== null && row.supplierStock?.quantityPromised !== undefined) {
+                        <span class="stockBadge">{{ row.supplierStock.quantityPromised | number }}</span>
+                      } @else {
+                        <span class="mutedValue">—</span>
+                      }
+                    }
+                  </td>
+                  <td class="scroll-col numericCell">
+                    @if (row.isEditing) {
+                      <p-inputnumber
+                        [(ngModel)]="row.editPrice"
+                        mode="currency"
+                        currency="PHP"
+                        [min]="0"
+                        [minFractionDigits]="2"
+                        placeholder="₱0.00"
+                        [fluid]="true"
+                        size="small"
+                        styleClass="p-inputtext-sm inlineNumberInput"
+                      />
+                    } @else {
+                      @if (row.supplierStock?.price !== null && row.supplierStock?.price !== undefined) {
+                        <span class="priceValue">{{ row.supplierStock.price | currency:'PHP':'symbol':'1.2-2' }}</span>
+                      } @else {
+                        <span class="mutedValue">—</span>
+                      }
+                    }
+                  </td>
+                  <td class="scroll-col">
+                    @if (row.supplierStock?.updatedAt) {
+                      <div class="dateCell" [pTooltip]="(row.supplierStock.updatedAt | date:'medium') ?? ''" tooltipPosition="top">
+                        <i class="pi pi-calendar dateIcon"></i>
+                        <span>{{ row.supplierStock.updatedAt | date:'MMM dd, yyyy' }}</span>
+                      </div>
+                    } @else {
+                      <span class="mutedValue">—</span>
+                    }
+                  </td>
+                  @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+                    <td pFrozenColumn alignFrozen="right" class="frozen-right-col actionsCell">
+                      <div class="rowActionsCell">
+                        @if (row.isEditing) {
+                          <p-button
+                            icon="pi pi-check"
+                            severity="success"
+                            size="small"
+                            [loading]="row.isSaving"
+                            pTooltip="Save"
+                            tooltipPosition="top"
+                            (onClick)="onSaveRow(row)"
+                          />
+                          <p-button
+                            icon="pi pi-times"
+                            severity="secondary"
+                            [outlined]="true"
+                            size="small"
+                            [disabled]="row.isSaving"
+                            pTooltip="Cancel"
+                            tooltipPosition="top"
+                            (onClick)="onCancelRowEdit(row)"
+                          />
+                        } @else {
+                            <p-button
+                                icon="pi pi-ellipsis-v"
+                                severity="secondary"
+                                [outlined]="true"
+                                size="small"
+                                pTooltip="More actions"
+                                tooltipPosition="top"
+                                (onClick)="activeActionRow = row; actionPopover.toggle($event)"
+                            />
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              </ng-template>
+            } @else {
+              <ng-template #header>
+                <tr>
+                  <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 260px; min-width: 260px;">Product</th>
+                  <th class="scroll-col status-header" style="width: 110px; min-width: 110px;">Status</th>
+                  <th class="scroll-col numeric-header" style="width: 220px; min-width: 220px;">Price</th>
+                  @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+                    <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 180px; min-width: 180px; text-align: center;">Actions</th>
+                  }
+                </tr>
+              </ng-template>
+
+              <ng-template #body let-row>
+                <tr [ngClass]="{ 'row-editing': row.isEditing }">
+                  <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
+                    <div class="productCell">
+                      <span class="productName">{{ row.product?.name || row.name || 'Unnamed Product' }}</span>
+                      @if (row.name && row.product?.name && row.name !== row.product?.name) {
+                        <span class="variationName">{{ row.name }}</span>
+                      }
+                      <span class="skuBadge">SKU: {{ row.sku }}</span>
+                    </div>
+                  </td>
+                  <td class="scroll-col status-col">
+                    <div class="statusDot" [ngClass]="getStatusDotClass(row.supplierStock?.status)"
+                      [pTooltip]="getStockStatusLabel(row.supplierStock?.status)" tooltipPosition="top">
+                    </div>
+                  </td>
+                  <td class="scroll-col numericCell">
+                    @if (row.isEditing) {
+                      <p-inputnumber
+                        [(ngModel)]="row.editPrice"
+                        mode="currency"
+                        currency="PHP"
+                        [min]="0"
+                        [minFractionDigits]="2"
+                        placeholder="₱0.00"
+                        [fluid]="true"
+                        size="small"
+                        styleClass="p-inputtext-sm inlineNumberInput"
+                      />
+                    } @else {
+                      @if (row.supplierStock?.price !== null && row.supplierStock?.price !== undefined) {
+                        <span class="priceValue">{{ row.supplierStock.price | currency:'PHP':'symbol':'1.2-2' }}</span>
+                      } @else {
+                        <span class="mutedValue">—</span>
+                      }
+                    }
+                  </td>
+                  @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+                    <td pFrozenColumn alignFrozen="right" class="frozen-right-col actionsCell">
+                      <div class="rowActionsCell">
+                        @if (row.isEditing) {
+                          <p-button
+                            icon="pi pi-check"
+                            severity="success"
+                            size="small"
+                            [loading]="row.isSaving"
+                            pTooltip="Save"
+                            tooltipPosition="top"
+                            (onClick)="onSaveRow(row)"
+                          />
+                          <p-button
+                            icon="pi pi-times"
+                            severity="secondary"
+                            [outlined]="true"
+                            size="small"
+                            [disabled]="row.isSaving"
+                            pTooltip="Cancel"
+                            tooltipPosition="top"
+                            (onClick)="onCancelRowEdit(row)"
+                          />
+                        } @else {
+                          <p-button
+                                icon="pi pi-ellipsis-v"
+                                severity="secondary"
+                                [outlined]="true"
+                                size="small"
+                                pTooltip="More actions"
+                                tooltipPosition="top"
+                                (onClick)="activeActionRow = row; actionPopover.toggle($event)"
+                            />
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              </ng-template>
+            }
+
+            <ng-template #emptymessage>
+              <tr>
+                <td
+                  [attr.colspan]="
+                    (isBackorder() ? 5 : 3) +
+                    (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE) ? 1 : 0)
+                  "
+                  class="emptyMessage"
+                >
+                  <div class="emptyState">
+                    <i class="pi pi-inbox emptyStateIcon"></i>
+                    <p class="emptyStateText">No products found for this supplier.</p>
+                  </div>
+                </td>
+              </tr>
+            </ng-template>
+          </p-table>
+
+          <p-popover #actionPopover>
+            <div class="action-popover-menu">
+              @if (activeActionRow && hasStockOrPrice(activeActionRow)) {
+                <button
+                  type="button"
+                  class="action-menu-item"
+                  (click)="onCreatePurchaseOrder(activeActionRow); actionPopover.hide()"
+                >
+                  <i class="pi pi-shopping-cart"></i>
+                  <span>Create Purchase Order</span>
+                </button>
+              }
+              @if (activeActionRow) {
+                <button
+                  type="button"
+                  class="action-menu-item"
+                  (click)="onStartRowEdit(activeActionRow); actionPopover.hide()"
+                >
+                  <i class="pi pi-pencil"></i>
+                  <span>Edit</span>
+                </button>
+              }
+            </div>
+          </p-popover>
+        </div>
+      </div>
+    } @else {
+      <div class="restrictedCard">
+        <i class="pi pi-lock restrictedIcon"></i>
+        <p class="restrictedTitle">Restricted Access</p>
+        <p class="restrictedDetail">You do not have permission to view supplier details.</p>
+        <p-button label="Back to Suppliers" icon="pi pi-arrow-left" (onClick)="onBack()" />
+      </div>
+    }
+  }
+</div>

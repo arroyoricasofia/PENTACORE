@@ -1,4 +1,5 @@
 import { CustomerSocial } from '../customer-social/customer-social.dto.js';
+import { CustomerProductDiscount } from '../customer-product-discount/customer-product-discount.dto.js';
 
 export interface GuestCustomerIndexResponse {
   id: string;
@@ -7,6 +8,7 @@ export interface GuestCustomerIndexResponse {
   email: string;
   contactNo: string | null;
   customerSocials?: CustomerSocial[];
+  customerProductDiscounts?: CustomerProductDiscount[] | null;
   customerProfile?: {
     companyName: string | null;
     shippingAddress?: {

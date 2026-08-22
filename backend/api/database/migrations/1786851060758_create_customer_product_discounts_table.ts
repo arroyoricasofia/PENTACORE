@@ -8,6 +8,8 @@ export default class extends BaseSchema {
       table.uuid('user_id').references('users.id').notNullable()
       table.integer('variation_id').references('variations.id').notNullable()
       table.decimal('price', 10, 2).notNullable()
+      table.decimal('adjusted_price', 10, 2).nullable()
+      table.string('status').notNullable().defaultTo('PENDING')
 
       table.primary(['user_id', 'variation_id'])
       table.timestamp('created_at')

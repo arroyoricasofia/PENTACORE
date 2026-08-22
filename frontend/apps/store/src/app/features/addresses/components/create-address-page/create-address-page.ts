@@ -54,7 +54,7 @@ export class CreateAddressPage implements OnInit, OnDestroy {
   form: FormGroup = this.fb.group({
     addressLine: ['', [Validators.required, Validators.maxLength(255)]],
     province: [null],
-    cityMunicipality: [null],
+    cityMunicipality: [null, [Validators.required]],
     isDefaultShipping: [false],
     isDefaultBilling: [false],
   });

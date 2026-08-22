@@ -65,14 +65,92 @@ export class PaymentApprovalDetailsPage implements OnInit {
     );
   }
 
-  get orderDisplayTrackingId(): string {
+  get orderDisplayTrackingId(): string | null {
     if (this.approval?.customerOrder?.trackingId) {
       return this.approval.customerOrder.trackingId;
     }
     if (this.approval?.customerOrder?.trackingIdNumber) {
       return `ORD-${String(this.approval.customerOrder.trackingIdNumber).padStart(6, '0')}`;
     }
-    return this.approval?.targetId || 'View Order';
+    return null;
+  }
+
+  get targetDisplayLabel(): string {
+    if (!this.approval) return '-';
+
+    switch (this.approval.targetType) {
+      case PaymentApprovalType.CUSTOMER_ORDER_PAYMENT: {
+        const tracking = this.orderDisplayTrackingId;
+        return tracking ? `Customer Order (${tracking})` : 'Customer Order';
+      }
+
+      case PaymentApprovalType.QUOTATION_PAYMENT: {
+        const tracking = this.orderDisplayTrackingId;
+        return tracking ? `Quotation Order (${tracking})` : 'Quotation Order';
+      }
+
+      case PaymentApprovalType.WALLET_CASH_IN:
+        return 'E-Wallet Cash-In';
+
+      case PaymentApprovalType.REFUND:
+        return 'Refund Request';
+
+      default:
+        return this.formatEnum(this.approval.targetType) || 'Target Reference';
+    }
+  }
+
+  get targetRouterLink(): (string | number)[] | null {
+    if (!this.approval) return null;
+
+    switch (this.approval.targetType) {
+      case PaymentApprovalType.CUSTOMER_ORDER_PAYMENT:
+      case PaymentApprovalType.QUOTATION_PAYMENT:
+        return this.approval.targetId ? ['/orders', this.approval.targetId] : null;
+
+      case PaymentApprovalType.REFUND:
+        return this.approval.targetId ? ['/requests/refunds', this.approval.targetId] : null;
+
+      case PaymentApprovalType.WALLET_CASH_IN:
+        return this.approval.requestedByUserId
+          ? ['/customers', this.approval.requestedByUserId]
+          : null;
+
+      default:
+        return null;
+    }
+  }
+
+  get targetTitle(): string {
+    if (!this.approval) return 'Target Details';
+    switch (this.approval.targetType) {
+      case PaymentApprovalType.CUSTOMER_ORDER_PAYMENT:
+        return 'Customer Order Details';
+      case PaymentApprovalType.QUOTATION_PAYMENT:
+        return 'Quotation Order Details';
+      case PaymentApprovalType.WALLET_CASH_IN:
+        return 'Customer Profile & Wallet';
+      case PaymentApprovalType.REFUND:
+        return 'Refund Request Details';
+      default:
+        return 'Target Details';
+    }
+  }
+
+  get targetIcon(): string {
+    if (!this.approval) return 'pi pi-tag';
+    switch (this.approval.targetType) {
+      case PaymentApprovalType.CUSTOMER_ORDER_PAYMENT:
+        return 'pi pi-shopping-bag';
+      case PaymentApprovalType.QUOTATION_PAYMENT:
+        return 'pi pi-file-edit';
+      case PaymentApprovalType.WALLET_CASH_IN:
+        return 'pi pi-wallet';
+      case PaymentApprovalType.REFUND:
+        return 'pi pi-replay';
+      default:
+        return 'pi pi-tag';
+    }
   }
 
   approval: PaymentApproval | null = null;

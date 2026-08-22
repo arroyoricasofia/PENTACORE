@@ -6,6 +6,17 @@
   }
 
   <div class="ordersToolbar">
+    <div class="status-groups-row">
+      <p-selectButton
+        [options]="statusGroupOptions"
+        [(ngModel)]="selectedStatusGroup"
+        optionLabel="label"
+        optionValue="value"
+        [allowEmpty]="false"
+        (onChange)="onStatusGroupChange($event.value)"
+      />
+    </div>
+
     <div class="filtersRow">
       <div class="searchContainer">
         <p-iconField iconPosition="left" class="w-full">
@@ -25,10 +36,10 @@
       <div class="inlineFilters">
         <p-select
           [(ngModel)]="selectedStatus"
-          [options]="statusOptions"
+          [options]="availableStatusOptions"
           optionLabel="label"
           optionValue="value"
-          placeholder="Status"
+          placeholder="Specific Status"
           [showClear]="true"
           (onChange)="onStatusChange($event.value)"
         />
@@ -52,20 +63,20 @@
           />
         }
       </div>
-    </div>
 
-    <div class="ordersActions">
-      <p-button
-        [outlined]="true"
-        icon="pi pi-refresh"
-        (click)="store.load()"
-        [loading]="store.loading()"
-        pTooltip="Refresh orders list"
-        tooltipPosition="top"
-      />
-      @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
-        <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
-      }
+      <div class="ordersActions">
+        <p-button
+          [outlined]="true"
+          icon="pi pi-refresh"
+          (click)="store.load()"
+          [loading]="store.loading()"
+          pTooltip="Refresh orders list"
+          tooltipPosition="top"
+        />
+        @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
+          <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
+        }
+      </div>
     </div>
   </div>
 

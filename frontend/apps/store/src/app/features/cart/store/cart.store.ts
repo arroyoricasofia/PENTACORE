@@ -11,12 +11,16 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { firstValueFrom, forkJoin, from, map, mergeMap, of, pipe, tap } from 'rxjs';
 import { CartApiService } from '../services/cart-api';
-import { CartItem as CartItemDto } from '@pentacore/models';
+import { CartItem as CartItemDto, CustomerProductDiscount, Variation } from '@pentacore/models';
 import { AddCartItemsRequest } from '@pentacore/validators';
 import { AuthService, AuthEventType } from '../../../core/services/auth-service';
 import { MessageService } from 'primeng/api';
 import { getImageUrl } from '../../../core/services/get-image-url';
 import { getDefaultPrice } from '../../../shared/utils/get-default-price';
+
+type RawVariationWithDiscounts = Variation & {
+  customerProductDiscounts?: CustomerProductDiscount[] | CustomerProductDiscount | null;
+};
 
 export interface CartItem {
   id: number;
@@ -190,13 +194,29 @@ export const CartStore = signalStore(
       const priceMap = new Map<number, number>();
 
       for (const item of items) {
-        let price = item.price;
-        if (selectedWhId && item.rawVariation?.prices) {
-          const match = item.rawVariation.prices.find(
+        const rawVar = item.rawVariation as RawVariationWithDiscounts | undefined;
+        const rawDiscounts = rawVar?.customerProductDiscounts;
+        const activeDiscount = Array.isArray(rawDiscounts)
+          ? rawDiscounts.find(
+              (d: CustomerProductDiscount) =>
+                d.status === 'APPROVED' || d.status === 'PENDING_ADJUSTMENT'
+            )
+          : rawDiscounts;
+
+        let price =
+          activeDiscount &&
+          (activeDiscount.status === 'APPROVED' ||
+            activeDiscount.status === 'PENDING_ADJUSTMENT') &&
+          activeDiscount.price != null
+            ? Number(activeDiscount.price)
+            : item.price;
+
+        if (!activeDiscount && selectedWhId && rawVar?.prices) {
+          const match = rawVar.prices.find(
             p => String(p.warehouseId) === String(selectedWhId)
           );
           if (match && match.price != null) {
-            price = match.price;
+            price = Number(match.price);
           }
         }
         priceMap.set(item.id, price);

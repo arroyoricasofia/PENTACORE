@@ -101,17 +101,11 @@
               <div class="actionBtns">
                 @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
                   <p-button
-                    label="Edit"
+                    label="View"
                     severity="secondary"
                     [outlined]="true"
                     size="small"
-                    (onClick)="onEditSupplier(supplier)"
-                  />
-                  <p-button
-                    label="Delete"
-                    severity="danger"
-                    size="small"
-                    (onClick)="onDeleteSupplier(supplier)"
+                    (onClick)="onSupplierDetails(supplier)"
                   />
                 }
               </div>

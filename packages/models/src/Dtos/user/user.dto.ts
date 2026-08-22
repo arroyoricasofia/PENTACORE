@@ -2,6 +2,7 @@ import { UserType } from '../../enums/user_type.js'
 import type { Role } from '../role/role.dto.js'
 import type { CustomerProfile } from '../customer-profile/customer-profile.dto.js'
 import type { CustomerSocial } from '../customer-social/customer-social.dto.js'
+import type { CustomerProductDiscount } from '../customer-product-discount/customer-product-discount.dto.js'
 import { WarehouseScope } from '../../enums/warehouse_scope.js'
 import type { CustomerActivityReason } from '../../enums/customer_activity_reason.js'
 import type { TemporaryRoleAssignment } from './temporary-role-assignment.dto.js'
@@ -40,8 +41,10 @@ export interface User {
     warehouseScopes?: UserWarehouseScope[] | null
     customerProfile: CustomerProfile | null
     customerSocials: CustomerSocial[] | null
+    customerProductDiscounts?: CustomerProductDiscount[] | null
     ordersCount?: number | null
     lastOrderAt?: string | null
+    pendingDiscountsCount?: number | null
     isInactive?: boolean
     inactivityReason?: CustomerActivityReason | null
     temporaryRoleAssignments?: TemporaryRoleAssignment[]

@@ -171,13 +171,28 @@
                       [filter]="true"
                       filterBy="name"
                       [loading]="isLoadingCities()"
+                      [virtualScroll]="true"
+                      [virtualScrollItemSize]="38"
                       class="w-full"
                       [showClear]="true"
                       [invalid]="isCityMunicipalityInvalid()"
                       appendTo="body"
                       scrollHeight="220px"
                       aria-describedby="new-city-hint new-city-error"
-                    />
+                    >
+                      <ng-template #empty>
+                        @if (isLoadingCities()) {
+                          <div class="p-3 text-center text-500 flex align-items-center justify-content-center gap-2">
+                            <i class="pi pi-spin pi-spinner"></i>
+                            <span>Loading cities and municipalities...</span>
+                          </div>
+                        } @else {
+                          <div class="p-3 text-center text-500">
+                            <span>No cities found.</span>
+                          </div>
+                        }
+                      </ng-template>
+                    </p-select>
                     <small id="new-city-hint" class="field-hint"
                       >Required. Choose city or municipality to continue.</small
                     >

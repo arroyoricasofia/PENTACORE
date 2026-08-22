@@ -15,7 +15,7 @@ import {
 import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
-import { UserType, WarehouseScope } from '@pentacore/models'
+import { UserType, WarehouseScope, CustomerProductDiscountStatus } from '@pentacore/models'
 import OAuthProvider from './o_auth_provider.js'
 import Role from '#models/role'
 import Warehouse from '#models/warehouse'
@@ -33,6 +33,7 @@ import CustomerSocial from '#models/customer_social'
 import db from '@adonisjs/lucid/services/db'
 import CustomerOrder from '#models/customer_order'
 import UserRole from '#models/user_role'
+import CustomerProductDiscount from '#models/customer_product_discount'
 import WarehouseScopeModel from '#models/warehouse_scope'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
@@ -131,6 +132,22 @@ export default class User extends compose(BaseModel, AuthFinder) {
   get inactivityReason(): 'no_orders_ever' | 'no_order_in_last_14_days' | null {
     if (!this.lastOrderAt) return 'no_orders_ever'
     return this.isInactive ? 'no_order_in_last_14_days' : null
+  }
+
+  @computed()
+  get pendingDiscountsCount(): number {
+    const value = this.$extras.pendingDiscountsCount ?? this.$extras.pending_discounts_count
+    if (value !== undefined && value !== null) {
+      return Number(value)
+    }
+    if (this.customerProductDiscounts && this.customerProductDiscounts.length > 0) {
+      return this.customerProductDiscounts.filter(
+        (d) =>
+          d.status === CustomerProductDiscountStatus.PENDING ||
+          d.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT
+      ).length
+    }
+    return 0
   }
 
   @column.dateTime({ autoCreate: true, serializeAs: 'createdAt' })
@@ -349,6 +366,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'agentId',
   })
   declare agentOrders: HasMany<typeof CustomerOrder>
+
+  @hasMany(() => CustomerProductDiscount, {
+    foreignKey: 'userId',
+  })
+  declare customerProductDiscounts: HasMany<typeof CustomerProductDiscount>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

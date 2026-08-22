@@ -27,6 +27,7 @@ tasks:
       - 'models:build'
       - 'utils:build'
       - 'validators:build'
+      - 'ui:build'
     inputs:
       - src/**/*
 

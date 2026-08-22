@@ -18,12 +18,13 @@ import PhysicalCountReport from '#models/physical_count_report'
 import StockMovement from '#models/stock_movement'
 import Warehouse from '#models/warehouse'
 import WarehouseStock from '#models/warehouse_stock'
-import SupplierItemCommitment from '#models/supplier_item_commitment'
 import InventoryOrderItem from '#models/inventory_order_item'
 import PhysicalCountVariance from '#models/physical_count_variance'
 import CustomerOrder from '#models/customer_order'
 import CartItem from '#models/cart_item'
 import WarehousePrice from '#models/warehouse_price'
+import SupplierStock from '#models/supplier_stock'
+import CustomerProductDiscount from '#models/customer_product_discount'
 
 export default class Variation extends BaseModel {
   @column({ isPrimary: true })
@@ -237,6 +238,11 @@ export default class Variation extends BaseModel {
   @hasMany(() => WarehousePrice)
   declare prices: HasMany<typeof WarehousePrice>
 
-  @hasMany(() => SupplierItemCommitment)
-  declare supplierCommitments: HasMany<typeof SupplierItemCommitment>
+  @hasMany(() => SupplierStock)
+  declare supplierStocks: HasMany<typeof SupplierStock>
+
+  @hasMany(() => CustomerProductDiscount, {
+    foreignKey: 'variationId',
+  })
+  declare customerProductDiscounts: HasMany<typeof CustomerProductDiscount>
 }

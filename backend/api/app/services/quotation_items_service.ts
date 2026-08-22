@@ -1,5 +1,6 @@
 import Variation from '#models/variation'
-import { CustomerOrderStatus } from '@pentacore/models'
+import CustomerProductDiscount from '#models/customer_product_discount'
+import { CustomerOrderStatus, CustomerProductDiscountStatus } from '@pentacore/models'
 import { QuotationItemCreateRequest, QuotationItemUpdateRequest } from '@pentacore/validators'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
@@ -12,6 +13,42 @@ import { inject } from '@adonisjs/core'
 @inject()
 export class QuotationItemsService {
   constructor(protected audit: AuditService) {}
+
+  private resolveUnitPrice(
+    variation: Variation,
+    warehouseId?: string | null,
+    customerDiscount?: CustomerProductDiscount | null
+  ): number {
+    // 1. Customer Product Discount (Approved or Pending Adjustment)
+    if (
+      customerDiscount &&
+      (customerDiscount.status === CustomerProductDiscountStatus.APPROVED ||
+        customerDiscount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+      customerDiscount.price !== null &&
+      customerDiscount.price !== undefined
+    ) {
+      return Number(customerDiscount.price)
+    }
+
+    // 2. Warehouse-specific or Default Warehouse Price
+    if (variation.prices && variation.prices.length > 0) {
+      if (warehouseId) {
+        const match = variation.prices.find((p) => p.warehouseId === warehouseId)
+        if (match && match.price !== null) {
+          return Number(match.price)
+        }
+      }
+      const defaultWhPrice =
+        variation.prices.find((p) => p.warehouse?.isDefault) ?? variation.prices[0]
+      if (defaultWhPrice && defaultWhPrice.price !== null) {
+        return Number(defaultWhPrice.price)
+      }
+    }
+
+    // 3. Fallback SRP / Base Price
+    return Number(variation.srp ?? variation.price ?? 0)
+  }
+
   async store(
     quotationId: string,
     request: QuotationItemCreateRequest,
@@ -32,8 +69,26 @@ export class QuotationItemsService {
       throw new Error(`Cannot add items to quotation ${quotationId}: status is ${order.status}`)
     }
 
-    const variation = await Variation.findOrFail(request.variationId)
-    const price = request.customPrice ?? variation.price ?? 0
+    const variation = await Variation.query()
+      .where('id', request.variationId)
+      .preload('prices', (pq) => {
+        pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+      })
+      .firstOrFail()
+
+    const customerDiscount = order.userId
+      ? await CustomerProductDiscount.query()
+          .where('user_id', order.userId)
+          .where('variation_id', request.variationId)
+          .whereIn('status', [
+            CustomerProductDiscountStatus.APPROVED,
+            CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+          ])
+          .first()
+      : null
+
+    const resolvedPrice = this.resolveUnitPrice(variation, order.warehouseId, customerDiscount)
+    const price = request.customPrice ?? resolvedPrice
     const itemSubtotal = price * request.quantity
 
     const item = await CustomerOrderItem.create({

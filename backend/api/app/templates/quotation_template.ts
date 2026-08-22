@@ -33,7 +33,11 @@ function escapeHtml(value: string): string {
     .replace(/'/g, '&#39;')
 }
 
-export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: string): string {
+export function generateQuotationHtml(
+  order: CustomerOrder,
+  salesManagerName?: string,
+  isNewCustomer?: boolean
+): string {
   const customer = order.customer
   const profile = customer?.customerProfile
   const logoDataUri = getLogoDataUri()
@@ -50,6 +54,7 @@ export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: s
 
   const trackingId = order.trackingId || `ORD-${String(order.trackingIdNumber).padStart(6, '0')}`
   const salesManagerDisplay = salesManagerName ? escapeHtml(salesManagerName.toUpperCase()) : ''
+  const newBadgeHtml = isNewCustomer ? '<span class="new-badge">NEW</span>' : ''
 
   const subtotal = Number.parseFloat(order.subtotal || '0')
   const discountTotal = Number.parseFloat(order.discountTotal || '0')
@@ -313,7 +318,7 @@ export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: s
   <div class="header">
     ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
     <div class="header-text">
-      <h1>PentaCore</h1>
+      <h1>PENTACORE</h1>
       <div class="tagline">Supplies Construction Corporation</div>
     </div>
     <div class="header-badge">
@@ -325,7 +330,7 @@ export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: s
   <div class="info-section">
     <div class="info-left">
       <div class="info-date">${dateStr}</div>
-      <div><span class="new-badge">NEW</span></div>
+      ${newBadgeHtml ? `<div>${newBadgeHtml}</div>` : ''}
       ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
       <div class="client-name">${clientName}</div>
       ${phone ? `<div>${phone}</div>` : ''}
@@ -418,10 +423,6 @@ export function generateQuotationHtml(order: CustomerOrder, salesManagerName?: s
     <div class="sig-block">
       <div class="sig-name">${salesManagerDisplay || '&nbsp;'}</div>
       <div class="sig-label">SALES MANAGER:</div>
-    </div>
-    <div class="sig-block">
-      <div class="sig-name sig-blue">Sir NIK/ADJ</div>
-      <div class="sig-label">Approved by:</div>
     </div>
     <div class="sig-block">
       <div class="sig-name">${clientName}</div>

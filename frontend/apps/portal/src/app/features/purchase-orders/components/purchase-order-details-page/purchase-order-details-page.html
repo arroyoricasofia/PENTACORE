@@ -87,6 +87,7 @@
               placeholder="Select date..."
               appendTo="body"
               [fluid]="true"
+              [minDate]="today"
             />
           </div>
         } @else {
@@ -347,13 +348,6 @@
                   Not specified
                 }
               </span>
-            </div>
-          </div>
-
-          <div class="detailRow">
-            <span class="detailLabel">Expected Containers:</span>
-            <div class="field-wrap w-full">
-              <span class="viewValue">{{ getExpectedContainers() }}</span>
             </div>
           </div>
 

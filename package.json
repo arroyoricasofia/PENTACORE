@@ -6,7 +6,13 @@
       "axios": "1.14.0",
       "react": "19.2.6",
       "react-dom": "19.2.6"
-    }
+    },
+    "onlyBuiltDependencies": [
+      "core-js",
+      "esbuild",
+      "sharp",
+      "vitepress-carbon"
+    ]
   },
   "devDependencies": {
     "@angular/cli": "~21.2.0",

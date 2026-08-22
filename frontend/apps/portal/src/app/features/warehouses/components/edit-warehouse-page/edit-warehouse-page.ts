@@ -74,17 +74,13 @@ export class EditWarehousePage implements OnInit {
       name: ['', Validators.required],
       addressLine: ['', Validators.required],
       status: [true, Validators.required],
-      province: [null, Validators.required],
-      cityMunicipality: [null],
+      province: [null],
+      cityMunicipality: [null, Validators.required],
     });
   }
 
   get isWarehouseNameInvalid(): boolean {
     return this.submitted && (this.form.get('name')?.invalid || false);
-  }
-
-  get isProvinceInvalid(): boolean {
-    return this.submitted && (this.form.get('province')?.invalid || false);
   }
 
   get isStreetAddressInvalid(): boolean {
@@ -242,16 +238,11 @@ export class EditWarehousePage implements OnInit {
   }
 
   onCityChange(city: PsgcCityMunicipality | null): void {
-    const currentProvince = this.form.get('province')?.value;
-    if (city && !currentProvince && city.province) {
-      const match = this.provinces().find(
-        p => p.name.toLowerCase() === city.province?.toLowerCase()
-      );
-      if (match) {
-        this.form.patchValue({ province: match });
-        this.cdr.markForCheck();
-      }
-    }
+    const province = city?.provinceCode
+      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
+      : null;
+    this.form.patchValue({ province });
+    this.cdr.markForCheck();
   }
 
   private confirmLeave(destination: () => void): void {
@@ -323,8 +314,8 @@ export class EditWarehousePage implements OnInit {
       addressLine: formVal.addressLine,
       cityMunicipality: cityName,
       cityMunicipalityCode: selectedCity?.code,
-      province: provinceName,
-      provinceCode: selectedProvince?.code ?? '',
+      province: provinceName || undefined,
+      provinceCode: selectedProvince?.code || undefined,
     };
 
     const warehouseDto = {

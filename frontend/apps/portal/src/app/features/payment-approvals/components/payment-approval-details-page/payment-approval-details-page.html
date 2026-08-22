@@ -151,22 +151,25 @@
             <div class="info-item">
               <span class="info-label">Target Reference</span>
               <span class="info-value">
-                @if (isCustomerOrder && approval.targetId) {
+                @if (targetRouterLink) {
                   <a
-                    [routerLink]="['/orders', approval.targetId]"
+                    [routerLink]="targetRouterLink"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="target-order-link"
-                    title="Open Customer Order in a new tab"
+                    [title]="'Open ' + targetTitle + ' in a new tab'"
                   >
                     <span class="order-link-badge">
-                      <i class="pi pi-shopping-bag text-xs"></i>
-                      <span>{{ orderDisplayTrackingId }}</span>
+                      <i [class]="targetIcon + ' text-xs'"></i>
+                      <span>{{ targetDisplayLabel }}</span>
                       <i class="pi pi-external-link link-icon"></i>
                     </span>
                   </a>
                 } @else {
-                  <span class="reference-badge">{{ approval.targetId }}</span>
+                  <span class="reference-badge">
+                    <i [class]="targetIcon + ' text-xs mr-1 text-slate-500'"></i>
+                    <span>{{ targetDisplayLabel }}</span>
+                  </span>
                 }
               </span>
             </div>

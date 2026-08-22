@@ -79,7 +79,7 @@ export class CreateSuppliersPage implements OnInit {
         email: ['', [Validators.email]],
         address: this.fb.group({
           country: ['Philippines', Validators.required],
-          province: ['', Validators.required],
+          province: [''],
           city: ['', Validators.required],
           addressLine: ['', Validators.required],
         }),
@@ -108,7 +108,7 @@ export class CreateSuppliersPage implements OnInit {
         userId: this.authService.currentUser()?.id ?? '',
         countryId: 1,
         cityMunicipality: addr.city,
-        province: addr.province,
+        province: addr.province || undefined,
         addressLine: addr.addressLine,
       },
     };

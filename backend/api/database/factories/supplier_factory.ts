@@ -1,6 +1,5 @@
 import factory from '@adonisjs/lucid/factories'
 import Supplier from '#models/supplier'
-import { AddressFactory } from './address_factory.js'
 
 export const SupplierFactory = factory
   .define(Supplier, ({ faker }) => {
@@ -10,5 +9,4 @@ export const SupplierFactory = factory
       phoneNumber: faker.phone.number(),
     }
   })
-  .relation('address', () => AddressFactory)
   .build()

@@ -89,6 +89,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
   readonly PermissionAction = PermissionAction;
   readonly PurchaseOrderType = PurchaseOrderType;
+  readonly today = new Date();
 
   requisitionId: string | null = null;
   requisition: PurchaseRequisition | null = null;

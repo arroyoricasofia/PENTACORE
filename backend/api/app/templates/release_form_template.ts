@@ -196,11 +196,6 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           color: var(--brand);
           margin-top: 2px;
         }
-        .info-right .system-tag {
-          font-size: 10px;
-          color: var(--muted);
-          margin-top: 6px;
-        }
         table {
           width: 100%;
           border-collapse: collapse;
@@ -261,7 +256,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
       <div class="header">
         ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
         <div class="header-text">
-          <h1>PentaCore</h1>
+          <h1>PENTACORE</h1>
           <div class="tagline">Supplies Construction Corporation</div>
         </div>
         <div class="header-badge">
@@ -280,8 +275,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
         <div class="info-right">
            <div class="order-date">${dateToday}</div>
            <div class="rf-number">RF# ${releaseForm.releaseName}</div>
-           <div class="po-number">PO# ${order.trackingIdNumber}</div>
-           <div class="system-tag">Pentacore System</div>
+           <div class="po-number">ORD# ${order.trackingIdNumber}</div>
         </div>
       </div>
 

@@ -6,6 +6,7 @@ import { createParams } from '../../../shared/utils/create-params';
 
 export interface CustomerListItem extends User {
   ordersCount: number;
+  pendingDiscountsCount?: number;
 }
 
 @Injectable({
@@ -21,9 +22,10 @@ export class CustomersApiService {
     type?: UserType[];
     inactivity?: 'active' | 'inactive';
     inactivityReason?: 'no_orders_ever' | 'no_order_in_last_14_days';
+    hasPendingDiscounts?: boolean;
     orderStartDate?: string;
     orderEndDate?: string;
-    sort?: 'createdAt' | 'lastOrderAt' | 'ordersCount';
+    sort?: 'createdAt' | 'lastOrderAt' | 'ordersCount' | 'pendingDiscounts';
     direction?: 'asc' | 'desc';
   }): Observable<{ customers: CustomerListItem[]; meta: Meta }> {
     const httpParams = createParams(params);

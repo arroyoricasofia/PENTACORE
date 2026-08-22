@@ -115,7 +115,7 @@
           </div>
 
           <div class="fieldGroup provinceField">
-            <label class="fieldLabel" for="edit-province">Province <span class="required">*</span></label>
+            <label class="fieldLabel" for="edit-province">Province</label>
             <input
               pInputText
               id="edit-province"
@@ -123,17 +123,7 @@
               formControlName="province"
               placeholder="Enter province"
               class="formInput"
-              [class.input-invalid]="
-                supplierForm.get('address.province')?.invalid &&
-                supplierForm.get('address.province')?.touched
-              "
             />
-            @if (
-              supplierForm.get('address.province')?.invalid &&
-              supplierForm.get('address.province')?.touched
-            ) {
-              <span class="errorMsg">Province is required</span>
-            }
           </div>
 
           <div class="fieldGroup cityField">

@@ -2,10 +2,20 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import {
   CreateSupplierRequestRaw,
+  SupplierStocksIndexRequestRaw,
   SuppliersIndexRequestRaw,
   UpdateSupplierRequest,
+  UpdateSupplierStocksRequestRaw,
+  UpdateSupplierStocksRequestSchemaRaw,
 } from '@pentacore/validators';
-import { Supplier, Meta, PurchaseOrderType } from '@pentacore/models';
+import {
+  Supplier,
+  SupplierStockIndexResponse,
+  SupplierStockIndexRow,
+  SupplierStocksDetailsResponse,
+  Meta,
+  PurchaseOrderType,
+} from '@pentacore/models';
 import { Observable, map } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -49,43 +59,29 @@ export class SupplierApiService {
     return this.http.delete<void>(`${this.base}/${id}`);
   }
 
-  getSupplierCommitments(
-    variationId: number
-  ): Observable<{
-    commitments: {
-      supplier: Supplier;
-      status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
-      quantityPromised: number | null;
-      updatedAt?: string | null;
-    }[];
-    lastUpdated: string | null;
-    lastUpdatedBy: string | null;
-  }> {
-    return this.http.get<{
-      commitments: {
-        supplier: Supplier;
-        status: 'NOT_CONTACTED' | 'CONTACTED' | 'RESPONDED';
-        quantityPromised: number | null;
-        updatedAt?: string | null;
-      }[];
-      lastUpdated: string | null;
-      lastUpdatedBy: string | null;
-    }>(`inventory/items/${variationId}/suppliers`);
+  indexSupplierStocks(
+    params?: SupplierStocksIndexRequestRaw
+  ): Observable<{ supplierStocks: SupplierStockIndexRow[]; meta: Meta }> {
+    const httpParams = createParams(params);
+    return this.http
+      .get<SupplierStockIndexResponse>('inventory/supplier-stocks', { params: httpParams })
+      .pipe(map(res => ({ supplierStocks: res.data, meta: res.meta })));
   }
 
-  saveSupplierCommitments(
+  getSupplierStocks(variationId: number): Observable<SupplierStocksDetailsResponse> {
+    return this.http.get<SupplierStocksDetailsResponse>(
+      `inventory/items/${variationId}/suppliers`
+    );
+  }
+
+  saveSupplierStocks(
     variationId: number,
-    payload: {
-      commitments: {
-        supplier_id: string;
-        status: string;
-        quantity_promised: number | null;
-      }[];
-    }
+    payload: UpdateSupplierStocksRequestRaw
   ): Observable<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }> {
+    const parsedPayload = UpdateSupplierStocksRequestSchemaRaw.parse(payload);
     return this.http.put<{ message: string; lastUpdated: string; lastUpdatedBy: string | null }>(
       `inventory/items/${variationId}/suppliers`,
-      payload
+      parsedPayload
     );
   }
 }

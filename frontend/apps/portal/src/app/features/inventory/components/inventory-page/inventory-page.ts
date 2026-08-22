@@ -492,7 +492,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     }
   }
 
-  onSupplierCommitmentsUpdated(event: { variationId: number; totalSupplierStocks: number }): void {
+  onSupplierStocksUpdated(event: { variationId: number; totalSupplierStocks: number }): void {
     this.store.updateSupplierStocks(event.variationId, event.totalSupplierStocks);
   }
 }

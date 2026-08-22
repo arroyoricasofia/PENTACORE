@@ -7,6 +7,7 @@ import OrderStatusHistory from '#models/order_status_history'
 import CustomerCoupon from '#models/customer_coupon'
 import Coupon from '#models/coupon'
 import Variation from '#models/variation'
+import CustomerProductDiscount from '#models/customer_product_discount'
 import PaymentApproval from '#models/payment_approval'
 import PaymentApprovalHistory from '#models/payment_approval_history'
 import StocksService from '#services/stocks_service'
@@ -15,6 +16,7 @@ import Address from '#models/address'
 import { toError } from '#helpers/to_error'
 import {
   CustomerOrderStatus,
+  CustomerProductDiscountStatus,
   CouponType,
   PaymentApprovalStatus,
   PaymentApprovalType,
@@ -67,13 +69,30 @@ export class QuotationsService {
           pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
         })
 
+      // Batch-fetch active Customer Product Discounts for this customer
+      const customerDiscountsMap = new Map<number, CustomerProductDiscount>()
+      if (userId) {
+        const discounts = await CustomerProductDiscount.query({ client: trx })
+          .where('user_id', userId)
+          .whereIn('status', [
+            CustomerProductDiscountStatus.APPROVED,
+            CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
+          ])
+          .whereIn('variation_id', variationIds)
+        for (const d of discounts) {
+          customerDiscountsMap.set(d.variationId, d)
+        }
+      }
+
       let subtotal = 0
       const orderItemsData = request.items.map((item) => {
         const variation = variations.find((v) => v.id === item.variationId)
         if (!variation) throw new Error(`Variation ${item.variationId} not found`)
 
+        const customerDiscount = customerDiscountsMap.get(item.variationId) ?? null
         const price =
-          item.customPrice ?? this.resolveVariationUnitPrice(variation, request.warehouseId)
+          item.customPrice ??
+          this.resolveVariationUnitPrice(variation, request.warehouseId, customerDiscount)
 
         const itemSubtotal = price * item.quantity
 
@@ -349,12 +368,6 @@ export class QuotationsService {
     return { pdfBuffer, quotationName }
   }
 
-  /**
-   * Resolves the display name of the sales manager who created the quotation.
-   * Prefers the order's directly-linked agent (agentId); falls back to the
-   * 'quotation.created' audit log entry (same approach used for delivery
-   * receipts) in case an older order has no agentId set.
-   */
   private async resolveSalesManagerName(order: CustomerOrder): Promise<string | undefined> {
     const preloadedAgent = (order as any).agent as User | undefined
     if (preloadedAgent) {
@@ -382,16 +395,27 @@ export class QuotationsService {
           return `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
         }
       }
-    } catch {
-      // Ignore if audit log lookup fails; name is simply omitted from the PDF
-    }
+    } catch {}
 
     return undefined
   }
 
+  private async resolveIsNewCustomer(order: CustomerOrder): Promise<boolean> {
+    if (!order.userId) return false
+
+    const priorOrder = await CustomerOrder.query()
+      .where('userId', order.userId)
+      .whereNot('id', order.id)
+      .andWhere('createdAt', '<', order.createdAt!.toSQL()!)
+      .first()
+
+    return !priorOrder
+  }
+
   private async generateQuotationBuffer(order: CustomerOrder): Promise<Buffer> {
     const salesManagerName = await this.resolveSalesManagerName(order)
-    const htmlContent = generateQuotationHtml(order, salesManagerName)
+    const isNewCustomer = await this.resolveIsNewCustomer(order)
+    const htmlContent = generateQuotationHtml(order, salesManagerName, isNewCustomer)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
@@ -702,7 +726,23 @@ export class QuotationsService {
     }
   }
 
-  private resolveVariationUnitPrice(variation: Variation, warehouseId?: string | null): number {
+  private resolveVariationUnitPrice(
+    variation: Variation,
+    warehouseId?: string | null,
+    customerDiscount?: CustomerProductDiscount | null
+  ): number {
+    // 1. Customer Product Discount (Approved or Pending Adjustment)
+    if (
+      customerDiscount &&
+      (customerDiscount.status === CustomerProductDiscountStatus.APPROVED ||
+        customerDiscount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+      customerDiscount.price !== null &&
+      customerDiscount.price !== undefined
+    ) {
+      return Number(customerDiscount.price)
+    }
+
+    // 2. Warehouse-specific or Default Warehouse Price
     if (variation.prices && variation.prices.length > 0) {
       if (warehouseId) {
         const match = variation.prices.find((p) => p.warehouseId === warehouseId)
@@ -716,6 +756,8 @@ export class QuotationsService {
         return Number(defaultWhPrice.price)
       }
     }
+
+    // 3. Fallback SRP / Base Price
     return Number(variation.srp ?? variation.price ?? 0)
   }
 }

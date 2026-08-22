@@ -116,6 +116,9 @@ jobs:
             # Run database migrations
             docker compose exec -T api node ace migration:run --force
 
+            # Sync permissions & roles
+            docker compose exec -T api node ace permissions:sync
+
             # Clean up dangling old images to reclaim disk space
             docker image prune -f
           EOF

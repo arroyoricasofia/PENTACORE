@@ -12,6 +12,8 @@ main.py every week and can also be run directly for development/testing:
 
 from __future__ import annotations
 
+import glob
+import os
 import pickle
 import logging
 from datetime import datetime, timedelta
@@ -41,6 +43,10 @@ from src.config import (
     LGBM_NUM_BOOST_ROUND,
     LGBM_EARLY_STOPPING_ROUNDS,
     FORECAST_HORIZON,
+    SWAP_WMAPE_TOLERANCE_PCT,
+    TARGET_COVERAGE_MIN,
+    TARGET_COVERAGE_MAX,
+    PINBALL_LOSS_MAX_DRIFT,
 )
 
 logger = logging.getLogger(__name__)
@@ -199,9 +205,10 @@ def extract_prices() -> pd.DataFrame:
 
 def extract_stores() -> pd.DataFrame:
     """Returns: store_id, store_name."""
-    query = text("SELECT id AS store_id, name AS store_name FROM warehouses WHERE deleted_at IS NULL")
+    query = text("SELECT COALESCE(store_id, id::text) AS store_id, name AS store_name FROM warehouses WHERE deleted_at IS NULL")
     with engine.connect() as conn:
         return pd.read_sql(query, conn)
+
 
 
 def load_calendar() -> pd.DataFrame:
@@ -684,9 +691,10 @@ def save_artifacts(
     booster_p50: lgb.Booster,
     booster_p90: lgb.Booster,
     feature_cols: list[str],
+    model_version: str | None = None,
 ) -> tuple[str, str, str, str]:
     """Persist the three quantile booster files and feature column list with a timestamp prefix."""
-    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    ts = model_version.lstrip("v") if model_version else datetime.utcnow().strftime("%Y%m%d_%H%M%S")
     p10_path = str(MODELS_DIR / f"{ts}_model_p10.txt")
     p50_path = str(MODELS_DIR / f"{ts}_model_p50.txt")
     p90_path = str(MODELS_DIR / f"{ts}_model_p90.txt")
@@ -703,6 +711,257 @@ def save_artifacts(
     logger.info("Saved P90 model → %s", p90_path)
     logger.info("Saved features → %s", features_path)
     return p10_path, p50_path, p90_path, features_path
+
+
+def save_run_id_meta(run_id: int) -> None:
+    """Write a timestamped run_id file so load_active_boosters can identify the champion run."""
+    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
+    meta_path = str(MODELS_DIR / f"{ts}_run_id.txt")
+    with open(meta_path, "w") as f:
+        f.write(str(run_id))
+    logger.info("Saved run_id meta → %s", meta_path)
+
+
+
+# ===========================================================================
+# CHAMPION-CHALLENGER HELPERS
+# ===========================================================================
+
+def load_active_boosters() -> tuple[lgb.Booster, lgb.Booster, lgb.Booster, int] | None:
+    """
+    Scan models/ for the most recent timestamped booster set and return the
+    three quantile boosters plus the pipeline_run_id of the current champion.
+
+    Returns None if no prior artifacts exist (bootstrap / first run).
+    """
+    def _load_booster(path: str) -> lgb.Booster:
+        with open(path, "r", encoding="utf-8") as f:
+            model_str = f.read().replace("\r\n", "\n")
+        return lgb.Booster(model_str=model_str)
+
+    p10_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p10.txt")))
+    p50_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p50.txt")))
+    p90_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p90.txt")))
+    meta_files = sorted(glob.glob(str(MODELS_DIR / "*_run_id.txt")))
+
+    if not p10_files or not p50_files or not p90_files:
+        logger.info("No prior model artifacts found — will run full initial training.")
+        return None
+
+    try:
+        champ_p10 = _load_booster(p10_files[-1])
+        champ_p50 = _load_booster(p50_files[-1])
+        champ_p90 = _load_booster(p90_files[-1])
+
+        prev_run_id = 0
+        if meta_files:
+            with open(meta_files[-1], "r") as f:
+                prev_run_id = int(f.read().strip())
+
+        logger.info(
+            "Loaded Champion boosters: P10=%s | P50=%s | P90=%s",
+            os.path.basename(p10_files[-1]),
+            os.path.basename(p50_files[-1]),
+            os.path.basename(p90_files[-1]),
+        )
+        return champ_p10, champ_p50, champ_p90, prev_run_id
+    except Exception:
+        logger.exception("Error loading Champion boosters — will fall back to full training.")
+        return None
+
+
+def evaluate_boosters(
+    booster_p10: lgb.Booster,
+    booster_p50: lgb.Booster,
+    booster_p90: lgb.Booster,
+    X_val: pd.DataFrame,
+    y_val: pd.Series,
+) -> dict:
+    """
+    Compute wMAPE, PICP coverage rate, and mean pinball loss for a booster set.
+    Returns a dict with keys: wmape, coverage_rate, pinball_loss.
+    """
+    y_arr = y_val.values
+    p10_pred = booster_p10.predict(X_val)
+    p50_pred = booster_p50.predict(X_val)
+    p90_pred = booster_p90.predict(X_val)
+
+    total_actual = float(np.sum(y_arr))
+    wmape = float(np.sum(np.abs(y_arr - p50_pred)) / total_actual * 100) if total_actual > 0 else 0.0
+
+    in_band = (y_arr >= p10_pred) & (y_arr <= p90_pred)
+    coverage_rate = float(np.mean(in_band) * 100)
+
+    def _pinball(alpha: float, y_true: np.ndarray, y_hat: np.ndarray) -> float:
+        diff = y_true - y_hat
+        return float(np.mean(np.where(diff >= 0, alpha * diff, (alpha - 1) * diff)))
+
+    pinball_loss = float(np.mean([
+        _pinball(0.10, y_arr, p10_pred),
+        _pinball(0.50, y_arr, p50_pred),
+        _pinball(0.90, y_arr, p90_pred),
+    ]))
+
+    return {"wmape": wmape, "coverage_rate": coverage_rate, "pinball_loss": pinball_loss}
+
+
+def should_promote_challenger(champ: dict, chal: dict) -> bool:
+    """
+    Composite decision matrix for Champion vs. Challenger promotion.
+
+    Rules:
+      1. wMAPE must be lower than or within SWAP_WMAPE_TOLERANCE_PCT of Champion.
+      2. Pinball loss must not drift more than PINBALL_LOSS_MAX_DRIFT * Champion value.
+      3. Coverage rate must either sit inside the target window OR be no further
+         from the ideal midpoint (85 %) than the Champion's coverage + 3 pp buffer.
+    """
+    wmape_ok = chal["wmape"] <= champ["wmape"] + SWAP_WMAPE_TOLERANCE_PCT
+    pinball_ok = chal["pinball_loss"] <= champ["pinball_loss"] * (1.0 + PINBALL_LOSS_MAX_DRIFT)
+    coverage_valid = TARGET_COVERAGE_MIN <= chal["coverage_rate"] <= TARGET_COVERAGE_MAX
+    coverage_not_worse = (
+        abs(chal["coverage_rate"] - 85.0) <= abs(champ["coverage_rate"] - 85.0) + 3.0
+    )
+    return bool(wmape_ok and pinball_ok and (coverage_valid or coverage_not_worse))
+
+
+def refit_or_train_model(
+    model_data: pd.DataFrame,
+    X: pd.DataFrame | None = None,
+    y: pd.Series | None = None,
+) -> tuple[
+    lgb.Booster, lgb.Booster, lgb.Booster,
+    list[str],
+    dict,
+    bool,
+    str,
+    str,
+    int | None,
+    str,
+]:
+    """
+    Decide whether to perform pure tree refitting on the existing Champion
+    or to train a brand-new model from scratch.
+
+    Returns:
+        booster_p10, booster_p50, booster_p90  — winning set of boosters
+        feature_cols                            — ordered feature column list
+        metrics                                 — dict with wmape/coverage_rate/pinball_loss
+        is_promoted                             — True if Challenger was promoted
+        training_type                           — 'refitted_tree_structure' | 'full_train_scratch'
+        model_role                              — 'champion' | 'rejected'
+        prev_champion_run_id                    — run_id of the previous champion (None if first run)
+        model_version                           — evaluated version string (e.g. 'v20260817_033000')
+    """
+    if X is None:
+        X = model_data[FEATURE_COLS]
+    if y is None:
+        y = model_data[TARGET_COL]
+
+    # Split by unique historical calendar weeks to ensure a true multi-series holdout panel
+    if "week_start" in model_data.columns:
+        unique_weeks = sorted(pd.to_datetime(model_data["week_start"]).unique())
+        val_week_count = 8 if len(unique_weeks) >= 16 else max(1, len(unique_weeks) // 5)
+        val_weeks = unique_weeks[-val_week_count:]
+        val_mask = pd.to_datetime(model_data["week_start"]).isin(val_weeks)
+        X_train, y_train = X.loc[~val_mask], y.loc[~val_mask]
+        X_val, y_val = X.loc[val_mask], y.loc[val_mask]
+    else:
+        all_indices = list(range(len(X)))
+        test_size = max(1, min(8, len(all_indices) // 5))
+        train_idx = all_indices[:-test_size] if test_size else all_indices
+        val_idx = all_indices[-test_size:] if test_size else all_indices
+        X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
+        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
+
+    current_version = datetime.utcnow().strftime("v%Y%m%d_%H%M%S")
+    prior = load_active_boosters()
+
+    # -------------------------------------------------------------------------
+    # BRANCH A: No prior Champion — full training from scratch
+    # -------------------------------------------------------------------------
+    if prior is None:
+        logger.info("No Champion found — performing full training from scratch.")
+        lgb_train = lgb.Dataset(X_train, label=y_train)
+        lgb_val_ref = lgb.Dataset(X_val, label=y_val, reference=lgb_train)
+
+        boosters: dict[str, lgb.Booster] = {}
+        for alpha in QUANTILES:
+            params = {**LGBM_PARAMS, "alpha": alpha}
+            boosters[str(alpha)] = lgb.train(
+                params,
+                lgb_train,
+                num_boost_round=LGBM_NUM_BOOST_ROUND,
+                valid_sets=[lgb_val_ref],
+                callbacks=[lgb.early_stopping(stopping_rounds=LGBM_EARLY_STOPPING_ROUNDS, verbose=False)],
+            )
+            logger.info(
+                "[Scratch] Quantile %.2f booster trained — best iteration: %d",
+                alpha, boosters[str(alpha)].best_iteration,
+            )
+
+        scratch_p10 = boosters["0.1"]
+        scratch_p50 = boosters["0.5"]
+        scratch_p90 = boosters["0.9"]
+        metrics = evaluate_boosters(scratch_p10, scratch_p50, scratch_p90, X_val, y_val)
+        logger.info(
+            "[Scratch] wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f",
+            metrics["wmape"], metrics["coverage_rate"], metrics["pinball_loss"],
+        )
+        return (
+            scratch_p10, scratch_p50, scratch_p90,
+            FEATURE_COLS, metrics,
+            True, "full_train_scratch", "champion", None,
+            current_version,
+        )
+
+    # -------------------------------------------------------------------------
+    # BRANCH B: Champion exists — pure tree refit (Challenger)
+    # -------------------------------------------------------------------------
+    champ_p10, champ_p50, champ_p90, prev_run_id = prior
+    logger.info("Champion found (run_id=%d) — performing pure tree refit.", prev_run_id)
+
+    try:
+        chal_p10 = champ_p10.refit(data=X_train, label=y_train)
+        chal_p50 = champ_p50.refit(data=X_train, label=y_train)
+        chal_p90 = champ_p90.refit(data=X_train, label=y_train)
+    except Exception:
+        logger.exception("booster.refit() failed — aborting refit, keeping Champion.")
+        champ_metrics = evaluate_boosters(champ_p10, champ_p50, champ_p90, X_val, y_val)
+        return (
+            champ_p10, champ_p50, champ_p90,
+            FEATURE_COLS, champ_metrics,
+            False, "refitted_tree_structure", "rejected", prev_run_id,
+            current_version,
+        )
+
+    champ_metrics = evaluate_boosters(champ_p10, champ_p50, champ_p90, X_val, y_val)
+    chal_metrics  = evaluate_boosters(chal_p10,  chal_p50,  chal_p90,  X_val, y_val)
+
+    logger.info(
+        "Champion — wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f",
+        champ_metrics["wmape"], champ_metrics["coverage_rate"], champ_metrics["pinball_loss"],
+    )
+    logger.info(
+        "Challenger — wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f",
+        chal_metrics["wmape"], chal_metrics["coverage_rate"], chal_metrics["pinball_loss"],
+    )
+
+    if should_promote_challenger(champ_metrics, chal_metrics):
+        logger.info("Challenger PROMOTED to Champion.")
+        return (
+            chal_p10, chal_p50, chal_p90,
+            FEATURE_COLS, chal_metrics,
+            True, "refitted_tree_structure", "champion", prev_run_id,
+            current_version,
+        )
+    else:
+        logger.info("Champion RETAINED — Challenger rejected.")
+        return (
+            champ_p10, champ_p50, champ_p90,
+            FEATURE_COLS, chal_metrics,
+            False, "refitted_tree_structure", "rejected", prev_run_id,
+            current_version,
+        )
 
 
 # ===========================================================================
@@ -859,28 +1118,53 @@ def log_run_success(
     wmape: float = 0.0,
     coverage_rate: float = 0.0,
     pinball_loss: float = 0.0,
+    training_type: str = "full_train_scratch",
+    is_promoted: bool = True,
+    model_role: str = "champion",
+    prev_champion_run_id: int | None = None,
+    model_version: str | None = None,
 ) -> None:
-    """Marks a pipeline run as successful and saves all validation metrics."""
-    sql = text("""
-        UPDATE pipeline_runs
-        SET status = 'success', completed_at = NOW(),
-            validation_wmape          = :wmape,
-            validation_coverage_rate  = :coverage_rate,
-            validation_pinball_loss   = :pinball_loss,
-            updated_at                = NOW()
-        WHERE id = :run_id
-    """)
+    """Marks a pipeline run as successful and saves all validation + lifecycle metadata."""
     with SessionLocal() as session:
+        # When promoting a new Champion, archive the previous one
+        if is_promoted and prev_champion_run_id is not None:
+            archive_sql = text("""
+                UPDATE pipeline_runs
+                SET model_role = 'archived', updated_at = NOW()
+                WHERE id = :prev_id AND model_role = 'champion'
+            """)
+            session.execute(archive_sql, {"prev_id": prev_champion_run_id})
+            logger.info("Archived previous Champion run_id=%d.", prev_champion_run_id)
+
+        sql = text("""
+            UPDATE pipeline_runs
+            SET status = 'success', completed_at = NOW(),
+                validation_wmape          = :wmape,
+                validation_coverage_rate  = :coverage_rate,
+                validation_pinball_loss   = :pinball_loss,
+                training_type             = :training_type,
+                is_promoted               = :is_promoted,
+                model_role                = :model_role,
+                model_version             = :model_version,
+                updated_at                = NOW()
+            WHERE id = :run_id
+        """)
         session.execute(sql, {
             "run_id": run_id,
             "wmape": wmape,
             "coverage_rate": coverage_rate,
             "pinball_loss": pinball_loss,
+            "training_type": training_type,
+            "is_promoted": is_promoted,
+            "model_role": model_role,
+            "model_version": model_version,
         })
         session.commit()
+
     logger.info(
-        "Pipeline run id=%d marked as success — wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f",
-        run_id, wmape, coverage_rate, pinball_loss,
+        "Pipeline run id=%d marked as success — wMAPE: %.2f%%, Coverage: %.1f%%, Pinball: %.4f | "
+        "training_type=%s | is_promoted=%s | model_role=%s | model_version=%s",
+        run_id, wmape, coverage_rate, pinball_loss, training_type, is_promoted, model_role, model_version,
     )
 
 
@@ -942,10 +1226,26 @@ def run_weekly_pipeline() -> None:
             log_run_failure(run_id, "Feature matrix is empty — not enough training history.")
             return
 
-        # --- TRAIN ---
+        # --- TRAIN / REFIT ---
         logger.info("--- TRAIN ---")
-        booster_p10, booster_p50, booster_p90, feature_cols, wmape, coverage_rate, pinball_loss = train_model(X, y)
-        save_artifacts(booster_p10, booster_p50, booster_p90, feature_cols)
+        (
+            booster_p10, booster_p50, booster_p90,
+            feature_cols, metrics,
+            is_promoted, training_type, model_role,
+            prev_champion_run_id,
+            model_version,
+        ) = refit_or_train_model(model_data, X, y)
+
+        wmape         = metrics["wmape"]
+        coverage_rate = metrics["coverage_rate"]
+        pinball_loss  = metrics["pinball_loss"]
+
+        # Only persist new artifacts when a Challenger was promoted (or on bootstrap)
+        if is_promoted:
+            save_artifacts(booster_p10, booster_p50, booster_p90, feature_cols, model_version=model_version)
+            save_run_id_meta(run_id)
+        else:
+            logger.info("Champion retained — skipping artifact write.")
 
         # --- PREDICT ---
         logger.info("--- PREDICT ---")
@@ -955,13 +1255,21 @@ def run_weekly_pipeline() -> None:
         logger.info("--- LOAD ---")
         upsert_predictions(predictions_df, run_id)
 
-        log_run_success(run_id, wmape, coverage_rate, pinball_loss)
+        log_run_success(
+            run_id, wmape, coverage_rate, pinball_loss,
+            training_type=training_type,
+            is_promoted=is_promoted,
+            model_role=model_role,
+            prev_champion_run_id=prev_champion_run_id,
+            model_version=model_version,
+        )
         logger.info("========== Weekly pipeline finished successfully (run_id=%d) ==========", run_id)
 
     except Exception as exc:
         log_run_failure(run_id, str(exc))
         logger.exception("========== Weekly pipeline failed (run_id=%d): %s ==========", run_id, exc)
         raise
+
 
 
 # ---------------------------------------------------------------------------

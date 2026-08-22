@@ -5,7 +5,7 @@
   [draggable]="false"
   [resizable]="false"
   styleClass="supplier-contact-dialog"
-  [style]="{ width: '820px', 'max-width': '95vw' }"
+  [style]="{ width: '980px', 'max-width': '96vw' }"
   [header]="readOnly() ? 'Contacted Suppliers' : 'Contact Suppliers'"
 >
   @if (item()) {
@@ -32,11 +32,12 @@
   >
     <ng-template #header>
       <tr>
-        <th style="width: 30%">Supplier</th>
-        <th style="width: 10%; text-align: center">Status</th>
-        <th style="width: 16%">Quantity</th>
-        <th style="width: 18%">Last Updated</th>
-        <th style="width: 26%"></th>
+        <th style="width: 28%">Supplier</th>
+        <th style="width: 9%; text-align: center">Status</th>
+        <th style="width: 13%">Quantity</th>
+        <th style="width: 14%">Price</th>
+        <th style="width: 16%">Last Updated</th>
+        <th style="width: 20%"></th>
       </tr>
     </ng-template>
 
@@ -71,6 +72,23 @@
               (ngModelChange)="onQuantityChange(entry)"
               [disabled]="entry.status === 'NOT_CONTACTED'"
               [min]="0"
+              [showButtons]="false"
+              styleClass="qty-input"
+              [fluid]="true"
+            />
+          }
+        </td>
+        <td>
+          @if (readOnly()) {
+            <span class="read-only-qty">{{ entry.price !== null ? (entry.price | number: '1.2-2') : '—' }}</span>
+          } @else {
+            <p-inputnumber
+              [(ngModel)]="entry.price"
+              [disabled]="entry.status === 'NOT_CONTACTED'"
+              mode="currency"
+              currency="PHP"
+              [min]="0"
+              [minFractionDigits]="2"
               [showButtons]="false"
               styleClass="qty-input"
               [fluid]="true"
@@ -151,12 +169,13 @@
             <td><p-skeleton width="60%" height="1.1rem" /></td>
             <td><p-skeleton width="50%" height="1.1rem" /></td>
             <td><p-skeleton width="50%" height="1.1rem" /></td>
+            <td><p-skeleton width="50%" height="1.1rem" /></td>
             <td><p-skeleton width="70%" height="1.1rem" /></td>
           </tr>
         }
       } @else {
         <tr>
-          <td colspan="5" style="text-align: center; padding: 2rem; color: #6b7280">
+          <td colspan="6" style="text-align: center; padding: 2rem; color: #6b7280">
             No suppliers found.
           </td>
         </tr>
@@ -166,16 +185,7 @@
 
   <ng-template #footer>
     <div class="modal-footer-container">
-      <div class="footer-left">
-        @if (lastUpdated()) {
-          <span class="footer-timestamp">
-            <i class="pi pi-clock"></i> Last updated: {{ lastUpdated() | date: 'MMM dd, yyyy, h:mm a' }}
-            @if (!readOnly() && lastUpdatedBy()) {
-              by {{ lastUpdatedBy() }}
-            }
-          </span>
-        }
-      </div>
+      <div class="footer-left"></div>
       <div class="footer-right">
         <p-button
           label="Close"

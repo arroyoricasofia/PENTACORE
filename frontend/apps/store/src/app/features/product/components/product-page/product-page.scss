@@ -135,6 +135,59 @@
   gap: 0.5rem;
 }
 
+.special-discount-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 20px;
+  background: linear-gradient(135deg, var(--p-indigo-600), var(--p-purple-600));
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  margin-bottom: 0.35rem;
+  width: fit-content;
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
+.original-price {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--p-grey-500);
+  margin-bottom: 0.15rem;
+
+  s {
+    color: var(--p-grey-400);
+  }
+}
+
+.customer-discount-notice {
+  margin-top: 0.85rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.65rem 1rem;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.06));
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  border-radius: 10px;
+  color: var(--p-indigo-800);
+  font-size: 0.85rem;
+  font-weight: 500;
+
+  i {
+    font-size: 1rem;
+    color: var(--p-indigo-600);
+    flex-shrink: 0;
+  }
+}
+
 .warehouse-selection-field {
   margin-top: 1.25rem;
   margin-bottom: 1.5rem;

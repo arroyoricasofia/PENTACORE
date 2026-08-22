@@ -1,0 +1,6 @@
+export enum CustomerProductDiscountStatus {
+  PENDING = 'PENDING',
+  APPROVED = 'APPROVED',
+  PENDING_ADJUSTMENT = 'PENDING_ADJUSTMENT',
+  REJECTED = 'REJECTED',
+}

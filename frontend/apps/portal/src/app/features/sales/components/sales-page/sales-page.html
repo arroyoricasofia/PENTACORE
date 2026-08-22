@@ -101,7 +101,7 @@
                 Pinball Loss
                 <i
                   class="pi pi-info-circle metric-info-icon"
-                  pTooltip="Quantile Calibration Score: Measures accuracy of the P10–P90 confidence bounds. A lower score indicates tighter, better-calibrated prediction intervals."
+                  pTooltip="Pinball Loss: Measures accuracy of the P10–P90 confidence bounds. A lower score indicates tighter, better-calibrated prediction intervals."
                   tooltipPosition="top"
                 ></i>
               </span>
@@ -114,7 +114,7 @@
                 {{ modelPinballLoss() !== null ? (modelPinballLoss()! | number: '1.2-2') : '—' }}
               </div>
               <div class="kpi-change positive">
-                <span class="change-label">Quantile Calibration</span>
+                <span class="change-label">Target < 1.5</span>
               </div>
             </div>
           </p-card>
@@ -245,7 +245,7 @@
                   ></p-inputnumber>
                   @if (inputCritical() !== Math.round(product.recommendedCriticalStock)) {
                     <span class="ai-suggestion-text">
-                      (AI: {{ Math.round(product.recommendedCriticalStock) }} units)
+                      (Suggestion: {{ Math.round(product.recommendedCriticalStock) }} units)
                     </span>
                   }
                 </div>
@@ -268,7 +268,7 @@
                   ></p-inputnumber>
                   @if (inputLow() !== Math.round(product.recommendedLowStock)) {
                     <span class="ai-suggestion-text">
-                      (AI: {{ Math.round(product.recommendedLowStock) }} units)
+                      (Suggestion: {{ Math.round(product.recommendedLowStock) }} units)
                     </span>
                   }
                 </div>
@@ -291,7 +291,7 @@
                   ></p-inputnumber>
                   @if (inputBuffer() !== Math.round(product.recommendedBufferStock)) {
                     <span class="ai-suggestion-text">
-                      (AI: {{ Math.round(product.recommendedBufferStock) }} units)
+                      (Suggestion: {{ Math.round(product.recommendedBufferStock) }} units)
                     </span>
                   }
                 </div>

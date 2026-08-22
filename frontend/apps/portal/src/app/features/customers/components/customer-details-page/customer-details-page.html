@@ -1,4 +1,5 @@
 <p-toast />
+<p-confirmdialog />
 
 <div class="details-container">
   <div class="page-header">
@@ -30,6 +31,17 @@
               >
                 {{ c.type }}
               </span>
+              @if (pendingDiscountsCount() > 0) {
+                <button
+                  type="button"
+                  class="badge badge-pending-discounts cursor-pointer"
+                  (click)="selectedStatus = 'PENDING'; onStatusFilterChange()"
+                  [title]="'Click to filter ' + pendingDiscountsCount() + ' product discount(s) awaiting approval'"
+                >
+                  <i class="pi pi-tag"></i>
+                  {{ pendingDiscountsCount() }} Discount{{ pendingDiscountsCount() > 1 ? 's' : '' }} Pending Approval
+                </button>
+              }
               @if (c.isInactive) {
                 <span
                   class="badge"
@@ -81,12 +93,12 @@
             </div>
           </div>
 
-          <!-- Customer Special Discount Card -->
+          <!-- Customer Special Discount Card (Overall %) -->
           @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) || c.discount > 0) {
             <div class="card">
               <h2 class="card-title flex items-center gap-2">
                 <i class="pi pi-percentage text-primary"></i>
-                <span>Customer Special Discount</span>
+                <span>Customer Special Discount (Account-Wide)</span>
               </h2>
               @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
                 <p class="text-xs text-slate-500 mb-3">
@@ -97,41 +109,28 @@
                   <p-inputNumber
                     [ngModel]="discountInput()"
                     (ngModelChange)="discountInput.set($event)"
-                    suffix="%"
+                    mode="decimal"
                     [min]="0"
                     [max]="100"
-                    styleClass="w-full"
-                    class="w-full"
-                    placeholder="0%"
+                    [minFractionDigits]="0"
+                    [maxFractionDigits]="2"
+                    suffix=" %"
+                    placeholder="Enter discount %"
+                    styleClass="w-36"
                   />
                   <p-button
                     label="Save"
                     icon="pi pi-check"
-                    size="small"
-                    severity="primary"
                     [loading]="savingDiscount()"
-                    (onClick)="saveDiscount()"
+                    [disabled]="savingDiscount() || discountInput() === c.discount"
+                    (click)="saveDiscount()"
+                    size="small"
                   />
                 </div>
-
-                @if (c.discount > 0) {
-                  <div class="flex items-center justify-between bg-slate-50 p-2 border border-slate-200 rounded text-xs">
-                    <span class="font-semibold text-slate-700">Active Discount: {{ c.discount }}%</span>
-                    <p-button
-                      label="Clear"
-                      icon="pi pi-trash"
-                      size="small"
-                      severity="danger"
-                      [text]="true"
-                      [loading]="savingDiscount()"
-                      (onClick)="clearDiscount()"
-                    />
-                  </div>
-                }
-              } @else if (c.discount > 0) {
-                <div class="bg-slate-50 p-2 border border-slate-200 rounded text-xs">
-                  <span class="font-semibold text-slate-700">Active Discount: {{ c.discount }}%</span>
-                </div>
+              } @else {
+                <p class="text-sm font-semibold text-slate-700">
+                  {{ c.discount }}% discount applied to all orders
+                </p>
               }
             </div>
           }
@@ -140,12 +139,12 @@
           @if (authService.hasPermission(PermissionAction.CUSTOMER_NOTES_MANAGE) || c.note) {
             <div class="card">
               <h2 class="card-title flex items-center gap-2">
-                <i class="pi pi-file-edit text-primary"></i>
-                <span>Notes</span>
+                <i class="pi pi-book text-primary"></i>
+                <span>Customer Internal Notes</span>
               </h2>
               @if (authService.hasPermission(PermissionAction.CUSTOMER_NOTES_MANAGE)) {
                 <p class="text-xs text-slate-500 mb-3">
-                  Private notes visible only to store management and support staff.
+                  Internal notes visible to staff with customer notes management permissions.
                 </p>
 
                 <textarea
@@ -153,56 +152,397 @@
                   [ngModel]="noteInput()"
                   (ngModelChange)="noteInput.set($event)"
                   rows="4"
-                  placeholder="Add private notes about this customer..."
-                  class="w-full text-sm p-2 border border-slate-300 rounded mb-3 resize-y"
+                  placeholder="Add internal notes about this customer..."
+                  class="w-full text-sm mb-3"
                 ></textarea>
 
-                <div class="flex items-center justify-between">
-                  <div class="flex gap-2">
-                    <p-button
-                      label="Save Note"
-                      icon="pi pi-check"
-                      size="small"
-                      severity="primary"
-                      [loading]="savingNote()"
-                      (onClick)="saveNote()"
-                    />
-                    @if (c.note) {
-                      <p-button
-                        label="Clear Note"
-                        icon="pi pi-trash"
-                        size="small"
-                        severity="danger"
-                        [outlined]="true"
-                        [loading]="savingNote()"
-                        (onClick)="clearNote()"
-                      />
+                <div class="flex justify-between items-center">
+                  <div class="text-xs text-slate-500">
+                    @if (c.noteUpdatedAt) {
+                      <span>Last updated: {{ c.noteUpdatedAt }}</span>
+                      @if (c.noteAuthorName) {
+                        <span> by {{ c.noteAuthorName }}</span>
+                      }
                     }
                   </div>
+                  <p-button
+                    label="Save Note"
+                    icon="pi pi-check"
+                    [loading]="savingNote()"
+                    [disabled]="savingNote() || noteInput() === c.note"
+                    (click)="saveNote()"
+                    size="small"
+                  />
                 </div>
-              } @else if (c.note) {
-                <p class="text-sm text-slate-700 whitespace-pre-wrap bg-slate-50 p-3 border border-slate-200 rounded">
-                  {{ c.note }}
-                </p>
-              }
-
-              @if (c.noteUpdatedAt || c.noteAuthorName) {
-                <div class="text-xs text-slate-500 mt-3 pt-2 border-t border-slate-100 flex items-center gap-1">
-                  <i class="pi pi-user text-slate-400"></i>
-                  <span>
-                    Last written
-                    @if (c.noteAuthorName) { by <strong>{{ c.noteAuthorName }}</strong> }
-                    @if (c.noteUpdatedAt) { on {{ c.noteUpdatedAt }} }
-                  </span>
-                </div>
+              } @else {
+                <p class="text-sm text-slate-700 whitespace-pre-wrap">{{ c.note }}</p>
+                @if (c.noteUpdatedAt) {
+                  <p class="text-xs text-slate-400 mt-2">
+                    Last updated: {{ c.noteUpdatedAt }}
+                    @if (c.noteAuthorName) {
+                      by {{ c.noteAuthorName }}
+                    }
+                  </p>
+                }
               }
             </div>
           }
 
+          <!-- Customer Product Discounts Card -->
+          <div class="card product-discounts-card">
+            <div class="card-header-row">
+              <div class="card-title-group">
+                <div class="flex items-center gap-2 flex-wrap mb-1">
+                  <h2 class="card-title flex items-center gap-2 mb-0">
+                    <i class="pi pi-tag text-primary"></i>
+                    <span>Product Discounts & Special Pricing</span>
+                  </h2>
+                  @if (pendingDiscountsCount() > 0) {
+                    <button
+                      type="button"
+                      class="badge badge-pending-discounts cursor-pointer"
+                      (click)="selectedStatus = 'PENDING'; onStatusFilterChange()"
+                      title="Click to filter pending approval discounts"
+                    >
+                      <i class="pi pi-exclamation-circle"></i>
+                      {{ pendingDiscountsCount() }} Pending Review
+                    </button>
+                  }
+                </div>
+                <p class="text-xs text-slate-500 mt-1">
+                  Manage customized variation-level selling prices for this specific customer.
+                </p>
+              </div>
+            </div>
+
+            <!-- Filter Toolbar -->
+            <div class="product-filters-toolbar">
+              <div class="filter-item filter-search">
+                <span class="p-input-icon-left w-full">
+                  <input
+                    pInputText
+                    type="text"
+                    [(ngModel)]="productsSearchQuery"
+                    (input)="onProductsSearchInput()"
+                    placeholder="Search product, variation, or SKU..."
+                    class="w-full text-sm"
+                  />
+                </span>
+                @if (productsSearchQuery) {
+                  <button
+                    type="button"
+                    class="search-clear-btn"
+                    (click)="onProductsSearchClear()"
+                    aria-label="Clear search"
+                  >
+                    <i class="pi pi-times"></i>
+                  </button>
+                }
+              </div>
+
+              <div class="filter-item">
+                <p-select
+                  [options]="categoryOptions"
+                  [(ngModel)]="selectedCategoryId"
+                  (onChange)="onCategoryChange($event.value)"
+                  placeholder="All Categories"
+                  styleClass="w-full text-sm filter-select"
+                  [showClear]="selectedCategoryId !== null"
+                />
+              </div>
+
+              @if (selectedCategoryId !== null && subCategories.length > 0) {
+                <div class="filter-item">
+                  <p-select
+                    [options]="subCategoryOptions"
+                    [(ngModel)]="selectedSubCategoryId"
+                    (onChange)="onSubCategoryChange($event.value)"
+                    placeholder="All Subcategories"
+                    styleClass="w-full text-sm filter-select"
+                    [showClear]="selectedSubCategoryId !== null"
+                    [loading]="isLoadingSubCategories"
+                  />
+                </div>
+              }
+
+              <div class="filter-item">
+                <p-select
+                  [options]="statusFilterOptions"
+                  [(ngModel)]="selectedStatus"
+                  (onChange)="onStatusFilterChange()"
+                  placeholder="All Statuses"
+                  styleClass="w-full text-sm filter-select"
+                  [showClear]="selectedStatus !== null"
+                />
+              </div>
+
+              @if (hasActiveProductFilters) {
+                <div class="filter-item filter-clear-all">
+                  <p-button
+                    label="Clear Filters"
+                    icon="pi pi-times"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (click)="clearProductFilters()"
+                  />
+                </div>
+              }
+            </div>
+
+            <!-- Product Discounts Table -->
+            <div class="table-container mt-3">
+              <p-table
+                [value]="productDiscounts"
+                dataKey="id"
+                [loading]="isLoadingProductDiscounts"
+                [lazy]="true"
+                (onLazyLoad)="onProductsPageChange($event)"
+                [paginator]="true"
+                paginatorPosition="bottom"
+                [rows]="productDiscountsPageSize"
+                [totalRecords]="productDiscountsTotalRecords"
+                [rowsPerPageOptions]="[5, 10, 20, 50]"
+                [scrollable]="true"
+                scrollDirection="horizontal"
+                styleClass="custom-discounts-scrollable-table"
+              >
+                <ng-template pTemplate="header">
+                  <tr>
+                    <th pFrozenColumn alignFrozen="left" class="frozen-left-col col-product">Product</th>
+                    <th class="scroll-col status-header col-status">Status</th>
+                    <th class="scroll-col numeric-header col-retail-price">Default Price</th>
+                    <th class="scroll-col numeric-header col-custom-price">Custom Price</th>
+                    <th class="scroll-col numeric-header col-pending-price">Pending Price</th>
+                    <th class="scroll-col col-updated-at">Last Updated</th>
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
+                      <th pFrozenColumn alignFrozen="right" class="frozen-right-col col-actions" style="text-align: center;">Actions</th>
+                    }
+                  </tr>
+                </ng-template>
+
+                <ng-template pTemplate="body" let-row>
+                  <tr [ngClass]="{ 'row-editing': row.isEditing }">
+                    <!-- Product Column (Frozen Left) -->
+                    <td pFrozenColumn alignFrozen="left" class="frozen-left-col col-product">
+                      <div class="productCell">
+                        <span class="productName">{{ row.product?.name || row.name || 'Unnamed Product' }}</span>
+                        @if (row.name && row.product?.name && row.name !== row.product?.name) {
+                          <span class="variationName">{{ row.name }}</span>
+                        }
+                        <span class="skuBadge">SKU: {{ row.sku }}</span>
+                      </div>
+                    </td>
+
+                    <!-- Status Column -->
+                    <td class="scroll-col status-col col-status">
+                      <span class="status-badge" [ngClass]="getStatusBadgeClass(row.customerProductDiscount?.status)">
+                        {{ getStatusLabel(row.customerProductDiscount?.status) }}
+                      </span>
+                    </td>
+
+                    <!-- Retail Default Price -->
+                    <td class="scroll-col numericCell col-retail-price">
+                      <span class="text-slate-500 font-medium">
+                        {{ row.defaultPrice | currency:'PHP':'symbol':'1.2-2' }}
+                      </span>
+                    </td>
+
+                    <!-- Custom Price (Active or Edit) -->
+                    <td class="scroll-col numericCell col-custom-price">
+                      @if (row.isEditing) {
+                        <p-inputNumber
+                          [(ngModel)]="row.editPrice"
+                          mode="currency"
+                          currency="PHP"
+                          [min]="0"
+                          [minFractionDigits]="2"
+                          placeholder="₱0.00"
+                          [fluid]="true"
+                          size="small"
+                          styleClass="inlineNumberInput"
+                        />
+                      } @else {
+                        @if (row.customerProductDiscount?.price !== null && row.customerProductDiscount?.price !== undefined) {
+                          <span class="priceValue font-semibold text-emerald-600">
+                            {{ row.customerProductDiscount.price | currency:'PHP':'symbol':'1.2-2' }}
+                          </span>
+                        } @else {
+                          <span class="mutedValue text-slate-400">—</span>
+                        }
+                      }
+                    </td>
+
+                    <!-- Pending Adjustment Price -->
+                    <td class="scroll-col numericCell col-pending-price">
+                      @if (row.customerProductDiscount?.adjustedPrice !== null && row.customerProductDiscount?.adjustedPrice !== undefined) {
+                        <div class="flex items-center justify-end gap-1" [pTooltip]="'Pending review: ' + (row.customerProductDiscount.adjustedPrice | currency:'PHP':'symbol':'1.2-2')" tooltipPosition="top">
+                          <span class="font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded text-xs border border-amber-200">
+                            {{ row.customerProductDiscount.adjustedPrice | currency:'PHP':'symbol':'1.2-2' }}
+                          </span>
+                        </div>
+                      } @else {
+                        <span class="mutedValue text-slate-400">—</span>
+                      }
+                    </td>
+
+                    <!-- Last Updated -->
+                    <td class="scroll-col col-updated-at">
+                      @if (row.customerProductDiscount?.updatedAt) {
+                        <div class="dateCell text-xs text-slate-500 flex items-center gap-1" [pTooltip]="(row.customerProductDiscount.updatedAt | date:'medium') ?? ''" tooltipPosition="top">
+                          <i class="pi pi-calendar text-slate-400"></i>
+                          <span>{{ row.customerProductDiscount.updatedAt | date:'MMM dd, yyyy' }}</span>
+                        </div>
+                      } @else {
+                        <span class="mutedValue text-slate-400">—</span>
+                      }
+                    </td>
+
+                    <!-- Actions Column (Frozen Right) -->
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
+                      <td pFrozenColumn alignFrozen="right" class="frozen-right-col actionsCell col-actions">
+                        <div class="rowActionsCell flex items-center justify-center gap-1">
+                          @if (row.isEditing) {
+                            <p-button
+                              icon="pi pi-check"
+                              severity="success"
+                              size="small"
+                              [loading]="row.isSaving"
+                              [disabled]="isRowSaveDisabled(row)"
+                              pTooltip="Save"
+                              tooltipPosition="top"
+                              (click)="onSaveRow(row)"
+                            />
+                            <p-button
+                              icon="pi pi-times"
+                              severity="secondary"
+                              [outlined]="true"
+                              size="small"
+                              [disabled]="row.isSaving"
+                              pTooltip="Cancel"
+                              tooltipPosition="top"
+                              (click)="onCancelRowEdit(row)"
+                            />
+                          } @else {
+                            <!-- Quick action buttons or popover menu -->
+                            @if (row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
+                              <p-button
+                                icon="pi pi-check"
+                                severity="success"
+                                [outlined]="true"
+                                size="small"
+                                [loading]="row.isApproving"
+                                pTooltip="Approve discount"
+                                tooltipPosition="top"
+                                (click)="onApproveDiscount(row)"
+                              />
+                              <p-button
+                                icon="pi pi-times"
+                                severity="danger"
+                                [outlined]="true"
+                                size="small"
+                                [loading]="row.isRejecting"
+                                pTooltip="Reject discount"
+                                tooltipPosition="top"
+                                (click)="onRejectDiscount(row)"
+                              />
+                            }
+
+                            <p-button
+                              icon="pi pi-ellipsis-v"
+                              severity="secondary"
+                              [outlined]="true"
+                              size="small"
+                              pTooltip="Actions"
+                              tooltipPosition="top"
+                              (click)="activeActionRow = row; discountActionPopover.toggle($event)"
+                            />
+                          }
+                        </div>
+                      </td>
+                    }
+                  </tr>
+                </ng-template>
+
+                <ng-template pTemplate="emptymessage">
+                  <tr>
+                    <td
+                      [attr.colspan]="5 + (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) ? 1 : 0)"
+                      class="text-center py-6 text-slate-500"
+                    >
+                      <div class="emptyState flex flex-col items-center justify-center gap-2">
+                        <i class="pi pi-tags text-slate-300 text-3xl"></i>
+                        <p class="text-sm">No products found matching the criteria.</p>
+                      </div>
+                    </td>
+                  </tr>
+                </ng-template>
+              </p-table>
+
+              <!-- Action Popover -->
+              <p-popover #discountActionPopover>
+                <div class="action-popover-menu flex flex-col p-1 gap-1 text-xs">
+                  @if (activeActionRow) {
+                    <button
+                      type="button"
+                      class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left hover:bg-slate-100 rounded transition"
+                      (click)="onStartRowEdit(activeActionRow); discountActionPopover.hide()"
+                    >
+                      <i class="pi pi-pencil text-slate-600"></i>
+                      <span>{{ hasCustomDiscount(activeActionRow) ? 'Edit Price' : 'Set Special Price' }}</span>
+                    </button>
+
+                    @if (activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
+                      <button
+                        type="button"
+                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-emerald-700 hover:bg-emerald-50 rounded transition"
+                        (click)="onApproveDiscount(activeActionRow); discountActionPopover.hide()"
+                      >
+                        <i class="pi pi-check text-emerald-600"></i>
+                        <span>Approve Discount</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-rose-700 hover:bg-rose-50 rounded transition"
+                        (click)="onRejectDiscount(activeActionRow); discountActionPopover.hide()"
+                      >
+                        <i class="pi pi-times text-rose-600"></i>
+                        <span>Reject Discount</span>
+                      </button>
+                    }
+
+                    @if (hasCustomDiscount(activeActionRow)) {
+                      <button
+                        type="button"
+                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50 rounded transition"
+                        (click)="onDeleteDiscount(activeActionRow); discountActionPopover.hide()"
+                      >
+                        <i class="pi pi-trash text-red-500"></i>
+                        <span>Remove Discount</span>
+                      </button>
+                    }
+                  }
+                </div>
+              </p-popover>
+            </div>
+          </div>
+
           <!-- Order History Card -->
           <div class="card">
             <h2 class="card-title">Order History</h2>
-            <p-table [value]="c.orders" [tableStyle]="{ 'min-width': '100%' }">
+            <p-table
+              [value]="orders"
+              [loading]="isLoadingOrders"
+              [lazy]="true"
+              (onLazyLoad)="onOrdersPageChange($event)"
+              [paginator]="true"
+              paginatorPosition="both"
+              [rows]="ordersPageSize"
+              [totalRecords]="ordersTotalRecords"
+              [rowsPerPageOptions]="[5, 10, 20, 50]"
+              [tableStyle]="{ 'min-width': '100%' }"
+            >
               <ng-template pTemplate="header">
                 <tr>
                   <th>Order ID</th>
@@ -214,15 +554,22 @@
               </ng-template>
               <ng-template pTemplate="body" let-order>
                 <tr>
-                  <td>{{ order.trackingId }}</td>
+                  <td class="font-medium text-slate-900">{{ order.trackingId }}</td>
                   <td>{{ order.orderDate }}</td>
-                  <td>₱ {{ order.total | number: '1.2-2' }}</td>
-                  <td>{{ order.status }}</td>
+                  <td class="font-semibold text-slate-800">₱ {{ order.total | number: '1.2-2' }}</td>
+                  <td>
+                    <span class="order-status-badge" [ngClass]="getOrderStatusClass(order.status)">
+                      <i [class]="getOrderStatusIcon(order.status)"></i>
+                      <span>{{ getOrderStatusLabel(order.status) }}</span>
+                    </span>
+                  </td>
                   <td class="col-center">
                     @if (authService.hasPermission(PermissionAction.ORDER_READ)) {
                       <p-button
                         [text]="true"
                         icon="pi pi-info-circle"
+                        pTooltip="View Order Details"
+                        tooltipPosition="top"
                         (click)="viewOrder(order.id)"
                       />
                     }

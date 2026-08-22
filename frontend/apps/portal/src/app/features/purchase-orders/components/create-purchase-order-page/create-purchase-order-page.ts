@@ -93,6 +93,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   private inventoryApi = inject(InventoryApiService);
 
   readonly PurchaseOrderType = PurchaseOrderType;
+  readonly today = new Date();
 
   selectedWarehouse = '';
   selectedSupplier = '';
@@ -131,7 +132,6 @@ export class CreatePurchaseOrderPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle(`Create Purchase Order | ${this.brandThemeService.companyName()}`);
     this.processQueryParams();
-    this.loadOptions();
   }
 
   private mapToPurchaseOrderType(rawType: string | undefined | null): PurchaseOrderType {
@@ -166,7 +166,7 @@ export class CreatePurchaseOrderPage implements OnInit {
     this.loadSuppliers();
   }
 
-  loadOptions(): void {
+  loadOptions(preselectedSupplierId?: string): void {
     const poType = this.mapToPurchaseOrderType(this.selectedPoType);
     forkJoin({
       warehouses: this.warehouseApi.getAll().pipe(catchError(() => of([]))),
@@ -191,79 +191,95 @@ export class CreatePurchaseOrderPage implements OnInit {
         const bulacan = this.warehouseOptions.find(w => w.label.toLowerCase().includes('bulacan'));
         this.selectedWarehouse = bulacan ? bulacan.value : this.warehouseOptions[0].value;
       }
+
+      // Set supplier AFTER options are populated so PrimeNG can resolve the label.
+      // This mirrors the behaviour of onPoTypeChange() → loadSuppliers().
+      if (preselectedSupplierId) {
+        const found = this.supplierOptions.some(s => s.value === preselectedSupplierId);
+        this.selectedSupplier = found ? preselectedSupplierId : (this.supplierOptions[0]?.value || '');
+      }
+
       this.cdr.markForCheck();
     });
   }
 
   private processQueryParams(): void {
-    this.route.queryParams.subscribe(params => {
-      const targetWh = params['warehouse_id'];
-      const targetVarId = params['variation_id'] ? Number(params['variation_id']) : null;
-      const shortfall = params['shortfall'] ? Number(params['shortfall']) : 1;
-      const poType = params['po_type'];
-      const targetSupplier = params['supplier_id'];
+    // Use snapshot for synchronous read — ensures selectedPoType and selectedSupplier
+    // are applied BEFORE loadOptions() runs (avoids race with the async Observable).
+    const params = this.route.snapshot.queryParams;
 
-      if (poType) {
-        this.selectedPoType = this.mapToPurchaseOrderType(poType);
-      }
+    const targetWh = params['warehouse_id'];
+    const targetVarId = params['variation_id'] ? Number(params['variation_id']) : null;
+    const shortfall = params['shortfall'] ? Number(params['shortfall']) : 1;
+    const poType = params['po_type'];
+    const targetSupplier = params['supplier_id'];
+    const unitPrice = params['unit_price'] ? Number(params['unit_price']) : null;
 
-      if (targetWh) {
-        this.selectedWarehouse = targetWh;
-      }
+    if (poType) {
+      this.selectedPoType = this.mapToPurchaseOrderType(poType);
+    }
 
-      if (targetSupplier) {
-        this.selectedSupplier = targetSupplier;
-      }
+    if (targetWh) {
+      this.selectedWarehouse = targetWh;
+    }
 
-      if (targetVarId && !this.items.some(i => i.variationId === targetVarId)) {
-        this.inventoryApi.get(targetWh || null, targetVarId, targetSupplier || null).subscribe({
-          next: inv => {
-            const invObj = inv as unknown as Record<string, unknown>;
-            const variationObj = invObj['variation'] as Record<string, unknown> | undefined;
-            const productObj = variationObj?.['product'] as Record<string, unknown> | undefined;
-            const resolvedVarId = Number(invObj['variationId'] || invObj['variation_id'] || targetVarId);
+    // Note: selectedSupplier is NOT set here — it is set inside loadOptions() callback
+    // AFTER supplierOptions are populated, so PrimeNG can properly resolve the label.
 
-            const good = Number(inv.good || 0);
-            const semiDamaged = Number(inv.semiDamaged || 0);
-            const damaged = Number(inv.damaged || 0);
-            const reserved = Number(inv.reserved || 0);
-            const available = good + semiDamaged + damaged - reserved;
-            const lowStockLevel = Number(inv.lowStockLevel || 0);
-            const bufferStock = Number(inv.bufferStock || 0);
-            const status = (inv.status as string) || '';
+    if (targetVarId && !this.items.some(i => i.variationId === targetVarId)) {
+      this.inventoryApi.get(targetWh || null, targetVarId, targetSupplier || null).subscribe({
+        next: inv => {
+          const invObj = inv as unknown as Record<string, unknown>;
+          const variationObj = invObj['variation'] as Record<string, unknown> | undefined;
+          const productObj = variationObj?.['product'] as Record<string, unknown> | undefined;
+          const resolvedVarId = Number(invObj['variationId'] || invObj['variation_id'] || targetVarId);
 
-            const isPriorityStatus = [
-              InventoryStatus.OUT_OF_STOCK,
-              InventoryStatus.CRITICAL,
-              InventoryStatus.LOW_STOCK,
-              InventoryStatus.BACKORDER,
-            ].some(s => s.toLowerCase() === status.toLowerCase() || available <= 0);
+          const good = Number(inv.good || 0);
+          const semiDamaged = Number(inv.semiDamaged || 0);
+          const damaged = Number(inv.damaged || 0);
+          const reserved = Number(inv.reserved || 0);
+          const available = good + semiDamaged + damaged - reserved;
+          const lowStockLevel = Number(inv.lowStockLevel || 0);
+          const bufferStock = Number(inv.bufferStock || 0);
+          const status = (inv.status as string) || '';
 
-            const recommendedQty = isPriorityStatus
-              ? Math.max(1, (lowStockLevel + bufferStock) - available)
-              : (shortfall > 0 ? shortfall : 1);
+          const isPriorityStatus = [
+            InventoryStatus.OUT_OF_STOCK,
+            InventoryStatus.CRITICAL,
+            InventoryStatus.LOW_STOCK,
+            InventoryStatus.BACKORDER,
+          ].some(s => s.toLowerCase() === status.toLowerCase() || available <= 0);
 
-            const newItem: RequisitionItem = {
-              rowId: this.createRowId(),
-              variationId: resolvedVarId,
-              productName: String(invObj['productName'] || productObj?.['name'] || 'Inventory Item'),
-              variant: String(invObj['variant'] || variationObj?.['name'] || ''),
-              sku: String(invObj['sku'] || variationObj?.['sku'] || ''),
-              amount: recommendedQty,
-              price: Number(invObj['price'] || variationObj?.['price'] || variationObj?.['buyingPrice'] || 0),
-              unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
-              destinationStock: this.toBreakdown(inv),
-              supplierStocks: inv.supplierStocks ?? null,
-            };
-            this.items = [...this.items, newItem];
-            this.cdr.markForCheck();
-          },
-          error: () => {
-            // fallback if needed
-          },
-        });
-      }
-    });
+          const recommendedQty = isPriorityStatus
+            ? Math.max(1, (lowStockLevel + bufferStock) - available)
+            : (shortfall > 0 ? shortfall : 1);
+
+          const newItem: RequisitionItem = {
+            rowId: this.createRowId(),
+            variationId: resolvedVarId,
+            productName: String(invObj['productName'] || productObj?.['name'] || 'Inventory Item'),
+            variant: String(invObj['variant'] || variationObj?.['name'] || ''),
+            sku: String(invObj['sku'] || variationObj?.['sku'] || ''),
+            amount: recommendedQty,
+            price: unitPrice != null
+              ? unitPrice
+              : Number(invObj['price'] || variationObj?.['price'] || variationObj?.['buyingPrice'] || 0),
+            unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
+            destinationStock: this.toBreakdown(inv),
+            supplierStocks: inv.supplierStocks ?? null,
+          };
+          this.items = [...this.items, newItem];
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          // fallback if needed
+        },
+      });
+    }
+
+    // Set PO type first, then let loadOptions fetch the correct supplier list and
+    // select the supplier only after options have loaded (so PrimeNG can resolve the label).
+    this.loadOptions(targetSupplier || undefined);
   }
 
   private createRowId(): string {
@@ -397,6 +413,27 @@ export class CreatePurchaseOrderPage implements OnInit {
         supplierStocks: item.supplierStock ?? null,
       };
     });
+
+    // If a supplier is already selected, fetch their negotiated prices and apply them
+    if (this.selectedSupplier) {
+      const supplierId = this.selectedSupplier;
+      const varIds = selected.map(s => s.variationId || Number(s.id));
+      varIds.forEach(varId => {
+        this.supplierApi.getSupplierStocks(varId).subscribe({
+          next: ({ commitments }) => {
+            const match = commitments.find(
+              c => c.supplier.id === supplierId && c.price != null
+            );
+            if (match && match.price != null) {
+              this.items = this.items.map(i =>
+                i.variationId === varId ? { ...i, price: match.price! } : i
+              );
+              this.cdr.markForCheck();
+            }
+          },
+        });
+      });
+    }
   }
 
   removeItem(rowId: string): void {

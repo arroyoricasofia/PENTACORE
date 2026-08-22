@@ -35,6 +35,15 @@
     />
 
     <p-selectButton
+      [options]="discountsFilterOptions"
+      [(ngModel)]="selectedDiscountsFilter"
+      (onChange)="onDiscountsFilterChange()"
+      optionLabel="label"
+      optionValue="value"
+      styleClass="filter-select discounts-filter"
+    />
+
+    <p-selectButton
       [options]="activityOptions"
       [(ngModel)]="selectedActivity"
       (onChange)="onActivityChange()"
@@ -106,6 +115,7 @@
       @for (customer of filteredCustomers; track customer.id) {
         <div
           class="customer-card"
+          [class.has-pending-discounts]="customer.pendingDiscountsCount > 0"
           tabindex="0"
           (click)="viewCustomer(customer.id)"
           (keydown.enter)="viewCustomer(customer.id)"
@@ -119,6 +129,15 @@
               >
                 {{ customer.type }}
               </span>
+              @if (customer.pendingDiscountsCount > 0) {
+                <span
+                  class="badge badge-pending-discounts"
+                  [title]="customer.pendingDiscountsCount + ' product discount(s) awaiting approval'"
+                >
+                  <i class="pi pi-tag"></i>
+                  {{ customer.pendingDiscountsCount }} Discount{{ customer.pendingDiscountsCount > 1 ? 's' : '' }} Pending Approval
+                </span>
+              }
               @if (customer.isInactive) {
                 <span
                   class="badge inactivity-badge"

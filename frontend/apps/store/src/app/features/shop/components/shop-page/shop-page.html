@@ -162,7 +162,10 @@
                 <h2>{{ product.name }}</h2>
 
                 <div class="pricing">
-                  @if (product.defaultVariation?.srp) {
+                  @if (hasCustomerDiscount(product.defaultVariation)) {
+                    <span class="special-price-badge"><i class="pi pi-tag"></i> Special Price</span>
+                  }
+                  @if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
                     <span class="srp"
                       >SRP:
                       <s
@@ -173,6 +176,11 @@
                         }}</s
                       ></span
                     >
+                  }
+                  @if (hasCustomerDiscount(product.defaultVariation) && getOriginalRetailPrice(product.defaultVariation)) {
+                    <span class="srp">
+                      <s>Php {{ getOriginalRetailPrice(product.defaultVariation)! * (product.increment ?? 1) | number: '1.2-2' }}</s>
+                    </span>
                   }
                   <span class="price"
                     >Php
@@ -272,7 +280,10 @@
                   <h2>{{ product.name }}</h2>
 
                   <div class="pricing">
-                    @if (product.defaultVariation?.srp) {
+                    @if (hasCustomerDiscount(product.defaultVariation)) {
+                      <span class="special-price-badge"><i class="pi pi-tag"></i> Special Price</span>
+                    }
+                    @if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
                       <span class="srp"
                         >SRP:
                         <s
@@ -283,6 +294,11 @@
                           }}</s
                         ></span
                       >
+                    }
+                    @if (hasCustomerDiscount(product.defaultVariation) && getOriginalRetailPrice(product.defaultVariation)) {
+                      <span class="srp">
+                        <s>Php {{ getOriginalRetailPrice(product.defaultVariation)! * (product.increment ?? 1) | number: '1.2-2' }}</s>
+                      </span>
                     }
                     <span class="price"
                       >Php

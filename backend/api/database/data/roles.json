@@ -47,7 +47,10 @@
     "permissions": [
       "inventory:read",
       "suppliers:read",
-      "customers:*",
+      "customers:notes_manage",
+      "customers:manage",
+      "customers:read",
+      "customers:discount_manage",
       "orders:*",
       "promotions:*",
       "reports:*",

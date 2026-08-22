@@ -58,6 +58,10 @@ export interface GlobalReliabilityMetrics {
         globalAccuracyPct: number | null;
         validationCoverageRate: number | null;
         validationPinballLoss: number | null;
+        trainingType: 'refitted_tree_structure' | 'reran_optuna' | 'full_train_scratch' | null;
+        isPromoted: boolean | null;
+        modelRole: 'champion' | 'challenger' | 'archived' | 'rejected' | null;
+        modelVersion: string | null;
     } | null;
 }
 

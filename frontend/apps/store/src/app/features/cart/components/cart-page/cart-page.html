@@ -88,6 +88,12 @@
               [class.is-updating]="
                 store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
               "
+              (click)="onRowClick(item, $event)"
+              (keydown.enter)="onRowKeydown(item, $event)"
+              (keydown.space)="onRowKeydown(item, $event)"
+              tabindex="0"
+              role="checkbox"
+              [attr.aria-checked]="item.selected"
             >
               <div class="col-check">
                 <label class="custom-check">

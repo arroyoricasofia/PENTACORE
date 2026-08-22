@@ -102,7 +102,18 @@
                     <p class="itemSku">{{ inv.variation?.sku }}</p>
                   </td>
                   <td class="colPrice font-semibold">
-                    ₱ {{ getVariationPrice(inv.variation, warehouseId) | number: '1.2-2' }}
+                    @if (hasCustomerDiscount(inv.variation?.id)) {
+                      <div class="flex flex-col items-start gap-0.5">
+                        <span class="text-emerald-600 font-bold">
+                          ₱ {{ getVariationPrice(inv.variation, warehouseId) | number: '1.2-2' }}
+                        </span>
+                        <span class="text-[10px] leading-tight font-medium bg-emerald-50 text-emerald-700 px-1.5 py-0.5 rounded border border-emerald-200">
+                          Special Price
+                        </span>
+                      </div>
+                    } @else {
+                      ₱ {{ getVariationPrice(inv.variation, warehouseId) | number: '1.2-2' }}
+                    }
                   </td>
                   <td class="colStock">
                     <span class="statusText statusNormal"
@@ -134,7 +145,16 @@
           <p class="sku">{{ selectedInventory.variation?.sku }}</p>
         </div>
         <div class="pricing-status">
-          <div class="price">₱ {{ getVariationPrice(selectedInventory.variation, warehouseId) | number: '1.2-2' }}</div>
+          <div class="price flex items-center gap-2">
+            <span [class.text-emerald-600]="hasCustomerDiscount(selectedInventory.variation?.id)">
+              ₱ {{ getVariationPrice(selectedInventory.variation, warehouseId) | number: '1.2-2' }}
+            </span>
+            @if (hasCustomerDiscount(selectedInventory.variation?.id)) {
+              <span class="text-xs font-medium bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded border border-emerald-200">
+                Special Price
+              </span>
+            }
+          </div>
           <div class="status-legend">
             <span class="legend-badge usable"><i class="pi pi-circle-fill"></i> Usable</span>
             <span class="legend-badge semi-damaged"
@@ -162,7 +182,9 @@
             <div class="card-content">
               <h4>Usable Stock</h4>
               <p class="available">Available: {{ selectedInventory.good }}</p>
-              <p class="price-type">Store Price</p>
+              <p class="price-type">
+                {{ hasCustomerDiscount(selectedInventory.variation?.id) ? 'Special Customer Price' : 'Store Price' }}
+              </p>
             </div>
           </div>
           <div

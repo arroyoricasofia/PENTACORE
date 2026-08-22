@@ -684,6 +684,33 @@ export class CustomerPaymentMethodSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class CustomerProductDiscountSchema extends BaseModel {
+  static $columns = [
+    'userId',
+    'variationId',
+    'price',
+    'adjustedPrice',
+    'status',
+    'createdAt',
+    'updatedAt',
+  ] as const
+  $columns = CustomerProductDiscountSchema.$columns
+  @column()
+  declare userId: string
+  @column()
+  declare variationId: number
+  @column()
+  declare price: string
+  @column()
+  declare adjustedPrice: string | null
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class CustomerProfileSchema extends BaseModel {
   static $columns = [
     'id',
@@ -1229,7 +1256,6 @@ export class ModelPredictionSchema extends BaseModel {
     'skuId',
     'storeId',
     'weekStart',
-    'predictedDemand',
     'predictedDemandP10',
     'predictedDemandP50',
     'predictedDemandP90',
@@ -1247,8 +1273,6 @@ export class ModelPredictionSchema extends BaseModel {
   declare storeId: string
   @column.date()
   declare weekStart: DateTime
-  @column()
-  declare predictedDemand: number | null
   @column()
   declare predictedDemandP10: number | null
   @column()
@@ -1633,8 +1657,10 @@ export class PipelineRunSchema extends BaseModel {
     'validationWmape',
     'validationCoverageRate',
     'validationPinballLoss',
-    'validationRmse',
-    'validationMape',
+    'trainingType',
+    'isPromoted',
+    'modelRole',
+    'modelVersion',
   ] as const
   $columns = PipelineRunSchema.$columns
   @column({ isPrimary: true })
@@ -1658,9 +1684,13 @@ export class PipelineRunSchema extends BaseModel {
   @column()
   declare validationPinballLoss: number | null
   @column()
-  declare validationRmse: number | null
+  declare trainingType: string | null
   @column()
-  declare validationMape: number | null
+  declare isPromoted: boolean | null
+  @column()
+  declare modelRole: string | null
+  @column()
+  declare modelVersion: string | null
 }
 
 export class PointSettingSchema extends BaseModel {
@@ -2191,7 +2221,7 @@ export class SubCategorySchema extends BaseModel {
   declare updatedAt: DateTime | null
 }
 
-export class SupplierItemCommitmentSchema extends BaseModel {
+export class SupplierStockSchema extends BaseModel {
   static $columns = [
     'id',
     'variationId',
@@ -2201,8 +2231,9 @@ export class SupplierItemCommitmentSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'updatedByUserId',
+    'price',
   ] as const
-  $columns = SupplierItemCommitmentSchema.$columns
+  $columns = SupplierStockSchema.$columns
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -2219,6 +2250,8 @@ export class SupplierItemCommitmentSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column()
   declare updatedByUserId: string | null
+  @column()
+  declare price: string | null
 }
 
 export class SupplierSchema extends BaseModel {
@@ -2734,6 +2767,7 @@ export class WarehouseSchema extends BaseModel {
     'createdAt',
     'updatedAt',
     'deletedAt',
+    'storeId',
   ] as const
   $columns = WarehouseSchema.$columns
   @column({ isPrimary: true })
@@ -2752,4 +2786,6 @@ export class WarehouseSchema extends BaseModel {
   declare updatedAt: DateTime | null
   @column.dateTime()
   declare deletedAt: DateTime | null
+  @column()
+  declare storeId: string | null
 }

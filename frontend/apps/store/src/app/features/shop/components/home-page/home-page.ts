@@ -22,7 +22,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
-import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
+import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
   selector: 'app-home-page',
@@ -55,6 +55,8 @@ export class HomePage implements OnInit {
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
   readonly getDefaultPrice = getDefaultPrice;
+  readonly hasCustomerDiscount = hasCustomerDiscount;
+  readonly getOriginalRetailPrice = getOriginalRetailPrice;
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
 

@@ -124,6 +124,8 @@ export * from './adjustment_item/adjustment_item_create_request.validator.js';
 export * from './supplier/suppliers_index_request.validator.js';
 export * from './supplier/create_supplier_request.validator.js';
 export * from './supplier/update_supplier_request.validator.js';
+export * from './supplier/update_supplier_stock_request.validator.js';
+export * from './supplier/supplier_stock_index_request.validator.js';
 
 // customers
 export * from './customers/customer_address_params.validator.js';
@@ -229,3 +231,6 @@ export * from './discrepancy_report/update_discrepancy_report_request.validator.
 
 // Brand Settings
 export * from './brand_setting/brand_setting_request.validator.js';
+
+// Customer Product Discounts
+export * from './customer_product_discount/customer_product_discount.validator.js';

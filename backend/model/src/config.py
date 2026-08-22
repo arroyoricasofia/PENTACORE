@@ -75,3 +75,18 @@ LGBM_PARAMS: dict = {
 
 LGBM_NUM_BOOST_ROUND: int = 1000
 LGBM_EARLY_STOPPING_ROUNDS: int = 50
+
+# ---------------------------------------------------------------------------
+# Champion-Challenger Model Promotion Thresholds
+# ---------------------------------------------------------------------------
+
+# Challenger is promoted if its wMAPE is lower than or within this margin of Champion's
+SWAP_WMAPE_TOLERANCE_PCT: float = 0.5
+
+# PICP coverage rate acceptable window (target: 80-90%, tolerance 75-92%)
+TARGET_COVERAGE_MIN: float = 75.0
+TARGET_COVERAGE_MAX: float = 92.0
+
+# Max allowable pinball loss drift before rejecting Challenger (2%)
+PINBALL_LOSS_MAX_DRIFT: float = 0.02
+

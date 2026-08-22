@@ -17,7 +17,7 @@ import { PermissionAction } from '@pentacore/models'
 export default class ProductsController {
   constructor(protected products: ProductsService) {}
 
-  async index({ logger, request, response }: HttpContext) {
+  async index({ logger, request, response, auth }: HttpContext) {
     logger.trace('Product index request created', { request })
     const validateParams = ProductIndexParamsSchema.safeParse(request.qs())
 
@@ -26,7 +26,8 @@ export default class ProductsController {
       return response.badRequest(validateParams.error)
     }
 
-    const products = await this.products.productsIndex(validateParams.data)
+    await auth.check()
+    const products = await this.products.productsIndex(validateParams.data, auth.user?.id)
     logger.trace('Successfully retrieved products', products)
     return response.ok(products)
   }
@@ -63,7 +64,7 @@ export default class ProductsController {
     }
   }
 
-  async show({ logger, params, request, response }: HttpContext) {
+  async show({ logger, params, request, response, auth }: HttpContext) {
     logger.trace('Product show request created', { request })
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     const validateIncludeParams = z
@@ -80,11 +81,12 @@ export default class ProductsController {
       return response.badRequest(validateIncludeParams.error)
     }
 
-    const product = await this.products.getProduct(validateId.data)
+    await auth.check()
+    const product = await this.products.getProduct(validateId.data, false, auth.user?.id)
     return response.ok(product)
   }
 
-  async showBySlug({ logger, params, request, response }: HttpContext) {
+  async showBySlug({ logger, params, request, response, auth }: HttpContext) {
     logger.trace('Product show request created', { request })
     const validateSlug = z.string().safeParse(params.slug)
     const validateIncludeParams = z
@@ -101,7 +103,8 @@ export default class ProductsController {
       return response.badRequest(validateIncludeParams.error)
     }
 
-    const product = await this.products.getProduct(validateSlug.data)
+    await auth.check()
+    const product = await this.products.getProduct(validateSlug.data, false, auth.user?.id)
     return response.ok(product)
   }
 

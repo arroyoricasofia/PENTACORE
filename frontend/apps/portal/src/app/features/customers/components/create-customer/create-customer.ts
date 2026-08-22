@@ -134,24 +134,10 @@ export class CreateCustomer implements OnInit {
   }
 
   onCityChange(city: PsgcCityMunicipality | null) {
-    if (!city) return;
-    const currentProvince = this.form.get('province')?.value;
-    if (!currentProvince && city.provinceCode) {
-      const province = this.provinces().find(p => p.code === city.provinceCode);
-      if (province) {
-        this.form.patchValue({ province });
-        // Optionally reload cities for that province to keep the list focused,
-        // or just let the user see the selected city. Let's filter cities to that province.
-        this.addressApi
-          .getCitiesMunicipalities(province.code)
-          .pipe(takeUntilDestroyed(this.destroyRef))
-          .subscribe({
-            next: data => {
-              this.cities.set(data);
-            },
-          });
-      }
-    }
+    const province = city?.provinceCode
+      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
+      : null;
+    this.form.patchValue({ province });
   }
 
   isInvalid(field: string): boolean {

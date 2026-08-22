@@ -21,6 +21,11 @@
 
         <div class="product-info">
           <h2>{{ product.name }}</h2>
+          @if (hasDiscount && originalRetailPriceValue && originalRetailPriceValue > getDefaultPrice(selectedVariation ?? product.defaultVariation)) {
+            <p class="base-price original-price-modal">
+              <s>Php {{ originalRetailPriceValue * productIncrement | number: '1.2-2' }}</s>
+            </p>
+          }
           <p class="base-price">
             Php
             {{
@@ -28,10 +33,17 @@
                 | number: '1.2-2'
             }}/{{ product.measurement | formatMeasurement: productIncrement }}
           </p>
-          <div class="default-warehouse-tag">
-            <i class="pi pi-building"></i>
-            Default Warehouse Price
-          </div>
+          @if (hasDiscount) {
+            <div class="customer-price-tag">
+              <i class="pi pi-tag"></i>
+              Special Customer Price
+            </div>
+          } @else {
+            <div class="default-warehouse-tag">
+              <i class="pi pi-building"></i>
+              Default Warehouse Price
+            </div>
+          }
 
           @if (isSlowMoving) {
             <div class="availability-status mto-availability">
@@ -114,7 +126,11 @@
         >
         <div class="subtotal-amount">
           <span>₱ {{ subtotal | number: '1.2-2' }}</span>
-          <small>Price based on default warehouse, subject to change</small>
+          @if (hasDiscount) {
+            <small>Your agreed custom discount price applied</small>
+          } @else {
+            <small>Price based on default warehouse, subject to change</small>
+          }
         </div>
       </div>
 

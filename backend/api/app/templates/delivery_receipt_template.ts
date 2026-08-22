@@ -49,7 +49,7 @@ export function generateDeliveryReceiptHtml(
     ? DateTime.fromISO(release.createdAt.toString()).toFormat('dd-MMM-yy').toUpperCase()
     : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
 
-  const trackingId = release.releaseName || `REL-${release.releaseNumber}`
+  const trackingId = order.trackingIdNumber || `ORD-${order.trackingIdNumber}`
 
   const releaseItems = release.items || []
 
@@ -316,12 +316,12 @@ export function generateDeliveryReceiptHtml(
   <div class="header">
     ${logoDataUri ? `<img class="logo" src="${logoDataUri}" alt="Pentacore">` : ''}
     <div class="header-text">
-      <h1>PentaCore</h1>
+      <h1>PENTACORE</h1>
       <div class="tagline">Supplies Construction Corporation</div>
     </div>
     <div class="header-badge">
       <span class="doc-type">DELIVERY RECEIPT</span>
-      <div class="tracking">${trackingId}</div>
+      <div class="tracking">ORD# ${trackingId}</div>
     </div>
   </div>
 
@@ -334,7 +334,6 @@ export function generateDeliveryReceiptHtml(
       ${address ? `<div>${address}</div>` : ''}
     </div>
     <div class="info-right">
-      ${preparedBy ? `<div class="prepared-by">${preparedBy}</div>` : ''}
       <div class="sales-manager-line">SALES MANAGER: ${salesManager}</div>
     </div>
   </div>

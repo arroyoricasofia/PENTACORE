@@ -461,12 +461,14 @@ export class SalesPage implements OnInit {
               const p10Val = axisIndex >= 0 && rawP10[axisIndex] != null ? Math.round(rawP10[axisIndex]!).toLocaleString() : null;
               const p90Val = axisIndex >= 0 && rawP90[axisIndex] != null ? Math.round(rawP90[axisIndex]!).toLocaleString() : null;
 
-              res += `<div><span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? ''};"></span>P50 Median Forecast: <strong>${val} units</strong></div>`;
+              res += `<div style="margin-top:2px;margin-bottom:4px;color:#2563eb;">` +
+                `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#2563eb'};"></span>` +
+                `Expected Demand: <span style="font-size:1.05em;font-weight:700;">${val} units</span></div>`;
               if (p10Val !== null) {
-                res += `<div style="padding-left:14px;color:#8b5cf6;">P10 Lower Bound: <strong>${p10Val} units</strong></div>`;
+                res += `<div style="padding-left:16px;color:#6b7280;font-weight:400;font-size:0.9em;">Conservative Bound (P10): ${p10Val} units</div>`;
               }
               if (p90Val !== null) {
-                res += `<div style="padding-left:14px;color:#8b5cf6;">P90 Upper Bound: <strong>${p90Val} units</strong></div>`;
+                res += `<div style="padding-left:16px;color:#6b7280;font-weight:400;font-size:0.9em;">Optimistic Bound (P90): ${p90Val} units</div>`;
               }
             }
           }
@@ -496,7 +498,7 @@ export class SalesPage implements OnInit {
         type: 'category',
         boundaryGap: false,
         data: xLabels,
-        name: 'Week Start',
+        name: 'Week Start (Mondays)',
         nameLocation: 'middle',
         nameGap: 30,
         nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 'bold' },

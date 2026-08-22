@@ -825,12 +825,16 @@ export class CustomerOrderReleasesService {
       .preload('checker')
       .firstOrFail()
 
+    // Storage path prefix — unchanged from existing convention
     const releaseName = releaseForm.releaseName
       ? `${releaseForm.releaseName}-delivery-receipt`
       : `delivery-receipt-${releaseId}`
 
-    // NOTE: requires a distinct FileResourceType (e.g. DELIVERY_RECEIPT) so this
-    // doesn't collide with the cached RELEASE_FORM pdf for the same release id
+    // Download-facing filename: DR-MM-YYYY-NNN
+    const downloadName = releaseForm.createdAt
+      ? `DR-${releaseForm.createdAt.toFormat('MM')}-${releaseForm.createdAt.toFormat('yyyy')}-${String(releaseForm.releaseNumber).padStart(3, '0')}`
+      : `DR-${releaseId}`
+
     const existingPdf = await this.filesService.findForResource(
       FileResourceType.DELIVERY_RECEIPT,
       releaseId,
@@ -850,7 +854,7 @@ export class CustomerOrderReleasesService {
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {
-            return { pdfBuffer, releaseName }
+            return { pdfBuffer, releaseName: downloadName } // ← must say downloadName
           }
 
           logger.warn(
@@ -891,7 +895,7 @@ export class CustomerOrderReleasesService {
       )
     }
 
-    return { pdfBuffer, releaseName }
+    return { pdfBuffer, releaseName: downloadName } // ← must say downloadName
   }
 
   private async generateDeliveryReceiptBuffer(releaseForm: ReleaseForm): Promise<Buffer> {

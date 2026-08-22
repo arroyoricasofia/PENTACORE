@@ -9,7 +9,6 @@ import InventorySnapshotService from '#services/inventory_snapshot_service'
 import WarehouseStock from '#models/warehouse_stock'
 import StockMovement from '#models/stock_movement'
 import Supplier from '#models/supplier'
-import SupplierItemCommitment from '#models/supplier_item_commitment'
 import Warehouse from '#models/warehouse'
 import {
   Inventory,
@@ -22,6 +21,7 @@ import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
+import SupplierStock from '#models/supplier_stock'
 
 @inject()
 export default class InventoriesService {
@@ -69,7 +69,7 @@ export default class InventoriesService {
     }
 
     if (isBackorderSupplier && request.supplierId) {
-      const commitments = await SupplierItemCommitment.query()
+      const commitments = await SupplierStock.query()
         .where('supplier_id', request.supplierId)
         .select('variation_id')
 
@@ -133,7 +133,7 @@ export default class InventoriesService {
 
     if (isBackorderSupplier && request.supplierId) {
       query.whereHas('variation', (vq: any) => {
-        vq.whereHas('supplierCommitments', (sc: any) => {
+        vq.whereHas('supplierStocks', (sc: any) => {
           sc.where('supplier_id', request.supplierId!)
         })
       })
@@ -289,7 +289,7 @@ export default class InventoriesService {
     logger.info('successfully grabbed inventory data, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize || 20)
 
-    const commitmentQuery = SupplierItemCommitment.query()
+    const commitmentQuery = SupplierStock.query()
       .select('variation_id')
       .sum('quantity_promised as total_promised')
       .groupBy('variation_id')
@@ -339,7 +339,7 @@ export default class InventoriesService {
 
     if (isBackorderSupplier && request.supplierId) {
       query.whereHas('variation', (vq: any) => {
-        vq.whereHas('supplierCommitments', (sc: any) => {
+        vq.whereHas('supplierStocks', (sc: any) => {
           sc.where('supplier_id', request.supplierId!)
         })
       })
@@ -480,7 +480,7 @@ export default class InventoriesService {
     const offset = (currentPage - 1) * perPage
     const data = aggregated.slice(offset, offset + perPage)
 
-    const commitmentQuery = SupplierItemCommitment.query()
+    const commitmentQuery = SupplierStock.query()
       .select('variation_id')
       .sum('quantity_promised as total_promised')
       .groupBy('variation_id')
@@ -532,7 +532,7 @@ export default class InventoriesService {
     if (supplierId) {
       const supplier = await Supplier.find(supplierId)
       if (supplier && supplier.purchaseType === PurchaseOrderType.BACKORDER) {
-        const commitment = await SupplierItemCommitment.query()
+        const commitment = await SupplierStock.query()
           .where('supplier_id', supplierId)
           .where('variation_id', variationId)
           .first()

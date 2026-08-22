@@ -33,8 +33,10 @@ import {
   Psgc,
   PsgcCityMunicipality,
   SocialPlatform,
+  CustomerProductDiscountStatus,
 } from '@pentacore/models';
 import { GuestCustomersApiService } from '../../../customers/services/guest-customers-api';
+import { CustomerProductDiscountsApiService } from '../../../customers/services/customer-product-discounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -95,6 +97,7 @@ export class CreateQuotationPage implements OnInit {
   private warehouseApi = inject(WarehouseApiService);
   private addressApi = inject(AddressApiService);
   private guestCustomersApi = inject(GuestCustomersApiService);
+  private customerProductDiscountsApi = inject(CustomerProductDiscountsApiService);
   private destroyRef = inject(DestroyRef);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -106,6 +109,7 @@ export class CreateQuotationPage implements OnInit {
   isLoadingProvinces = signal(false);
   isLoadingCities = signal(false);
   selectedCustomer = signal<GuestCustomerIndexResponse | null>(null);
+  customerDiscountsMap = signal<Map<number, number>>(new Map<number, number>());
 
   constructor() {
     effect(() => {
@@ -195,6 +199,25 @@ export class CreateQuotationPage implements OnInit {
         },
         error: () => this.isLoadingCities.set(false),
       });
+
+    const customerIdParam =
+      this.route.snapshot.queryParamMap.get('customer_id') ||
+      this.route.snapshot.queryParamMap.get('customerId');
+    if (customerIdParam) {
+      this.guestCustomersApi
+        .get(customerIdParam)
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: user => {
+            if (user) {
+              this.onCustomerSelected(user as unknown as GuestCustomerIndexResponse);
+            }
+          },
+          error: () => {
+            this.loadCustomerProductDiscounts(customerIdParam);
+          },
+        });
+    }
   }
 
   private fb = inject(FormBuilder);
@@ -286,13 +309,10 @@ export class CreateQuotationPage implements OnInit {
   }
 
   onCityChange(city: PsgcCityMunicipality | null): void {
-    // Auto-select province when a city is chosen and it carries province info
-    if (city && !this.form.get('province')?.value && city.province) {
-      const matchedProvince = this.provinces().find(p => p.name === city.province);
-      if (matchedProvince) {
-        this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
-      }
-    }
+    const matchedProvince = city?.provinceCode
+      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
+      : null;
+    this.form.patchValue({ province: matchedProvince }, { emitEvent: false });
   }
 
   onCustomerSelected(customer: GuestCustomerIndexResponse) {
@@ -370,7 +390,83 @@ export class CreateQuotationPage implements OnInit {
       }
     }
 
+    // Immediately populate customer discounts if attached to the guest customer record
+    const initialMap = new Map<number, number>();
+    if (customer.customerProductDiscounts && customer.customerProductDiscounts.length > 0) {
+      for (const d of customer.customerProductDiscounts) {
+        const varId = Number(d.variationId);
+        const price = Number(d.price);
+        if (
+          varId &&
+          !isNaN(price) &&
+          (d.status === CustomerProductDiscountStatus.APPROVED ||
+            d.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT)
+        ) {
+          initialMap.set(varId, price);
+        }
+      }
+      this.customerDiscountsMap.set(initialMap);
+    }
+
+    if (customer.id) {
+      this.loadCustomerProductDiscounts(customer.id);
+    } else {
+      this.customerDiscountsMap.set(new Map<number, number>());
+    }
+
     this.onSearchModalHide();
+  }
+
+  loadCustomerProductDiscounts(customerId: string): void {
+    this.customerProductDiscountsApi
+      .getDiscounts(customerId, { page: 1, page_size: 1000 })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: res => {
+          const discountsMap = new Map<number, number>(this.customerDiscountsMap());
+          (res.discounts ?? []).forEach(row => {
+            const discount = row.customerProductDiscount;
+            const varId = Number(row.id || discount?.variationId);
+            if (
+              discount &&
+              varId &&
+              (discount.status === CustomerProductDiscountStatus.APPROVED ||
+                discount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+              discount.price !== null &&
+              discount.price !== undefined
+            ) {
+              discountsMap.set(varId, Number(discount.price));
+            }
+          });
+          this.customerDiscountsMap.set(discountsMap);
+
+          // Re-evaluate existing quotation items unit prices if customer discount applies
+          if (this.items().length > 0) {
+            this.items.update(currentItems =>
+              currentItems.map(item => {
+                const itemVarId = Number(item.variationId);
+                if (discountsMap.has(itemVarId)) {
+                  return {
+                    ...item,
+                    unitPrice: discountsMap.get(itemVarId)!,
+                  };
+                }
+                return item;
+              })
+            );
+          }
+          this.cdr.detectChanges();
+        },
+        error: err => {
+          console.error('Failed to load customer product discounts for quotation', err);
+        },
+      });
+  }
+
+  hasCustomerDiscount(variationId?: number | string | null): boolean {
+    if (!variationId) return false;
+    const varId = Number(variationId);
+    return !isNaN(varId) && this.customerDiscountsMap().has(varId);
   }
 
   onSearchModalHide() {
