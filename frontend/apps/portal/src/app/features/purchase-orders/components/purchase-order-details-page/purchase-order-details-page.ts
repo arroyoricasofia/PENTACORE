@@ -589,13 +589,6 @@ export class PurchaseOrderDetailsPage implements OnInit {
     return this.requisition?.purchaseOrder?.inventoryOrder?.expectedDeliveryDate || null;
   }
 
-  getExpectedContainers(): number | string {
-    const containers = (this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown>)?.[
-      'expectedContainers'
-    ] as number | undefined | null;
-    return containers !== null && containers !== undefined ? containers : 'N/A';
-  }
-
   getExpectedPallets(): number | string {
     const pallets =
       this.requisition?.expectedPallets ??

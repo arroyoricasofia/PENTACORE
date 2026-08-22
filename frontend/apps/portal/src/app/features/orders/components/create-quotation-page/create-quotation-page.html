@@ -1,500 +1,499 @@
+  <p-toast position="top-right" />
 
-<p-toast position="top-right" />
-
-<div class="quotation-container">
-  <div class="page-header">
-    <div class="header-left">
-      <h1 class="page-title">Create Quotation</h1>
+  <div class="quotation-container">
+    <div class="page-header">
+      <div class="header-left">
+        <h1 class="page-title">Create Quotation</h1>
+      </div>
+      <div class="header-right">
+        <p-button label="Cancel" [text]="true" severity="danger" (click)="onCancel()" />
+      </div>
     </div>
-    <div class="header-right">
-      <p-button label="Cancel" [text]="true" severity="danger" (click)="onCancel()" />
-    </div>
-  </div>
 
-  <form [formGroup]="form">
-    <!-- Customer Section -->
-    <div class="form-section">
-      <div class="section-badge">1</div>
-      <div class="section-content">
-        <div class="section-header">
-          <h2 class="section-title">Customer Information</h2>
-        </div>
+    <form [formGroup]="form">
+      <!-- Customer Section -->
+      <div class="form-section">
+        <div class="section-badge">1</div>
+        <div class="section-content">
+          <div class="section-header">
+            <h2 class="section-title">Customer Information</h2>
+          </div>
 
-        <!-- Prominent Customer Selection Action Banner -->
-        <div class="customer-selection-card mb-4 p-3 border border-slate-200 rounded-lg bg-slate-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
-              <i class="pi pi-user text-lg"></i>
+          <!-- Prominent Customer Selection Action Banner -->
+          <div class="customer-selection-card mb-4 p-3 border border-slate-200 rounded-lg bg-slate-50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center font-bold">
+                <i class="pi pi-user text-lg"></i>
+              </div>
+              <div>
+                @if (selectedCustomer(); as c) {
+                  <div class="font-semibold text-slate-800">{{ c.firstName }} {{ c.lastName }}</div>
+                  <div class="text-xs text-slate-500">{{ c.email }} &bull; {{ c.contactNo }}</div>
+                } @else if (form.get('clientName')?.value) {
+                  <div class="font-semibold text-slate-800">{{ form.get('clientName')?.value }}</div>
+                  <div class="text-xs text-slate-500">New customer</div>
+                } @else {
+                  <div class="font-semibold text-slate-800">Select Customer Profile</div>
+                  <div class="text-xs text-slate-500">Search existing registered or guest customers to auto-fill details</div>
+                }
+              </div>
             </div>
-            <div>
-              @if (selectedCustomer(); as c) {
-                <div class="font-semibold text-slate-800">{{ c.firstName }} {{ c.lastName }}</div>
-                <div class="text-xs text-slate-500">{{ c.email }} &bull; {{ c.contactNo }}</div>
-              } @else if (form.get('clientName')?.value) {
-                <div class="font-semibold text-slate-800">{{ form.get('clientName')?.value }}</div>
-                <div class="text-xs text-slate-500">New customer</div>
-              } @else {
-                <div class="font-semibold text-slate-800">Select Customer Profile</div>
-                <div class="text-xs text-slate-500">Search existing registered or guest customers to auto-fill details</div>
+
+            <p-button
+              [label]="selectedCustomer() || form.get('clientName')?.value ? 'Change Customer' : 'Select Customer Profile'"
+              icon="pi pi-search"
+              severity="primary"
+              [outlined]="!selectedCustomer() && !form.get('clientName')?.value"
+              (click)="showSearchModal.set(true)"
+            />
+          </div>
+
+          <div class="vertical-form">
+            <div class="form-group">
+              <label for="clientName">Client Name: <span class="required">*</span></label>
+              <input
+                id="clientName"
+                pInputText
+                formControlName="clientName"
+                class="w-full"
+                [class.ng-invalid]="isInvalid('clientName')"
+              />
+              @if (isInvalid('clientName')) {
+                <small class="error-msg">{{ getError('clientName') }}</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="companyName">Company Name:</label>
+              <input
+                id="companyName"
+                pInputText
+                formControlName="companyName"
+                class="w-full"
+                [class.ng-invalid]="isInvalid('companyName')"
+              />
+              @if (isInvalid('companyName')) {
+                <small class="error-msg">{{ getError('companyName') }}</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="contactNo">Contact No.: <span class="required">*</span></label>
+              <input
+                id="contactNo"
+                pInputText
+                formControlName="contactNo"
+                class="w-full"
+                [class.ng-invalid]="isInvalid('contactNo')"
+              />
+              @if (isInvalid('contactNo')) {
+                <small class="error-msg">{{ getError('contactNo') }}</small>
+              }
+            </div>
+
+            <div class="form-group">
+              <label for="customerEmail">Email Address: <span class="required">*</span></label>
+              <input
+                id="customerEmail"
+                pInputText
+                formControlName="customerEmail"
+                class="w-full"
+                [class.ng-invalid]="isInvalid('customerEmail')"
+              />
+              @if (isInvalid('customerEmail')) {
+                <small class="error-msg">{{ getError('customerEmail') }}</small>
               }
             </div>
           </div>
-
-          <p-button
-            [label]="selectedCustomer() || form.get('clientName')?.value ? 'Change Customer' : 'Select Customer Profile'"
-            icon="pi pi-search"
-            severity="primary"
-            [outlined]="!selectedCustomer() && !form.get('clientName')?.value"
-            (click)="showSearchModal.set(true)"
-          />
-        </div>
-
-        <div class="vertical-form">
-          <div class="form-group">
-            <label for="clientName">Client Name: <span class="required">*</span></label>
-            <input
-              id="clientName"
-              pInputText
-              formControlName="clientName"
-              class="w-full"
-              [class.ng-invalid]="isInvalid('clientName')"
-            />
-            @if (isInvalid('clientName')) {
-              <small class="error-msg">{{ getError('clientName') }}</small>
-            }
-          </div>
-
-          <div class="form-group">
-            <label for="companyName">Company Name:</label>
-            <input
-              id="companyName"
-              pInputText
-              formControlName="companyName"
-              class="w-full"
-              [class.ng-invalid]="isInvalid('companyName')"
-            />
-            @if (isInvalid('companyName')) {
-              <small class="error-msg">{{ getError('companyName') }}</small>
-            }
-          </div>
-
-          <div class="form-group">
-            <label for="contactNo">Contact No.: <span class="required">*</span></label>
-            <input
-              id="contactNo"
-              pInputText
-              formControlName="contactNo"
-              class="w-full"
-              [class.ng-invalid]="isInvalid('contactNo')"
-            />
-            @if (isInvalid('contactNo')) {
-              <small class="error-msg">{{ getError('contactNo') }}</small>
-            }
-          </div>
-
-          <div class="form-group">
-            <label for="customerEmail">Email Address: <span class="required">*</span></label>
-            <input
-              id="customerEmail"
-              pInputText
-              formControlName="customerEmail"
-              class="w-full"
-              [class.ng-invalid]="isInvalid('customerEmail')"
-            />
-            @if (isInvalid('customerEmail')) {
-              <small class="error-msg">{{ getError('customerEmail') }}</small>
-            }
-          </div>
         </div>
       </div>
-    </div>
 
-    <!-- Address Section -->
-    <div class="form-section">
-      <div class="section-badge">2</div>
-      <div class="section-content">
-        <h2 class="section-title">Address Details</h2>
-        <div class="vertical-form">
-          <!-- Province -->
-          <div class="form-group">
-            <label for="province">Province:</label>
-            <p-select
-              inputId="province"
-              formControlName="province"
-              [options]="provinces()"
-              optionLabel="name"
-              placeholder="Select Province"
-              styleClass="w-full"
-              [filter]="true"
-              filterPlaceholder="Search province..."
-              [loading]="isLoadingProvinces()"
-              [showClear]="true"
-              (onChange)="onProvinceChange($event.value)"
-            />
-          </div>
-
-          <!-- City / Municipality -->
-          <div class="form-group">
-            <label for="cityMunicipality"
-              >City / Municipality: <span class="required">*</span></label
-            >
-            <p-select
-              inputId="cityMunicipality"
-              formControlName="cityMunicipality"
-              [options]="cities()"
-              optionLabel="name"
-              placeholder="Select City / Municipality"
-              styleClass="w-full"
-              [filter]="true"
-              filterPlaceholder="Search city..."
-              [loading]="isLoadingCities()"
-              [showClear]="true"
-              [class.ng-invalid]="isInvalid('cityMunicipality')"
-              (onChange)="onCityChange($event.value)"
-            />
-            @if (isInvalid('cityMunicipality')) {
-              <small class="error-msg">{{ getError('cityMunicipality') }}</small>
-            }
-          </div>
-
-          <!-- Address Line -->
-          <div class="form-group">
-            <label for="addressLine">Address Line: <span class="required">*</span></label>
-            <input
-              id="addressLine"
-              pInputText
-              formControlName="addressLine"
-              class="w-full"
-              placeholder="e.g. 123 Rizal Street, Barangay San Antonio"
-            />
-            @if (isInvalid('addressLine')) {
-              <small class="error-msg">{{ getError('addressLine') }}</small>
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Socials Section -->
-    <div class="form-section">
-      <div class="section-badge">3</div>
-      <div class="section-content">
-        <div class="section-header">
-          <h2 class="section-title">Socials &amp; Links</h2>
-          <p-button
-            label="Add Social"
-            icon="pi pi-plus"
-            [text]="true"
-            size="small"
-            (click)="addSocial()"
-          />
-        </div>
-
-        <div formArrayName="socials" class="socials-list">
-          @for (social of socials.controls; track $index) {
-            <div [formGroupName]="$index" class="social-item">
-              <div class="field-wrapper name-input">
-                <p-select
-                  formControlName="platform"
-                  [options]="socialPlatformOptions"
-                  placeholder="Select Platform"
-                  styleClass="w-full"
-                  [class.ng-invalid]="
-                    social.get('platform')?.invalid && social.get('platform')?.touched
-                  "
-                >
-                  <ng-template pTemplate="selectedItem" let-selectedOption>
-                    <div class="flex align-items-center gap-2">
-                      <i class="pi" [ngClass]="selectedOption.icon"></i>
-                      <span>{{ selectedOption.label }}</span>
-                    </div>
-                  </ng-template>
-                  <ng-template pTemplate="item" let-option>
-                    <div class="flex align-items-center gap-2">
-                      <i class="pi" [ngClass]="option.icon"></i>
-                      <span>{{ option.label }}</span>
-                    </div>
-                  </ng-template>
-                </p-select>
-              </div>
-              <div class="field-wrapper url-input">
-                <input
-                  pInputText
-                  formControlName="url"
-                  placeholder="Profile link or URL"
-                  class="w-full"
-                  [class.ng-invalid]="social.get('url')?.invalid && social.get('url')?.touched"
-                />
-                @if (social.get('url')?.invalid && social.get('url')?.touched) {
-                  <small class="error-msg">
-                    {{
-                      social.get('url')?.errors?.['required']
-                        ? 'URL is required.'
-                        : 'Enter a valid URL.'
-                    }}
-                  </small>
-                }
-              </div>
-              <p-button
-                icon="pi pi-trash"
-                severity="danger"
-                [text]="true"
-                (click)="removeSocial($index)"
+      <!-- Address Section -->
+      <div class="form-section">
+        <div class="section-badge">2</div>
+        <div class="section-content">
+          <h2 class="section-title">Address Details</h2>
+          <div class="vertical-form">
+            <!-- Province -->
+            <div class="form-group">
+              <label for="province">Province:</label>
+              <p-select
+                inputId="province"
+                formControlName="province"
+                [options]="provinces()"
+                optionLabel="name"
+                placeholder="Select Province"
+                styleClass="w-full"
+                [filter]="true"
+                filterPlaceholder="Search province..."
+                [loading]="isLoadingProvinces()"
+                [showClear]="true"
+                (onChange)="onProvinceChange($event.value)"
               />
             </div>
-          }
-          @if (socials.length === 0) {
-            <p class="empty-hint">No social links added. Click "Add Social" to include links.</p>
-          }
-        </div>
-      </div>
-    </div>
 
-    <!-- Items Table -->
-    <div
-      class="table-actions"
-      style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem"
-    >
-      <div class="form-group" style="width: 300px; margin-bottom: 0">
-        <label for="warehouseId">Warehouse <span class="required">*</span></label>
-        <p-select
-          id="warehouseId"
-          formControlName="warehouseId"
-          [options]="warehouses()"
-          optionLabel="name"
-          optionValue="id"
-          [filter]="true"
-          filterBy="name"
-          placeholder="Select a Warehouse"
-          styleClass="w-full"
-          [class.ng-invalid]="isInvalid('warehouseId')"
-        />
-        @if (isInvalid('warehouseId')) {
-          <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
-            getError('warehouseId')
-          }}</small>
-        }
-      </div>
-      <div style="padding-top: 1.5rem">
-        <p-button
-          label="Add Item"
-          icon="pi pi-plus"
-          [disabled]="!form.get('warehouseId')?.value"
-          (click)="showItemsDialog.set(true)"
-        />
-      </div>
-    </div>
-
-    <p-table [value]="items()" [tableStyle]="{ 'min-width': '900px' }" styleClass="items-table">
-      <ng-template pTemplate="header">
-        <tr>
-          <th>Quantity</th>
-          <th>Description</th>
-          <th>Unit</th>
-          <th>Price</th>
-          <th>Discount</th>
-          <th>Total</th>
-          <th></th>
-        </tr>
-      </ng-template>
-
-      <ng-template pTemplate="body" let-item let-i="rowIndex">
-        <tr>
-          <td>
-            <input
-              pInputText
-              [(ngModel)]="item.qty"
-              [ngModelOptions]="{ standalone: true }"
-              type="number"
-              class="cell-input"
-            />
-          </td>
-          <td>
-            <div class="flex flex-col gap-1">
-              <input
-                pInputText
-                [(ngModel)]="item.description"
-                [ngModelOptions]="{ standalone: true }"
-                class="cell-input"
-              />
-            </div>
-          </td>
-          <td>
-            <input
-              pInputText
-              [(ngModel)]="item.unit"
-              [ngModelOptions]="{ standalone: true }"
-              class="cell-input"
-            />
-          </td>
-          <td>
-            <input
-              pInputText
-              [(ngModel)]="item.unitPrice"
-              [ngModelOptions]="{ standalone: true }"
-              type="number"
-              class="cell-input"
-            />
-          </td>
-          <td>
-            <input
-              pInputText
-              [(ngModel)]="item.discountPrice"
-              [ngModelOptions]="{ standalone: true }"
-              type="number"
-              class="cell-input"
-            />
-          </td>
-          <td class="total-cell">₱ {{ getRowTotal(item) | number: '1.2-2' }}</td>
-          <td>
-            <p-button [text]="true" icon="pi pi-trash" severity="danger" (click)="removeItem(i)" />
-          </td>
-        </tr>
-      </ng-template>
-
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="10" class="empty-row"></td>
-        </tr>
-      </ng-template>
-    </p-table>
-
-    <!-- Summary Section -->
-    <div class="summary-section">
-      <div class="fulfillment-col">
-        <label for="deliveryCharge" class="section-label"
-          ><strong>Fulfillment Method</strong></label
-        >
-        <div class="fulfillment-card">
-          <div>
-            <strong>{{
-              form.get('shippingMethod')?.value === 'pickup'
-                ? 'Warehouse Pickup'
-                : 'Company Delivery'
-            }}</strong>
-            @if (form.get('shippingMethod')?.value === 'pickup') {
-              <small>Pickup From: {{ getWarehouseName(form.get('warehouseId')?.value) }}</small>
-            } @else {
-              <small
-                >Delivery To: {{ form.get('addressLine')?.value || 'No Address Selected' }}</small
+            <!-- City / Municipality -->
+            <div class="form-group">
+              <label for="cityMunicipality"
+                >City / Municipality: <span class="required">*</span></label
               >
+              <p-select
+                inputId="cityMunicipality"
+                formControlName="cityMunicipality"
+                [options]="cities()"
+                optionLabel="name"
+                placeholder="Select City / Municipality"
+                styleClass="w-full"
+                [filter]="true"
+                filterPlaceholder="Search city..."
+                [loading]="isLoadingCities()"
+                [showClear]="true"
+                [class.ng-invalid]="isInvalid('cityMunicipality')"
+                (onChange)="onCityChange($event.value)"
+              />
+              @if (isInvalid('cityMunicipality')) {
+                <small class="error-msg">{{ getError('cityMunicipality') }}</small>
+              }
+            </div>
+
+            <!-- Address Line -->
+            <div class="form-group">
+              <label for="addressLine">Address Line: <span class="required">*</span></label>
+              <input
+                id="addressLine"
+                pInputText
+                formControlName="addressLine"
+                class="w-full"
+                placeholder="e.g. 123 Rizal Street, Barangay San Antonio"
+              />
+              @if (isInvalid('addressLine')) {
+                <small class="error-msg">{{ getError('addressLine') }}</small>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Socials Section -->
+      <div class="form-section">
+        <div class="section-badge">3</div>
+        <div class="section-content">
+          <div class="section-header">
+            <h2 class="section-title">Socials &amp; Links</h2>
+            <p-button
+              label="Add Social"
+              icon="pi pi-plus"
+              [text]="true"
+              size="small"
+              (click)="addSocial()"
+            />
+          </div>
+
+          <div formArrayName="socials" class="socials-list">
+            @for (social of socials.controls; track $index) {
+              <div [formGroupName]="$index" class="social-item">
+                <div class="field-wrapper name-input">
+                  <p-select
+                    formControlName="platform"
+                    [options]="socialPlatformOptions"
+                    placeholder="Select Platform"
+                    styleClass="w-full"
+                    [class.ng-invalid]="
+                      social.get('platform')?.invalid && social.get('platform')?.touched
+                    "
+                  >
+                    <ng-template pTemplate="selectedItem" let-selectedOption>
+                      <div class="flex align-items-center gap-2">
+                        <i class="pi" [ngClass]="selectedOption.icon"></i>
+                        <span>{{ selectedOption.label }}</span>
+                      </div>
+                    </ng-template>
+                    <ng-template pTemplate="item" let-option>
+                      <div class="flex align-items-center gap-2">
+                        <i class="pi" [ngClass]="option.icon"></i>
+                        <span>{{ option.label }}</span>
+                      </div>
+                    </ng-template>
+                  </p-select>
+                </div>
+                <div class="field-wrapper url-input">
+                  <input
+                    pInputText
+                    formControlName="url"
+                    placeholder="Profile link or URL"
+                    class="w-full"
+                    [class.ng-invalid]="social.get('url')?.invalid && social.get('url')?.touched"
+                  />
+                  @if (social.get('url')?.invalid && social.get('url')?.touched) {
+                    <small class="error-msg">
+                      {{
+                        social.get('url')?.errors?.['required']
+                          ? 'URL is required.'
+                          : 'Enter a valid URL.'
+                      }}
+                    </small>
+                  }
+                </div>
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  (click)="removeSocial($index)"
+                />
+              </div>
+            }
+            @if (socials.length === 0) {
+              <p class="empty-hint">No social links added. Click "Add Social" to include links.</p>
             }
           </div>
-          <a
-            href="javascript:void(0)"
-            class="change-link"
-            (click)="onChangeFulfillment()"
-            (keydown.enter)="onChangeFulfillment()"
-            >Change</a
-          >
         </div>
+      </div>
 
-        <div class="delivery-charge">
-          <label for="deliveryCharge"
-            >Delivery Charge:
-            @if (form.get('shippingMethod')?.value !== 'pickup') {
-              <span class="required">*</span>
-            }
-          </label>
-          <input
-            id="deliveryCharge"
-            pInputText
-            formControlName="deliveryCharge"
-            type="number"
-            class="no-spinners"
-            [class.ng-invalid]="isInvalid('deliveryCharge')"
-            (input)="enforceNonNegativeDeliveryCharge($event)"
+      <!-- Items Table -->
+      <div
+        class="table-actions"
+        style="display: flex; align-items: flex-start; gap: 1rem; margin-bottom: 1rem"
+      >
+        <div class="form-group" style="width: 300px; margin-bottom: 0">
+          <label for="warehouseId">Warehouse <span class="required">*</span></label>
+          <p-select
+            id="warehouseId"
+            formControlName="warehouseId"
+            [options]="warehouses()"
+            optionLabel="name"
+            optionValue="id"
+            [filter]="true"
+            filterBy="name"
+            placeholder="Select a Warehouse"
+            styleClass="w-full"
+            [class.ng-invalid]="isInvalid('warehouseId')"
           />
-          @if (isInvalid('deliveryCharge')) {
+          @if (isInvalid('warehouseId')) {
             <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
-              getError('deliveryCharge')
+              getError('warehouseId')
             }}</small>
           }
         </div>
-
-        <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200">
-          <p-checkbox
-            formControlName="vat"
-            [binary]="true"
-            inputId="includeVatCheckbox"
+        <div style="padding-top: 1.5rem">
+          <p-button
+            label="Add Item"
+            icon="pi pi-plus"
+            [disabled]="!form.get('warehouseId')?.value"
+            (click)="showItemsDialog.set(true)"
           />
-          <label for="includeVatCheckbox" class="font-medium text-slate-700 cursor-pointer">
-            Include 12% VAT
-          </label>
         </div>
       </div>
 
-      <div class="totals-col">
-        <div class="total-row">
-          <span class="total-label">SUBTOTAL</span>
-          <span class="total-value">₱ {{ subtotal | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">DISCOUNT</span>
-          <span class="total-value">₱ {{ totalDiscount | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">VAT (12%)</span>
-          <span class="total-value">₱ {{ vat | number: '1.2-2' }}</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">SALES INVOICE TAX</span>
-          <span class="total-value">—</span>
-        </div>
-        <div class="total-row">
-          <span class="total-label">DELIVERY CHARGE</span>
-          <span class="total-value"
-            >₱ {{ form.get('deliveryCharge')?.value || 0 | number: '1.2-2' }}</span
+      <p-table [value]="items()" [tableStyle]="{ 'min-width': '900px' }" styleClass="items-table">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>Quantity</th>
+            <th>Description</th>
+            <th>Unit</th>
+            <th>Price</th>
+            <th>Discount</th>
+            <th>Total</th>
+            <th></th>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="body" let-item let-i="rowIndex">
+          <tr>
+            <td>
+              <input
+                pInputText
+                [(ngModel)]="item.qty"
+                [ngModelOptions]="{ standalone: true }"
+                type="number"
+                class="cell-input"
+              />
+            </td>
+            <td>
+              <div class="flex flex-col gap-1">
+                <input
+                  pInputText
+                  [(ngModel)]="item.description"
+                  [ngModelOptions]="{ standalone: true }"
+                  class="cell-input"
+                />
+              </div>
+            </td>
+            <td>
+              <input
+                pInputText
+                [(ngModel)]="item.unit"
+                [ngModelOptions]="{ standalone: true }"
+                class="cell-input"
+              />
+            </td>
+            <td>
+              <input
+                pInputText
+                [(ngModel)]="item.unitPrice"
+                [ngModelOptions]="{ standalone: true }"
+                type="number"
+                class="cell-input"
+              />
+            </td>
+            <td>
+              <input
+                pInputText
+                [(ngModel)]="item.discountPrice"
+                [ngModelOptions]="{ standalone: true }"
+                type="number"
+                class="cell-input"
+              />
+            </td>
+            <td class="total-cell">₱ {{ getRowTotal(item) | number: '1.2-2' }}</td>
+            <td>
+              <p-button [text]="true" icon="pi pi-trash" severity="danger" (click)="removeItem(i)" />
+            </td>
+          </tr>
+        </ng-template>
+
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="10" class="empty-row"></td>
+          </tr>
+        </ng-template>
+      </p-table>
+
+      <!-- Summary Section -->
+      <div class="summary-section">
+        <div class="fulfillment-col">
+          <label for="deliveryCharge" class="section-label"
+            ><strong>Fulfillment Method</strong></label
           >
+          <div class="fulfillment-card">
+            <div>
+              <strong>{{
+                form.get('shippingMethod')?.value === 'pickup'
+                  ? 'Warehouse Pickup'
+                  : 'Company Delivery'
+              }}</strong>
+              @if (form.get('shippingMethod')?.value === 'pickup') {
+                <small>Pickup From: {{ getWarehouseName(form.get('warehouseId')?.value) }}</small>
+              } @else {
+                <small
+                  >Delivery To: {{ form.get('addressLine')?.value || 'No Address Selected' }}</small
+                >
+              }
+            </div>
+            <a
+              href="javascript:void(0)"
+              class="change-link"
+              (click)="onChangeFulfillment()"
+              (keydown.enter)="onChangeFulfillment()"
+              >Change</a
+            >
+          </div>
+
+          <div class="delivery-charge">
+            <label for="deliveryCharge"
+              >Delivery Charge:
+              @if (form.get('shippingMethod')?.value !== 'pickup') {
+                <span class="required">*</span>
+              }
+            </label>
+            <input
+              id="deliveryCharge"
+              pInputText
+              formControlName="deliveryCharge"
+              type="number"
+              class="no-spinners"
+              [class.ng-invalid]="isInvalid('deliveryCharge')"
+              (input)="enforceNonNegativeDeliveryCharge($event)"
+            />
+            @if (isInvalid('deliveryCharge')) {
+              <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
+                getError('deliveryCharge')
+              }}</small>
+            }
+          </div>
+
+          <div class="flex items-center gap-2 mt-4 pt-3 border-t border-slate-200">
+            <p-checkbox
+              formControlName="vat"
+              [binary]="true"
+              inputId="includeVatCheckbox"
+            />
+            <label for="includeVatCheckbox" class="font-medium text-slate-700 cursor-pointer">
+              Include 12% VAT
+            </label>
+          </div>
         </div>
-        <hr />
-        <div class="total-row grand-total">
-          <span class="total-label">GRAND TOTAL</span>
-          <span class="total-value grand">₱ {{ grandTotal | number: '1.2-2' }}</span>
+
+        <div class="totals-col">
+          <div class="total-row">
+            <span class="total-label">SUBTOTAL</span>
+            <span class="total-value">₱ {{ subtotal | number: '1.2-2' }}</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">DISCOUNT</span>
+            <span class="total-value">₱ {{ totalDiscount | number: '1.2-2' }}</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">VAT (12%)</span>
+            <span class="total-value">₱ {{ vat | number: '1.2-2' }}</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">SALES INVOICE TAX</span>
+            <span class="total-value">—</span>
+          </div>
+          <div class="total-row">
+            <span class="total-label">DELIVERY CHARGE</span>
+            <span class="total-value"
+              >₱ {{ form.get('deliveryCharge')?.value || 0 | number: '1.2-2' }}</span
+            >
+          </div>
+          <hr />
+          <div class="total-row grand-total">
+            <span class="total-label">GRAND TOTAL</span>
+            <span class="total-value grand">₱ {{ grandTotal | number: '1.2-2' }}</span>
+          </div>
+          <small class="vat-note">*all prices are inclusive of VAT</small>
         </div>
-        <small class="vat-note">*all prices are inclusive of VAT</small>
       </div>
-    </div>
 
-    <!-- Bottom Actions -->
-    <div class="bottom-actions">
-      <p-button label="Cancel" [outlined]="true" (click)="onCancel()" />
-      <p-button
-        label="Create Quotation"
-        severity="primary"
-        [loading]="isSubmitting()"
-        (click)="onCreateQuotation()"
-        [disabled]="!isFormReady || isSubmitting()"
-      />
-    </div>
-  </form>
-</div>
+      <!-- Bottom Actions -->
+      <div class="bottom-actions">
+        <p-button label="Cancel" [outlined]="true" (click)="onCancel()" />
+        <p-button
+          label="Create Quotation"
+          severity="primary"
+          [loading]="isSubmitting()"
+          (click)="onCreateQuotation()"
+          [disabled]="!isFormReady || isSubmitting()"
+        />
+      </div>
+    </form>
+  </div>
 
-<app-create-customer
-  [(visible)]="showCreateCustomerDialog"
-  (customerCreated)="onCustomerSelected($event); searchModal.addCreatedCustomer($event)"
-/>
-<app-select-items
-  [visible]="showItemsDialog()"
-  (visibleChange)="showItemsDialog.set($event)"
-  [warehouseId]="form.value.warehouseId"
-  [customerDiscountsMap]="customerDiscountsMap()"
-  (itemsAdded)="onItemsAdded($event)"
-/>
+  <app-create-customer
+    [(visible)]="showCreateCustomerDialog"
+    (customerCreated)="onCustomerSelected($event); searchModal.addCreatedCustomer($event)"
+  />
+  <app-select-items
+    [visible]="showItemsDialog()"
+    (visibleChange)="showItemsDialog.set($event)"
+    [warehouseId]="form.value.warehouseId"
+    [customerDiscountsMap]="customerDiscountsMap()"
+    (itemsAdded)="onItemsAdded($event)"
+  />
 
-<app-search-guest-customer-modal
-  #searchModal
-  [visible]="showSearchModal()"
-  (visibleChange)="showSearchModal.set($event)"
-  (customerSelected)="onCustomerSelected($event)"
-  (createNew)="onCreateCustomer()"
-/>
+  <app-search-guest-customer-modal
+    #searchModal
+    [visible]="showSearchModal()"
+    (visibleChange)="showSearchModal.set($event)"
+    (customerSelected)="onCustomerSelected($event)"
+    (createNew)="onCreateCustomer()"
+  />
 
-<app-fulfillment-method-modal
-  [visible]="showFulfillmentModal()"
-  (visibleChange)="showFulfillmentModal.set($event)"
-  [items]="items()"
-  [customAddress]="currentFormAddress"
-  [defaultWarehouseId]="form.value.warehouseId || null"
-  (selectionApplied)="onFulfillmentSelected($event)"
-/>
+  <app-fulfillment-method-modal
+    [visible]="showFulfillmentModal()"
+    (visibleChange)="showFulfillmentModal.set($event)"
+    [items]="items()"
+    [customAddress]="currentFormAddress"
+    [defaultWarehouseId]="form.value.warehouseId || null"
+    (selectionApplied)="onFulfillmentSelected($event)"
+  />

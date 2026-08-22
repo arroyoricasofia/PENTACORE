@@ -368,12 +368,6 @@ export class QuotationsService {
     return { pdfBuffer, quotationName }
   }
 
-  /**
-   * Resolves the display name of the sales manager who created the quotation.
-   * Prefers the order's directly-linked agent (agentId); falls back to the
-   * 'quotation.created' audit log entry (same approach used for delivery
-   * receipts) in case an older order has no agentId set.
-   */
   private async resolveSalesManagerName(order: CustomerOrder): Promise<string | undefined> {
     const preloadedAgent = (order as any).agent as User | undefined
     if (preloadedAgent) {
@@ -401,16 +395,27 @@ export class QuotationsService {
           return `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
         }
       }
-    } catch {
-      // Ignore if audit log lookup fails; name is simply omitted from the PDF
-    }
+    } catch {}
 
     return undefined
   }
 
+  private async resolveIsNewCustomer(order: CustomerOrder): Promise<boolean> {
+    if (!order.userId) return false
+
+    const priorOrder = await CustomerOrder.query()
+      .where('userId', order.userId)
+      .whereNot('id', order.id)
+      .andWhere('createdAt', '<', order.createdAt!.toSQL()!)
+      .first()
+
+    return !priorOrder
+  }
+
   private async generateQuotationBuffer(order: CustomerOrder): Promise<Buffer> {
     const salesManagerName = await this.resolveSalesManagerName(order)
-    const htmlContent = generateQuotationHtml(order, salesManagerName)
+    const isNewCustomer = await this.resolveIsNewCustomer(order)
+    const htmlContent = generateQuotationHtml(order, salesManagerName, isNewCustomer)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
