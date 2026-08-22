@@ -3,7 +3,7 @@ import { z } from 'zod'
 export const CustomerProductDiscountIndexRequestSchemaRaw = z.object({
   page: z.coerce.number().int().positive().default(1),
   query: z.string().optional(),
-  page_size: z.coerce.number().int().positive().max(100).default(20),
+  page_size: z.coerce.number().int().positive().max(1000).default(20),
   category: z.coerce.number().int().positive().optional(),
   sub_category: z.coerce.number().int().positive().optional(),
   status: z

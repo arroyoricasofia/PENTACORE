@@ -689,10 +689,10 @@ export class CustomerProductDiscountSchema extends BaseModel {
     'userId',
     'variationId',
     'price',
-    'adjustedPrice',
-    'status',
     'createdAt',
     'updatedAt',
+    'status',
+    'adjustedPrice',
   ] as const
   $columns = CustomerProductDiscountSchema.$columns
   @column()
@@ -701,14 +701,14 @@ export class CustomerProductDiscountSchema extends BaseModel {
   declare variationId: number
   @column()
   declare price: string
-  @column()
-  declare adjustedPrice: string | null
-  @column()
-  declare status: string
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+  @column()
+  declare status: string
+  @column()
+  declare adjustedPrice: string | null
 }
 
 export class CustomerProfileSchema extends BaseModel {

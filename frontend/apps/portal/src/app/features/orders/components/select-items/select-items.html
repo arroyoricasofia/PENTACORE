@@ -10,7 +10,6 @@
   header="Add Items to Quotation"
 >
   <div class="modal-body">
-    <!-- ── Session Tray (shown when items are staged) ── -->
     @if (stagedItems().length > 0) {
       <div class="session-tray" role="region" aria-label="Staged items">
         <div class="session-tray-header">
@@ -88,7 +87,7 @@
                 </td>
               </tr>
             } @else {
-              @for (inv of searchResults; track inv.id) {
+              @for (inv of searchResults; track $index) {
                 <tr
                   class="tableRow"
                   (click)="selectResult(inv)"
@@ -245,6 +244,7 @@
             type="number"
             [(ngModel)]="price"
             (ngModelChange)="calculateTotal()"
+            (keydown)="['-', '+', 'e', 'E'].includes($event.key) && $event.preventDefault()"
             placeholder="0.00"
             min="0"
           />

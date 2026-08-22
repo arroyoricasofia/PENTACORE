@@ -86,6 +86,7 @@ export class CartPage implements OnInit {
       acceptLabel: 'Remove',
       rejectLabel: 'Keep Items',
       acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-outlined p-button-secondary',
       accept: () => this.store.deleteSelected(),
     });
   }

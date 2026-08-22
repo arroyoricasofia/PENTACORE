@@ -5,24 +5,30 @@ import { CustomerSocialCreateRequestSchema } from '../customer_socials/customer_
 export const QuotationCreateRequestSchema = z.object({
   customerId: z.uuid(),
   warehouseId: z.uuid(),
-  shippingAddress: z.string().optional(),
-  billingAddress: z.string().optional(),
-  addressLine: z.string().optional(),
-  barangay: z.string().optional(),
-  cityMunicipality: z.string().optional(),
-  province: z.string().optional(),
+  shippingAddress: z.string().nullish(),
+  billingAddress: z.string().nullish(),
+  addressLine: z.string().nullish(),
+  barangay: z.string().nullish(),
+  cityMunicipality: z.string().nullish(),
+  province: z.string().nullish(),
   vat: z.coerce.boolean().optional().default(true),
-  customerEmail: z.email().optional(),
-  customerPhone: z.string().optional(),
+  customerEmail: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.email().optional()
+  ),
+  customerPhone: z.preprocess(
+    (val) => (val === '' || val === null ? undefined : val),
+    z.string().optional()
+  ),
   shippingMethod: z.enum(DeliveryMethod),
   deliveryCharge: z.coerce.number().min(0).optional().default(0),
-  socials: z.array(CustomerSocialCreateRequestSchema).optional(),
-  couponId: z.coerce.number().positive().optional(),
+  socials: z.array(CustomerSocialCreateRequestSchema).nullish(),
+  couponId: z.coerce.number().positive().nullish(),
   items: z.array(z.object({
     variationId: z.coerce.number().positive(),
     quantity: z.coerce.number().positive(),
     supply: z.enum(SupplyType).optional().default(SupplyType.GOOD),
-    customPrice: z.coerce.number().positive().optional()
+    customPrice: z.coerce.number().min(0).optional()
   })).min(1),
 })
 

@@ -10,7 +10,6 @@
 }
 
 .checkout-page-container {
-  background-color: var(--p-white-50);
   min-height: 100vh;
   padding: 0 5% 2rem;
   transition: filter 0.3s ease;
@@ -18,6 +17,20 @@
   &.blur-content {
     filter: blur(8px);
     pointer-events: none;
+  }
+}
+
+.page-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 0.5rem;
+  margin-top: 0.5rem;
+
+  p {
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0;
   }
 }
 
@@ -133,7 +146,7 @@
       overflow: hidden;
 
       .box-header {
-        background: var(--p-grey-50, #f8fafc);
+        background: var(--p-blue-50, #f8fafc);
         padding: 0.85rem 1.15rem;
         border-bottom: 1px solid var(--p-grey-200, #e2e8f0);
         border-top-left-radius: 9px;
@@ -310,7 +323,6 @@
   }
 }
 
-// --- Product Cards ---
 .product-layout {
   display: flex;
   gap: 15px;
@@ -383,7 +395,6 @@
   }
 }
 
-// --- Status & Badges ---
 .status-pill {
   @include badge-rounded(green-50, green-700);
   border-color: var(--p-green-200);
@@ -442,7 +453,6 @@
   }
 }
 
-// --- Summary Section ---
 .summary-header {
   display: flex;
   justify-content: space-between;
@@ -476,7 +486,6 @@
   font-weight: 600;
 }
 
-// --- Empty & Misc ---
 .empty-cart-view {
   display: flex;
   align-items: center;
@@ -497,7 +506,6 @@
   }
 }
 
-// --- Global Overrides ---
 ::ng-deep {
   .p-dialog-header,
   .p-dialog-content {
@@ -522,14 +530,12 @@
   }
 }
 
-// --- Media Queries ---
 @media (max-width: 900px) {
   .main-layout {
     grid-template-columns: 1fr;
   }
 }
 
-// --- Payment Method Options ---
 .nested-box.payment-method-box {
   border: 1.5px solid var(--p-primary-200, #bfdbfe);
   background: var(--p-primary-50, #f8fafc);
@@ -613,7 +619,6 @@
   }
 }
 
-// --- Bank Selector Even 2-Column Grid ---
 .bank-selector-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

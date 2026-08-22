@@ -500,7 +500,9 @@ export class CustomerOrdersService {
             const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
             if (eligibleSubtotal >= minPurchase && eligibleSubtotal > 0) {
               if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-                const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+                const rawPercentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+                const percentage =
+                  rawPercentage > 0 && rawPercentage <= 1 ? rawPercentage * 100 : rawPercentage
                 discountTotal = eligibleSubtotal * (percentage / 100)
               } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
                 const couponValue = Number.parseFloat(coupon.valueCoupon.value) || 0

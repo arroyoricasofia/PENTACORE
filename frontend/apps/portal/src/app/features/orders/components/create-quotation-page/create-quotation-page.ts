@@ -42,7 +42,7 @@ import { QuotationsApiService } from '../../services/quotations-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 import { AddressApiService } from '../../../../shared/services/address-api';
-import { QuotationCreateRequest } from '@pentacore/validators';
+import { GuestCustomerCreateRequest, QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
@@ -705,15 +705,15 @@ export class CreateQuotationPage implements OnInit {
     const req: QuotationCreateRequest = {
       customerId: normalizedVal.customerProfile,
       warehouseId: normalizedVal.warehouseId,
-      shippingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', '),
-      billingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', '),
-      addressLine: addressLine,
-      cityMunicipality: cityName,
-      province: provinceName,
-      customerEmail: normalizedVal.customerEmail || undefined,
-      customerPhone: normalizedVal.contactNo,
+      shippingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', ') || undefined,
+      billingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', ') || undefined,
+      addressLine: addressLine || undefined,
+      cityMunicipality: cityName || undefined,
+      province: provinceName || undefined,
+      customerEmail: normalizedVal.customerEmail ? normalizedVal.customerEmail.trim() : undefined,
+      customerPhone: normalizedVal.contactNo ? normalizedVal.contactNo.trim() : undefined,
       shippingMethod: normalizedVal.shippingMethod,
-      deliveryCharge: normalizedVal.deliveryCharge ?? 0,
+      deliveryCharge: Number(normalizedVal.deliveryCharge) || 0,
       vat: normalizedVal.vat ?? true,
       socials: (normalizedVal.socials as SocialFormValue[])
         .map((s: SocialFormValue) => ({
@@ -725,7 +725,10 @@ export class CreateQuotationPage implements OnInit {
         variationId: item.variationId,
         quantity: item.qty || 1,
         supply: item.supply,
-        customPrice: item.unitPrice || 0,
+        customPrice:
+          item.unitPrice !== null && item.unitPrice !== undefined
+            ? Number(item.unitPrice)
+            : undefined,
       })),
     };
 
@@ -760,16 +763,16 @@ export class CreateQuotationPage implements OnInit {
       const firstName = nameParts[0] || 'Guest';
       const lastName = nameParts.slice(1).join(' ') || 'Customer';
 
-      const guestDto = {
+      const guestDto: GuestCustomerCreateRequest = {
         firstName,
         lastName,
         email: normalizedVal.customerEmail || undefined,
         contactNo: normalizedVal.contactNo || undefined,
         companyName: normalizedVal.companyName || undefined,
-        addressLine: addressLine,
-        cityMunicipality: cityName,
-        province: provinceName,
-        socials: req.socials,
+        addressLine: addressLine || undefined,
+        cityMunicipality: cityName || undefined,
+        province: provinceName || undefined,
+        socials: req.socials ?? undefined,
       };
 
       this.guestCustomersApi.create(guestDto).subscribe({

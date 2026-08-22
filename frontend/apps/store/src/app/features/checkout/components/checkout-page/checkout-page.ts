@@ -323,9 +323,11 @@ export class CheckoutPage implements OnInit {
 
     let discount: number;
     if (coupon.isPercentage) {
-      discount = applicableSubtotal * (Number(coupon.rawDiscountValue) / 100);
+      const rawPct = Number(coupon.rawDiscountValue || 0);
+      const percentage = rawPct > 0 && rawPct <= 1 ? rawPct * 100 : rawPct;
+      discount = applicableSubtotal * (percentage / 100);
     } else {
-      discount = Math.min(Number(coupon.rawDiscountValue), applicableSubtotal);
+      discount = Math.min(Number(coupon.rawDiscountValue || 0), applicableSubtotal);
     }
 
     if (coupon.maximumDiscount) {

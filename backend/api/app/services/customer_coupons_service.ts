@@ -165,13 +165,16 @@ export class CustomerCouponsService {
     }
 
     if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-      const p = Number.parseFloat(coupon.percentageCoupon.percentage)
-      rawDiscountValue = coupon.percentageCoupon.percentage
-      discount = `${p.toFixed(0)}% OFF`
+      const rawPct = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+      const pct = rawPct > 0 && rawPct <= 1 ? rawPct * 100 : rawPct
+      rawDiscountValue = pct.toString()
+      const formattedPct = pct % 1 === 0 ? pct.toFixed(0) : pct.toFixed(2)
+      discount = `${formattedPct}% OFF`
       isPercentage = true
     } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
+      const val = Number.parseFloat(coupon.valueCoupon.value) || 0
       rawDiscountValue = coupon.valueCoupon.value
-      discount = `${Number.parseFloat(coupon.valueCoupon.value).toLocaleString()} OFF`
+      discount = `₱ ${val.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} OFF`
     }
 
     return {

@@ -126,7 +126,9 @@ export class QuotationsService {
         const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
         if (subtotal >= minPurchase) {
           if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-            const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+            const rawPercentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+            const percentage =
+              rawPercentage > 0 && rawPercentage <= 1 ? rawPercentage * 100 : rawPercentage
             discountTotal = subtotal * (percentage / 100)
           } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
             discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
