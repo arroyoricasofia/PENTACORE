@@ -466,7 +466,15 @@
     <div class="dialog-field mt">
       <span class="field-label">Customer Preferred Payment Method</span>
       <div class="refund-method-display">
-        @if (request?.refundMethod === 'wallet') {
+        @if (isQuotation) {
+          <div class="method-row">
+            <span class="method-icon method-icon--xendit"><i class="pi pi-credit-card"></i></span>
+            <div class="method-info">
+              <span class="method-name">Original Payment Method (Manual)</span>
+              <span class="method-sub">Quotation orders are refunded offline (Cash, Check, or Bank Transfer)</span>
+            </div>
+          </div>
+        } @else if (request?.refundMethod === 'wallet') {
           <div class="method-row">
             <span class="method-icon method-icon--wallet"><i class="pi pi-wallet"></i></span>
             <div class="method-info">
@@ -585,13 +593,13 @@
     <div
       class="customer-preference-card"
       [ngClass]="{
-        'pref-wallet': request?.refundMethod === 'wallet',
-        'pref-xendit': request?.refundMethod !== 'wallet',
+        'pref-wallet': !isQuotation && request?.refundMethod === 'wallet',
+        'pref-xendit': isQuotation || request?.refundMethod !== 'wallet',
       }"
     >
       <span class="pref-title">Customer Preferred Refund Method</span>
       <div class="pref-details">
-        @if (request?.refundMethod === 'wallet') {
+        @if (!isQuotation && request?.refundMethod === 'wallet') {
           <span class="pref-icon"><i class="pi pi-wallet"></i></span>
           <div class="pref-info">
             <span class="pref-name">Pentacore E-Wallet</span>
@@ -599,7 +607,11 @@
         } @else {
           <span class="pref-icon"><i class="pi pi-credit-card"></i></span>
           <div class="pref-info">
-            <span class="pref-name">Original Payment Method ({{ orderPaymentChannelLabel }})</span>
+            @if (isQuotation) {
+              <span class="pref-name">Original Payment Method (Manual / Offline)</span>
+            } @else {
+              <span class="pref-name">Original Payment Method ({{ orderPaymentChannelLabel }})</span>
+            }
           </div>
         }
       </div>
@@ -607,25 +619,27 @@
 
     <p class="field-label mb">Select payout method:</p>
     <div class="payout-options">
-      <label class="condition-radio-label" for="payout-wallet">
-        <p-radioButton
-          inputId="payout-wallet"
-          name="payoutMethod"
-          value="wallet"
-          [(ngModel)]="payoutMethod"
-        />
-        <div>
-          <div style="display: flex; align-items: center; gap: 0.5rem">
-            <strong>Pentacore E-Wallet</strong>
-            @if (request?.refundMethod === 'wallet') {
-              <span class="pref-badge">Preferred</span>
-            }
+      @if (!isQuotation) {
+        <label class="condition-radio-label" for="payout-wallet">
+          <p-radioButton
+            inputId="payout-wallet"
+            name="payoutMethod"
+            value="wallet"
+            [(ngModel)]="payoutMethod"
+          />
+          <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem">
+              <strong>Pentacore E-Wallet</strong>
+              @if (request?.refundMethod === 'wallet') {
+                <span class="pref-badge">Preferred</span>
+              }
+            </div>
+            <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
+              Credit immediately to customer's in-app wallet.
+            </p>
           </div>
-          <p style="font-size: 0.85rem; margin: 0; color: var(--text-color-secondary)">
-            Credit immediately to customer's in-app wallet.
-          </p>
-        </div>
-      </label>
+        </label>
+      }
       <label class="condition-radio-label" for="payout-manual">
         <p-radioButton
           inputId="payout-manual"
@@ -636,7 +650,7 @@
         <div>
           <div style="display: flex; align-items: center; gap: 0.5rem">
             <strong>{{ originalPaymentMethodLabel }}</strong>
-            @if (request?.refundMethod === 'manual' || request?.refundMethod === 'xendit' || request?.refundMethod === 'saved_payment_method') {
+            @if (isQuotation || request?.refundMethod === 'manual' || request?.refundMethod === 'xendit' || request?.refundMethod === 'saved_payment_method') {
               <span class="pref-badge">Preferred</span>
             }
           </div>
@@ -663,6 +677,13 @@
         <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
         <span style="margin-left: 0.5rem; font-size: 0.9rem">
           The refund amount will be <strong>credited immediately</strong> to the customer's E-Wallet.
+        </span>
+      </div>
+    } @else if (isQuotation) {
+      <div class="dialog-info-box info-green mt">
+        <i class="pi pi-check-circle" style="color: var(--green-600)"></i>
+        <span style="margin-left: 0.5rem; font-size: 0.9rem">
+          Quotation refunds are processed <strong>manually / offline</strong> (e.g. Cash, Check, or Bank Transfer). No E-Wallet or external payment API will be used.
         </span>
       </div>
     } @else {

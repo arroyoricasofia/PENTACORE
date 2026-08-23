@@ -230,6 +230,19 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     );
   }
 
+  /**
+   * True when the refund's associated order is an agent-generated quotation
+   * (not a storefront direct-checkout order). Quotation orders are paid
+   * offline and do not support E-Wallet cashouts.
+   */
+  get isQuotation(): boolean {
+    const order = this.request?.order;
+    if (!order) return false;
+    // Quotations are always created by agents — agentId is the reliable discriminator.
+    // Store (direct-checkout) orders always have agentId = null.
+    return !!(order.agentId);
+  }
+
   getTypeLabel(type: string): string {
     return type === RefundType.FULL ? 'Full Refund' : 'Partial Refund';
   }
@@ -261,6 +274,8 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
 
   getRefundMethodLabel(method: string | null | undefined): string {
     if (!method) return 'TBD';
+    // Quotation orders are always refunded offline — never via E-Wallet
+    if (this.isQuotation) return 'Original Payment Method (Manual)';
     if (method === 'wallet') return 'Pentacore E-Wallet';
     if (method === 'xendit') return 'Original Payment Method';
     if (method === 'saved_payment_method') return 'Saved Payment Method';
@@ -362,7 +377,10 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
   onConfirmPayout() {
     const preferredMethod = this.request?.refundMethod;
 
-    if (preferredMethod === 'wallet') {
+    if (this.isQuotation) {
+      // Quotation orders cannot use E-Wallet — always default to manual/offline
+      this.payoutMethod = 'manual';
+    } else if (preferredMethod === 'wallet') {
       this.payoutMethod = 'wallet';
     } else {
       this.payoutMethod = 'manual';
@@ -399,7 +417,8 @@ export class RequestDetailsPage implements OnInit, OnDestroy {
     this.store.confirmPayout({
       id: this.requestId,
       payload: {
-        payoutMethod: this.payoutMethod,
+        // Quotation orders are always paid offline — guard against E-Wallet slip-through
+        payoutMethod: this.isQuotation ? 'manual' : this.payoutMethod,
         payoutNote: this.payoutNote || undefined,
       },
     });

@@ -834,6 +834,15 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   }
 
   onApproveDiscount(row: EditableCustomerProductDiscountRow): void {
+    if (!this.authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Permission Denied',
+        detail: 'You do not have permission to approve discounts.',
+      });
+      return;
+    }
+
     if (!this.customerId || !row.id || row.isApproving) return;
 
     this.productDiscounts = this.productDiscounts.map(item =>
@@ -874,6 +883,15 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   }
 
   onRejectDiscount(row: EditableCustomerProductDiscountRow): void {
+    if (!this.authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Permission Denied',
+        detail: 'You do not have permission to reject discounts.',
+      });
+      return;
+    }
+
     if (!this.customerId || !row.id || row.isRejecting) return;
 
     this.productDiscounts = this.productDiscounts.map(item =>
