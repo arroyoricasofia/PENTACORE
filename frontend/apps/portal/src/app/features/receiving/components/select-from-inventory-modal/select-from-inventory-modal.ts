@@ -183,8 +183,9 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
   ngOnChanges(changes: SimpleChanges): void {
     const visibilityChanged = changes['visible'] && changes['visible'].currentValue === true;
     const warehouseChanged = changes['warehouseId'] && this.visible;
+    const supplierChanged = changes['supplierId'] && this.visible;
 
-    if (visibilityChanged || warehouseChanged) {
+    if (visibilityChanged || warehouseChanged || supplierChanged) {
       if (visibilityChanged) {
         this.resetModal();
       }

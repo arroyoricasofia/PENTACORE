@@ -120,6 +120,7 @@ export default class InventoriesService {
     logger.info('No date provided, fetching current inventory stocks')
 
     const query = WarehouseStock.query()
+      .select('warehouse_stocks.*')
       .where('warehouse_id', requestedWarehouseId)
       .preload('batches')
       .preload('variation', (variationQuery) => {
@@ -157,9 +158,9 @@ export default class InventoriesService {
     if (isBackorderSupplier && request.supplierId) {
       summaryQueryBuilder.whereExists((sub) => {
         sub
-          .from('supplier_item_commitments')
-          .whereRaw('supplier_item_commitments.variation_id = variations.id')
-          .where('supplier_item_commitments.supplier_id', request.supplierId!)
+          .from('supplier_stocks')
+          .whereRaw('supplier_stocks.variation_id = variations.id')
+          .where('supplier_stocks.supplier_id', request.supplierId!)
       })
     }
 
