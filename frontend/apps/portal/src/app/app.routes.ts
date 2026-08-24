@@ -32,7 +32,7 @@ export const routes: Routes = [
         ['/warehouses', PermissionAction.WAREHOUSE_READ],
         ['/suppliers', PermissionAction.SUPPLIER_READ],
         ['/adjustments', PermissionAction.ADJUSTMENT_READ],
-        ['/forecast', PermissionAction.SALES_READ],
+        ['/sales', PermissionAction.SALES_READ],
         ['/accounts', PermissionAction.EMPLOYEE_READ],
         ['/promotions', PermissionAction.COUPON_READ],
         ['/requests', PermissionAction.REFUND_READ],
@@ -151,15 +151,24 @@ export const routes: Routes = [
       },
       {
         path: 'sales',
-        redirectTo: 'forecast',
-        pathMatch: 'full',
-      },
-      {
-        path: 'forecast',
         canActivate: [permissionGuard],
         data: { permission: PermissionAction.SALES_READ },
         loadComponent: () =>
           import('./features/sales/components/sales-page/sales-page').then(c => c.SalesPage),
+      },
+      {
+        path: 'forecast',
+        redirectTo: 'sales',
+        pathMatch: 'full',
+      },
+      {
+        path: 'model',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.SALES_READ },
+        loadComponent: () =>
+          import('./features/sales/components/model-performance-page/model-performance-page').then(
+            c => c.ModelPerformancePage
+          ),
       },
       {
         path: 'accounts',

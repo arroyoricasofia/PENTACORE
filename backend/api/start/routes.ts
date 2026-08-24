@@ -588,12 +588,15 @@ router
 
     // Forecast (Demand Forecasting)
     router.get('/forecast/performance', [controllers.Sales, 'performance'])
+    router.get('/forecast/operational-kpis', [controllers.Sales, 'operationalKpis'])
+    router.get('/forecast/top-stockout-risks', [controllers.Sales, 'topStockoutRisks'])
     router.get('/forecast/chart-data', [controllers.Sales, 'chartData'])
     router.get('/forecast/predictions', [controllers.Sales, 'getPredictions'])
     router.get('/forecast/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
     router.get('/forecast/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
     router.get('/forecast/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
     router.put('/forecast/stock-levels', [controllers.Sales, 'updateStockLevels'])
+    router.get('/forecast/model-analytics', [controllers.Sales, 'getModelAnalytics'])
 
     // Health Checks
     router.get('/health/live', [controllers.HealthChecks, 'live'])

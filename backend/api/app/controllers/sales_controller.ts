@@ -156,4 +156,93 @@ export default class SalesController {
       return response.internalServerError({ message: 'Unable to update stock levels' })
     }
   }
+
+  async getModelAnalytics({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
+
+    const qs = request.qs()
+    const filters = {
+      status: qs.status as string | undefined,
+      trainingType: qs.trainingType as string | undefined,
+      startDate: qs.startDate as string | undefined,
+      endDate: qs.endDate as string | undefined,
+    }
+
+    try {
+      const data = await this.sales.getModelReliabilityAnalytics(filters)
+      return response.ok(data)
+    } catch (error) {
+      logger.error('Unable to fetch model analytics', error)
+      return response.internalServerError({ message: 'Unable to fetch model analytics' })
+    }
+  }
+
+  async operationalKpis({ logger, request, response, auth, bouncer }: HttpContext) {
+    logger.trace('Fetching operational KPIs', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
+
+    try {
+      const user = auth.user!
+      await user.load('warehouses')
+
+      const allowedWarehouses = user.warehouseAccess ?? null
+      const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+
+      let activeWarehouseIds: string[] | null = null
+      const warehouseId = request.qs().warehouseId as string | undefined
+
+      if (warehouseId) {
+        if (isRestricted && allowedWarehouses) {
+          activeWarehouseIds = allowedWarehouses.includes(warehouseId)
+            ? [warehouseId]
+            : allowedWarehouses
+        } else {
+          activeWarehouseIds = [warehouseId]
+        }
+      } else {
+        activeWarehouseIds = isRestricted ? allowedWarehouses : null
+      }
+
+      const data = await this.sales.getOperationalKpis(activeWarehouseIds)
+      return response.ok(data)
+    } catch (error) {
+      logger.error('Unable to fetch operational KPIs', error)
+      return response.internalServerError({ message: 'Unable to fetch operational KPIs' })
+    }
+  }
+
+  async topStockoutRisks({ logger, request, response, auth, bouncer }: HttpContext) {
+    logger.trace('Fetching top stockout risks', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
+
+    try {
+      const user = auth.user!
+      await user.load('warehouses')
+
+      const allowedWarehouses = user.warehouseAccess ?? null
+      const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
+
+      let activeWarehouseIds: string[] | null = null
+      const warehouseId = request.qs().warehouseId as string | undefined
+
+      if (warehouseId) {
+        if (isRestricted && allowedWarehouses) {
+          activeWarehouseIds = allowedWarehouses.includes(warehouseId)
+            ? [warehouseId]
+            : allowedWarehouses
+        } else {
+          activeWarehouseIds = [warehouseId]
+        }
+      } else {
+        activeWarehouseIds = isRestricted ? allowedWarehouses : null
+      }
+
+      const limit = Number(request.qs().limit ?? 5)
+      const data = await this.sales.getTopStockoutRisks(activeWarehouseIds, limit)
+      return response.ok(data)
+    } catch (error) {
+      logger.error('Unable to fetch top stockout risks', error)
+      return response.internalServerError({ message: 'Unable to fetch top stockout risks' })
+    }
+  }
 }

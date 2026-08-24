@@ -1,0 +1,344 @@
+<div class="model-page">
+  <!-- ═══════════════════════════════════════════════════════════════
+       Page Header
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="page-header">
+    <div class="page-header__text">
+      <h1 class="page-header__title">
+        <i class="pi pi-server"></i> AI Model Reliability &amp; Performance
+      </h1>
+      <div class="page-header__meta-row">
+        <span class="meta-item">
+          <i class="pi pi-tag"></i>
+          Active Model:
+          <strong>{{ championMetrics()?.modelVersion ?? '—' }}</strong>
+        </span>
+        <span class="meta-separator">•</span>
+        <span class="meta-item">
+          <i class="pi pi-clock"></i>
+          Last Updated:
+          @if (championMetrics()?.lastUpdated) {
+            {{ formatRunDate(championMetrics()!.lastUpdated!) }}
+          } @else {
+            —
+          }
+        </span>
+      </div>
+    </div>
+    <p-button
+            [outlined]="true"
+            severity="secondary"
+            class="refresh-btn"
+            icon="pi pi-refresh"
+            label="Refresh"
+            [loading]="isLoading()"
+            (click)="loadAnalytics()"
+    />
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       Model Reliability Metrics — 3 Stat Cards Row
+  ═══════════════════════════════════════════════════════════════ -->
+  @if (isLoading()) {
+    <div class="skeleton-cards">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton-card"></div>
+      }
+    </div>
+  } @else {
+    <div class="stats-row">
+      <!-- wMAPE -->
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--indigo">
+          <i class="pi pi-chart-bar"></i>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">
+            wMAPE
+            <i class="pi pi-info-circle stat-card__info-icon"
+               [pTooltip]="wmapeTooltip"
+               tooltipPosition="top"></i>
+          </span>
+          <span class="stat-card__value" [class]="getWmapeClass(championMetrics()?.wmape ?? null)">
+            @if (championMetrics()?.wmape !== null && championMetrics()?.wmape !== undefined) {
+              {{ championMetrics()!.wmape!.toFixed(2) }}%
+            } @else {
+              —
+            }
+          </span>
+          <span class="stat-card__meta">Target &lt; 20%</span>
+        </div>
+      </div>
+
+      <!-- Coverage Rate -->
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--green">
+          <i class="pi pi-shield"></i>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">
+            Coverage Rate (PICP)
+            <i class="pi pi-info-circle stat-card__info-icon"
+               [pTooltip]="picpTooltip"
+               tooltipPosition="top"></i>
+          </span>
+          <span class="stat-card__value" [class]="getCoverageClass(championMetrics()?.coverageRate ?? null)">
+            @if (championMetrics()?.coverageRate !== null && championMetrics()?.coverageRate !== undefined) {
+              {{ championMetrics()!.coverageRate!.toFixed(1) }}%
+            } @else {
+              —
+            }
+          </span>
+          <span class="stat-card__meta">Target 80% – 90%</span>
+        </div>
+      </div>
+
+      <!-- Pinball Loss -->
+      <div class="stat-card">
+        <div class="stat-card__icon stat-card__icon--amber">
+          <i class="pi pi-bolt"></i>
+        </div>
+        <div class="stat-card__body">
+          <span class="stat-card__label">
+            Pinball Loss
+            <i class="pi pi-info-circle stat-card__info-icon"
+               [pTooltip]="pinballTooltip"
+               tooltipPosition="top"></i>
+          </span>
+          <span class="stat-card__value" [class]="getPinballClass(championMetrics()?.pinballLoss ?? null)">
+            @if (championMetrics()?.pinballLoss !== null && championMetrics()?.pinballLoss !== undefined) {
+              {{ championMetrics()!.pinballLoss!.toFixed(4) }}
+            } @else {
+              —
+            }
+          </span>
+          <span class="stat-card__meta">Target &lt; 1.5</span>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       Section 1: 4-Step Forecast Horizon Coverage (Full Width)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="chart-card">
+    <div class="chart-card__header">
+      <div>
+        <h2 class="chart-card__title">
+          <i class="pi pi-chart-bar"></i> Coverage by Horizon
+        </h2>
+      </div>
+    </div>
+    @if (isLoading()) {
+      <div class="chart-skeleton"></div>
+    } @else {
+      <div echarts
+           [options]="stepCoverageChartOptions()"
+           [merge]="stepCoverageChartOptions()"
+           [autoResize]="true"
+           class="chart-canvas"
+           theme="default"></div>
+    }
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       Section 2: Production Champion Accuracy Progression (Full Width)
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="chart-card">
+    <div class="chart-card__header">
+      <div>
+        <h2 class="chart-card__title">
+          <i class="pi pi-chart-line"></i> wMAPE Trend
+        </h2>
+      </div>
+    </div>
+    @if (isLoading()) {
+      <div class="chart-skeleton"></div>
+    } @else if (championWmapeTrend().length === 0) {
+      <div class="chart-empty">
+        <i class="pi pi-chart-line"></i>
+        <p>No champion promotion history yet.</p>
+      </div>
+    } @else {
+      <div echarts
+           [options]="championWmapeChartOptions()"
+           [merge]="championWmapeChartOptions()"
+           [autoResize]="true"
+           class="chart-canvas"
+           theme="default"></div>
+    }
+  </div>
+
+  <!-- ═══════════════════════════════════════════════════════════════
+       Section 3: Pipeline Run Log Table
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="log-card">
+    <div class="log-card__header">
+      <div class="log-card__header-left">
+        <h2 class="chart-card__title">
+          <i class="pi pi-list"></i> Pipeline Run Log
+        </h2>
+      </div>
+
+      <div class="log-header-actions">
+        <p-button
+          [label]="activeFilterCount() > 0 ? 'Filter Options (' + activeFilterCount() + ')' : 'Filter Options'"
+          icon="pi pi-filter"
+          [outlined]="true"
+          severity="secondary"
+          size="small"
+          (click)="filterOp.toggle($event)"
+        ></p-button>
+      </div>
+
+      <!-- Unified Table Filter Popover -->
+      <p-popover #filterOp>
+        <div class="filter-popover-content">
+          <div class="filter-popover-header">
+            <span>Filter Pipeline Runs</span>
+          </div>
+
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="filterStatus">Status</label>
+            <p-select
+              id="filterStatus"
+              inputId="filterStatus-input"
+              [options]="statusOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="All Status"
+              [(ngModel)]="filterStatus"
+              [style]="{ width: '100%' }"
+            ></p-select>
+          </div>
+
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="filterTrainingType">Training Mode</label>
+            <p-select
+              id="filterTrainingType"
+              inputId="filterTrainingType-input"
+              [options]="modeOptions"
+              optionLabel="label"
+              optionValue="value"
+              placeholder="All Modes"
+              [(ngModel)]="filterTrainingType"
+              [style]="{ width: '100%' }"
+            ></p-select>
+          </div>
+
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="filterStartDate">From Date</label>
+            <input pInputText
+                   id="filterStartDate"
+                   type="date"
+                   class="filter-date-input"
+                   [(ngModel)]="filterStartDate" />
+          </div>
+
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="filterEndDate">To Date</label>
+            <input pInputText
+                   id="filterEndDate"
+                   type="date"
+                   class="filter-date-input"
+                   [(ngModel)]="filterEndDate" />
+          </div>
+
+          <div class="filter-popover-actions">
+            <p-button
+              label="Reset"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              (click)="resetFilters(); filterOp.hide()"
+            ></p-button>
+            <p-button
+              label="Apply"
+              size="small"
+              (click)="applyFilters(); filterOp.hide()"
+            ></p-button>
+          </div>
+        </div>
+      </p-popover>
+    </div>
+
+    <p-table [value]="paginatedRuns()"
+             [scrollable]="true"
+             scrollHeight="480px"
+             styleClass="p-datatable-sm log-table"
+             responsiveLayout="scroll">
+      <ng-template pTemplate="header">
+        <tr>
+          <th class="col-date">Run Date</th>
+          <th class="col-wmape">wMAPE</th>
+          <th class="col-coverage">Coverage</th>
+          <th class="col-pinball">Pinball</th>
+          <th class="col-mode">Mode</th>
+          <th class="col-status">Status</th>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="body" let-run>
+        <tr class="log-row">
+          <td class="col-date text-muted text-sm">{{ formatRunDate(run.startedAt) }}</td>
+          <td class="col-wmape">
+            @if (run.validationWmape !== null) {
+              <span class="metric-value">
+                {{ run.validationWmape.toFixed(2) }}%
+              </span>
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
+          <td class="col-coverage">
+            @if (run.validationCoverageRate !== null) {
+              <span class="metric-value">
+                {{ run.validationCoverageRate.toFixed(1) }}%
+              </span>
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
+          <td class="col-pinball">
+            @if (run.validationPinballLoss !== null) {
+              <span class="metric-value">
+                {{ run.validationPinballLoss.toFixed(4) }}
+              </span>
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
+          <td class="col-mode">
+            <span class="mode-chip">{{ formatMode(run.trainingType) }}</span>
+          </td>
+          <td class="col-status">
+            <span
+              class="status-badge"
+              [class.status-success]="run.status === 'success'"
+              [class.status-failed]="run.status === 'failed'"
+              [class.status-running]="run.status === 'running'"
+              [class.status-secondary]="run.status !== 'success' && run.status !== 'failed' && run.status !== 'running'"
+            >
+              {{ run.status | titlecase }}
+            </span>
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template pTemplate="emptymessage">
+        <tr>
+          <td colspan="6" class="empty-state">
+            <i class="pi pi-database"></i>
+            <p>No pipeline runs found for the selected filters.</p>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+
+    <p-paginator
+      [rows]="pageSize()"
+      [totalRecords]="pipelineRuns().length"
+      (onPageChange)="onPageChange($event)"
+      [rowsPerPageOptions]="[15, 30, 50]"
+      styleClass="log-paginator">
+    </p-paginator>
+  </div>
+</div>

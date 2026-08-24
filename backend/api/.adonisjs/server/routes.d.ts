@@ -335,12 +335,15 @@ export type ScannedRoutes = {
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.operational_kpis': { paramsTuple?: []; params?: {} }
+    'sales.top_stockout_risks': { paramsTuple?: []; params?: {} }
     'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
     'sales.update_stock_levels': { paramsTuple?: []; params?: {} }
+    'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -461,11 +464,14 @@ export type ScannedRoutes = {
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.operational_kpis': { paramsTuple?: []; params?: {} }
+    'sales.top_stockout_risks': { paramsTuple?: []; params?: {} }
     'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
+    'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }
@@ -586,11 +592,14 @@ export type ScannedRoutes = {
     'facebook_pages.index': { paramsTuple?: []; params?: {} }
     'facebook_pages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.performance': { paramsTuple?: []; params?: {} }
+    'sales.operational_kpis': { paramsTuple?: []; params?: {} }
+    'sales.top_stockout_risks': { paramsTuple?: []; params?: {} }
     'sales.chart_data': { paramsTuple?: []; params?: {} }
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
     'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
+    'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'health_checks.live': { paramsTuple?: []; params?: {} }
     'health_checks.ready': { paramsTuple?: []; params?: {} }
   }

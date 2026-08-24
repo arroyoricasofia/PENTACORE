@@ -1,0 +1,312 @@
+[
+  {
+    "date": "2024-01-01",
+    "name": "New Year's Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-02-09",
+    "name": "Chinese New Year",
+    "isMajor": false
+  },
+  {
+    "date": "2024-03-28",
+    "name": "Maundy Thursday",
+    "isMajor": true
+  },
+  {
+    "date": "2024-03-29",
+    "name": "Good Friday",
+    "isMajor": true
+  },
+  {
+    "date": "2024-03-30",
+    "name": "Black Saturday",
+    "isMajor": false
+  },
+  {
+    "date": "2024-04-09",
+    "name": "Araw ng Kagitingan",
+    "isMajor": true
+  },
+  {
+    "date": "2024-04-10",
+    "name": "Eid'l Fitr",
+    "isMajor": true
+  },
+  {
+    "date": "2024-05-01",
+    "name": "Labor Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-06-12",
+    "name": "Independence Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-06-17",
+    "name": "Eid'l Adha",
+    "isMajor": true
+  },
+  {
+    "date": "2024-08-23",
+    "name": "Ninoy Aquino Day",
+    "isMajor": false
+  },
+  {
+    "date": "2024-08-26",
+    "name": "National Heroes Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-11-01",
+    "name": "All Saints' Day",
+    "isMajor": false
+  },
+  {
+    "date": "2024-11-02",
+    "name": "All Souls' Day",
+    "isMajor": false
+  },
+  {
+    "date": "2024-11-30",
+    "name": "Bonifacio Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-12-08",
+    "name": "Feast of the Immaculate Conception of Mary",
+    "isMajor": false
+  },
+  {
+    "date": "2024-12-24",
+    "name": "Christmas Eve",
+    "isMajor": false
+  },
+  {
+    "date": "2024-12-25",
+    "name": "Christmas Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-12-30",
+    "name": "Rizal Day",
+    "isMajor": true
+  },
+  {
+    "date": "2024-12-31",
+    "name": "Last Day of the Year",
+    "isMajor": false
+  },
+  {
+    "date": "2025-01-01",
+    "name": "New Year's Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-01-29",
+    "name": "Chinese New Year",
+    "isMajor": false
+  },
+  {
+    "date": "2025-04-01",
+    "name": "Eid'l Fitr",
+    "isMajor": true
+  },
+  {
+    "date": "2025-04-09",
+    "name": "Araw ng Kagitingan",
+    "isMajor": true
+  },
+  {
+    "date": "2025-04-17",
+    "name": "Maundy Thursday",
+    "isMajor": true
+  },
+  {
+    "date": "2025-04-18",
+    "name": "Good Friday",
+    "isMajor": true
+  },
+  {
+    "date": "2025-04-19",
+    "name": "Black Saturday",
+    "isMajor": false
+  },
+  {
+    "date": "2025-05-01",
+    "name": "Labor Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-05-12",
+    "name": "Special Non-Working Day (2025 National and Local Elections)",
+    "isMajor": false
+  },
+  {
+    "date": "2025-06-06",
+    "name": "Eid'l Adha",
+    "isMajor": true
+  },
+  {
+    "date": "2025-06-12",
+    "name": "Independence Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-07-27",
+    "name": "Iglesia ni Cristo Founding Anniversary",
+    "isMajor": false
+  },
+  {
+    "date": "2025-08-21",
+    "name": "Ninoy Aquino Day",
+    "isMajor": false
+  },
+  {
+    "date": "2025-08-25",
+    "name": "National Heroes Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-10-31",
+    "name": "All Saints' Day Eve",
+    "isMajor": false
+  },
+  {
+    "date": "2025-11-01",
+    "name": "All Saints' Day",
+    "isMajor": false
+  },
+  {
+    "date": "2025-11-30",
+    "name": "Bonifacio Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-12-08",
+    "name": "Feast of the Immaculate Conception of Mary",
+    "isMajor": false
+  },
+  {
+    "date": "2025-12-24",
+    "name": "Christmas Eve",
+    "isMajor": false
+  },
+  {
+    "date": "2025-12-25",
+    "name": "Christmas Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-12-30",
+    "name": "Rizal Day",
+    "isMajor": true
+  },
+  {
+    "date": "2025-12-31",
+    "name": "Last Day of the Year",
+    "isMajor": false
+  },
+  {
+    "date": "2026-01-01",
+    "name": "New Year's Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-02-17",
+    "name": "Chinese New Year",
+    "isMajor": false
+  },
+  {
+    "date": "2026-03-20",
+    "name": "Eid'l Fitr",
+    "isMajor": true
+  },
+  {
+    "date": "2026-04-02",
+    "name": "Maundy Thursday",
+    "isMajor": true
+  },
+  {
+    "date": "2026-04-03",
+    "name": "Good Friday",
+    "isMajor": true
+  },
+  {
+    "date": "2026-04-04",
+    "name": "Black Saturday",
+    "isMajor": false
+  },
+  {
+    "date": "2026-04-09",
+    "name": "Araw ng Kagitingan",
+    "isMajor": true
+  },
+  {
+    "date": "2026-05-01",
+    "name": "Labor Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-05-27",
+    "name": "Eid'l Adha",
+    "isMajor": true
+  },
+  {
+    "date": "2026-06-12",
+    "name": "Independence Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-08-21",
+    "name": "Ninoy Aquino Day",
+    "isMajor": false
+  },
+  {
+    "date": "2026-08-31",
+    "name": "National Heroes Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-11-01",
+    "name": "All Saints' Day",
+    "isMajor": false
+  },
+  {
+    "date": "2026-11-02",
+    "name": "All Souls' Day",
+    "isMajor": false
+  },
+  {
+    "date": "2026-11-30",
+    "name": "Bonifacio Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-12-08",
+    "name": "Feast of the Immaculate Conception of Mary",
+    "isMajor": false
+  },
+  {
+    "date": "2026-12-24",
+    "name": "Christmas Eve",
+    "isMajor": false
+  },
+  {
+    "date": "2026-12-25",
+    "name": "Christmas Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-12-30",
+    "name": "Rizal Day",
+    "isMajor": true
+  },
+  {
+    "date": "2026-12-31",
+    "name": "Last Day of the Year",
+    "isMajor": false
+  }
+]

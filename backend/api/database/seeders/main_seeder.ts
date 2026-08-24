@@ -92,7 +92,23 @@ export default class MainSeeder extends BaseSeeder {
       }
     }
 
-    const customerUsers = await UserFactory.apply('customer').createMany(15)
+    // Seed Static Test Customer for Store Testing
+    const testCustomer = await User.updateOrCreate(
+      { email: 'customer@pentacore.com' },
+      {
+        email: 'customer@pentacore.com',
+        firstName: 'Test',
+        lastName: 'Customer',
+        password: 'password123',
+        userType: UserType.CUSTOMER,
+        isActive: true,
+        isEmailVerified: true,
+        emailVerifiedAt: DateTime.now(),
+      }
+    )
+
+    const customerUsers = await UserFactory.apply('customer').createMany(14)
+    customerUsers.unshift(testCustomer)
     const channels = [
       PaymentChannel.DIRECT_BANK,
       PaymentChannel.INSTAPAY,

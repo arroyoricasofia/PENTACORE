@@ -693,12 +693,15 @@ def save_artifacts(
     feature_cols: list[str],
     model_version: str | None = None,
 ) -> tuple[str, str, str, str]:
-    """Persist the three quantile booster files and feature column list with a timestamp prefix."""
-    ts = model_version.lstrip("v") if model_version else datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    p10_path = str(MODELS_DIR / f"{ts}_model_p10.txt")
-    p50_path = str(MODELS_DIR / f"{ts}_model_p50.txt")
-    p90_path = str(MODELS_DIR / f"{ts}_model_p90.txt")
-    features_path = str(MODELS_DIR / f"{ts}_feature_cols.pkl")
+    """Persist the three quantile booster files and feature column list inside a versioned subdirectory."""
+    version_tag = model_version or f"v{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+    version_dir = MODELS_DIR / version_tag
+    version_dir.mkdir(parents=True, exist_ok=True)
+
+    p10_path = str(version_dir / "model_p10.txt")
+    p50_path = str(version_dir / "model_p50.txt")
+    p90_path = str(version_dir / "model_p90.txt")
+    features_path = str(version_dir / "feature_cols.pkl")
 
     booster_p10.save_model(p10_path)
     booster_p50.save_model(p50_path)
@@ -713,15 +716,6 @@ def save_artifacts(
     return p10_path, p50_path, p90_path, features_path
 
 
-def save_run_id_meta(run_id: int) -> None:
-    """Write a timestamped run_id file so load_active_boosters can identify the champion run."""
-    ts = datetime.utcnow().strftime("%Y%m%d_%H%M%S")
-    meta_path = str(MODELS_DIR / f"{ts}_run_id.txt")
-    with open(meta_path, "w") as f:
-        f.write(str(run_id))
-    logger.info("Saved run_id meta → %s", meta_path)
-
-
 
 # ===========================================================================
 # CHAMPION-CHALLENGER HELPERS
@@ -729,44 +723,66 @@ def save_run_id_meta(run_id: int) -> None:
 
 def load_active_boosters() -> tuple[lgb.Booster, lgb.Booster, lgb.Booster, int] | None:
     """
-    Scan models/ for the most recent timestamped booster set and return the
-    three quantile boosters plus the pipeline_run_id of the current champion.
+    Query PostgreSQL for the active Champion model_version and pipeline_run_id,
+    and load the three quantile boosters directly from models/<model_version>/.
 
-    Returns None if no prior artifacts exist (bootstrap / first run).
+    Returns None if no active champion exists in DB or files are missing (bootstrap / first run).
     """
-    def _load_booster(path: str) -> lgb.Booster:
+    def _load_booster(path: Path) -> lgb.Booster:
         with open(path, "r", encoding="utf-8") as f:
             model_str = f.read().replace("\r\n", "\n")
         return lgb.Booster(model_str=model_str)
 
-    p10_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p10.txt")))
-    p50_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p50.txt")))
-    p90_files = sorted(glob.glob(str(MODELS_DIR / "*_model_p90.txt")))
-    meta_files = sorted(glob.glob(str(MODELS_DIR / "*_run_id.txt")))
+    sql = text("""
+        SELECT id, model_version
+        FROM pipeline_runs
+        WHERE model_role = 'champion' AND status = 'success'
+        ORDER BY id DESC
+        LIMIT 1
+    """)
 
-    if not p10_files or not p50_files or not p90_files:
-        logger.info("No prior model artifacts found — will run full initial training.")
+    champ_run_id: int | None = None
+    model_version: str | None = None
+
+    try:
+        with SessionLocal() as session:
+            row = session.execute(sql).mappings().first()
+            if row:
+                champ_run_id = int(row["id"])
+                model_version = row["model_version"]
+    except Exception:
+        logger.exception("Failed to query active Champion from pipeline_runs.")
+        return None
+
+    if not model_version or champ_run_id is None:
+        logger.info("No active Champion found in database — will run full initial training.")
+        return None
+
+    version_dir = MODELS_DIR / model_version
+    p10_path = version_dir / "model_p10.txt"
+    p50_path = version_dir / "model_p50.txt"
+    p90_path = version_dir / "model_p90.txt"
+    feat_path = version_dir / "feature_cols.pkl"
+
+    if not (p10_path.exists() and p50_path.exists() and p90_path.exists()):
+        logger.warning(
+            "Active Champion %s (run_id=%d) registered in DB but files missing in %s — falling back to full training.",
+            model_version, champ_run_id, version_dir,
+        )
         return None
 
     try:
-        champ_p10 = _load_booster(p10_files[-1])
-        champ_p50 = _load_booster(p50_files[-1])
-        champ_p90 = _load_booster(p90_files[-1])
-
-        prev_run_id = 0
-        if meta_files:
-            with open(meta_files[-1], "r") as f:
-                prev_run_id = int(f.read().strip())
+        champ_p10 = _load_booster(p10_path)
+        champ_p50 = _load_booster(p50_path)
+        champ_p90 = _load_booster(p90_path)
 
         logger.info(
-            "Loaded Champion boosters: P10=%s | P50=%s | P90=%s",
-            os.path.basename(p10_files[-1]),
-            os.path.basename(p50_files[-1]),
-            os.path.basename(p90_files[-1]),
+            "Loaded Champion boosters from %s (run_id=%d): P10, P50, P90",
+            model_version, champ_run_id,
         )
-        return champ_p10, champ_p50, champ_p90, prev_run_id
+        return champ_p10, champ_p50, champ_p90, champ_run_id
     except Exception:
-        logger.exception("Error loading Champion boosters — will fall back to full training.")
+        logger.exception("Error loading Champion boosters from %s — will fall back to full training.", version_dir)
         return None
 
 
@@ -1243,7 +1259,6 @@ def run_weekly_pipeline() -> None:
         # Only persist new artifacts when a Challenger was promoted (or on bootstrap)
         if is_promoted:
             save_artifacts(booster_p10, booster_p50, booster_p90, feature_cols, model_version=model_version)
-            save_run_id_meta(run_id)
         else:
             logger.info("Champion retained — skipping artifact write.")
 
