@@ -150,6 +150,20 @@ $md: 768px;
   font-weight: 500;
 }
 
+.lightBadge {
+  background-color: #f0fdf4;
+  color: #15803d;
+  font-weight: 500;
+  border: 1px solid #bbf7d0;
+}
+
+.heavyBadge {
+  background-color: #fffbeb;
+  color: #b45309;
+  font-weight: 500;
+  border: 1px solid #fde68a;
+}
+
 .countBadge {
   color: var(--p-grey-500);
   font-weight: 400;

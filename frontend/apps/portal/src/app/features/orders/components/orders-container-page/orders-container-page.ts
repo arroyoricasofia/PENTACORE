@@ -13,5 +13,6 @@ export class OrdersContainerPage {
   tabs = [
     { label: 'Orders List', routePath: 'list', icon: 'pi pi-shopping-bag' },
     { label: 'Agents', routePath: 'agents', icon: 'pi pi-users' },
+    { label: 'Delivery Settings', routePath: 'delivery-fees', icon: 'pi pi-truck' },
   ];
 }

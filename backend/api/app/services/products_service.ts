@@ -150,8 +150,8 @@ export default class ProductsService {
     }
   }
 
-  async productsIndex(request: ProductIndexParams, customerId?: string) {
-    logger.info('fetching products by category', { request })
+  async productsIndex(request: ProductIndexParams, customerId?: string, isStaff: boolean = false) {
+    logger.info('fetching products by category', { request, isStaff })
 
     const query = Product.query()
       .select(
@@ -210,6 +210,20 @@ export default class ProductsService {
                 .whereColumn('warehouse_stocks.variation_id', 'variations.id')
                 .where('warehouse_stocks.good', '>', 0)
             })
+          })
+      })
+      .withCount('variations', (unpricedCount) => {
+        unpricedCount
+          .as('unpricedVariationsCount')
+          .withScopes((s) => s.ignoreDeleted())
+          .where((unpricedCheck) => {
+            unpricedCheck
+              .where((srpCheck) => {
+                srpCheck.where('srp', '<=', 0).orWhereNull('srp')
+              })
+              .whereDoesntHave('prices', (priceQuery) => {
+                priceQuery.where('price', '>', 0)
+              })
           })
       })
 
@@ -286,15 +300,9 @@ export default class ProductsService {
           STATUS_HANDLERS[status]?.(group.orWhere((q) => q))
         }
       })
-    }
-
-    const isExplicitlyQueryingUnavailable =
-      request.status &&
-      (request.status.includes(ProductStatus.UNAVAILABLE) ||
-        request.status.includes(ProductStatus.FOR_REVIEW) ||
-        request.status.includes(ProductStatus.NEEDS_ATTENTION))
-
-    if (!isExplicitlyQueryingUnavailable) {
+    } else if (!isStaff) {
+      // --- Storefront customer catalog filters (non-staff) ---
+      // 1. Only show slow moving products OR in-stock fast moving products
       query.where((q) => {
         q.where('products.type', ProductType.SLOW).orWhere((fastGroup) => {
           fastGroup
@@ -311,20 +319,10 @@ export default class ProductsService {
             })
         })
       })
-    }
 
-    // --- Store catalog zero-price safety filter ---
-    // When no explicit status filter is active (normal store browsing), hide products
-    // that have ANY non-deleted variation with no valid selling price.
-    // A variation is "unpriced" if SRP <= 0 or null AND no warehouse_prices row with price > 0.
-    // This prevents ₱0 items from showing to customers without affecting portal filtered views.
-    const isExplicitlyQueryingNeedsAttention =
-      request.status && request.status.includes(ProductStatus.NEEDS_ATTENTION)
-
-    if (!request.status?.length && !isExplicitlyQueryingNeedsAttention) {
+      // 2. Store catalog zero-price safety filter: hide unpriced items from customer store
       query.whereDoesntHave('variations', (vQuery) => {
         vQuery.withScopes((s) => s.ignoreDeleted())
-        // Find any variation that is unpriced
         vQuery.where((unpricedCheck) => {
           unpricedCheck
             .where((srpCheck) => {

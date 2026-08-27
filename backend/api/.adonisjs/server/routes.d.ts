@@ -42,10 +42,12 @@ export type ScannedRoutes = {
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'variations.pickup_availability': { paramsTuple?: []; params?: {} }
     'brand_settings.index': { paramsTuple?: []; params?: {} }
+    'shipping_zones.calculate_fee': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.change_password': { paramsTuple?: []; params?: {} }
     'auth.send_verification_email': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'portal_badges.index': { paramsTuple?: []; params?: {} }
     'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'auth.two_factor_confirm': { paramsTuple?: []; params?: {} }
     'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
@@ -121,11 +123,22 @@ export type ScannedRoutes = {
     'warehouses.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.get_assigned_cities': { paramsTuple?: []; params?: {} }
+    'shipping_zones.index': { paramsTuple?: []; params?: {} }
+    'shipping_zones.store': { paramsTuple?: []; params?: {} }
+    'shipping_zones.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.assign_cities': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.set_cities': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.remove_city': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'city_code': ParamValue} }
+    'shipping_zones.update_rates': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.store': { paramsTuple?: []; params?: {} }
     'categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_unit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.update_item_class': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.sub_categories.store': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
     'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.sub_categories.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
@@ -372,6 +385,7 @@ export type ScannedRoutes = {
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'brand_settings.index': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'portal_badges.index': { paramsTuple?: []; params?: {} }
     'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
@@ -397,6 +411,9 @@ export type ScannedRoutes = {
     'customer_order_releases.get_eligible_checkers': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.get_assigned_cities': { paramsTuple?: []; params?: {} }
+    'shipping_zones.index': { paramsTuple?: []; params?: {} }
+    'shipping_zones.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
     'return_policies.index': { paramsTuple?: []; params?: {} }
     'return_policies.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -500,6 +517,7 @@ export type ScannedRoutes = {
     'variations.get_stocks': { paramsTuple?: []; params?: {} }
     'brand_settings.index': { paramsTuple?: []; params?: {} }
     'auth.me': { paramsTuple?: []; params?: {} }
+    'portal_badges.index': { paramsTuple?: []; params?: {} }
     'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
@@ -525,6 +543,9 @@ export type ScannedRoutes = {
     'customer_order_releases.get_eligible_checkers': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'warehouses.index': { paramsTuple?: []; params?: {} }
     'warehouses.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.get_assigned_cities': { paramsTuple?: []; params?: {} }
+    'shipping_zones.index': { paramsTuple?: []; params?: {} }
+    'shipping_zones.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
     'return_policies.index': { paramsTuple?: []; params?: {} }
     'return_policies.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -618,6 +639,7 @@ export type ScannedRoutes = {
     'xendit_webhooks.receive_payment_method': { paramsTuple?: []; params?: {} }
     'facebook_webhooks.receive': { paramsTuple?: []; params?: {} }
     'variations.pickup_availability': { paramsTuple?: []; params?: {} }
+    'shipping_zones.calculate_fee': { paramsTuple?: []; params?: {} }
     'auth.logout': { paramsTuple?: []; params?: {} }
     'auth.send_verification_email': { paramsTuple?: []; params?: {} }
     'auth.two_factor_confirm': { paramsTuple?: []; params?: {} }
@@ -632,6 +654,8 @@ export type ScannedRoutes = {
     'employees.assign_temporary_role': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'employees.revoke_temporary_role': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'assignment_id': ParamValue} }
     'warehouses.store': { paramsTuple?: []; params?: {} }
+    'shipping_zones.store': { paramsTuple?: []; params?: {} }
+    'shipping_zones.assign_cities': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.store': { paramsTuple?: []; params?: {} }
     'categories.sub_categories.store': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
     'categories.attributes.store': { paramsTuple: [ParamValue]; params: {'category_id': ParamValue} }
@@ -711,9 +735,11 @@ export type ScannedRoutes = {
     'warehouses.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.set_default': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_name': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.update_unit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'categories.update_item_class': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }
@@ -795,6 +821,8 @@ export type ScannedRoutes = {
     'quotations.items.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.remove_city': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'city_code': ParamValue} }
     'categories.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.sub_categories.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
@@ -832,6 +860,9 @@ export type ScannedRoutes = {
     'quotations.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'quotation_id': ParamValue,'id': ParamValue} }
     'employees.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'warehouses.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.set_cities': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'shipping_zones.update_rates': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'categories.sub_categories.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.update': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'id': ParamValue} }
     'categories.attributes.values.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue,'id': ParamValue} }

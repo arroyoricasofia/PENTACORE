@@ -199,7 +199,22 @@ export class ProductsPage implements OnInit, OnDestroy {
   }
 
   needsAttention(product: Product): boolean {
+    if (product.hasUnpricedVariations !== undefined && product.hasUnpricedVariations !== null) {
+      return !!product.hasUnpricedVariations;
+    }
     return this.isVariationUnpriced(product.defaultVariation);
+  }
+
+  getNeedsAttentionStyle(): Record<string, string> {
+    return {
+      backgroundColor: 'var(--p-amber-50, #fef3c7)',
+      color: 'var(--p-amber-900, #92400e)',
+      border: '1px solid var(--p-amber-300, #fcd34d)',
+      fontSize: '0.725rem',
+      fontWeight: '600',
+      padding: '0.25rem 0.75rem',
+      borderRadius: '1rem',
+    };
   }
 
   ngOnInit(): void {

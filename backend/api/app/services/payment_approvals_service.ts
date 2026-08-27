@@ -132,7 +132,7 @@ export default class PaymentApprovalsService {
           approval.targetType === PaymentApprovalType.CUSTOMER_ORDER_PAYMENT ||
           approval.targetType === PaymentApprovalType.QUOTATION_PAYMENT
         ) {
-          approval.customerOrder = orderMap.get(approval.targetId) ?? null
+          approval.$setRelated('customerOrder', orderMap.get(approval.targetId) ?? null)
         }
       }
     }
@@ -187,7 +187,7 @@ export default class PaymentApprovalsService {
         .select('id', 'trackingIdNumber')
         .first()
 
-      approval.customerOrder = order ?? null
+      approval.$setRelated('customerOrder', order ?? null)
     }
 
     return approval
@@ -432,7 +432,7 @@ export default class PaymentApprovalsService {
           .select('id', 'trackingIdNumber')
           .first()
 
-        approval.customerOrder = order ?? null
+        approval.$setRelated('customerOrder', order ?? null)
       }
 
       paymentLogger.info(

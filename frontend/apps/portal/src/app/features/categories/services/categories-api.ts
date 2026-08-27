@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { CategoriesIndexParamsRaw, CategoryCreateRequest } from '@pentacore/validators';
-import { Category, ProductUnit, SubCategory, Variation } from '@pentacore/models';
+import { Category, ItemClass, ProductUnit, SubCategory, Variation } from '@pentacore/models';
 import { Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
@@ -33,6 +33,12 @@ export class CategoriesApiService {
   updateUnit(id: number, dto: ProductUnit): Observable<{ measurement: ProductUnit }> {
     return this.http.patch<{ measurement: ProductUnit }>(`${this.base}/${id}/update-unit`, {
       measurement: dto,
+    });
+  }
+
+  updateItemClass(id: number, itemClass: ItemClass): Observable<{ itemClass: ItemClass }> {
+    return this.http.patch<{ itemClass: ItemClass }>(`${this.base}/${id}/update-item-class`, {
+      itemClass,
     });
   }
 

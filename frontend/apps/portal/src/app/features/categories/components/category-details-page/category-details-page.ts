@@ -16,10 +16,12 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { SelectModule } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import { Menu, MenuModule } from 'primeng/menu';
+import { CardModule } from 'primeng/card';
 import {
   Attribute,
   AttributeValue,
   Category,
+  ItemClass,
   SubCategory,
   Measurement,
   MeasurementAbbreviations,
@@ -29,7 +31,6 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { CategoriesApiService } from '../../services/categories-api';
 import { AttributeApiService } from '../../services/attribute-api';
 import { AttributeValueApiService } from '../../services/attribute-value-api';
-import { Card } from 'primeng/card';
 import { AttributeCreateRequest } from '@pentacore/validators';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
@@ -50,7 +51,7 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     MenuModule,
     ChipModule,
     ToastModule,
-    Card,
+    CardModule,
   ],
   providers: [MessageService],
   templateUrl: './category-details-page.html',
@@ -89,6 +90,8 @@ export class CategoryDetailsPage implements OnInit {
 
   isEditingName = false;
   editCategoryName = '';
+  isEditingItemClass = false;
+  editItemClass: ItemClass = ItemClass.LIGHT;
   editingSubcategoryId: number | null = null;
   editSubcategoryName = '';
   editingAttributeId: number | null = null;
@@ -105,6 +108,13 @@ export class CategoryDetailsPage implements OnInit {
   newAttributeMeasurement: Measurement = Measurement.NONE;
   newAttributeValues: { id: string; rawValue: string }[] = [];
   newAttributeCurrentValue = '';
+
+  readonly ItemClass = ItemClass;
+
+  itemClassOptions = [
+    { label: 'Light', value: ItemClass.LIGHT },
+    { label: 'Heavy', value: ItemClass.HEAVY },
+  ];
 
   measurementOptions = (Object.values(Measurement) as Measurement[]).map(value => {
     const key = value === Measurement.NONE ? 'none' : value;
@@ -198,6 +208,45 @@ export class CategoryDetailsPage implements OnInit {
           severity: 'error',
           summary: 'Error',
           detail: 'Failed to update category name',
+        });
+        this.cdr.detectChanges();
+      },
+    });
+  }
+
+  toggleEditItemClass(): void {
+    if (!this.category) return;
+    this.isEditingItemClass = !this.isEditingItemClass;
+    if (this.isEditingItemClass) {
+      this.editItemClass = this.category.itemClass || ItemClass.LIGHT;
+    }
+  }
+
+  onSaveCategoryItemClass(): void {
+    if (!this.category || !this.category.id) return;
+
+    if (this.editItemClass === this.category.itemClass) {
+      this.toggleEditItemClass();
+      return;
+    }
+
+    this.categoriesApi.updateItemClass(this.category.id, this.editItemClass).subscribe({
+      next: res => {
+        this.category!.itemClass = res.itemClass;
+        this.isEditingItemClass = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Item class updated successfully',
+        });
+        this.cdr.detectChanges();
+      },
+      error: err => {
+        console.error(err);
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update item class',
         });
         this.cdr.detectChanges();
       },

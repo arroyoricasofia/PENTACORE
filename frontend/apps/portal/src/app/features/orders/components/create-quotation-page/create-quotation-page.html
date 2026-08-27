@@ -389,21 +389,51 @@
           </div>
 
           <div class="delivery-charge">
-            <label for="deliveryCharge"
-              >Delivery Charge:
+            <div class="delivery-charge-header">
+              <label for="deliveryCharge">
+                Delivery Charge:
+                @if (form.get('shippingMethod')?.value !== 'pickup') {
+                  <span class="required">*</span>
+                }
+              </label>
+
               @if (form.get('shippingMethod')?.value !== 'pickup') {
-                <span class="required">*</span>
+                <p-button
+                  label="Calculate Fee"
+                  icon="pi pi-calculator"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  [loading]="isCalculatingShipping()"
+                  [disabled]="!canCalculateShippingFee"
+                  [pTooltip]="calculateShippingTooltip"
+                  tooltipPosition="top"
+                  (onClick)="onCalculateShippingFee()"
+                />
               }
-            </label>
-            <input
-              id="deliveryCharge"
-              pInputText
-              formControlName="deliveryCharge"
-              type="number"
-              class="no-spinners"
-              [class.ng-invalid]="isInvalid('deliveryCharge')"
-              (input)="enforceNonNegativeDeliveryCharge($event)"
-            />
+            </div>
+
+            <p-inputgroup class="w-full">
+              <p-inputgroup-addon>₱</p-inputgroup-addon>
+              <input
+                id="deliveryCharge"
+                pInputText
+                formControlName="deliveryCharge"
+                type="number"
+                class="no-spinners font-medium"
+                [class.ng-invalid]="isInvalid('deliveryCharge')"
+                (input)="enforceNonNegativeDeliveryCharge($event)"
+                placeholder="0.00"
+              />
+            </p-inputgroup>
+
+            @if (shippingCalculationInfo(); as info) {
+              <div class="shipping-info-tag">
+                <i class="pi pi-bolt text-xs mr-1 text-blue-600"></i>
+                <span>Zone: <strong>{{ info.isDefault ? 'Default Rate' : info.zoneName }}</strong></span>
+              </div>
+            }
+
             @if (isInvalid('deliveryCharge')) {
               <small class="error-msg" style="display: block; margin-top: 0.25rem">{{
                 getError('deliveryCharge')

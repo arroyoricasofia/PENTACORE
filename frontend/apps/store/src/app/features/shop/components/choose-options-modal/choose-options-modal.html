@@ -122,7 +122,14 @@
 
       <div class="subtotal-row">
         <span class="subtotal-label"
-          >Subtotal ({{ quantity }} {{ quantity === 1 ? 'item' : 'items' }})</span
+          >Subtotal ({{ quantity }}
+          {{
+            product.measurement
+              ? (product.measurement | formatMeasurement: quantity: false)
+              : quantity === 1
+                ? 'item'
+                : 'items'
+          }})</span
         >
         <div class="subtotal-amount">
           <span>₱ {{ subtotal | number: '1.2-2' }}</span>

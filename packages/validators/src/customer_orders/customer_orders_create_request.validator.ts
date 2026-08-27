@@ -14,6 +14,8 @@ export const CustomerOrderCreateRequestSchema = z.object({
     quantity: z.coerce.number().positive()
   })).min(1),
   isDirectCheckout: z.boolean().optional(),
+  shippingAddressId: z.uuid().optional(),
+  cityCode: z.string().optional(),
   paymentMethodType: z.string().optional(),
   channelCode: z.string().optional(),
 })

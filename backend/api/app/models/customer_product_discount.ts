@@ -1,12 +1,19 @@
 import { DateTime } from 'luxon'
-import { BaseModel, column, belongsTo } from '@adonisjs/lucid/orm'
+import { BaseModel, column, belongsTo, afterSave, afterDelete } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import Variation from '#models/variation'
 import User from '#models/user'
 import { CustomerProductDiscountStatus } from '@pentacore/models'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class CustomerProductDiscount extends BaseModel {
   public static table = 'customer_product_discounts'
+
+  @afterSave()
+  @afterDelete()
+  static async onDiscountChange() {
+    void PortalBadgesService.invalidate()
+  }
 
   @column({ isPrimary: true, serializeAs: 'userId' })
   declare userId: string

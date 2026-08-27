@@ -74,6 +74,16 @@ export default class Product extends BaseModel {
   }
 
   @computed()
+  get unpricedVariationsCount(): number {
+    return Number(this.$extras.unpricedVariationsCount ?? 0)
+  }
+
+  @computed()
+  get hasUnpricedVariations(): boolean {
+    return Number(this.$extras.unpricedVariationsCount ?? 0) > 0
+  }
+
+  @computed()
   get isActive(): boolean {
     return Number(this.$extras.activeVariations) > 0
   }

@@ -1,7 +1,10 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import CategoriesService from '#services/categories_service'
-import { CategoryCreateRequestSchema } from '@pentacore/validators'
+import {
+  CategoryCreateRequestSchema,
+  CategoryUpdateItemClassRequestSchema,
+} from '@pentacore/validators'
 import { z } from 'zod'
 import { ProductUnit, PermissionAction } from '@pentacore/models'
 import { toError } from '#helpers/to_error'
@@ -139,6 +142,34 @@ export default class CategoriesController {
     const category = await this.categories.updateCategoryUnit(
       validateId.data,
       validateRequest.data.measurement
+    )
+    return response.ok(category)
+  }
+
+  async updateItemClass({ logger, params, request, response, bouncer, auth }: HttpContext) {
+    logger.trace('Updating category item class', request.body())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.CATEGORY_MANAGE)
+    const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
+    const validateRequest = CategoryUpdateItemClassRequestSchema.safeParse(request.body())
+
+    if (!validateId.success) {
+      logger.warn(
+        'Failed to validate category update item class: category ID',
+        validateId.error.message
+      )
+      return response.badRequest(validateId.error.message)
+    }
+
+    if (!validateRequest.success) {
+      logger.warn('Failed to validate category update item class: itemClass', validateRequest.error)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const category = await this.categories.updateCategoryItemClass(
+      validateId.data,
+      validateRequest.data.itemClass,
+      auth.user,
+      { logger, params, request, response, bouncer, auth } as unknown as HttpContext
     )
     return response.ok(category)
   }

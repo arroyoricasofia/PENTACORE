@@ -39,6 +39,6 @@ export default class InventoryOrderItem extends BaseModel {
   @belongsTo(() => Variation)
   declare variation: BelongsTo<typeof Variation>
 
-  @belongsTo(() => InventoryOrder)
+  @belongsTo(() => InventoryOrder, { foreignKey: 'inventoryOrderId' })
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 }

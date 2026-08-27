@@ -1,0 +1,294 @@
+<div class="deliverySettingsPage">
+  <!-- Page Header -->
+  <div class="pageHeader">
+    <div>
+      <h1 class="pageTitle">Delivery Settings</h1>
+      <p class="pageSubtitle">
+        Configure warehouse delivery fees, default fallback rates, and custom geographical shipping zones.
+      </p>
+    </div>
+  </div>
+
+  @if (isLoading) {
+    <div class="skeletonGrid">
+      <p-skeleton height="120px" class="mb-4 rounded-xl" />
+      <p-skeleton height="380px" class="rounded-xl" />
+    </div>
+  } @else {
+    <!-- Default Rate Collapsible Dropdown Card -->
+    <div class="sectionCard defaultZoneCard mb-4" [class.isExpanded]="isDefaultZoneExpanded">
+      <div
+        class="sectionHeader cursorPointer"
+        role="button"
+        tabindex="0"
+        (click)="toggleDefaultZoneExpand()"
+        (keydown.enter)="toggleDefaultZoneExpand()"
+      >
+        <div class="titleWithBadge">
+          <div class="titleIcon defaultIcon">
+            <i class="pi pi-globe"></i>
+          </div>
+          <div>
+            <div class="badgeRow">
+              <h2 class="sectionTitle">Default Shipping Zone</h2>
+              <span class="statusBadge fallbackBadge">
+                <i class="pi pi-shield text-xs mr-1"></i>
+                Standard Fallback
+              </span>
+              <span class="statusBadge activeBadge">
+                <span class="statusDot active"></span>
+                Always Active
+              </span>
+            </div>
+            <p class="sectionDesc">
+              Applies to all unassigned cities and municipalities. Configure baseline light & heavy delivery fees per warehouse.
+            </p>
+          </div>
+        </div>
+
+        <div class="headerActionsRight">
+          <p-button
+            [label]="isDefaultZoneExpanded ? 'Close Rates' : 'Configure Rates'"
+            [icon]="isDefaultZoneExpanded ? 'pi pi-chevron-up' : 'pi pi-chevron-down'"
+            iconPos="right"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            (onClick)="toggleDefaultZoneExpand()"
+          />
+        </div>
+      </div>
+
+      @if (isDefaultZoneExpanded) {
+        <div class="dropdownContent">
+          @if (warehouses.length === 0) {
+            <div class="noWarehouseWarning">
+              <i class="pi pi-exclamation-circle"></i>
+              <div>
+                <p class="font-medium">No active warehouses found</p>
+                <p class="text-xs text-slate-500">Please activate or create a warehouse before configuring delivery fees.</p>
+              </div>
+            </div>
+          } @else {
+            <div class="ratesMatrixContainer">
+              <div class="matrixHeader">
+                <div class="colWarehouse">Fulfillment Warehouse</div>
+                <div class="colFee">Light Items Fee (₱)</div>
+                <div class="colFee">Heavy Items Fee (₱)</div>
+              </div>
+
+              <div class="matrixBody">
+                @for (wh of warehouses; track wh.id) {
+                  @if (defaultRatesMap[wh.id]) {
+                    <div class="matrixRow">
+                      <div class="warehouseInfo">
+                        <div class="whIcon">
+                          <i class="pi pi-building"></i>
+                        </div>
+                        <div>
+                          <div class="whName">{{ wh.name }}</div>
+                          @if (wh.address) {
+                            <div class="whAddress">
+                              {{ wh.address.cityMunicipality || wh.address.street || 'Active Location' }}
+                            </div>
+                          }
+                        </div>
+                      </div>
+
+                      <div class="rateControl">
+                        <p-inputNumber
+                          [(ngModel)]="defaultRatesMap[wh.id].lightCost"
+                          [min]="0"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          prefix="₱ "
+                          placeholder="0.00"
+                          inputStyleClass="w-full font-medium"
+                          class="w-full"
+                        />
+                        <span class="rateHelp">Standard parcel rate</span>
+                      </div>
+
+                      <div class="rateControl">
+                        <p-inputNumber
+                          [(ngModel)]="defaultRatesMap[wh.id].heavyCost"
+                          [min]="0"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          prefix="₱ "
+                          placeholder="0.00"
+                          inputStyleClass="w-full font-medium"
+                          class="w-full"
+                        />
+                        <span class="rateHelp">Bulky / heavy parcel rate</span>
+                      </div>
+                    </div>
+                  }
+                }
+              </div>
+
+              <div class="matrixFooter">
+                <p-button
+                  label="Save Default Rates"
+                  icon="pi pi-check"
+                  severity="primary"
+                  [loading]="isSavingDefaultRates"
+                  [disabled]="!hasRatesChanged() || isSavingDefaultRates"
+                  (onClick)="onSaveDefaultRates()"
+                />
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Custom Shipping Zones Section Card -->
+    <div class="sectionCard">
+      <div class="sectionHeader">
+        <div class="titleWithBadge">
+          <div class="titleIcon customIcon">
+            <i class="pi pi-map"></i>
+          </div>
+          <div>
+            <div class="badgeRow">
+              <h2 class="sectionTitle">Custom Shipping Zones</h2>
+              <span class="zoneCountBadge">{{ customZones.length }}</span>
+            </div>
+            <p class="sectionDesc">
+              Assign specific cities to custom zones with customized delivery rates per warehouse.
+            </p>
+          </div>
+        </div>
+
+        <div class="toolbarActions">
+          <p-inputGroup class="searchBox">
+            <p-inputGroupAddon>
+              <i class="pi pi-search"></i>
+            </p-inputGroupAddon>
+            <input
+              pInputText
+              type="text"
+              [(ngModel)]="searchQuery"
+              (input)="onSearchInput()"
+              placeholder="Search zones..."
+            />
+          </p-inputGroup>
+
+          @if (authService.hasPermission(PermissionAction.SETTINGS_UPDATE)) {
+            <p-button
+              label="Add Custom Zone"
+              icon="pi pi-plus"
+              severity="primary"
+              (onClick)="navigateToCreate()"
+            />
+          }
+        </div>
+      </div>
+
+      @if (isLoadingZones) {
+        <div class="py-4 px-6">
+          <p-skeleton height="50px" class="mb-2" />
+          <p-skeleton height="50px" class="mb-2" />
+          <p-skeleton height="50px" />
+        </div>
+      } @else if (customZones.length === 0) {
+        <div class="emptyZoneState">
+          <div class="emptyIcon">
+            <i class="pi pi-map-marker"></i>
+          </div>
+          <h3 class="emptyTitle">No Custom Shipping Zones</h3>
+          <p class="emptyDesc">
+            @if (searchQuery) {
+              No shipping zones match your search query "{{ searchQuery }}".
+            } @else {
+              All customer deliveries currently use the standard fallback rates. Create custom zones to override rates for specific cities or regions.
+            }
+          </p>
+          @if (!searchQuery && authService.hasPermission(PermissionAction.SETTINGS_UPDATE)) {
+            <p-button
+              label="Create First Custom Zone"
+              icon="pi pi-plus"
+              severity="primary"
+              (onClick)="navigateToCreate()"
+            />
+          }
+        </div>
+      } @else {
+        <div class="tableResponsive">
+          <table class="zonesTable">
+            <thead>
+              <tr>
+                <th>Zone Name</th>
+                <th>Status</th>
+                <th>Covered Cities</th>
+                <th>Configured Rates</th>
+                <th class="text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (zone of customZones; track zone.id) {
+                <tr class="zoneTableRow">
+                  <td class="font-semibold text-slate-800">
+                    <button type="button" class="zoneNameButton" (click)="navigateToDetails(zone.id)">
+                      {{ zone.name }}
+                    </button>
+                  </td>
+                  <td>
+                    @if (zone.isActive) {
+                      <span class="statusBadge activeBadge">
+                        <span class="statusDot active"></span>
+                        Active
+                      </span>
+                    } @else {
+                      <span class="statusBadge inactiveBadge">
+                        <span class="statusDot inactive"></span>
+                        Inactive
+                      </span>
+                    }
+                  </td>
+                  <td>
+                    <span class="citiesCountTag">
+                      <i class="pi pi-map-marker text-xs mr-1"></i>
+                      {{ zone.citiesCount || 0 }} {{ (zone.citiesCount === 1) ? 'City' : 'Cities' }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="ratesCountTag">
+                      <i class="pi pi-tag text-xs mr-1"></i>
+                      {{ zone.rates?.length || 0 }} {{ (zone.rates?.length === 1) ? 'Rate' : 'Rates' }}
+                    </span>
+                  </td>
+                  <td class="text-right actionsCell">
+                    <p-button
+                      label="Manage"
+                      icon="pi pi-sliders-h"
+                      size="small"
+                      severity="secondary"
+                      [outlined]="true"
+                      (onClick)="navigateToDetails(zone.id)"
+                    />
+                    @if (authService.hasPermission(PermissionAction.SETTINGS_UPDATE)) {
+                      <p-button
+                        icon="pi pi-trash"
+                        size="small"
+                        severity="danger"
+                        [text]="true"
+                        pTooltip="Delete Zone"
+                        tooltipPosition="top"
+                        (onClick)="onDeleteCustomZone(zone)"
+                      />
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <p-toast />
+  <p-confirmDialog />
+</div>

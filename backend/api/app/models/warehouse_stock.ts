@@ -1,13 +1,28 @@
 import { DateTime } from 'luxon'
-import { BaseModel, belongsTo, column, hasMany, computed } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  belongsTo,
+  column,
+  hasMany,
+  computed,
+  afterSave,
+  afterDelete,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
 import { InventoryStatus, SupplyType } from '@pentacore/models'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
 import WarehouseStockBatch from '#models/warehouse_stock_batch'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class WarehouseStock extends BaseModel {
+  @afterSave()
+  @afterDelete()
+  static async onWarehouseStockChange() {
+    void PortalBadgesService.invalidate()
+  }
+
   @column({ isPrimary: true })
   declare id: number
 

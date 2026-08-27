@@ -14,8 +14,9 @@ import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TableModule } from 'primeng/table';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
-import { ToastModule } from 'primeng/toast';
+import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { finalize } from 'rxjs/operators';
 import { CreateCustomer } from '../../../customers/components/create-customer/create-customer';
 import { SelectedItem, SelectItems } from '../select-items/select-items';
 import { CheckboxModule } from 'primeng/checkbox';
@@ -39,12 +40,14 @@ import { GuestCustomersApiService } from '../../../customers/services/guest-cust
 import { CustomerProductDiscountsApiService } from '../../../customers/services/customer-product-discounts-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { QuotationsApiService } from '../../services/quotations-api';
+import { ShippingSettingsApiService } from '../../services/shipping-settings-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 
 import { AddressApiService } from '../../../../shared/services/address-api';
 import { GuestCustomerCreateRequest, QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { ToastModule } from 'primeng/toast';
 
 interface SocialFormValue {
   platform: string;
@@ -80,6 +83,7 @@ interface QuotationItem {
     ConfirmDialogModule,
     ToastModule,
     CheckboxModule,
+    TooltipModule,
     CreateCustomer,
     SelectItems,
     SearchGuestCustomerModal,
@@ -94,6 +98,7 @@ export class CreateQuotationPage implements OnInit {
   protected readonly brandThemeService = inject(BrandThemeService);
 
   private quotationsApi = inject(QuotationsApiService);
+  private shippingSettingsApi = inject(ShippingSettingsApiService);
   private warehouseApi = inject(WarehouseApiService);
   private addressApi = inject(AddressApiService);
   private guestCustomersApi = inject(GuestCustomersApiService);
@@ -512,6 +517,95 @@ export class CreateQuotationPage implements OnInit {
     this.showFulfillmentModal.set(true);
   }
 
+  isCalculatingShipping = signal<boolean>(false);
+  shippingCalculationInfo = signal<{ zoneName: string; isDefault: boolean; cost: number } | null>(
+    null
+  );
+
+  get canCalculateShippingFee(): boolean {
+    const isDelivery = this.form.get('shippingMethod')?.value === DeliveryMethod.DELIVERY;
+    const hasWarehouse = Boolean(this.form.get('warehouseId')?.value);
+    const city = this.form.get('cityMunicipality')?.value as PsgcCityMunicipality | null;
+    const hasCity = Boolean(city?.code);
+    const hasItems = this.items().length > 0;
+    return isDelivery && hasWarehouse && hasCity && hasItems;
+  }
+
+  get calculateShippingTooltip(): string {
+    if (this.form.get('shippingMethod')?.value !== DeliveryMethod.DELIVERY) {
+      return 'Select Company Delivery fulfillment method to calculate shipping fee.';
+    }
+    if (this.items().length === 0) {
+      return 'Add at least one item to calculate shipping fee.';
+    }
+    if (!this.form.get('warehouseId')?.value) {
+      return 'Select a fulfillment warehouse to calculate shipping fee.';
+    }
+    const city = this.form.get('cityMunicipality')?.value as PsgcCityMunicipality | null;
+    if (!city?.code) {
+      return 'Select a city/municipality to calculate shipping fee.';
+    }
+    return 'Auto-calculate delivery fee based on selected warehouse, destination city, and items';
+  }
+
+  onCalculateShippingFee(): void {
+    if (!this.canCalculateShippingFee) return;
+
+    const warehouseId = this.form.get('warehouseId')?.value;
+    const city = this.form.get('cityMunicipality')?.value as PsgcCityMunicipality | null;
+    const cityCode = city?.code;
+    if (!warehouseId || !cityCode) return;
+
+    const variationIds = this.items()
+      .map((i) => i.variationId)
+      .filter(Boolean);
+
+    this.isCalculatingShipping.set(true);
+
+    this.shippingSettingsApi
+      .calculateFee({
+        warehouseId,
+        cityCode,
+        variationIds,
+      })
+      .pipe(
+        finalize(() => {
+          this.isCalculatingShipping.set(false);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (res) => {
+          this.form.get('deliveryCharge')?.setValue(res.cost);
+          this.form.get('deliveryCharge')?.markAsDirty();
+          this.form.get('deliveryCharge')?.updateValueAndValidity();
+
+          this.shippingCalculationInfo.set({
+            zoneName: res.zoneName,
+            isDefault: res.isDefaultFallback,
+            cost: res.cost,
+          });
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Delivery Fee Calculated',
+            detail: `₱${res.cost.toFixed(2)} applied from ${res.isDefaultFallback ? 'Default Rate' : res.zoneName}`,
+          });
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Calculation Failed',
+            detail:
+              err?.error?.message ||
+              'Unable to calculate shipping fee for this location and warehouse.',
+          });
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
   customerSuggestions: string[] = [];
 
   get currentFormAddress(): {
@@ -709,7 +803,10 @@ export class CreateQuotationPage implements OnInit {
       billingAddress: [addressLine, cityName, provinceName].filter(Boolean).join(', ') || undefined,
       addressLine: addressLine || undefined,
       cityMunicipality: cityName || undefined,
+      cityMunicipalityCode: selectedCity?.code || undefined,
+      cityCode: selectedCity?.code || undefined,
       province: provinceName || undefined,
+      provinceCode: selectedProvince?.code || undefined,
       customerEmail: normalizedVal.customerEmail ? normalizedVal.customerEmail.trim() : undefined,
       customerPhone: normalizedVal.contactNo ? normalizedVal.contactNo.trim() : undefined,
       shippingMethod: normalizedVal.shippingMethod,

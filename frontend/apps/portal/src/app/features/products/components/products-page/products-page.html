@@ -135,9 +135,9 @@
                   <p-tag
                     value="Needs Attention"
                     icon="pi pi-exclamation-triangle"
-                    [ngStyle]="{ 'background-color': '#fef3c7', 'color': '#92400e', 'font-size': '0.725rem', 'font-weight': '600', 'padding': '0.25rem 0.75rem', 'border-radius': '1rem', 'border': 'none' }"
+                    [ngStyle]="getNeedsAttentionStyle()"
                     class="status-tag"
-                    pTooltip="This product has no selling price set. It is hidden from customers in the store."
+                    pTooltip="This product has one or more variations without a selling price set. It is hidden from customers in the store."
                     tooltipPosition="top"
                   />
                 }

@@ -1241,11 +1241,7 @@ export class SalesService {
         trainingType: r.trainingType ?? null,
         isPromoted: r.isPromoted ?? null,
         modelRole: (r.modelRole ?? null) as
-          | 'champion'
-          | 'challenger'
-          | 'archived'
-          | 'rejected'
-          | null,
+          'champion' | 'challenger' | 'archived' | 'rejected' | null,
         modelVersion: r.modelVersion ?? null,
       }))
 

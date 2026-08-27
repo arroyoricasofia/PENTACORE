@@ -1,10 +1,18 @@
 import { ConversationSchema } from '#database/schema'
-import { beforeCreate, belongsTo, hasMany, column } from '@adonisjs/lucid/orm'
+import {
+  beforeCreate,
+  afterSave,
+  afterDelete,
+  belongsTo,
+  hasMany,
+  column,
+} from '@adonisjs/lucid/orm'
 import User from '#models/user'
 import Message from '#models/message'
 import FacebookPage from '#models/facebook_page'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { randomUUID } from 'node:crypto'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class Conversation extends ConversationSchema {
   static selfAssignPrimaryKey = true
@@ -12,6 +20,12 @@ export default class Conversation extends ConversationSchema {
   @beforeCreate()
   static assignUuid(conversation: Conversation) {
     conversation.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onConversationChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @column()

@@ -1,8 +1,9 @@
-import { Component, EventEmitter, inject, Input, Output } from '@angular/core';
+import { Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
+import { BadgeCountersService } from '../../../core/services/badge-counters.service';
 import { PermissionAction, UserType } from '@pentacore/models';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
@@ -17,6 +18,7 @@ interface MenuItem {
   isActive?: boolean;
   permission?: PermissionAction;
   roles?: UserType[];
+  badgeKey?: string;
 }
 
 @Component({
@@ -26,15 +28,21 @@ interface MenuItem {
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.scss',
 })
-export class Sidebar {
+export class Sidebar implements OnInit {
   @Input() isSidebarCollapsed = false;
   @Output() sidebarToggle = new EventEmitter<void>();
   isCollapsed = false;
   private auth = inject(AuthService);
   protected brandThemeService = inject(BrandThemeService);
+  protected badgeCounters = inject(BadgeCountersService);
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+
+  ngOnInit(): void {
+    this.badgeCounters.refresh();
+  }
+
   menuItems: MenuItem[] = this.filterMenuItems([
     {
       label: 'Dashboard',
@@ -45,24 +53,28 @@ export class Sidebar {
     {
       label: 'Inventory',
       icon: 'pi pi-fw pi-sitemap',
+      badgeKey: 'inventory._total',
       children: [
         {
           label: 'Inventory',
           icon: 'pi pi-fw pi-warehouse',
           routerLink: '/inventory',
           permission: PermissionAction.INVENTORY_READ,
+          badgeKey: 'inventory.criticalStock',
         },
         {
           label: 'Discrepancies',
           icon: 'pi pi-fw pi-exclamation-triangle',
           routerLink: '/discrepancies',
           permission: PermissionAction.DISCREPANCIES_READ,
+          badgeKey: 'inventory.discrepancies',
         },
         {
           label: 'Releasing',
           icon: 'pi pi-fw pi-clipboard',
           routerLink: '/releasing',
           permission: PermissionAction.RELEASING_READ,
+          badgeKey: 'inventory.releasing',
         },
         {
           label: 'Products',
@@ -81,18 +93,21 @@ export class Sidebar {
           icon: 'pi pi-fw pi-truck',
           routerLink: '/receiving',
           permission: PermissionAction.RECEIVING_READ,
+          badgeKey: 'inventory.receiving',
         },
         {
           label: 'Ordering',
           icon: 'pi pi-fw pi-objects-column',
           routerLink: '/purchase-orders',
           permission: PermissionAction.PROCUREMENT_MANAGE,
+          badgeKey: 'inventory.ordering',
         },
         {
           label: 'Adjustments',
           icon: 'pi pi-fw pi-arrows-alt',
           routerLink: '/adjustments',
           permission: PermissionAction.ADJUSTMENT_READ,
+          badgeKey: 'inventory.adjustments',
         },
         {
           label: 'Warehouses',
@@ -111,12 +126,14 @@ export class Sidebar {
     {
       label: 'Store',
       icon: 'pi pi-fw pi-shopping-cart',
+      badgeKey: 'store._total',
       children: [
         {
           label: 'Customer Request',
           icon: 'pi pi-fw pi-comments',
           routerLink: '/requests',
           permission: PermissionAction.REFUND_READ,
+          badgeKey: 'store.requests',
         },
         {
           label: 'Create Quotation',
@@ -129,6 +146,7 @@ export class Sidebar {
           icon: 'pi pi-fw pi-verified',
           routerLink: '/payment-approvals',
           permission: PermissionAction.PAYMENT_APPROVAL_MANAGE,
+          badgeKey: 'store.paymentApprovals',
         },
         {
           label: 'Orders',
@@ -136,12 +154,14 @@ export class Sidebar {
           routerLink: '/orders/list',
           exact: true,
           permission: PermissionAction.ORDER_READ,
+          badgeKey: 'store.orders',
         },
         {
           label: 'Customers',
           icon: 'pi pi-fw pi-users',
           routerLink: '/customers',
           permission: PermissionAction.CUSTOMER_READ,
+          badgeKey: 'store.customers',
         },
         {
           label: 'Promotions',
@@ -166,12 +186,14 @@ export class Sidebar {
     {
       label: 'Communication',
       icon: 'pi pi-fw pi-comment',
+      badgeKey: 'communication._total',
       children: [
         {
           label: 'Chat',
           icon: 'pi pi-fw pi-comments',
           routerLink: '/chat',
           permission: PermissionAction.CHAT_READ,
+          badgeKey: 'communication.chat',
         },
         {
           label: 'Facebook Pages',
@@ -235,6 +257,15 @@ export class Sidebar {
         }
         return true;
       });
+  }
+
+  getBadgeCount(badgeKey?: string): number {
+    return this.badgeCounters.getBadgeCount(badgeKey);
+  }
+
+  formatBadge(count: number): string {
+    if (count > 99) return '99+';
+    return count.toString();
   }
 
   activeItem: MenuItem | null = null;

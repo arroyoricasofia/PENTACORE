@@ -253,7 +253,7 @@
       color: var(--p-purple-200);
     }
     .summary-warehouse-field {
-      margin: 1.25rem 0 1rem;
+      margin: 1.25rem 0 0.5rem;
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
@@ -277,7 +277,25 @@
         border-radius: var(--p-border-radius-md, 8px);
         font-size: 0.9rem;
       }
+
+
+
+      .warehouse-address-hint {
+        display: flex;
+        align-items: center;
+        gap: 0.35rem;
+        font-size: 0.78rem;
+        color: var(--p-grey-500);
+        margin-top: 0.05rem;
+
+        i {
+          font-size: 0.7rem;
+          color: var(--p-primary-500);
+          flex-shrink: 0;
+        }
+      }
     }
+
     .summary-row {
       display: flex;
       justify-content: space-between;
@@ -340,4 +358,53 @@
   background-color: var(--p-white-50);
   padding: 1rem;
   border-radius: var(--p-border-radius-lg);
+}
+
+// Root-level deep styles for portalled PrimeNG select overlay
+::ng-deep .cart-warehouse-panel {
+  // Never exceed the trigger width; text wraps instead of pushing the panel wider
+  max-width: min(340px, 90vw) !important;
+  box-sizing: border-box;
+
+  .p-select-list {
+    max-width: 100%;
+    overflow-x: hidden;
+  }
+
+  .warehouse-option-row {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.1rem 0;
+    max-width: 100%;
+    overflow: hidden;
+
+    .warehouse-option-name {
+      font-weight: 500;
+      font-size: 0.875rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .warehouse-option-address {
+      font-size: 0.75rem;
+      color: var(--p-grey-500);
+      display: flex;
+      align-items: flex-start;
+      gap: 0.25rem;
+      // Wrap the address text rather than overflow
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: break-word;
+      line-height: 1.3;
+
+      i {
+        font-size: 0.7rem;
+        color: var(--p-primary-500);
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+      }
+    }
+  }
 }

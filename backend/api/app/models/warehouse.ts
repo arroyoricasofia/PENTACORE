@@ -22,6 +22,7 @@ import WarehouseStock from '#models/warehouse_stock'
 import ReleaseForm from '#models/release_form'
 import CustomerOrder from '#models/customer_order'
 import WarehousePrice from '#models/warehouse_price'
+import ShippingRate from '#models/shipping_rate'
 
 export default class Warehouse extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -149,4 +150,7 @@ export default class Warehouse extends BaseModel {
 
   @hasMany(() => WarehousePrice)
   declare prices: HasMany<typeof WarehousePrice>
+
+  @hasMany(() => ShippingRate, { foreignKey: 'warehouseId' })
+  declare shippingRates: HasMany<typeof ShippingRate>
 }

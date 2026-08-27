@@ -11,6 +11,7 @@ export interface CustomerOrder {
     trackingIdNumber: number
     trackingId: string
     status: CustomerOrderStatus | null
+    latestStatus?: CustomerOrderStatus | string | null
     subtotal?: string
     discountTotal?: string
     shippingAmount?: string

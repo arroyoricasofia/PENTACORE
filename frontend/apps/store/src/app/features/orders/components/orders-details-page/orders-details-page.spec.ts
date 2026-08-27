@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
-import { CustomerOrder } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderItem } from '@pentacore/models';
 import { OrdersDetailsPage } from './orders-details-page';
 import { HttpClientTestingModule } from '@angular/common/http/testing';
 
@@ -123,4 +123,79 @@ describe('OrdersDetailsPage', () => {
     expect(component.isPickupOrder).toBe(false);
     expect(component.fulfillmentMethodLabel).toBe('Company Delivery');
   });
+
+  it('should correctly calculate release progress and partial release status', () => {
+    component.order = {
+      id: 'order-10',
+      status: 'for pickup',
+      items: [
+        { id: 1, quantity: 5, releasedQuantity: 3 },
+        { id: 2, quantity: 5, releasedQuantity: 0 },
+      ],
+    } as unknown as CustomerOrder;
+
+    expect(component.totalOrderedQuantity).toBe(10);
+    expect(component.totalReleasedQuantity).toBe(3);
+    expect(component.totalRemainingQuantity).toBe(7);
+    expect(component.releasePercentage).toBe(30);
+    expect(component.hasPartialRelease).toBe(true);
+    expect(component.isFullyReleased).toBe(false);
+
+    const item1 = component.order.items![0];
+    const item2 = component.order.items![1];
+
+    expect(component.getItemReleasedQty(item1)).toBe(3);
+    expect(component.getItemRemainingQty(item1)).toBe(2);
+    expect(component.isItemPartiallyReleased(item1)).toBe(true);
+    expect(component.isItemFullyReleased(item1)).toBe(false);
+
+    expect(component.getItemReleasedQty(item2)).toBe(0);
+    expect(component.getItemRemainingQty(item2)).toBe(5);
+    expect(component.isItemPartiallyReleased(item2)).toBe(false);
+    expect(component.isItemUnreleased(item2)).toBe(true);
+  });
+
+  it('should detect when an order is fully released', () => {
+    component.order = {
+      id: 'order-11',
+      status: 'completed',
+      items: [
+        { id: 1, quantity: 5, releasedQuantity: 5 },
+        { id: 2, quantity: 2, releasedQuantity: 2 },
+      ],
+    } as unknown as CustomerOrder;
+
+    expect(component.totalOrderedQuantity).toBe(7);
+    expect(component.totalReleasedQuantity).toBe(7);
+    expect(component.totalRemainingQuantity).toBe(0);
+    expect(component.releasePercentage).toBe(100);
+    expect(component.hasPartialRelease).toBe(false);
+    expect(component.isFullyReleased).toBe(true);
+  });
+
+  it('should correctly calculate getItemTotalPrice', () => {
+    const itemWithTotal = {
+      id: 1,
+      quantity: 3,
+      unitPrice: '18.00',
+      totalAmount: '54.00',
+    } as unknown as CustomerOrderItem;
+    expect(component.getItemTotalPrice(itemWithTotal)).toBe(54.0);
+
+    const itemWithSubtotal = {
+      id: 2,
+      quantity: 3,
+      unitPrice: '18.00',
+      subtotal: '54.00',
+    } as unknown as CustomerOrderItem;
+    expect(component.getItemTotalPrice(itemWithSubtotal)).toBe(54.0);
+
+    const itemCalculated = {
+      id: 3,
+      quantity: 3,
+      unitPrice: '18.00',
+    } as unknown as CustomerOrderItem;
+    expect(component.getItemTotalPrice(itemCalculated)).toBe(54.0);
+  });
 });
+

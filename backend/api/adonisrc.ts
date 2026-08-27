@@ -22,6 +22,7 @@ export default defineConfig({
     init: [
       // Always needed
       indexEntities(),
+      // @ts-expect-error: @adonisjs/bouncer@4.0.0-next.2 hook signature does not include CodeGen in parent union
       indexPolicies(),
     ],
   },

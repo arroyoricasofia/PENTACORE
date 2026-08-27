@@ -373,6 +373,21 @@
       </div>
     }
 
+    <!-- Partially Released Banner (Physical partial release in progress) -->
+    @if (hasPartialRelease) {
+      <div class="status-banner banner-orange mb-4" role="alert">
+        <div class="banner-body">
+          <i class="pi pi-box banner-icon"></i>
+          <div>
+            <strong>Partially Released</strong>
+            <span>
+              {{ isPickupOrder ? 'Awaiting pickup for remaining items' : 'Awaiting delivery for remaining items' }}.
+            </span>
+          </div>
+        </div>
+      </div>
+    }
+
     <!-- Partially Ready for Pickup -->
     @if (isPartiallyReadyForPickup) {
       <div class="status-banner banner-orange mb-4" role="alert">
@@ -587,9 +602,9 @@
           <div class="product-details">
             <div class="product-header">
               <h2>{{ item.variation?.product?.name || 'Unknown Product' }}</h2>
-              <span class="price">{{
-                getItemUnitPrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2'
-              }}</span>
+              <span class="price">
+                {{ getItemTotalPrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}
+              </span>
             </div>
 
             @if (getVariationLabel(item); as varLabel) {
@@ -610,9 +625,60 @@
               }
               <div class="attr-col quantity-col">
                 <span class="attr-label">Quantity:</span>
-                <span class="attr-value">{{ item.quantity }}</span>
+                <span class="attr-value">
+                  {{ item.quantity }}
+                  @if (item.variation?.product?.measurement) {
+                    {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
+                  }
+                </span>
               </div>
             </div>
+
+            @if (totalReleasedQuantity > 0 || isItemPartiallyReleased(item) || isItemFullyReleased(item)) {
+              <div class="item-release-row">
+                <div class="release-chip-wrapper">
+                  @if (isItemFullyReleased(item)) {
+                    <span class="release-chip chip-completed">
+                      <i class="pi pi-check-circle"></i>
+                      <span>Fully Released ({{ getItemReleasedQty(item) }}/{{ item.quantity }})</span>
+                    </span>
+                  } @else if (isItemPartiallyReleased(item)) {
+                    <span class="release-chip chip-partial">
+                      <i class="pi pi-hourglass"></i>
+                      <span>Partially Released ({{ getItemReleasedQty(item) }}/{{ item.quantity }})</span>
+                    </span>
+                    <span class="release-remaining-hint">
+                      <strong>{{ getItemRemainingQty(item) }}</strong>
+                      @if (item.variation?.product?.measurement) {
+                        {{ item.variation?.product?.measurement | formatMeasurement: getItemRemainingQty(item): false }}
+                      }
+                      {{ isPickupOrder ? 'left to pick up' : 'left to deliver' }}
+                    </span>
+                  } @else {
+                    <span class="release-chip chip-pending">
+                      <i class="pi pi-clock"></i>
+                      <span>Pending Release (0/{{ item.quantity }})</span>
+                    </span>
+                    <span class="release-remaining-hint">
+                      <strong>{{ item.quantity }}</strong>
+                      @if (item.variation?.product?.measurement) {
+                        {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
+                      }
+                      {{ isPickupOrder ? 'left to pick up' : 'left to deliver' }}
+                    </span>
+                  }
+                </div>
+                <div class="release-count-breakdown">
+                  <span class="released-count">{{ getItemReleasedQty(item) }}</span> / <span class="total-count">{{ item.quantity }}</span>
+                  @if (item.variation?.product?.measurement) {
+                    {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
+                  } @else {
+                    units
+                  }
+                  released
+                </div>
+              </div>
+            }
           </div>
         </div>
       </div>
@@ -637,6 +703,31 @@
             }
           </p>
         </div>
+
+        @if (totalReleasedQuantity > 0) {
+          <div class="info-group release-progress-group">
+            <span class="info-label"><i class="pi pi-box mr-1 text-primary"></i> Overall Release Progress</span>
+            <div class="release-progress-summary">
+              <div class="progress-label-row">
+                <span class="progress-counts">
+                  {{ totalReleasedQuantity }} / {{ totalOrderedQuantity }} Units ({{ releasePercentage }}%)
+                </span>
+                @if (totalRemainingQuantity > 0) {
+                  <span class="progress-remaining-tag">
+                    {{ totalRemainingQuantity }} left to {{ isPickupOrder ? 'pick up' : 'deliver' }}
+                  </span>
+                } @else {
+                  <span class="progress-completed-tag">
+                    <i class="pi pi-check"></i> All Released
+                  </span>
+                }
+              </div>
+              <div class="release-progress-track">
+                <div class="release-progress-fill" [style.width.%]="releasePercentage"></div>
+              </div>
+            </div>
+          </div>
+        }
 
         @if (order.warehouse) {
           <div class="info-group">

@@ -438,9 +438,12 @@
                   <div class="actions-row">
                     <div class="qty-readonly" role="group" aria-label="Quantity">
                       <span class="qty-readonly__label">Qty</span>
-                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">{{
-                        item.qty
-                      }}</span>
+                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">
+                        {{ item.qty }}
+                        @if (item.measurement) {
+                          {{ item.measurement | formatMeasurement: item.qty: false }}
+                        }
+                      </span>
                     </div>
                   </div>
 
@@ -521,8 +524,24 @@
                 <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
               </div>
               <div class="summary-row">
-                <span>Delivery Charge</span>
-                <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
+                <span>
+                  Delivery Charge
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+                    <small class="text-secondary">(Pickup)</small>
+                  } @else if (checkoutStore.shippingFeeDetails(); as details) {
+                    <small class="text-secondary">({{ details.isDefaultFallback ? 'Standard Rate' : details.zoneName }})</small>
+                  }
+                </span>
+                <span class="val">
+                  @if (checkoutStore.isLoadingShippingFee()) {
+                    <i class="pi pi-spin pi-spinner text-xs mr-1 text-secondary"></i>
+                  }
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+                    FREE
+                  } @else {
+                    ₱ {{ fulfillment().charge | number: '1.2-2' }}
+                  }
+                </span>
               </div>
 
               <p-divider type="solid" />

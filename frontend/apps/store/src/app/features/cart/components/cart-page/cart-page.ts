@@ -11,11 +11,20 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { CartItem, CartStore } from '@cart-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 @Component({
   selector: 'app-cart-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, CheckboxModule, SkeletonModule, SelectModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ButtonModule,
+    CheckboxModule,
+    SkeletonModule,
+    SelectModule,
+    FormatMeasurementPipe,
+  ],
   templateUrl: './cart-page.html',
   styleUrl: './cart-page.scss',
 })
@@ -32,6 +41,13 @@ export class CartPage implements OnInit {
   ngOnInit(): void {
     this.titleService.setTitle(`Shopping Cart | ${this.brandThemeService.companyName()}`);
     this.store.ensureDefaultWarehouseSelected();
+  }
+
+  getSelectedWarehouseAddress(): string {
+    const selectedId = this.store.selectedWarehouseId();
+    if (!selectedId) return '';
+    const opt = this.store.warehouseOptions().find(o => o.value === selectedId);
+    return (opt as { label: string; value: string; address?: string } | undefined)?.address ?? '';
   }
 
   navigateToPreviousPage() {

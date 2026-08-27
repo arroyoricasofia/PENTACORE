@@ -1,5 +1,13 @@
-import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, column, belongsTo, hasMany, hasOne } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  beforeCreate,
+  afterSave,
+  afterDelete,
+  column,
+  belongsTo,
+  hasMany,
+  hasOne,
+} from '@adonisjs/lucid/orm'
 import encryption from '@adonisjs/core/services/encryption'
 import { randomUUID } from 'node:crypto'
 import {
@@ -12,6 +20,8 @@ import type { BelongsTo, HasMany, HasOne } from '@adonisjs/lucid/types/relations
 import User from '#models/user'
 import PaymentApprovalHistory from '#models/payment_approval_history'
 import CustomerOrder from '#models/customer_order'
+import { PortalBadgesService } from '#services/portal_badges_service'
+import { DateTime } from 'luxon'
 
 export default class PaymentApproval extends BaseModel {
   static tableName = 'payment_approvals'
@@ -84,6 +94,11 @@ export default class PaymentApproval extends BaseModel {
   })
   declare requestedBy: BelongsTo<typeof User>
 
+  @belongsTo(() => CustomerOrder, {
+    foreignKey: 'targetId',
+  })
+  declare customerOrder: BelongsTo<typeof CustomerOrder>
+
   @hasMany(() => PaymentApprovalHistory, {
     foreignKey: 'approvalId',
   })
@@ -94,10 +109,14 @@ export default class PaymentApproval extends BaseModel {
   })
   declare currentStatus: HasOne<typeof PaymentApprovalHistory>
 
-  declare customerOrder?: CustomerOrder | null
-
   @beforeCreate()
   static assignUuid(paymentApproval: PaymentApproval) {
     paymentApproval.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onPaymentApprovalChange() {
+    void PortalBadgesService.invalidate()
   }
 }

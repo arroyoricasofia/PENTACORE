@@ -56,6 +56,7 @@ import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialo
 import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
 import { WalletCashInPage } from '../../../wallet/components/wallet-cash-in-page/wallet-cash-in-page';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 export interface ProductSpec {
   label: string;
@@ -72,6 +73,8 @@ export interface CartItem {
   price: number;
   qty: number;
   specs: ProductSpec[];
+  measurement?: string | null;
+  increment?: number | null;
   warning?: string;
   stock?: number;
 }
@@ -85,6 +88,8 @@ interface DirectCheckoutItem {
   price: number;
   qty: number;
   specs: ProductSpec[];
+  measurement?: string | null;
+  increment?: number | null;
 }
 
 export interface FulfillmentMethod {
@@ -117,6 +122,7 @@ export interface FulfillmentMethod {
     CheckboxModule,
     WalletCashInPage,
     ImageModule,
+    FormatMeasurementPipe,
   ],
   templateUrl: './checkout-page.html',
   styleUrl: './checkout-page.scss',
@@ -356,7 +362,7 @@ export class CheckoutPage implements OnInit {
     return {
       id: method,
       method: method === DeliveryMethod.PICKUP ? 'Store Pickup' : 'Company Delivery',
-      charge: method === DeliveryMethod.DELIVERY ? 150 : 0,
+      charge: method === DeliveryMethod.PICKUP ? 0 : this.checkoutStore.shippingFee(),
     };
   });
 
@@ -586,13 +592,15 @@ export class CheckoutPage implements OnInit {
       return selectedCartItems.map(item => ({
         id: item.id,
         productId: item.productId,
-        categoryId: item.categoryId,
+        categoryId: item.categoryId || 0,
         variationId: item.variationId,
         name: item.name,
         image: getImageUrl(item.imageUrl || ''),
         price: item.price,
         qty: item.quantity,
         specs: item.specs.map(spec => ({ label: spec.label, val: spec.value })),
+        measurement: item.measurement,
+        increment: item.increment,
       }));
     }
 
@@ -664,6 +672,8 @@ export class CheckoutPage implements OnInit {
           price: resolvedPrice,
           qty: i.qty,
           specs: i.specs.map(s => ({ label: s.label, val: s.val })),
+          measurement: i.measurement,
+          increment: i.increment,
           warning: warning,
           stock: 0,
         };
@@ -715,35 +725,42 @@ export class CheckoutPage implements OnInit {
         );
       }
     });
+    let initialWarehouseInitialized = false;
     effect(() => {
       // Wait specifically for pickupAvailability — it is the authoritative source
       // for checkout warehouse selection and guaranteed to have the same IDs
       // as what the fulfillment dialog shows.
       const pickupData = this.checkoutStore.pickupAvailability();
-      if (pickupData.length === 0) return;
+      if (pickupData.length === 0 || initialWarehouseInitialized) return;
 
       const targetWarehouseId =
         this.route.snapshot.queryParams['warehouseId'] || this.cartStore.selectedWarehouseId();
-      const current = this.checkoutStore.selectedWarehouse();
-      const suggested = this.checkoutStore.suggestedWarehouse();
 
       untracked(() => {
+        const current = this.checkoutStore.selectedWarehouse();
+        if (current) {
+          initialWarehouseInitialized = true;
+          return;
+        }
+
+        const suggested = this.checkoutStore.suggestedWarehouse();
+
         // Prefer the warehouse the user selected in the cart
         if (targetWarehouseId) {
           const cartWarehouse = pickupData.find(
             p => String(p.warehouse?.id) === String(targetWarehouseId)
           )?.warehouse;
           if (cartWarehouse) {
-            if (!current || String(current.id) !== String(cartWarehouse.id)) {
-              this.checkoutStore.setSelectedWarehouse(cartWarehouse);
-              return;
-            }
+            this.checkoutStore.setSelectedWarehouse(cartWarehouse);
+            initialWarehouseInitialized = true;
+            return;
           }
         }
 
         // Fallback: auto-suggested (default / best-stocked) warehouse
-        if (!current && suggested) {
+        if (suggested) {
           this.checkoutStore.setSelectedWarehouse(suggested);
+          initialWarehouseInitialized = true;
         }
       });
     });
@@ -762,6 +779,27 @@ export class CheckoutPage implements OnInit {
           this.checkoutStore.setSelectedCouponId(couponIdToRestore);
           this.restoredCouponId.set(null); // clear — job done
         });
+      }
+    });
+
+    // Auto-calculate shipping fee whenever fulfillment is delivery,
+    // warehouse is selected, shipping address is available, and items exist.
+    effect(() => {
+      const method = this.checkoutStore.fulfillmentMethod();
+      const warehouse = this.checkoutStore.selectedWarehouse();
+      const address = this.checkoutStore.shippingAddress();
+      const items = this.items();
+
+      if (method === DeliveryMethod.DELIVERY) {
+        if (warehouse?.id && items.length > 0) {
+          const cityCode = address?.cityMunicipalityCode || '';
+          const variationIds = items.map(i => i.variationId).filter(Boolean);
+          this.checkoutStore.calculateShippingFee({
+            warehouseId: warehouse.id,
+            cityCode,
+            variationIds,
+          });
+        }
       }
     });
   }
@@ -861,9 +899,12 @@ export class CheckoutPage implements OnInit {
       return;
     }
 
+    const currentShippingAddr = this.checkoutStore.shippingAddress();
     const payload: CustomerOrderCreateRequest = {
       warehouseId: selectedWarehouse.id,
       shippingAddress: this.userAddress(),
+      shippingAddressId: currentShippingAddr?.id || undefined,
+      cityCode: currentShippingAddr?.cityMunicipalityCode || undefined,
       shippingMethod: this.checkoutStore.fulfillmentMethod(),
       items: this.items().map(i => ({
         variationId: i.variationId,

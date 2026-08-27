@@ -14,6 +14,7 @@ export class CustomerCartItemsService {
       .preload('variation', (variationQuery) => {
         variationQuery.preload('product', (productQuery) => {
           productQuery.preload('thumbnail')
+          productQuery.preload('category')
         })
         variationQuery.preload('image')
         variationQuery.preload('attributeValues', (avQuery) => {
@@ -28,7 +29,19 @@ export class CustomerCartItemsService {
             ])
         })
         variationQuery.preload('prices', (pq) => {
-          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+          pq.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address', (aq) =>
+              aq.select(
+                'id',
+                'address_line',
+                'city_municipality',
+                'province',
+                'barangay',
+                'postal_code'
+              )
+            )
+          })
         })
       })
     logger.info('Successfully retrieved %d items for %s', cartItems.length, userId)

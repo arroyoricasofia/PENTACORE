@@ -16,6 +16,7 @@ import WarehouseSeeder from '../seeders_logic/warehouse_seeder.ts'
 import RolePermissionSeeder from '../seeders_logic/role_permission_seeder.ts'
 import SalesDataSeeder from '../seeders_logic/sales_data_seeder.ts'
 import BrandSettingSeeder from '../seeders_logic/brand_setting_seeder.ts'
+import ShippingZoneSeeder from '../seeders_logic/shipping_zone_seeder.ts'
 import usersData from '../data/users.json' with { type: 'json' }
 import UserRole from '#models/user_role'
 import { PaymentChannel, PaymentDestination, UserType, WarehouseScope } from '@pentacore/models'
@@ -42,6 +43,7 @@ export default class MainSeeder extends BaseSeeder {
     await new BrandSettingSeeder(this.client).run()
     await new CategorySeeder(this.client).run()
     await new WarehouseSeeder(this.client).run()
+    await new ShippingZoneSeeder(this.client).run()
     await new BoardSeeder(this.client).run()
     await new EdgebandSeeder(this.client).run()
 

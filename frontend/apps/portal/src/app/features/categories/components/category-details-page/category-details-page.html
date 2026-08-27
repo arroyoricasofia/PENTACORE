@@ -26,6 +26,10 @@
           <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" />
         </div>
         <div class="basicInfoField">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" />
+        </div>
+        <div class="basicInfoField">
           <p-skeleton width="7rem" height="0.9rem" />
           <p-skeleton width="10rem" height="0.8rem" />
           <div style="display: flex; gap: 0.5rem; margin-bottom: 0.25rem">
@@ -141,6 +145,62 @@
             </div>
           </div>
         }
+
+        <!-- Item Class / Weight Category -->
+        <div class="basicInfoField">
+          <p class="fieldLabel">Item Class</p>
+          <p class="fieldHint">Weight classification for delivery & shipping calculations.</p>
+          @if (isEditingItemClass && authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+            <div style="display: flex; gap: 0.5rem; align-items: center; margin-top: 0.25rem">
+              <p-select
+                id="category-item-class-edit-select"
+                [options]="itemClassOptions"
+                [(ngModel)]="editItemClass"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="Select item class"
+                [style]="{ width: '180px' }"
+                appendTo="body"
+              />
+              <p-button
+                icon="pi pi-check"
+                severity="success"
+                [text]="true"
+                (onClick)="onSaveCategoryItemClass()"
+                pTooltip="Save"
+                tooltipPosition="top"
+              />
+              <p-button
+                icon="pi pi-times"
+                severity="secondary"
+                [text]="true"
+                (onClick)="toggleEditItemClass()"
+                pTooltip="Cancel"
+                tooltipPosition="top"
+              />
+            </div>
+          } @else {
+            <div style="display: flex; align-items: center; gap: 0.5rem; margin-top: 0.25rem">
+              <p-tag
+                [value]="category.itemClass === ItemClass.HEAVY ? 'Heavy' : 'Light'"
+                [severity]="category.itemClass === ItemClass.HEAVY ? 'warn' : 'info'"
+                [rounded]="true"
+                styleClass="text-xs"
+              />
+              @if (authService.hasPermission(PermissionAction.CATEGORY_MANAGE)) {
+                <p-button
+                  icon="pi pi-pencil"
+                  [text]="true"
+                  [plain]="true"
+                  pTooltip="Edit Item Class"
+                  tooltipPosition="top"
+                  (onClick)="toggleEditItemClass()"
+                  class="editBtn"
+                />
+              }
+            </div>
+          }
+        </div>
 
         <!-- Subcategories -->
         <div class="basicInfoField">

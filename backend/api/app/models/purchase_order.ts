@@ -32,7 +32,7 @@ export default class PurchaseOrder extends BaseModel {
   @column()
   declare supplierId: string
 
-  @belongsTo(() => InventoryOrder)
+  @belongsTo(() => InventoryOrder, { foreignKey: 'inventoryOrderId' })
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 
   @belongsTo(() => Budgeting, { foreignKey: 'budgetingId' })

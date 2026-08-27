@@ -110,6 +110,9 @@ router
 // Brand Settings (public)
 router.get('brand', [controllers.BrandSettings, 'index'])
 
+// Shipping (public)
+router.post('shipping/calculate', [controllers.ShippingZones, 'calculateFee']).use(throttle)
+
 // Auth (requires session)
 router
   .group(() => {
@@ -117,6 +120,7 @@ router
     router.patch('/change-password', [controllers.Auth, 'changePassword'])
     router.post('/auth/send-verification', [controllers.Auth, 'sendVerificationEmail'])
     router.get('/me', [controllers.Auth, 'me'])
+    router.get('portal/badge-counts', [controllers.PortalBadges, 'index'])
     router.get('/auth/two-factor/setup', [controllers.Auth, 'twoFactorSetup'])
     router.post('/auth/two-factor/confirm', [controllers.Auth, 'twoFactorConfirm'])
     router.delete('/auth/two-factor', [controllers.Auth, 'twoFactorDisable'])
@@ -248,11 +252,20 @@ router
     router.patch('warehouses/:id/toggle-status', [controllers.Warehouses, 'toggleStatus'])
     router.patch('warehouses/:id/default', [controllers.Warehouses, 'setDefault'])
 
+    // Shipping Zones
+    router.get('shipping-zones/assigned-cities', [controllers.ShippingZones, 'getAssignedCities'])
+    router.resource('shipping-zones', controllers.ShippingZones).apiOnly()
+    router.post('shipping-zones/:id/cities', [controllers.ShippingZones, 'assignCities'])
+    router.put('shipping-zones/:id/cities', [controllers.ShippingZones, 'setCities'])
+    router.delete('shipping-zones/:id/cities/:city_code', [controllers.ShippingZones, 'removeCity'])
+    router.put('shipping-zones/:id/rates', [controllers.ShippingZones, 'updateRates'])
+
     // Categories
     router.resource('categories', controllers.Categories).apiOnly().only(['store', 'destroy'])
     router.patch('categories/:id/update-name', [controllers.Categories, 'updateName'])
     router.patch('categories/:id/restore', [controllers.Categories, 'restore'])
     router.patch('categories/:id/update-unit', [controllers.Categories, 'updateUnit'])
+    router.patch('categories/:id/update-item-class', [controllers.Categories, 'updateItemClass'])
 
     // Sub-categories
     router

@@ -190,6 +190,7 @@ export class ChooseOptionsModal implements OnChanges {
       increment: this.productIncrement,
       imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
       specs,
+      measurement: this.product.measurement,
     });
     this.addedToCart.emit();
     this.close();
@@ -230,6 +231,7 @@ export class ChooseOptionsModal implements OnChanges {
       increment: this.productIncrement,
       imageUrl: getImageUrl(this.selectedVariation.image?.url || this.product.thumbnail?.url),
       specs,
+      measurement: this.product.measurement,
     });
 
     this.close();

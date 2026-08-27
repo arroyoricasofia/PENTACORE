@@ -4,7 +4,7 @@ import SubCategory from '#models/sub_category'
 import Attribute from '#models/attribute'
 import AttributeValue from '#models/attribute_value'
 import categoriesData from '../data/categories.json' with { type: 'json' }
-import { type ProductUnit, type Measurement } from '@pentacore/models'
+import { type ProductUnit, type Measurement, ItemClass } from '@pentacore/models'
 import { createSlug } from '@pentacore/utils'
 
 export default class CategorySeeder extends BaseSeeder {
@@ -15,6 +15,7 @@ export default class CategorySeeder extends BaseSeeder {
         {
           name: cat.name,
           measurement: cat.measurement as ProductUnit,
+          itemClass: (cat.itemClass as ItemClass) ?? ItemClass.LIGHT,
           increment: (cat as { increment?: number }).increment ?? 1,
         }
       )

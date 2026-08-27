@@ -30,11 +30,12 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
 import { ImageModule } from 'primeng/image';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 @Component({
   selector: 'app-orders-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ImageModule],
+  imports: [CommonModule, ButtonModule, ImageModule, FormatMeasurementPipe],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
@@ -849,6 +850,16 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return Number(item.variation?.srp) || Number(varObj?.['price']) || 0;
   }
 
+  getItemTotalPrice(item: CustomerOrderItem): number {
+    if (item.totalAmount != null && !isNaN(Number(item.totalAmount))) {
+      return Number(item.totalAmount);
+    }
+    if (item.subtotal != null && !isNaN(Number(item.subtotal))) {
+      return Number(item.subtotal);
+    }
+    return this.getItemUnitPrice(item) * (Number(item.quantity) || 1);
+  }
+
   getVariationLabel(item: CustomerOrderItem): string | null {
     if (item.variation?.name?.trim()) {
       return item.variation.name;
@@ -859,5 +870,66 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
         .join(' · ');
     }
     return null;
+  }
+
+  get totalOrderedQuantity(): number {
+    return this.order?.items?.reduce((s, i) => s + (Number(i.quantity) || 0), 0) ?? 0;
+  }
+
+  get totalReleasedQuantity(): number {
+    return this.order?.items?.reduce((s, i) => s + (Number(i.releasedQuantity) || 0), 0) ?? 0;
+  }
+
+  get totalRemainingQuantity(): number {
+    return Math.max(0, this.totalOrderedQuantity - this.totalReleasedQuantity);
+  }
+
+  get releasePercentage(): number {
+    if (this.totalOrderedQuantity <= 0) return 0;
+    return Math.min(100, Math.round((this.totalReleasedQuantity / this.totalOrderedQuantity) * 100));
+  }
+
+  get hasPartialRelease(): boolean {
+    if (!this.order) return false;
+    if (
+      this.order.status === CustomerOrderStatus.CANCELLED ||
+      this.order.status === CustomerOrderStatus.RETURNED
+    ) {
+      return false;
+    }
+    const released = this.totalReleasedQuantity;
+    const ordered = this.totalOrderedQuantity;
+    return released > 0 && released < ordered;
+  }
+
+  get isFullyReleased(): boolean {
+    if (!this.order) return false;
+    const ordered = this.totalOrderedQuantity;
+    const released = this.totalReleasedQuantity;
+    return ordered > 0 && released >= ordered;
+  }
+
+  getItemReleasedQty(item: CustomerOrderItem): number {
+    return Number(item.releasedQuantity) || 0;
+  }
+
+  getItemRemainingQty(item: CustomerOrderItem): number {
+    return Math.max(0, (Number(item.quantity) || 0) - this.getItemReleasedQty(item));
+  }
+
+  isItemPartiallyReleased(item: CustomerOrderItem): boolean {
+    const released = this.getItemReleasedQty(item);
+    const qty = Number(item.quantity) || 0;
+    return released > 0 && released < qty;
+  }
+
+  isItemFullyReleased(item: CustomerOrderItem): boolean {
+    const released = this.getItemReleasedQty(item);
+    const qty = Number(item.quantity) || 0;
+    return qty > 0 && released >= qty;
+  }
+
+  isItemUnreleased(item: CustomerOrderItem): boolean {
+    return this.getItemReleasedQty(item) === 0;
   }
 }

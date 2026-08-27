@@ -18,6 +18,9 @@ import { NotificationsService } from '#services/notifications_service'
 import CustomerProfile from '#models/customer_profile'
 import CustomerProductDiscount from '#models/customer_product_discount'
 import WalletTransaction from '#models/wallet_transaction'
+import Address from '#models/address'
+import PsgcCityMunicipality from '#models/psgc_city_municipality'
+
 import {
   CustomerOrderStatus,
   CustomerProductDiscountStatus,
@@ -31,6 +34,7 @@ import {
   WalletTransactionType,
   PaymentChannel,
   PaymentDestination,
+  DeliveryMethod,
 } from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
@@ -45,6 +49,7 @@ import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import { toError } from '#helpers/to_error'
 import { resolvePaymentMethodFromChannel } from '#helpers/resolve_payment_method'
+import ShippingZonesService from '#services/shipping_zones_service'
 
 @inject()
 export class CustomerOrdersService {
@@ -56,7 +61,8 @@ export class CustomerOrdersService {
     protected audit: AuditService,
     protected paymentApprovals: PaymentApprovalsService,
     protected filesService: FilesService,
-    protected notifications: NotificationsService
+    protected notifications: NotificationsService,
+    protected shippingZones: ShippingZonesService
   ) {}
 
   private readonly paymentApprovalRequiredStatuses: ReadonlySet<CustomerOrderStatus> = new Set([
@@ -557,7 +563,53 @@ export class CustomerOrdersService {
         }
       }
 
-      // 3. Create Order
+      // 3. Calculate Shipping / Delivery Fee
+      let shippingAmount = 0
+      let shippingCityCode: string | null = null
+
+      if (data.shippingMethod === DeliveryMethod.DELIVERY) {
+        let resolvedCityCode: string | null = data.cityCode || null
+
+        if (!resolvedCityCode && data.shippingAddressId) {
+          const address = await Address.find(data.shippingAddressId)
+          if (address) {
+            if (address.cityMunicipalityCode) {
+              resolvedCityCode = address.cityMunicipalityCode
+            } else if (address.cityMunicipality) {
+              const cityMatch = await PsgcCityMunicipality.query()
+                .whereRaw('LOWER(name) = ?', [address.cityMunicipality.trim().toLowerCase()])
+                .first()
+              resolvedCityCode = cityMatch?.code || null
+            }
+          }
+        }
+
+        if (!resolvedCityCode && userId) {
+          const profile = await CustomerProfile.query({ client: trx })
+            .where('userId', userId)
+            .preload('shippingAddress')
+            .first()
+          if (profile?.shippingAddress?.cityMunicipalityCode) {
+            resolvedCityCode = profile.shippingAddress.cityMunicipalityCode
+          }
+        }
+
+        shippingCityCode = resolvedCityCode
+
+        try {
+          const feeResult = await this.shippingZones.calculateFee({
+            warehouseId: resolvedWarehouseId,
+            cityCode: resolvedCityCode || '',
+            variationIds,
+          })
+          shippingAmount = Number(feeResult.cost) || 0
+        } catch (feeError) {
+          logger.warn('Failed to calculate exact shipping fee, using fallback: ', feeError)
+          shippingAmount = 0
+        }
+      }
+
+      // 4. Create Order
       let customerEmail = data.customerEmail
       let customerPhone = data.customerPhone
 
@@ -572,7 +624,7 @@ export class CustomerOrdersService {
       const VAT_RATE = 0.12
       const taxableAmount = subtotal - discountTotal
       const vatAmount = Number((taxableAmount * VAT_RATE).toFixed(2))
-      const totalAmount = Number((taxableAmount + vatAmount).toFixed(2))
+      const totalAmount = Number((taxableAmount + vatAmount + shippingAmount).toFixed(2))
       const createdOrder = await CustomerOrder.create(
         {
           userId,
@@ -589,7 +641,9 @@ export class CustomerOrdersService {
           totalAmount: totalAmount.toFixed(2),
           customerCouponId: data.customerCouponId,
           couponCode,
-          shippingAmount: '0.00',
+          shippingAmount: shippingAmount.toFixed(2),
+          shippingCityCode,
+          shippingAddressId: data.shippingAddressId ?? null,
           isDirectCheckout: data.isDirectCheckout ?? false,
           paymentMethodType: data.paymentMethodType ?? null,
           channelCode: data.channelCode ?? null,

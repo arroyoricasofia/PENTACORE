@@ -19,13 +19,13 @@ export default class PsgcCityMunicipality extends BaseModel {
   @column()
   declare type: string
 
-  @column()
+  @column({ serializeAs: 'provinceCode' })
   declare provinceCode: string | null
 
   @column()
   declare province: string | null
 
-  @column.dateTime()
+  @column.dateTime({ serializeAs: 'syncedAt' })
   declare syncedAt: DateTime
 
   @belongsTo(() => PsgcProvince, { foreignKey: 'provinceCode' })
