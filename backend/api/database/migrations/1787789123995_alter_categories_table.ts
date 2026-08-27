@@ -6,7 +6,7 @@ export default class extends BaseSchema {
 
   async up() {
     this.schema.alterTable(this.tableName, (table) => {
-      table.enu('item_class', Object.values(ItemClass)).notNullable()
+      table.enu('item_class', Object.values(ItemClass)).notNullable().defaultTo(ItemClass.LIGHT)
     })
   }
 

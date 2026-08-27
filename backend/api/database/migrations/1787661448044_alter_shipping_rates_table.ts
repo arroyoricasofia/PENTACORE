@@ -18,7 +18,7 @@ export default class extends BaseSchema {
         .inTable('shipping_zones')
         .onDelete('CASCADE')
       table.decimal('cost', 10, 2).notNullable().defaultTo(0)
-      table.enum('item_class', Object.values(ItemClass)).notNullable()
+      table.enum('item_class', Object.values(ItemClass)).notNullable().defaultTo(ItemClass.LIGHT)
 
       table.unique(['warehouse_id', 'zone_id', 'item_class'])
     })
