@@ -13,6 +13,7 @@ import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { Menu, MenuModule } from 'primeng/menu';
 import { ProductDetailStore } from '../../store/product-detail.store';
 import {
+  Product,
   Variation,
   Attribute,
   SubCategory,
@@ -440,5 +441,35 @@ export class ProductDetailsPage implements OnInit {
     return type === ProductType.FAST
       ? { ...base, backgroundColor: 'var(--p-blue-50)', color: 'var(--p-blue-900)' }
       : { ...base, backgroundColor: 'var(--p-orange-50)', color: 'var(--p-orange-900)' };
+  }
+
+  isVariationUnpriced(variation: Variation | null | undefined): boolean {
+    if (!variation) return true;
+    const hasSrp = (variation.srp ?? 0) > 0;
+    const hasWarehousePrice = variation.prices?.some((p: WarehousePrice) => (p.price ?? 0) > 0) ?? false;
+    return !hasSrp && !hasWarehousePrice;
+  }
+
+  needsAttention(product: Product | null | undefined): boolean {
+    if (!product) return false;
+    if (product.hasUnpricedVariations !== undefined && product.hasUnpricedVariations !== null) {
+      return !!product.hasUnpricedVariations;
+    }
+    if (product.variations?.length) {
+      return product.variations.some(v => this.isVariationUnpriced(v));
+    }
+    return this.isVariationUnpriced(product.defaultVariation);
+  }
+
+  getNeedsAttentionStyle(): Record<string, string> {
+    return {
+      backgroundColor: 'var(--p-amber-50, #fef3c7)',
+      color: 'var(--p-amber-900, #92400e)',
+      border: '1px solid var(--p-amber-300, #fcd34d)',
+      fontSize: '0.725rem',
+      fontWeight: '600',
+      padding: '0.25rem 0.75rem',
+      borderRadius: '1rem',
+    };
   }
 }

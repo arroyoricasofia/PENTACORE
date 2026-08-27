@@ -1,7 +1,8 @@
-import { DateTime } from 'luxon'
 import {
   BaseModel,
   beforeCreate,
+  afterSave,
+  afterDelete,
   belongsTo,
   column,
   hasMany,
@@ -25,6 +26,8 @@ import Warehouse from '#models/warehouse'
 import RefundRequest from '#models/refund_request'
 import DiscrepancyReport from '#models/discrepancy_report'
 import File from '#models/file'
+import { PortalBadgesService } from '#services/portal_badges_service'
+import { DateTime } from 'luxon'
 
 export default class InventoryOrder extends BaseModel {
   @column({ isPrimary: true })
@@ -80,6 +83,12 @@ export default class InventoryOrder extends BaseModel {
     inventoryOrder.id = randomUUID()
   }
 
+  @afterSave()
+  @afterDelete()
+  static async onInventoryOrderChange() {
+    void PortalBadgesService.invalidate()
+  }
+
   @belongsTo(() => User, { foreignKey: 'createdBy' })
   declare creator: BelongsTo<typeof User>
 
@@ -122,16 +131,16 @@ export default class InventoryOrder extends BaseModel {
   })
   declare staff: ManyToMany<typeof User>
 
-  @hasOne(() => PurchaseOrder)
+  @hasOne(() => PurchaseOrder, { foreignKey: 'inventoryOrderId' })
   declare purchaseOrder: HasOne<typeof PurchaseOrder>
 
-  @hasOne(() => TransferOrder)
+  @hasOne(() => TransferOrder, { foreignKey: 'inventoryOrderId' })
   declare transferOrder: HasOne<typeof TransferOrder>
 
-  @hasMany(() => InventoryOrderItem)
+  @hasMany(() => InventoryOrderItem, { foreignKey: 'inventoryOrderId' })
   declare items: HasMany<typeof InventoryOrderItem>
 
-  @hasMany(() => DiscrepancyReport)
+  @hasMany(() => DiscrepancyReport, { foreignKey: 'inventoryOrderId' })
   declare discrepancyReports: HasMany<typeof DiscrepancyReport>
 
   @hasMany(() => File, {

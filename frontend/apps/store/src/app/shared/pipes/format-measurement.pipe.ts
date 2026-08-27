@@ -7,9 +7,10 @@ import { Pipe, PipeTransform } from '@angular/core';
 export class FormatMeasurementPipe implements PipeTransform {
   transform(
     unit: string | null | undefined,
-    increment: number | string | null | undefined = 1
+    increment: number | string | null | undefined = 1,
+    showNumber = true
   ): string {
-    if (!unit) return 'ea';
+    if (!unit) return showNumber && Number(increment) > 1 ? `${Number(increment) || 1} ea` : 'ea';
 
     // Trim whitespace and replace underscores with spaces
     const cleanUnit = unit.trim().replace(/_/g, ' ');
@@ -19,7 +20,7 @@ export class FormatMeasurementPipe implements PipeTransform {
 
     let result: string;
     if (inc > 1) {
-      result = `${inc} ${cleanUnit}`;
+      result = showNumber ? `${inc} ${cleanUnit}` : cleanUnit;
     } else {
       result = this.singularize(cleanUnit);
     }

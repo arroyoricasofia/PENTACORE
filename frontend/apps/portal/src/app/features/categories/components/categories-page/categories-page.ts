@@ -16,7 +16,7 @@ import { MenuModule } from 'primeng/menu';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
 import { CategoriesApiService } from '../../services/categories-api';
-import { Category, PermissionAction } from '@pentacore/models';
+import { Category, ItemClass, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
@@ -55,6 +55,7 @@ export class CategoriesPage implements OnInit, OnDestroy {
   protected readonly brandThemeService = inject(BrandThemeService);
 
   readonly PermissionAction = PermissionAction;
+  readonly ItemClass = ItemClass;
 
   isLoading = true;
   skeletonItems = Array(5); // renders 5 skeleton rows

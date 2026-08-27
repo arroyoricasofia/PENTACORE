@@ -8,7 +8,6 @@ import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
@@ -19,6 +18,8 @@ import {
   PermissionAction,
   ProductPerformanceItem,
   ProductChartData,
+  OperationalKpiSummary,
+  TopStockoutRiskItem,
 } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
@@ -29,6 +30,7 @@ interface EChartsTooltipParam {
   seriesName?: string;
   value?: number | string | null;
   color?: string;
+  dataIndex?: number;
 }
 
 export type ProductPerformanceWithTrend = ProductPerformanceItem & {
@@ -55,7 +57,6 @@ type RiskStatusFilter =
     TooltipModule,
     SelectModule,
     InputTextModule,
-    InputNumberModule,
     ButtonModule,
     PopoverModule,
     NgxEchartsDirective,
@@ -76,44 +77,58 @@ export class SalesPage implements OnInit {
   isLoading = signal(false);
 
   warehouses = signal<{ label: string; value: string }[]>([]);
-  // Plain property for two-way ngModel binding; kept in sync via the signal
   selectedWarehouseId: string | undefined = undefined;
   private _selectedWarehouseId = signal<string | undefined>(undefined);
 
+  getSelectedWarehouseName(): string {
+    const id = this.selectedWarehouseId;
+    if (!id) return 'All Warehouses';
+    const found = this.warehouses().find(w => w.value === id);
+    return found?.label ?? 'All Warehouses';
+  }
+
+  // Operational KPI signals
+  kpis = signal<OperationalKpiSummary | null>(null);
+  topStockoutRisks = signal<TopStockoutRiskItem[]>([]);
+  topStockoutChartOption = signal<EChartsOption | null>(null);
+
+  // Products Table and Forecast Chart signals
   products = signal<ProductPerformanceWithTrend[]>([]);
   allProducts: ProductPerformanceWithTrend[] = [];
-
-  modelWmape = signal<number | null>(null);
-  modelCoverage = signal<number | null>(null);
-  modelPinballLoss = signal<number | null>(null);
-  lastUpdatedLabel = signal<string | null>(null);
-
-  isLoadingForecast = signal(false);
   selectedProduct = signal<ProductPerformanceWithTrend | null>(null);
   chartData = signal<ProductChartData | null>(null);
   echartsOption = signal<EChartsOption | null>(null);
-
-  // ---------------------------------------------------------------------------
-  // Adjust Stock Levels panel state
-  // ---------------------------------------------------------------------------
-  isAdjustmentPanelOpen = signal<boolean>(false);
-  inputCritical = signal<number>(0);
-  inputLow = signal<number>(0);
-  inputBuffer = signal<number>(0);
-  isSavingStockLevels = signal(false);
-
-
+  isLoadingForecast = signal(false);
+  lastUpdatedLabel = signal<string | null>(null);
 
   // Timeframe filter for the demand forecast chart
   timeframeOptions = [
-    { label: 'Past 4 Weeks', value: 4 },
-    { label: 'Past 8 Weeks', value: 8 },
-    { label: 'Past 12 Weeks', value: 12 },
-    { label: 'Past 16 Weeks', value: 16 },
+    { label: '4 Weeks', value: 4 },
+    { label: '4 Months', value: 17 },
+    { label: '1 Year', value: 52 },
+    { label: '2 Years', value: 104 },
+    { label: '5 Years', value: 260 },
+    { label: '10 Years', value: 520 },
   ];
   selectedTimeframeWeeks = 4;
 
-  // Risk status filter for the product performance table
+  formatCurrency(val: number | null | undefined): string {
+    if (val === null || val === undefined || isNaN(val)) return '₱ 0.00';
+    if (val >= 1_000_000_000) {
+      return `₱ ${(val / 1_000_000_000).toFixed(1)}B`;
+    }
+    if (val >= 1_000_000) {
+      return `₱ ${(val / 1_000_000).toFixed(1)}M`;
+    }
+    return `₱ ${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  formatExactCurrency(val: number | null | undefined): string {
+    if (val === null || val === undefined || isNaN(val)) return '₱ 0.00';
+    return `₱ ${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  }
+
+  // Filters for table
   riskStatusOptions: { label: string; value: RiskStatusFilter }[] = [
     { label: 'All Risk Status', value: 'All Risk Status' },
     { label: 'Critical', value: 'Critical' },
@@ -124,7 +139,6 @@ export class SalesPage implements OnInit {
   ];
   selectedRiskFilter = signal<RiskStatusFilter>('All Risk Status');
 
-  // Registered movement type filter for the product performance table
   movementTypeOptions = [
     { label: 'All Movement Types', value: 'All', icon: 'pi pi-tag' },
     { label: 'Fast Moving', value: 'fast moving', icon: 'pi pi-bolt' },
@@ -168,19 +182,8 @@ export class SalesPage implements OnInit {
 
   totalRecords = computed(() => this.filteredProducts().length);
 
-  // Computed: true only when all inputs match the saved DB values
-  hasUnsavedChanges = computed(() => {
-    const product = this.selectedProduct();
-    if (!product) return false;
-    return (
-      this.inputCritical() !== product.activeCriticalLevel ||
-      this.inputLow() !== product.activeLowStockLevel ||
-      this.inputBuffer() !== product.activeBufferStock
-    );
-  });
-
   ngOnInit(): void {
-    this.titleService.setTitle(`Forecast | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Sales | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
   }
 
@@ -197,8 +200,7 @@ export class SalesPage implements OnInit {
         this._selectedWarehouseId.set(options[0].value);
       }
 
-      this.loadPerformance();
-      this.loadPredictionsStatus();
+      this.refreshAllData();
     });
   }
 
@@ -207,28 +209,70 @@ export class SalesPage implements OnInit {
     this.selectedProduct.set(null);
     this.chartData.set(null);
     this.echartsOption.set(null);
-    this.isAdjustmentPanelOpen.set(false);
+    this.refreshAllData();
+  }
+
+  refreshAllData(): void {
+    this.loadOperationalKpis();
+    this.loadTopStockoutRisks();
     this.loadPerformance();
+    this.updateTimestamp();
+  }
+
+  loadData(): void {
+    this.refreshAllData();
+  }
+
+  private updateTimestamp(): void {
+    const dt = new Date();
+    this.lastUpdatedLabel.set(
+      dt.toLocaleString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      })
+    );
+  }
+
+  loadOperationalKpis(): void {
+    const storeId = this._selectedWarehouseId();
+    this.salesApi.getOperationalKpis(storeId ? { warehouseId: storeId } : undefined).subscribe({
+      next: kpis => this.kpis.set(kpis),
+      error: err => console.error('Failed to load operational KPIs', err),
+    });
+  }
+
+  loadTopStockoutRisks(): void {
+    const storeId = this._selectedWarehouseId();
+    this.salesApi.getTopStockoutRisks(storeId ? { warehouseId: storeId, limit: 5 } : { limit: 5 }).subscribe({
+      next: items => {
+        this.topStockoutRisks.set(items);
+        this.buildTopStockoutChart(items);
+      },
+      error: err => console.error('Failed to load top stockout risks', err),
+    });
   }
 
   loadPerformance(): void {
     this.isLoading.set(true);
     const storeId = this._selectedWarehouseId();
+
     this.salesApi.getPerformance(storeId ? { warehouseId: storeId } : undefined).subscribe({
-      next: data => {
-        const mapped = data.map(p => ({
-          ...p,
-          sku: p.skuId,
+      next: items => {
+        const withTrend: ProductPerformanceWithTrend[] = items.map(i => ({
+          ...i,
+          sku: i.skuId,
         }));
-        this.products.set(mapped);
-        this.allProducts = mapped;
+        this.allProducts = withTrend;
+        this.products.set(withTrend);
         this.isLoading.set(false);
 
-        // Auto-select first product if available and none selected
-        if (mapped.length > 0 && !this.selectedProduct()) {
-          this.selectedProduct.set(mapped[0]);
-          this._populateStockInputs(mapped[0]);
-          this.loadChartData(mapped[0]);
+        // Auto-select first item if none selected
+        if (withTrend.length > 0 && !this.selectedProduct()) {
+          this.selectedProduct.set(withTrend[0]);
+          this.loadChartData(withTrend[0]);
         }
       },
       error: err => {
@@ -238,30 +282,144 @@ export class SalesPage implements OnInit {
     });
   }
 
-  loadPredictionsStatus(): void {
-    this.salesApi.getPredictionsStatus().subscribe({
-      next: metrics => {
-        if (metrics && metrics.latestRun) {
-          this.modelWmape.set(metrics.latestRun.validationWmape);
-          this.modelCoverage.set(metrics.latestRun.validationCoverageRate);
-          this.modelPinballLoss.set(metrics.latestRun.validationPinballLoss);
+  buildTopStockoutChart(items: TopStockoutRiskItem[]): void {
+    // Strictly filter for items that actually contribute to stockout cost
+    const contributing = (items || []).filter(
+      i => (i.stockoutCostAtRisk || 0) > 0 && (i.projectedDeficit || 0) > 0
+    );
 
-          if (metrics.latestRun.completedAt) {
-            const dt = new Date(metrics.latestRun.completedAt);
-            this.lastUpdatedLabel.set(
-              dt.toLocaleDateString('en-US', {
-                month: 'short',
-                day: 'numeric',
-                year: 'numeric',
-                hour: 'numeric',
-                minute: '2-digit',
-              })
-            );
-          }
-        }
+    if (contributing.length === 0) {
+      this.topStockoutChartOption.set(null);
+      return;
+    }
+
+    // Reverse so highest cost item is at the top of the horizontal bar chart
+    const reversed = [...contributing].reverse();
+    const productLabels = reversed.map(i => i.productLabel);
+    const costValues = reversed.map(i => i.stockoutCostAtRisk);
+    const deficits = reversed.map(i => i.projectedDeficit);
+
+    const option: EChartsOption = {
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
+        formatter: (params: unknown) => {
+          const p = Array.isArray(params) ? (params[0] as EChartsTooltipParam) : (params as EChartsTooltipParam);
+          const index = reversed.findIndex(
+            (_, idx) => productLabels[idx] === p.axisValue || idx === p.dataIndex
+          );
+          const item = reversed[index >= 0 ? index : 0];
+          if (!item) return '';
+
+          return `
+            <div style="font-family: inherit; font-size: 0.85rem; padding: 4px;">
+              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
+                <span style="color: #ef4444; font-weight: 600;">Stockout Cost at Risk:</span>
+                <strong style="color: #0f172a;">₱ ${item.stockoutCostAtRisk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
+                <span style="color: #64748b;">Projected Deficit:</span>
+                <strong style="color: #dc2626;">${Math.round(item.projectedDeficit)} units</strong>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
+                <span style="color: #64748b;">4-Week P50 Demand:</span>
+                <span style="color: #0f172a;">${Math.round(item.projectedDemand4w)} units</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; gap: 1.5rem;">
+                <span style="color: #64748b;">Inventory Position:</span>
+                <span style="color: #0f172a;">${Math.round(item.inventoryPosition)} units</span>
+              </div>
+            </div>
+          `;
+        },
       },
-      error: err => console.warn('Could not load model status', err),
-    });
+      grid: {
+        left: '3%',
+        right: '25%',
+        bottom: '8%',
+        top: '6%',
+        containLabel: true,
+      },
+      xAxis: {
+        type: 'value',
+        name: 'Cost at Risk (₱)',
+        nameLocation: 'middle',
+        nameGap: 28,
+        nameTextStyle: {
+          color: 'var(--surface-600)',
+          fontWeight: 600,
+          fontSize: 11,
+        },
+        axisLabel: {
+          formatter: (val: number) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`,
+          color: 'var(--surface-500)',
+          fontSize: 11,
+        },
+        splitLine: {
+          lineStyle: {
+            color: 'var(--surface-100)',
+            type: 'dashed',
+          },
+        },
+      },
+      yAxis: {
+        type: 'category',
+        name: 'Product / Variant',
+        nameLocation: 'end',
+        nameTextStyle: {
+          color: 'var(--surface-600)',
+          fontWeight: 600,
+          fontSize: 11,
+        },
+        data: productLabels,
+        axisLabel: {
+          color: 'var(--surface-700)',
+          fontWeight: 500,
+          fontSize: 12,
+          width: 120,
+          overflow: 'break',
+        },
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: 'var(--surface-200)' } },
+      },
+      series: [
+        {
+          name: 'Stockout Cost at Risk',
+          type: 'bar',
+          barWidth: '45%',
+          data: costValues,
+          itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+              { offset: 0, color: '#f87171' },
+              { offset: 1, color: '#ef4444' },
+            ]),
+            borderRadius: [0, 4, 4, 0],
+          },
+          label: {
+            show: true,
+            position: 'right',
+            formatter: (params: unknown) => {
+              const p = params as EChartsTooltipParam;
+              const deficit = deficits[p.dataIndex ?? 0];
+              const cost = costValues[p.dataIndex ?? 0];
+              const costFormatted = `₱ ${(cost || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+              const deficitBadge = deficit > 0 ? `   [${Math.round(deficit)} units to reorder]` : '';
+              return `${costFormatted}${deficitBadge}`;
+            },
+            color: '#0f172a',
+            fontWeight: 600,
+            fontSize: 11,
+          },
+        },
+      ],
+    };
+
+    this.topStockoutChartOption.set(option);
   }
 
   onSearchChange(): void {
@@ -292,8 +450,6 @@ export class SalesPage implements OnInit {
     const product = event.data as ProductPerformanceWithTrend | undefined;
     if (product) {
       this.selectedProduct.set(product);
-      this._populateStockInputs(product);
-      this.isAdjustmentPanelOpen.set(true);
       this.loadChartData(product);
     }
   }
@@ -303,61 +459,6 @@ export class SalesPage implements OnInit {
     if (product) {
       this.loadChartData(product);
     }
-  }
-
-
-
-  /** Prefill override inputs with the product's current active DB levels. */
-  private _populateStockInputs(product: ProductPerformanceWithTrend): void {
-    this.inputCritical.set(product.activeCriticalLevel);
-    this.inputLow.set(product.activeLowStockLevel);
-    this.inputBuffer.set(product.activeBufferStock);
-  }
-
-  /** Revert all inputs back to the product's currently saved DB levels. */
-  undoManualOverrides(): void {
-    const product = this.selectedProduct();
-    if (product) {
-      this._populateStockInputs(product);
-    }
-  }
-
-  /** Persist the current input values to the backend. */
-  saveManualOverrides(): void {
-    const product = this.selectedProduct();
-    const storeId = this._selectedWarehouseId();
-    if (!product || !storeId) return;
-
-    this.isSavingStockLevels.set(true);
-    this.salesApi
-      .updateStockLevels({
-        skuId: product.skuId,
-        storeId,
-        criticalLevel: this.inputCritical(),
-        lowStockLevel: this.inputLow(),
-        bufferStock: this.inputBuffer(),
-      })
-      .subscribe({
-        next: () => {
-          // Update the local product reference so "Undo" button becomes disabled again
-          const updatedProduct: ProductPerformanceWithTrend = {
-            ...product,
-            activeCriticalLevel: this.inputCritical(),
-            activeLowStockLevel: this.inputLow(),
-            activeBufferStock: this.inputBuffer(),
-          };
-          this.selectedProduct.set(updatedProduct);
-          // Also refresh the main products list
-          this.products.update(list =>
-            list.map(p => (p.skuId === updatedProduct.skuId && p.storeId === updatedProduct.storeId ? updatedProduct : p))
-          );
-          this.isSavingStockLevels.set(false);
-        },
-        error: err => {
-          console.error('Failed to save stock levels', err);
-          this.isSavingStockLevels.set(false);
-        },
-      });
   }
 
   loadChartData(product: ProductPerformanceWithTrend): void {
@@ -379,40 +480,38 @@ export class SalesPage implements OnInit {
       });
   }
 
-  buildEChartsOptions(_product: ProductPerformanceWithTrend, data: ProductChartData): void {
-    const historicalDates = data.historicalDemand.map(h =>
-      new Date(h.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    );
-    const forecastDates = data.forecastDemand.map(f =>
-      new Date(f.weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    );
-
-    const xLabels = [...historicalDates, ...forecastDates];
+  buildEChartsOptions(product: ProductPerformanceWithTrend, data: ProductChartData): void {
     const histLen = data.historicalDemand.length;
-    const totalLen = xLabels.length;
+    const foreLen = data.forecastDemand.length;
+    const totalLen = histLen + foreLen;
 
-    // Historical actual demand (null for forecast weeks)
+    const toYMD = (val: string) => {
+      const d = new Date(val);
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    };
+
+    const historicalDates = data.historicalDemand.map(h => toYMD(h.weekStart));
+    const forecastDates = data.forecastDemand.map(f => toYMD(f.weekStart));
+    const xLabels = [...historicalDates, ...forecastDates];
+
     const historicalData: (number | null)[] = [
       ...data.historicalDemand.map(h => h.actualDemand),
-      ...data.forecastDemand.map(() => null),
+      ...Array(foreLen).fill(null),
     ];
 
-    // P50 forecast series — bridge last historical point into forecast weeks
-    // Also show past P50 predictions for historical weeks where they exist
     const lastHistVal = histLen > 0 ? data.historicalDemand[histLen - 1].actualDemand : null;
 
     const p50Data: (number | null)[] = [
       ...data.historicalDemand.map((h, i) => {
-        // Show past P50 prediction if available; otherwise show bridge at last point
         if (h.p50 != null) return h.p50;
         return i === histLen - 1 ? lastHistVal : null;
       }),
       ...data.forecastDemand.map(f => f.p50),
     ];
 
-    // For the stacked confidence band (ECharts stacked area):
-    // Series A (P10 Base): invisible bottom boundary — rendered at P10 value
-    // Series B (P90 Delta Band): visible fill on top — rendered at (P90 - P10)
     const p10Data: (number | null)[] = [
       ...data.historicalDemand.map(h => (h.p10 != null ? h.p10 : null)),
       ...data.forecastDemand.map(f => f.p10),
@@ -425,9 +524,6 @@ export class SalesPage implements OnInit {
       ...data.forecastDemand.map(f => Math.max(0, f.p90 - f.p10)),
     ];
 
-    // Build a raw value lookup for individual P10/P90 tooltip display
-    // For historical weeks: use h.p10 / h.p90 if available
-    // For forecast weeks: use f.p10 / f.p90 directly
     const rawP10: (number | null)[] = [
       ...data.historicalDemand.map(h => h.p10 ?? null),
       ...data.forecastDemand.map(f => f.p10),
@@ -440,12 +536,17 @@ export class SalesPage implements OnInit {
     const option: EChartsOption = {
       tooltip: {
         trigger: 'axis',
-        axisPointer: { type: 'line' },
+        axisPointer: { type: 'line', lineStyle: { color: '#cbd5e1', type: 'dashed' } },
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
         formatter: (params: unknown) => {
           if (!Array.isArray(params) || params.length === 0) return '';
           const items = params as EChartsTooltipParam[];
           const axisIndex = xLabels.indexOf(items[0].axisValue ?? '');
-          let res = `<div style="font-weight:600;margin-bottom:4px;">${items[0].axisValue ?? ''}</div>`;
+          let res = `<div style="font-weight:700;margin-bottom:6px;color:#0f172a;">${items[0].axisValue ?? ''}</div>`;
 
           for (const item of items) {
             if (!item.seriesName) continue;
@@ -453,22 +554,21 @@ export class SalesPage implements OnInit {
             if (item.value === null || item.value === undefined) continue;
 
             if (item.seriesName === 'Actual Sales') {
-              // Display-only integer formatting: Math.round() applied strictly at this UI layer
               const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
-              res += `<div><span style="display:inline-block;margin-right:4px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? ''};"></span>${item.seriesName}: <strong>${val} units</strong></div>`;
+              res += `<div style="margin-bottom:3px;"><span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#4f46e5'};"></span>${item.seriesName}: <strong style="color:#0f172a;">${val} units</strong></div>`;
             } else if (item.seriesName === 'P50 Median Forecast') {
               const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
               const p10Val = axisIndex >= 0 && rawP10[axisIndex] != null ? Math.round(rawP10[axisIndex]!).toLocaleString() : null;
               const p90Val = axisIndex >= 0 && rawP90[axisIndex] != null ? Math.round(rawP90[axisIndex]!).toLocaleString() : null;
 
-              res += `<div style="margin-top:2px;margin-bottom:4px;color:#2563eb;">` +
-                `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#2563eb'};"></span>` +
-                `Expected Demand: <span style="font-size:1.05em;font-weight:700;">${val} units</span></div>`;
+              res += `<div style="margin-top:4px;margin-bottom:4px;color:#4f46e5;">` +
+                `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#8b5cf6'};"></span>` +
+                `Expected Demand: <span style="font-size:1.05em;font-weight:700;color:#0f172a;">${val} units</span></div>`;
               if (p10Val !== null) {
-                res += `<div style="padding-left:16px;color:#6b7280;font-weight:400;font-size:0.9em;">Conservative Bound (P10): ${p10Val} units</div>`;
+                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">Conservative Bound (P10): <span style="color:#334155;">${p10Val} units</span></div>`;
               }
               if (p90Val !== null) {
-                res += `<div style="padding-left:16px;color:#6b7280;font-weight:400;font-size:0.9em;">Optimistic Bound (P90): ${p90Val} units</div>`;
+                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">Optimistic Bound (P90): <span style="color:#334155;">${p90Val} units</span></div>`;
               }
             }
           }
@@ -481,73 +581,75 @@ export class SalesPage implements OnInit {
           { name: 'P50 Median Forecast' },
           {
             name: 'Confidence Interval [P10–P90]',
-            itemStyle: { color: 'rgba(139, 92, 246, 0.4)' },
+            itemStyle: { color: 'rgba(139, 92, 246, 0.3)' },
           },
         ],
         bottom: 0,
         textStyle: { color: '#64748b', fontSize: 12 },
       },
       grid: {
-        left: '3%',
-        right: '4%',
+        left: '4%',
+        right: '5%',
         bottom: '14%',
-        top: '6%',
+        top: '14%',
         containLabel: true,
       },
       xAxis: {
         type: 'category',
         boundaryGap: false,
         data: xLabels,
-        name: 'Week Start (Mondays)',
+        name: 'Timeline (Weeks)',
         nameLocation: 'middle',
-        nameGap: 30,
-        nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 'bold' },
-        axisLine: { lineStyle: { color: '#cbd5e1' } },
-        axisLabel: { color: '#64748b', fontSize: 11 },
+        nameGap: 34,
+        nameTextStyle: { color: 'var(--surface-600)', fontSize: 12, fontWeight: 600 },
+        axisLine: { lineStyle: { color: 'var(--surface-200)' } },
+        axisLabel: { color: 'var(--surface-500)', fontSize: 11 },
       },
       yAxis: {
         type: 'value',
         name: 'Demand (Units)',
-        nameLocation: 'middle',
-        nameGap: 40,
-        nameRotate: 90,
-        nameTextStyle: { color: '#64748b', fontSize: 11, fontWeight: 'bold' },
+        nameLocation: 'end',
+        nameTextStyle: { color: 'var(--surface-600)', fontSize: 12, fontWeight: 600, padding: [0, 0, 0, 10] },
         axisLine: { show: false },
-        splitLine: { lineStyle: { color: '#f1f5f9' } },
-        // Display-only integer formatting: Y-axis labels rounded to whole integers
+        splitLine: { lineStyle: { color: 'var(--surface-100)', type: 'dashed' } },
         axisLabel: {
-          color: '#64748b',
+          color: 'var(--surface-500)',
           fontSize: 11,
           formatter: (value: number) => Math.round(value).toLocaleString(),
         },
         minInterval: 1,
       },
       series: [
-        // 1. Historical actual demand — solid blue
         {
           name: 'Actual Sales',
           type: 'line',
           data: historicalData,
+          smooth: true,
           symbol: 'circle',
-          symbolSize: 6,
-          itemStyle: { color: '#3b82f6' },
-          lineStyle: { width: 3, color: '#3b82f6' },
+          symbolSize: 7,
+          itemStyle: { color: '#4f46e5', borderColor: '#ffffff', borderWidth: 2 },
+          lineStyle: { width: 2.5, color: '#4f46e5' },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+              { offset: 0, color: 'rgba(79, 70, 229, 0.14)' },
+              { offset: 1, color: 'rgba(79, 70, 229, 0)' },
+            ]),
+          },
           connectNulls: false,
           z: 3,
         },
-        // 2. P50 median forecast (+ past P50 overlay for historical weeks) — dashed purple
         {
           name: 'P50 Median Forecast',
           type: 'line',
           data: p50Data,
+          smooth: true,
           symbol: 'circle',
-          symbolSize: 5,
-          itemStyle: { color: '#8b5cf6' },
+          symbolSize: 6,
+          itemStyle: { color: '#8b5cf6', borderColor: '#ffffff', borderWidth: 2 },
           lineStyle: { width: 2.5, type: 'dashed', color: '#8b5cf6' },
           connectNulls: false,
           z: 3,
         },
-        // 3. P10 base — invisible bottom boundary of the confidence band
         {
           name: 'P10 Base',
           type: 'line',
@@ -559,7 +661,6 @@ export class SalesPage implements OnInit {
           connectNulls: false,
           z: 1,
         },
-        // 4. P90 delta (P90 - P10) — visible band fill on top of P10 base
         {
           name: 'Confidence Interval [P10–P90]',
           type: 'line',
@@ -568,8 +669,7 @@ export class SalesPage implements OnInit {
           symbol: 'none',
           stack: 'confidence-band',
           areaStyle: {
-            // Match legend swatch color to chart fill
-            color: 'rgba(139, 92, 246, 0.4)',
+            color: 'rgba(139, 92, 246, 0.12)',
           },
           connectNulls: false,
           z: 1,
@@ -577,10 +677,7 @@ export class SalesPage implements OnInit {
       ],
     };
 
-    // Mark historical vs forecast boundary with a visual divider line
     if (histLen > 0 && histLen < totalLen) {
-      option.visualMap = undefined;
-      // Use markLine on Actual Sales series to indicate forecast start
       if (Array.isArray(option.series) && option.series.length > 0) {
         const firstSeries = option.series[0] as Record<string, unknown>;
         firstSeries['markLine'] = {
@@ -591,7 +688,7 @@ export class SalesPage implements OnInit {
           label: {
             show: true,
             position: 'insideEndTop',
-            formatter: 'Forecast →',
+            formatter: 'Forecast Horizon →',
             color: '#94a3b8',
             fontSize: 10,
           },
@@ -600,6 +697,54 @@ export class SalesPage implements OnInit {
     }
 
     this.echartsOption.set(option);
+  }
+
+  getDosBadgeClass(dos: number | null): string {
+    if (dos === null) return 'badge-neutral';
+    if (dos < 7) return 'dos-critical';
+    if (dos < 28) return 'dos-reorder';
+    if (dos <= 70) return 'dos-optimal';
+    return 'dos-excess';
+  }
+
+  getDosLabel(dos: number | null): string {
+    if (dos === null) return 'No Demand';
+    if (dos < 7) return 'Critical Depletion';
+    if (dos < 28) return 'Reorder Window';
+    if (dos <= 70) return 'Optimal Buffer';
+    return 'Excess / Overstock';
+  }
+
+  getSafetyStockBadgeClass(status: string | null): string {
+    if (!status) return 'badge-neutral';
+    switch (status.toLowerCase()) {
+      case 'critical':
+        return 'safety-critical';
+      case 'lean':
+        return 'safety-lean';
+      case 'optimal':
+        return 'safety-optimal';
+      case 'excess':
+        return 'safety-excess';
+      default:
+        return 'badge-neutral';
+    }
+  }
+
+  getSafetyStockLabel(status: string | null): string {
+    if (!status) return 'No Buffer';
+    switch (status.toLowerCase()) {
+      case 'critical':
+        return 'Critical Buffer';
+      case 'lean':
+        return 'Lean Buffer';
+      case 'optimal':
+        return 'Optimal Buffer';
+      case 'excess':
+        return 'Excess Buffer';
+      default:
+        return 'Standard Buffer';
+    }
   }
 
   onPageChange(event: PaginatorState): void {

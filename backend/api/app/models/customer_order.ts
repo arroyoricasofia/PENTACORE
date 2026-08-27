@@ -2,7 +2,16 @@ import { CustomerOrderSchema } from '#database/schema'
 import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import ReleaseForm from '#models/release_form'
-import { belongsTo, column, computed, hasMany, manyToMany, beforeCreate } from '@adonisjs/lucid/orm'
+import {
+  belongsTo,
+  column,
+  computed,
+  hasMany,
+  manyToMany,
+  beforeCreate,
+  afterSave,
+  afterDelete,
+} from '@adonisjs/lucid/orm'
 import encryption from '@adonisjs/core/services/encryption'
 import CustomerOrderItem from '#models/customer_order_item'
 import CustomerCoupon from '#models/customer_coupon'
@@ -13,6 +22,7 @@ import { randomUUID } from 'node:crypto'
 import User from '#models/user'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 import PaymentApproval from '#models/payment_approval'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class CustomerOrder extends CustomerOrderSchema {
   @beforeCreate()
@@ -20,6 +30,12 @@ export default class CustomerOrder extends CustomerOrderSchema {
     if (!customerOrder.id) {
       customerOrder.id = randomUUID()
     }
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onCustomerOrderChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @column({ serializeAs: 'agentId' })
@@ -103,6 +119,12 @@ export default class CustomerOrder extends CustomerOrderSchema {
   })
   declare shippingAddress: string | null
 
+  @column({ serializeAs: 'shippingCityCode' })
+  declare shippingCityCode: string | null
+
+  @column({ serializeAs: 'shippingAddressId' })
+  declare shippingAddressId: string | null
+
   @column({
     prepare: (value) => (value !== null && value !== undefined ? encryption.encrypt(value) : null),
     consume: (value) => {
@@ -122,6 +144,9 @@ export default class CustomerOrder extends CustomerOrderSchema {
 
   @computed({ serializeAs: 'status' })
   get status(): CustomerOrderStatus | null {
+    if (this.latestStatus) {
+      return this.latestStatus as CustomerOrderStatus
+    }
     if (!this.statusHistory || this.statusHistory.length === 0) return null
 
     return this.statusHistory.sort((a, b) => b.createdAt!.toMillis() - a.createdAt!.toMillis())[0]

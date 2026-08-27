@@ -1,6 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { ChangeDetectorRef, Component, inject, OnInit } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { FloatLabelModule } from 'primeng/floatlabel';
 import { InputTextModule } from 'primeng/inputtext';
 import { CardModule } from 'primeng/card';
@@ -17,7 +17,7 @@ import { ConfirmationService } from 'primeng/api';
 import { SkeletonModule } from 'primeng/skeleton';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { Measurement, MeasurementAbbreviations, ProductUnit } from '@pentacore/models';
+import { ItemClass, Measurement, MeasurementAbbreviations, ProductUnit } from '@pentacore/models';
 import { CategoryCreateRequest } from '@pentacore/validators';
 import { CategoriesApiService } from '../../services/categories-api';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
@@ -26,6 +26,11 @@ const productUnitOptions = Object.entries(ProductUnit).map(([key, value]) => ({
   label: key.replace(/_/g, ' '),
   value: value,
 }));
+
+const itemClassOptions = [
+  { label: 'Light', value: ItemClass.LIGHT },
+  { label: 'Heavy', value: ItemClass.HEAVY },
+];
 
 interface Subcategory {
   id: string;
@@ -108,10 +113,13 @@ export class CreateCategory implements OnInit {
     label: opt.label.toLowerCase(),
   }));
 
+  itemClassOptions = itemClassOptions;
+
   constructor() {
     this.categoryForm = this.fb.group({
-      categoryName: [''],
-      measurement: [ProductUnit.PIECES],
+      categoryName: ['', Validators.required],
+      measurement: [ProductUnit.PIECES, Validators.required],
+      itemClass: [ItemClass.LIGHT, Validators.required],
     });
   }
 
@@ -221,6 +229,7 @@ export class CreateCategory implements OnInit {
       const formData = {
         name: formValue.categoryName,
         measurement: formValue.measurement,
+        itemClass: formValue.itemClass,
         subCategories:
           this.subcategories.length > 0 ? this.subcategories.map(s => s.name) : undefined,
         attributes:

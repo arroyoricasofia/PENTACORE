@@ -118,7 +118,9 @@
               <div class="col-content">
                 <div class="info-header">
                   <h3>{{ item.name }}</h3>
-                  <span class="price-ea">Php {{ getItemPrice(item) | number: '1.2-2' }}</span>
+                  <span class="price-ea"
+                    >Php {{ (getItemPrice(item) * item.quantity) | number: '1.2-2' }}</span
+                  >
                 </div>
 
                 <div class="specs-grid">
@@ -130,24 +132,31 @@
                   }
                 </div>
 
-                <div class="qty-bar">
-                  <button
-                    (click)="onDecrement(item)"
-                    [disabled]="
-                      store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
-                    "
-                  >
-                    -
-                  </button>
-                  <input type="number" [ngModel]="item.quantity" min="1" readonly />
-                  <button
-                    (click)="store.increment(item.id)"
-                    [disabled]="
-                      store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
-                    "
-                  >
-                    +
-                  </button>
+                <div class="flex align-items-center gap-2 flex-wrap">
+                  <div class="qty-bar">
+                    <button
+                      (click)="onDecrement(item)"
+                      [disabled]="
+                        store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+                      "
+                    >
+                      -
+                    </button>
+                    <input type="number" [ngModel]="item.quantity" min="1" readonly />
+                    <button
+                      (click)="store.increment(item.id)"
+                      [disabled]="
+                        store.updatingItemIds().includes(item.id) || store.isGlobalUpdating()
+                      "
+                    >
+                      +
+                    </button>
+                  </div>
+                  @if (item.measurement) {
+                    <span class="qty-uom-label text-xs font-semibold text-600">
+                      {{ item.quantity }} {{ item.measurement | formatMeasurement: item.quantity: false }}
+                    </span>
+                  }
                 </div>
               </div>
             </div>
@@ -174,7 +183,33 @@
               optionValue="value"
               placeholder="Select Warehouse"
               styleClass="w-full cart-warehouse-dropdown"
-            />
+              panelStyleClass="cart-warehouse-panel"
+            >
+              <!-- Selected value display -->
+              <ng-template #selectedItem let-opt>
+                <div class="warehouse-option-selected">
+                  <span class="warehouse-option-name">{{ opt.label }}</span>
+                </div>
+              </ng-template>
+              <!-- Dropdown option row -->
+              <ng-template #item let-opt>
+                <div class="warehouse-option-row">
+                  <span class="warehouse-option-name">{{ opt.label }}</span>
+                  @if (opt.address) {
+                    <span class="warehouse-option-address">
+                      <i class="pi pi-map-marker"></i> {{ opt.address }}
+                    </span>
+                  }
+                </div>
+              </ng-template>
+            </p-select>
+            @let whAddress = getSelectedWarehouseAddress();
+            @if (whAddress) {
+              <div class="warehouse-address-hint">
+                <i class="pi pi-map-marker"></i>
+                {{ whAddress }}
+              </div>
+            }
           </div>
         }
 
@@ -194,7 +229,7 @@
           [disabled]="store.selectedCount() === 0 || store.isAnythingUpdating()"
           [loading]="store.isAnythingUpdating()"
           severity="primary"
-          [rounded]="true"
+          styleClass="w-full"
         />
       </div>
     </aside>

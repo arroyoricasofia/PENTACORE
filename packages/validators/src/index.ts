@@ -28,6 +28,7 @@ export * from './guest_customers/guest_customer_index_request.validator.js';
 // category
 export * from './category/categories_create.request.validator.js';
 export * from './category/categories_index_params.validator.js';
+export * from './category/category_update_item_class.request.validator.js';
 
 // inventory
 export * from './inventory/inventory_index_params.validator.js';
@@ -234,3 +235,11 @@ export * from './brand_setting/brand_setting_request.validator.js';
 
 // Customer Product Discounts
 export * from './customer_product_discount/customer_product_discount.validator.js';
+
+// Shipping Zones
+export * from './shipping_zones/shipping_zone_index_params.validator.js';
+export * from './shipping_zones/shipping_zone_create.request.validator.js';
+export * from './shipping_zones/shipping_zone_update.request.validator.js';
+export * from './shipping_zones/shipping_zone_cities.request.validator.js';
+export * from './shipping_zones/shipping_zone_rates.request.validator.js';
+export * from './shipping_zones/shipping_fee_calculate_params.validator.js';

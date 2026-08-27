@@ -21,6 +21,7 @@ import { CustomerOrder, RefundType } from '@pentacore/models';
 import { RefundRequestCreateRequest } from '@pentacore/validators';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 
 export interface ItemSelection {
   orderItemId: number;
@@ -31,6 +32,8 @@ export interface ItemSelection {
   name: string;
   variationName: string;
   imageUrl: string;
+  measurement?: string | null;
+  increment?: number | null;
 }
 
 @Component({
@@ -45,6 +48,7 @@ export interface ItemSelection {
     ButtonModule,
     TextareaModule,
     Select,
+    FormatMeasurementPipe,
   ],
   templateUrl: './orders-request-return-page.html',
   styleUrl: './orders-request-return-page.scss',
@@ -151,6 +155,11 @@ export class OrdersRequestReturnPage implements OnInit {
           unitPrice: Number(item.unitPrice || 0),
           name: item.variation?.product?.name || 'Product',
           variationName: item.variation?.name || '',
+          measurement:
+            item.variation?.product?.measurement ||
+            item.variation?.product?.category?.measurement ||
+            null,
+          increment: item.variation?.product?.increment || 1,
           imageUrl:
             getImageUrl(
               item.variation?.image?.url ||

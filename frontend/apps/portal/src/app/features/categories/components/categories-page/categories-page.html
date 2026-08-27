@@ -91,6 +91,12 @@
               <div class="categoryRight">
                 <div class="badges">
                   <span class="badge mainBadge">Main Category</span>
+                  <span
+                    class="badge"
+                    [ngClass]="category.itemClass === ItemClass.HEAVY ? 'heavyBadge' : 'lightBadge'"
+                  >
+                    {{ category.itemClass === ItemClass.HEAVY ? 'Heavy' : 'Light' }}
+                  </span>
                   <span class="badge countBadge"
                     >{{ category.subCategories?.length || 0 }} Subcategories</span
                   >

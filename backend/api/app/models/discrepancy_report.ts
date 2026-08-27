@@ -1,5 +1,12 @@
 import { DiscrepancyReportSchema } from '#database/schema'
-import { beforeCreate, belongsTo, hasMany, manyToMany } from '@adonisjs/lucid/orm'
+import {
+  beforeCreate,
+  afterSave,
+  afterDelete,
+  belongsTo,
+  hasMany,
+  manyToMany,
+} from '@adonisjs/lucid/orm'
 import Variation from '#models/variation'
 import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relations'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
@@ -9,6 +16,7 @@ import Warehouse from '#models/warehouse'
 import File from '#models/file'
 import { FileResourceType } from '@pentacore/models'
 import InventoryOrder from '#models/inventory_order'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class DiscrepancyReport extends DiscrepancyReportSchema {
   static selfAssignPrimaryKey = true
@@ -16,6 +24,12 @@ export default class DiscrepancyReport extends DiscrepancyReportSchema {
   @beforeCreate()
   static assignUuid(discrepancyReport: DiscrepancyReport) {
     discrepancyReport.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onDiscrepancyReportChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @manyToMany(() => Variation, {

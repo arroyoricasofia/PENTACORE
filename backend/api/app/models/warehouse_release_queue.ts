@@ -1,8 +1,9 @@
 import { WarehouseReleaseQueueSchema } from '#database/schema'
 import Warehouse from '#models/warehouse'
 import CustomerOrder from '#models/customer_order'
-import { beforeCreate, belongsTo } from '@adonisjs/lucid/orm'
+import { beforeCreate, afterSave, afterDelete, belongsTo } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class WarehouseReleaseQueue extends WarehouseReleaseQueueSchema {
   @beforeCreate()
@@ -13,6 +14,12 @@ export default class WarehouseReleaseQueue extends WarehouseReleaseQueueSchema {
       .first()
 
     entry.position = last ? last.position + 1 : 1
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onReleaseQueueChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @belongsTo(() => Warehouse)

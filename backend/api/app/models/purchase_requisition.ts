@@ -1,5 +1,13 @@
 import { PurchaseRequisitionSchema } from '#database/schema'
-import { belongsTo, hasMany, hasOne, beforeCreate, column } from '@adonisjs/lucid/orm'
+import {
+  belongsTo,
+  hasMany,
+  hasOne,
+  beforeCreate,
+  afterSave,
+  afterDelete,
+  column,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import Warehouse from '#models/warehouse'
 import User from '#models/user'
@@ -8,6 +16,7 @@ import PurchaseOrder from '#models/purchase_order'
 import Supplier from '#models/supplier'
 import { randomUUID } from 'node:crypto'
 import { PurchaseOrderType } from '@pentacore/models'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class PurchaseRequisition extends PurchaseRequisitionSchema {
   static selfAssignPrimaryKey = true
@@ -18,6 +27,12 @@ export default class PurchaseRequisition extends PurchaseRequisitionSchema {
   @beforeCreate()
   static assignUuid(requisition: PurchaseRequisition) {
     requisition.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onPurchaseRequisitionChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @belongsTo(() => Warehouse)

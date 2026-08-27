@@ -21,8 +21,16 @@
             }"
             (click)="toggleMenuItem(item)"
           >
-            <i [class]="item.icon"></i>
+            <div class="sidebar-item-icon-wrapper">
+              <i [class]="item.icon"></i>
+              @if (isSidebarCollapsed && getBadgeCount(item.badgeKey) > 0) {
+                <span class="sidebar-badge-dot"></span>
+              }
+            </div>
             <span class="sidebar-item-text">{{ item.label }}</span>
+            @if (!isSidebarCollapsed && getBadgeCount(item.badgeKey) > 0) {
+              <span class="sidebar-badge">{{ formatBadge(getBadgeCount(item.badgeKey)) }}</span>
+            }
             @if (item.children && !isSidebarCollapsed) {
               <i
                 class="pi pi-angle-down sidebar-item-arrow"
@@ -44,6 +52,9 @@
                   >
                     <i [class]="child.icon"></i>
                     <span class="sidebar-item-text">{{ child.label }}</span>
+                    @if (getBadgeCount(child.badgeKey) > 0) {
+                      <span class="sidebar-badge sidebar-subitem-badge">{{ formatBadge(getBadgeCount(child.badgeKey)) }}</span>
+                    }
                   </a>
                 </li>
               }

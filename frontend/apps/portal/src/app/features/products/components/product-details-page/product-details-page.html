@@ -19,6 +19,15 @@
             [value]="product.type === 'fast moving' ? 'Fast Moving' : 'Slow Moving'"
             [style]="getTypeStyle(product.type)"
           />
+          @if (needsAttention(product)) {
+            <p-tag
+              value="Needs Attention"
+              icon="pi pi-exclamation-triangle"
+              [style]="getNeedsAttentionStyle()"
+              pTooltip="This product has one or more variations without a selling price set. It is hidden from customers in the store."
+              tooltipPosition="top"
+            />
+          }
         </div>
         @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {
           <p-button
@@ -108,10 +117,21 @@
     <div class="infoGrid">
       <span class="infoLabel">Status:</span>
       <span class="infoValue">
-        <p-tag
-          [value]="product.isActive ? 'Active' : 'Inactive'"
-          [style]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
-        />
+        <div style="display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+          <p-tag
+            [value]="product.isActive ? 'Active' : 'Inactive'"
+            [style]="getStatusStyle(product.isActive ? 'Active' : 'Inactive')"
+          />
+          @if (needsAttention(product)) {
+            <p-tag
+              value="Needs Attention"
+              icon="pi pi-exclamation-triangle"
+              [style]="getNeedsAttentionStyle()"
+              pTooltip="This product has one or more variations without a selling price set. It is hidden from customers in the store."
+              tooltipPosition="top"
+            />
+          }
+        </div>
       </span>
 
       <span class="infoLabel">Category:</span>
@@ -231,12 +251,23 @@
 
           <!-- Status: always static -->
           <td>
-            <p-tag
-              [value]="variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive')"
-              [style]="
-                getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))
-              "
-            />
+            <div style="display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+              <p-tag
+                [value]="variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive')"
+                [style]="
+                  getStatusStyle(variant.status ?? (variant.isAvailable ? 'Active' : 'Inactive'))
+                "
+              />
+              @if (isVariationUnpriced(variant)) {
+                <p-tag
+                  value="Needs Price"
+                  icon="pi pi-exclamation-triangle"
+                  [style]="getNeedsAttentionStyle()"
+                  pTooltip="No selling price set"
+                  tooltipPosition="top"
+                />
+              }
+            </div>
           </td>
 
           <!-- Actions -->

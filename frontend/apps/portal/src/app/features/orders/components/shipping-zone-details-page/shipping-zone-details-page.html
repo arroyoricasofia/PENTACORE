@@ -1,0 +1,620 @@
+<div class="shippingZoneDetailsPage">
+  <!-- Page Navigation & Header -->
+  <div class="pageHeader">
+    <div class="headerLeft">
+      <button type="button" class="backButton" (click)="navigateBack()">
+        <i class="pi pi-arrow-left"></i>
+        <span>Back to Delivery Settings</span>
+      </button>
+
+      <div class="titleRow">
+        <h1 class="pageTitle">{{ zoneName || 'Shipping Zone Details' }}</h1>
+
+        <div class="headerBadges">
+          @if (zone?.isDefault) {
+            <span class="defaultZoneBadge">
+              <i class="pi pi-shield"></i>
+              Default Rate
+            </span>
+          }
+
+          @if (isActive) {
+            <span class="statusBadge activeBadge">
+              <span class="statusDot active"></span>
+              Active
+            </span>
+          } @else {
+            <span class="statusBadge inactiveBadge">
+              <span class="statusDot inactive"></span>
+              Inactive
+            </span>
+          }
+
+          <span class="zoneIdTag">ID #{{ zoneId }}</span>
+        </div>
+      </div>
+
+      <p class="pageSubtitle">
+        Configure fulfillment warehouse delivery rates, active status, and covered geographical coverage.
+      </p>
+    </div>
+
+    <div class="headerActions">
+      @if (!zone?.isDefault) {
+        <p-button
+          label="Delete Zone"
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [loading]="isDeleting"
+          (onClick)="onDelete()"
+        />
+      }
+
+      <p-button
+        label="Discard"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!hasChanges() || isSaving"
+        (onClick)="discardChanges()"
+      />
+
+      <p-button
+        label="Save Changes"
+        icon="pi pi-check"
+        severity="primary"
+        [loading]="isSaving"
+        [disabled]="!hasChanges()"
+        (onClick)="onSave()"
+      />
+    </div>
+  </div>
+
+  @if (isLoadingData) {
+    <div class="skeletonGrid">
+      <p-skeleton height="140px" styleClass="mb-4 rounded-xl" />
+      <p-skeleton height="220px" styleClass="mb-4 rounded-xl" />
+      <p-skeleton height="380px" styleClass="rounded-xl" />
+    </div>
+  } @else {
+    <!-- Section 1: General Zone Information -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <div class="titleIcon generalIcon">
+          <i class="pi pi-info-circle"></i>
+        </div>
+        <div>
+          <h2 class="sectionTitle">Zone Information</h2>
+          <p class="sectionDesc">Manage the identity, name, and operational status of this shipping zone.</p>
+        </div>
+      </div>
+
+      <div class="sectionBody">
+        <div class="formGrid">
+          <div class="formField">
+            <label for="zoneNameInput" class="fieldLabel">
+              Zone Name <span class="requiredMarker">*</span>
+            </label>
+            <input
+              id="zoneNameInput"
+              type="text"
+              pInputText
+              [(ngModel)]="zoneName"
+              placeholder="e.g. Metro Manila Express Zone"
+              class="w-full font-medium"
+            />
+            <span class="fieldHelp">Descriptive identifier for this shipping zone.</span>
+          </div>
+
+          <div class="formField checkboxField">
+            <p class="fieldLabel">Zone Status</p>
+            <div class="statusToggleRow">
+              <p-checkbox
+                [(ngModel)]="isActive"
+                [binary]="true"
+                inputId="zoneActiveCheckbox"
+                [disabled]="!!zone?.isDefault"
+              />
+              <label for="zoneActiveCheckbox" class="cursor-pointer font-semibold text-slate-800">
+                Active Zone
+              </label>
+              @if (isActive) {
+                <span class="statusBadge activeBadge">
+                  <span class="statusDot active"></span>
+                  Active
+                </span>
+              } @else {
+                <span class="statusBadge inactiveBadge">
+                  <span class="statusDot inactive"></span>
+                  Inactive
+                </span>
+              }
+            </div>
+            @if (zone?.isDefault) {
+              <span class="fieldHelp">The Default Rate is permanently active and cannot be deactivated.</span>
+            } @else {
+              <span class="fieldHelp">Inactive zones will temporarily revert their covered cities to default rates.</span>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Fulfillment Warehouse Pricing Overrides -->
+    <div class="sectionCard mb-4">
+      <div class="sectionHeader">
+        <div class="titleIcon warehouseIcon">
+          <i class="pi pi-building"></i>
+        </div>
+        <div>
+          <h2 class="sectionTitle">Pricing</h2>
+          <p class="sectionDesc">
+            Configure delivery fees dispatched from each warehouse. Warehouses with custom rates disabled will automatically use the standard fallback rates.
+          </p>
+        </div>
+      </div>
+
+      <div class="sectionBody">
+        @if (warehouses.length === 0) {
+          <div class="noWarehouseWarning">
+            <i class="pi pi-exclamation-circle"></i>
+            <div>
+              <p class="font-medium">No active fulfillment warehouses found</p>
+              <p class="text-xs text-slate-500">Warehouse delivery rates can be configured once active fulfillment warehouses are added.</p>
+            </div>
+          </div>
+        } @else {
+          <div class="warehouseCardsGrid">
+            @for (wh of warehouses; track wh.id) {
+              @if (warehouseRatesMap[wh.id]) {
+                <div
+                  class="warehouseRateCard"
+                  [class.isDisabled]="!warehouseRatesMap[wh.id].enabled && !zone?.isDefault"
+                >
+                  <div class="whCardHeader">
+                    <div class="whHeaderLeft">
+                      <div class="whBadgeIcon">
+                        <i class="pi pi-building"></i>
+                      </div>
+                      <div>
+                        <div class="whName">{{ wh.name }}</div>
+                        <div class="whLocation">
+                          {{ wh.address?.cityMunicipality || wh.address?.street || 'Active Location' }}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div class="whHeaderRight">
+                      @if (!zone?.isDefault) {
+                        <div class="rateToggleRow">
+                          <p-checkbox
+                            [(ngModel)]="warehouseRatesMap[wh.id].enabled"
+                            [binary]="true"
+                            [inputId]="'wh-toggle-' + wh.id"
+                          />
+                          <label [for]="'wh-toggle-' + wh.id" class="toggleLabel cursor-pointer">
+                            {{ warehouseRatesMap[wh.id].enabled ? 'Custom Rates Active' : 'Use Default Rates' }}
+                          </label>
+                        </div>
+                      } @else {
+                        <span class="defaultRateBadge">
+                          <i class="pi pi-check-circle"></i> Standard Rate
+                        </span>
+                      }
+                    </div>
+                  </div>
+
+                  @if (warehouseRatesMap[wh.id].enabled || zone?.isDefault) {
+                    <div class="whRateInputsRow">
+                      <div class="whRateField">
+                        <p class="rateFieldLabel">Light Items Delivery Fee (₱)</p>
+                        <p-inputNumber
+                          [(ngModel)]="warehouseRatesMap[wh.id].lightCost"
+                          [min]="0"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          prefix="₱ "
+                          placeholder="0.00"
+                          inputStyleClass="w-full font-medium"
+                          styleClass="w-full"
+                        />
+                        <span class="rateHelp">For standard parcel items</span>
+                      </div>
+
+                      <div class="whRateField">
+                        <p class="rateFieldLabel">Heavy Items Delivery Fee (₱)</p>
+                        <p-inputNumber
+                          [(ngModel)]="warehouseRatesMap[wh.id].heavyCost"
+                          [min]="0"
+                          [minFractionDigits]="2"
+                          [maxFractionDigits]="2"
+                          prefix="₱ "
+                          placeholder="0.00"
+                          inputStyleClass="w-full font-medium"
+                          styleClass="w-full"
+                        />
+                        <span class="rateHelp">For bulky or heavy parcel items</span>
+                      </div>
+                    </div>
+                  } @else {
+                    <div class="whFallbackNotice">
+                      <i class="pi pi-shield text-xs mr-1 text-blue-600"></i>
+                      <span>Deliveries dispatched from <strong>{{ wh.name }}</strong> will use the Standard Fallback Zone rate.</span>
+                    </div>
+                  }
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Section 3: Covered Cities & Municipalities -->
+    <div class="sectionCard">
+      <div class="sectionHeader flexWrap">
+        <div class="titleWithBadge">
+          <div class="titleIcon coverageIcon">
+            <i class="pi pi-map-marker"></i>
+          </div>
+          <div>
+            <div class="badgeRow">
+              <h2 class="sectionTitle">Covered Cities & Municipalities</h2>
+              @if (!zone?.isDefault) {
+                <span class="selectionCountBadge">
+                  {{ selectedCitiesMap.size }} Assigned to this Zone
+                </span>
+              } @else {
+                <span class="selectionCountBadge defaultCoverageBadge">
+                  All Unassigned Cities
+                </span>
+              }
+            </div>
+            <p class="sectionDesc">
+              @if (zone?.isDefault) {
+                The Default Rate automatically covers all Philippine cities and municipalities that are not assigned to any Custom Shipping Zone.
+              } @else {
+                Manage cities assigned to this zone. You can filter by province, search, or assign unassigned / reassigned locations.
+              }
+            </p>
+          </div>
+        </div>
+
+        @if (!zone?.isDefault) {
+          <div class="bulkActionButtons">
+            <p-button
+              label="Select All in View"
+              icon="pi pi-check-square"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="filteredCities.length === 0"
+              (onClick)="selectAllFiltered()"
+            />
+            <p-button
+              label="Deselect in View"
+              icon="pi pi-stop"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="filteredCities.length === 0"
+              (onClick)="deselectAllFiltered()"
+            />
+            @if (selectedCitiesMap.size > 0) {
+              <p-button
+                label="Clear All Selected"
+                icon="pi pi-trash"
+                size="small"
+                severity="danger"
+                [text]="true"
+                (onClick)="clearAllSelected()"
+              />
+            }
+          </div>
+        }
+      </div>
+
+      <div class="sectionBody">
+        @if (zone?.isDefault) {
+          <!-- Informational Notice for Default Zone Coverage -->
+          <div class="defaultZoneCoverageNotice">
+            <div class="noticeIcon">
+              <i class="pi pi-globe"></i>
+            </div>
+            <div class="noticeText">
+              <h3 class="noticeTitle">Universal Nationwide Coverage</h3>
+              <p class="noticeBody">
+                The Default Zone applies to every customer shipping address across the Philippines unless an address matches a dedicated Custom Shipping Zone.
+              </p>
+              <div class="noticeActions">
+                <p-button
+                  label="Create Custom Shipping Zone"
+                  icon="pi pi-plus"
+                  size="small"
+                  severity="primary"
+                  [outlined]="true"
+                  (onClick)="navigateToCreateZone()"
+                />
+              </div>
+            </div>
+          </div>
+        } @else {
+          <!-- Custom Zone City Management Controls -->
+          <div class="coverageToolbar">
+            <div class="toolbarField">
+              <p class="toolbarLabel">
+                <i class="pi pi-list text-xs mr-1"></i>
+                Multi-Select (All {{ allCities.length }} Cities)
+              </p>
+              <p-multiSelect
+                [options]="filteredCities"
+                [(ngModel)]="selectedCityCodesArray"
+                (onChange)="onMultiSelectCityChange($event.value)"
+                optionLabel="name"
+                optionValue="code"
+                [filter]="true"
+                filterBy="name,province"
+                placeholder="Search & select cities from virtual list..."
+                [virtualScroll]="true"
+                [virtualScrollItemSize]="46"
+                scrollHeight="280px"
+                styleClass="w-full cityMultiSelect"
+                appendTo="body"
+                [maxSelectedLabels]="3"
+                selectedItemsLabel="{0} cities assigned"
+                [showToggleAll]="false"
+              >
+                <ng-template #item let-city>
+                  <div class="cityOptionRow">
+                    <div class="cityOptionLeft">
+                      <span class="cityOptionName">{{ city.name }}</span>
+                      @if (isCityInThisZone(city.code)) {
+                        <span class="thisZoneTag">
+                          <i class="pi pi-check"></i> In This Zone
+                        </span>
+                      } @else if (getOtherAssignedZone(city.code); as other) {
+                        <span class="assignedZoneTag" [title]="'Currently in ' + other.zoneName">
+                          <i class="pi pi-link"></i> {{ other.zoneName }}
+                        </span>
+                      }
+                    </div>
+                    <div class="cityOptionMeta">
+                      <span class="cityOptionProvince">{{ city.province || 'National' }}</span>
+                      @if (city.type) {
+                        <span class="cityOptionType">{{ city.type }}</span>
+                      }
+                    </div>
+                  </div>
+                </ng-template>
+              </p-multiSelect>
+            </div>
+
+            <div class="toolbarField">
+              <p class="toolbarLabel">
+                <i class="pi pi-filter text-xs mr-1"></i>
+                Filter by Province / Region
+              </p>
+              <p-select
+                [options]="provinceOptions"
+                [(ngModel)]="selectedProvinceCode"
+                optionLabel="label"
+                optionValue="value"
+                [filter]="true"
+                filterBy="label"
+                [virtualScroll]="true"
+                [virtualScrollItemSize]="38"
+                placeholder="All Provinces & Regions"
+                styleClass="w-full provinceSelect"
+                (onChange)="onProvinceChange()"
+              />
+            </div>
+
+            <div class="toolbarField">
+              <p class="toolbarLabel">
+                <i class="pi pi-search text-xs mr-1"></i>
+                Search in Grid
+              </p>
+              <p-inputGroup class="w-full">
+                <p-inputGroupAddon>
+                  <i class="pi pi-search"></i>
+                </p-inputGroupAddon>
+                <input
+                  pInputText
+                  type="text"
+                  [(ngModel)]="citySearchQuery"
+                  (input)="onCitySearchInput()"
+                  placeholder="Filter grid by name..."
+                />
+              </p-inputGroup>
+            </div>
+          </div>
+
+          <!-- Assignment Filter Pills Toolbar -->
+          <div class="assignmentFilterRow mb-3">
+            <span class="filterRowLabel">Filter Coverage:</span>
+            <div class="filterPillsGroup">
+              <button
+                type="button"
+                class="filterPillBtn"
+                [class.isActive]="assignmentFilter === 'ALL'"
+                (click)="setAssignmentFilter('ALL')"
+              >
+                All Cities ({{ allCities.length }})
+              </button>
+              <button
+                type="button"
+                class="filterPillBtn"
+                [class.isActive]="assignmentFilter === 'IN_THIS_ZONE'"
+                (click)="setAssignmentFilter('IN_THIS_ZONE')"
+              >
+                In This Zone ({{ selectedCitiesMap.size }})
+              </button>
+              <button
+                type="button"
+                class="filterPillBtn"
+                [class.isActive]="assignmentFilter === 'UNASSIGNED'"
+                (click)="setAssignmentFilter('UNASSIGNED')"
+              >
+                Unassigned Only
+              </button>
+              <button
+                type="button"
+                class="filterPillBtn"
+                [class.isActive]="assignmentFilter === 'OTHER_ZONES'"
+                (click)="setAssignmentFilter('OTHER_ZONES')"
+              >
+                In Other Zones ({{ otherAssignedCitiesMap.size }})
+              </button>
+            </div>
+          </div>
+
+          <!-- Selected Cities Pill Summary Tray -->
+          @if (selectedCitiesMap.size > 0) {
+            <div class="selectedCitiesTray">
+              <div class="trayHeader">
+                <span class="trayTitle">
+                  Assigned Cities ({{ selectedCitiesMap.size }})
+                </span>
+              </div>
+              <div class="selectedPillsList">
+                @for (city of getSelectedCitiesList(); track city.code) {
+                  <span class="cityPill" [class.isReassigned]="isCityInOtherZone(city.code)">
+                    <span>{{ city.name }}</span>
+                    @if (getOtherAssignedZone(city.code); as other) {
+                      <span class="pillReassignedText" [title]="'Reassigns from ' + other.zoneName">
+                        (from {{ other.zoneName }})
+                      </span>
+                    } @else if (city.province) {
+                      <span class="pillProvince">({{ city.province }})</span>
+                    }
+                    <button type="button" class="pillRemoveBtn" (click)="removeSelectedCity(city.code)">
+                      <i class="pi pi-times"></i>
+                    </button>
+                  </span>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Laid Out Cities Checkbox Grid with Infinite Auto-Scroll -->
+          <div class="citiesGridContainer" (scroll)="onGridScroll($event)">
+            <div class="gridHeaderBar">
+              <span class="gridStatusText">
+                Showing {{ visibleGridCities.length }} of {{ filteredCities.length }} cities
+                @if (selectedProvinceCode) {
+                  in selected province
+                }
+                @if (assignmentFilter !== 'ALL') {
+                  ({{ assignmentFilter === 'IN_THIS_ZONE' ? 'In This Zone' : assignmentFilter === 'UNASSIGNED' ? 'Unassigned' : 'In Other Zones' }})
+                }
+              </span>
+            </div>
+
+            @if (filteredCities.length === 0) {
+              <div class="emptyCitiesState">
+                <i class="pi pi-search text-2xl text-slate-400 mb-2"></i>
+                <p class="font-medium text-slate-700">No cities found matching your filter</p>
+                <p class="text-xs text-slate-500">Try adjusting your search query, coverage filter, or province dropdown.</p>
+              </div>
+            } @else {
+              <div class="citiesGrid">
+                @for (city of visibleGridCities; track city.code) {
+                  <div
+                    class="cityCheckboxCard"
+                    [class.isSelected]="isCitySelected(city.code)"
+                    [class.isAlreadyAssigned]="isCityInOtherZone(city.code)"
+                    role="button"
+                    tabindex="0"
+                    (click)="toggleCity(city)"
+                    (keydown.enter)="toggleCity(city)"
+                  >
+                    <div class="cityCardContent">
+                      <p-checkbox
+                        [ngModel]="isCitySelected(city.code)"
+                        [binary]="true"
+                        [inputId]="'city-' + city.code"
+                        (click)="$event.stopPropagation()"
+                        (onChange)="toggleCity(city)"
+                      />
+                      <div class="cityCardDetails">
+                        <div class="cityNameRow">
+                          <span class="cityName" [title]="city.name">{{ city.name }}</span>
+                          @if (isCityInThisZone(city.code)) {
+                            <span class="thisZoneBadge">
+                              <i class="pi pi-check-circle"></i> In This Zone
+                            </span>
+                          } @else if (getOtherAssignedZone(city.code); as other) {
+                            <span class="assignedZoneBadge" [title]="'Assigned to ' + other.zoneName">
+                              <i class="pi pi-link"></i> {{ other.zoneName }}
+                            </span>
+                          }
+                        </div>
+
+                        <div class="cityMeta">
+                          @if (city.province) {
+                            <span class="provinceTag">{{ city.province }}</span>
+                          }
+                          @if (city.type) {
+                            <span class="typeTag">{{ city.type }}</span>
+                          }
+                          @if (isCitySelected(city.code) && getOtherAssignedZone(city.code); as other) {
+                            <span class="reassignedNoticeTag">
+                              <i class="pi pi-arrow-right-arrow-left"></i> Reassigns from {{ other.zoneName }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+
+              @if (hasMoreGridCities) {
+                <div class="autoScrollFooter">
+                  <i class="pi pi-spin pi-spinner text-blue-600 text-sm"></i>
+                  <span>Scroll down to load more ({{ filteredCities.length - visibleGridCities.length }} remaining)...</span>
+                </div>
+              }
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Bottom Actions Bar -->
+    <div class="bottomActionsBar mt-4">
+      @if (!zone?.isDefault) {
+        <p-button
+          label="Delete Zone"
+          icon="pi pi-trash"
+          severity="danger"
+          [outlined]="true"
+          [loading]="isDeleting"
+          (onClick)="onDelete()"
+        />
+      }
+
+      <p-button
+        label="Discard Changes"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="!hasChanges() || isSaving"
+        (onClick)="discardChanges()"
+      />
+
+      <p-button
+        label="Save Changes"
+        icon="pi pi-check"
+        severity="primary"
+        [loading]="isSaving"
+        [disabled]="!hasChanges()"
+        (onClick)="onSave()"
+      />
+    </div>
+  }
+
+  <p-toast />
+  <p-confirmDialog />
+</div>

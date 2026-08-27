@@ -130,6 +130,7 @@ export class ProductPage implements OnInit {
       increment: product.increment ?? 1,
       imageUrl: getImageUrl(variation.image?.url || product.images?.[0]),
       specs,
+      measurement: product.measurement,
     });
   }
 
@@ -173,6 +174,7 @@ export class ProductPage implements OnInit {
       increment: product.increment ?? 1,
       imageUrl: getImageUrl(variation.image?.url || product.images?.[0]),
       specs,
+      measurement: product.measurement,
     });
 
     void this.router.navigate(['/cart']);

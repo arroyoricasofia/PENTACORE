@@ -258,14 +258,36 @@
 
 .delivery-charge {
   display: flex;
-  align-items: center;
-  gap: 1rem;
-  label {
-    font-weight: 600;
-    color: #475569;
+  flex-direction: column;
+  gap: 0.5rem;
+
+  .delivery-charge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+
+    label {
+      font-weight: 600;
+      color: #475569;
+      margin-bottom: 0;
+    }
   }
-  input {
-    width: 120px;
+
+  p-inputgroup {
+    max-width: 220px;
+  }
+
+  .shipping-info-tag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    color: #1e40af;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 0.25rem 0.5rem;
+    width: fit-content;
   }
 }
 

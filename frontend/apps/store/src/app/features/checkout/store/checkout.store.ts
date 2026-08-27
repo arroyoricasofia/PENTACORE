@@ -26,6 +26,7 @@ import {
   Variation,
   Warehouse,
   WarehouseAvailabilityStatus,
+  ShippingFeeCalculationResult,
 } from '@pentacore/models';
 import { CustomerOrderCreateRequest } from '@pentacore/validators';
 import { Router } from '@angular/router';
@@ -43,6 +44,9 @@ export interface CheckoutState {
   pickupAvailability: PickupAvailabilityResult[];
   customerProfile: CustomerProfile | null;
   cartItems: { variationId: number; quantity: number }[];
+  shippingFee: number;
+  shippingFeeDetails: ShippingFeeCalculationResult | null;
+  isLoadingShippingFee: boolean;
   isLoadingAddresses: boolean;
   isLoadingStocks: boolean;
   isLoadingPickupAvailability: boolean;
@@ -128,6 +132,9 @@ const initialState: CheckoutState = {
   pickupAvailability: [],
   customerProfile: null,
   cartItems: [],
+  shippingFee: 0,
+  shippingFeeDetails: null,
+  isLoadingShippingFee: false,
   isLoadingAddresses: false,
   isLoadingStocks: false,
   isLoadingPickupAvailability: false,
@@ -240,7 +247,10 @@ export const CheckoutStore = signalStore(
   })),
   withMethods(store => ({
     setFulfillmentMethod: (method: DeliveryMethod) => {
-      patchState(store, { fulfillmentMethod: method });
+      patchState(store, {
+        fulfillmentMethod: method,
+        ...(method === DeliveryMethod.PICKUP ? { shippingFee: 0, shippingFeeDetails: null } : {}),
+      });
       if (!store.selectedWarehouse() && store.suggestedWarehouse()) {
         patchState(store, { selectedWarehouse: store.suggestedWarehouse() });
       }
@@ -571,6 +581,34 @@ export const CheckoutStore = signalStore(
           })
         )
       ),
+      calculateShippingFee: rxMethod<{
+        warehouseId: string;
+        cityCode: string;
+        variationIds: number[];
+      }>(
+        pipe(
+          tap(() => patchState(store, { isLoadingShippingFee: true })),
+          switchMap(params =>
+            checkoutApi.calculateShippingFee(params).pipe(
+              tapResponse({
+                next: res =>
+                  patchState(store, {
+                    shippingFee: Number(res.cost) || 0,
+                    shippingFeeDetails: res,
+                    isLoadingShippingFee: false,
+                  }),
+                error: () =>
+                  patchState(store, {
+                    shippingFee: 0,
+                    shippingFeeDetails: null,
+                    isLoadingShippingFee: false,
+                  }),
+              })
+            )
+          )
+        )
+      ),
+
       reset: () => patchState(store, initialState),
     })
   ),

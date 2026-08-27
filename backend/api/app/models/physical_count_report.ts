@@ -2,6 +2,8 @@ import { DateTime } from 'luxon'
 import {
   BaseModel,
   beforeCreate,
+  afterSave,
+  afterDelete,
   belongsTo,
   column,
   hasMany,
@@ -14,6 +16,7 @@ import Variation from '#models/variation'
 import PhysicalCountReportItem from '#models/physical_count_report_item'
 import { PhysicalCountReportStatus } from '@pentacore/models'
 import PhysicalCountVariance from '#models/physical_count_variance'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class PhysicalCountReport extends BaseModel {
   @column({ isPrimary: true })
@@ -49,6 +52,12 @@ export default class PhysicalCountReport extends BaseModel {
   @beforeCreate()
   static assignUuid(physicalCountReport: PhysicalCountReport) {
     physicalCountReport.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onPhysicalCountReportChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @belongsTo(() => User, { foreignKey: 'createdBy' })

@@ -103,6 +103,7 @@ export class QuotationDetailsPage implements OnInit {
   status = 'For Payment Review';
   orderId: string | null = null;
   order: QuotationDetail | null = null;
+  orderSignal = signal<QuotationDetail | null>(null);
   loading = false;
   isPaymentUnderReview = false;
   isPaymentForResubmission = false;
@@ -117,7 +118,7 @@ export class QuotationDetailsPage implements OnInit {
   readonly PaymentChannel = PaymentChannel;
   readonly PaymentDestination = PaymentDestination;
 
-  orderTotal = computed(() => Number(this.order?.totalAmount || 0));
+  orderTotal = computed(() => Number(this.orderSignal()?.totalAmount || 0));
   isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
 
   resolvedPaymentChannel = computed<PaymentChannel | null>(() => {
@@ -259,6 +260,7 @@ export class QuotationDetailsPage implements OnInit {
           }
 
           this.order = orderData as unknown as QuotationDetail;
+          this.orderSignal.set(this.order);
 
           this.isPaymentUnderReview = false;
           this.isPaymentForResubmission = false;

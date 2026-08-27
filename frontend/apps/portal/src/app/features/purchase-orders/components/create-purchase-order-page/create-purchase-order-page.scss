@@ -147,6 +147,7 @@
     font-weight: 600;
     color: #1d4ed8;
     text-align: left;
+    white-space: nowrap;
 
     &.colAmount,
     &.colUnit,
@@ -267,6 +268,7 @@
   td {
     padding: 0.85rem 1rem;
     vertical-align: middle;
+    white-space: nowrap;
   }
 
   .summaryLabel {

@@ -1,0 +1,447 @@
+.deliverySettingsPage {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding-bottom: 4rem;
+}
+
+.pageHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .pageTitle {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: #0f172a;
+    margin: 0;
+  }
+
+  .pageSubtitle {
+    font-size: 0.875rem;
+    color: #64748b;
+    margin: 0.25rem 0 0 0;
+  }
+}
+
+.sectionCard {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  overflow: hidden;
+  transition: all 0.2s ease;
+
+  .sectionHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid #f1f5f9;
+    background: #ffffff;
+    flex-wrap: wrap;
+    gap: 1rem;
+
+    &.cursorPointer {
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.15s ease;
+
+      &:hover {
+        background: #f8fafc;
+      }
+    }
+
+    .titleWithBadge {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+
+    .titleIcon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.25rem;
+      flex-shrink: 0;
+
+      &.defaultIcon {
+        background: #eff6ff;
+        color: #2563eb;
+        border: 1px solid #dbeafe;
+      }
+
+      &.customIcon {
+        background: #f0fdf4;
+        color: #16a34a;
+        border: 1px solid #dcfce7;
+      }
+    }
+
+    .badgeRow {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .sectionTitle {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: #1e293b;
+      margin: 0;
+    }
+
+    .sectionDesc {
+      font-size: 0.825rem;
+      color: #64748b;
+      margin: 0.35rem 0 0 0;
+      max-width: 650px;
+      line-height: 1.4;
+    }
+
+    .zoneCountBadge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.75rem;
+      font-weight: 700;
+      border-radius: 9999px;
+      padding: 0.15rem 0.6rem;
+      border: 1px solid #e2e8f0;
+    }
+
+    .headerActionsRight {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .toolbarActions {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+
+      .searchBox {
+        width: 240px;
+      }
+    }
+  }
+}
+
+// High Contrast Status Badges
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+
+  &.activeBadge {
+    background: #ecfdf5 !important;
+    color: #065f46 !important;
+    border: 1px solid #a7f3d0 !important;
+  }
+
+  &.fallbackBadge {
+    background: #eff6ff !important;
+    color: #1e40af !important;
+    border: 1px solid #bfdbfe !important;
+  }
+
+  &.inactiveBadge {
+    background: #fef2f2 !important;
+    color: #991b1b !important;
+    border: 1px solid #fecaca !important;
+  }
+}
+
+.statusDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+
+  &.active {
+    background: #10b981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+  }
+
+  &.inactive {
+    background: #ef4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+  }
+}
+
+// Dropdown Content
+.dropdownContent {
+  animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  border-top: 1px solid #f1f5f9;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+// Rates Matrix Container
+.ratesMatrixContainer {
+  padding: 1.25rem 1.5rem;
+
+  .matrixHeader {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 1.5rem;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  .matrixBody {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin-top: 0.75rem;
+  }
+
+  .matrixRow {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 1.5rem;
+    align-items: center;
+    padding: 0.875rem 0.75rem;
+    background: #f8fafc;
+    border: 1px solid #f1f5f9;
+    border-radius: 8px;
+    transition: all 0.2s ease;
+
+    &:hover {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+    }
+
+    .warehouseInfo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+
+      .whIcon {
+        width: 36px;
+        height: 36px;
+        border-radius: 8px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #475569;
+        font-size: 1rem;
+        flex-shrink: 0;
+      }
+
+      .whName {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #1e293b;
+      }
+
+      .whAddress {
+        font-size: 0.75rem;
+        color: #64748b;
+        margin-top: 0.1rem;
+      }
+    }
+
+    .rateControl {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+
+      .rateHelp {
+        font-size: 0.7rem;
+        color: #94a3b8;
+      }
+    }
+  }
+
+  .matrixFooter {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #f1f5f9;
+  }
+}
+
+.noWarehouseWarning {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.25rem 1.5rem;
+  background: #fffbeb;
+  border-bottom: 1px solid #fef3c7;
+  color: #b45309;
+
+  i {
+    font-size: 1.5rem;
+  }
+}
+
+// Table
+.tableResponsive {
+  overflow-x: auto;
+}
+
+.zonesTable {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+
+  th {
+    padding: 0.875rem 1.5rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #64748b;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+  }
+
+  td {
+    padding: 1rem 1.5rem;
+    font-size: 0.875rem;
+    color: #334155;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+
+  .zoneTableRow {
+    transition: background-color 0.15s ease;
+
+    &:hover {
+      background-color: #f8fafc;
+    }
+  }
+
+  .zoneNameButton {
+    background: none;
+    border: none;
+    padding: 0;
+    font-size: 0.925rem;
+    font-weight: 600;
+    color: #1e293b;
+    cursor: pointer;
+    text-align: left;
+    transition: color 0.15s ease;
+
+    &:hover {
+      color: #2563eb;
+      text-decoration: underline;
+    }
+  }
+
+  .citiesCountTag,
+  .ratesCountTag {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #475569;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 0.25rem 0.6rem;
+    border-radius: 6px;
+  }
+
+  .actionsCell {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+  }
+}
+
+// Empty state
+.emptyZoneState {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3.5rem 1.5rem;
+  text-align: center;
+
+  .emptyIcon {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: #f1f5f9;
+    color: #94a3b8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .emptyTitle {
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: #1e293b;
+    margin: 0 0 0.5rem 0;
+  }
+
+  .emptyDesc {
+    font-size: 0.875rem;
+    color: #64748b;
+    max-width: 480px;
+    margin: 0 0 1.5rem 0;
+    line-height: 1.5;
+  }
+}
+
+@media (max-width: 768px) {
+  .ratesMatrixContainer {
+    .matrixHeader {
+      display: none;
+    }
+
+    .matrixRow {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+  }
+
+  .sectionCard .sectionHeader {
+    flex-direction: column;
+    align-items: flex-start;
+
+    .toolbarActions {
+      width: 100%;
+
+      .searchBox {
+        width: 100%;
+      }
+    }
+  }
+}

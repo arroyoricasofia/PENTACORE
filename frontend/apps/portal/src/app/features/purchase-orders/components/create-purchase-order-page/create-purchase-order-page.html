@@ -204,7 +204,7 @@
         }
 
         <tr class="chooseItemRow">
-          <td colspan="6">
+          <td [attr.colspan]="selectedPoType === PurchaseOrderType.BACKORDER ? 7 : 6">
             <div class="choose-item-wrap">
               <p-button
                 label="Add Item"
@@ -227,6 +227,9 @@
           <tr class="summaryRow">
             <td class="summaryLabel">Total</td>
             <td class="summaryValue colAmount">{{ totalQuantity }} units</td>
+            @if (selectedPoType === PurchaseOrderType.BACKORDER) {
+              <td class="colAmount"></td>
+            }
             <td class="colUnit"></td>
             <td class="colUnitPrice"></td>
             <td class="summaryGrandTotal colTotalPrice">₱{{ grandTotal | number: '1.2-2' }}</td>

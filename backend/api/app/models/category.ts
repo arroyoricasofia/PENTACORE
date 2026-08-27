@@ -8,7 +8,7 @@ import {
   beforeCreate,
 } from '@adonisjs/lucid/orm'
 import type { HasMany, HasManyThrough } from '@adonisjs/lucid/types/relations'
-import { ProductUnit } from '@pentacore/models'
+import { ItemClass, ProductUnit } from '@pentacore/models'
 import Attribute from '#models/attribute'
 import Product from '#models/product'
 import AttributeValue from '#models/attribute_value'
@@ -27,6 +27,9 @@ export default class Category extends BaseModel {
 
   @column()
   declare measurement: ProductUnit
+
+  @column()
+  declare itemClass: ItemClass
 
   @column()
   declare path: string

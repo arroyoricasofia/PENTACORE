@@ -49,18 +49,39 @@ class ModelManager:
 
     def load_latest(self) -> None:
         """
-        Scan the models/ directory and load the newest set of quantile booster
-        artifacts (*_model_p10.txt, *_model_p50.txt, *_model_p90.txt).
-        Silently skips if any artifact files are missing.
+        Query PostgreSQL for the active Champion model_version and load the
+        three quantile boosters and feature list directly from models/<model_version>/.
         """
-        model_dir = os.path.join(os.path.dirname(__file__), "models")
-        p10_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p10.txt")))
-        p50_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p50.txt")))
-        p90_files = sorted(glob.glob(os.path.join(model_dir, "*_model_p90.txt")))
-        feature_files = sorted(glob.glob(os.path.join(model_dir, "*_feature_cols.pkl")))
+        sql = text("""
+            SELECT model_version
+            FROM pipeline_runs
+            WHERE model_role = 'champion' AND status = 'success'
+            ORDER BY id DESC
+            LIMIT 1
+        """)
 
-        if not p10_files or not p50_files or not p90_files or not feature_files:
-            logger.warning("One or more quantile model artifacts missing — skipping hot-swap.")
+        model_version: str | None = None
+        try:
+            with SessionLocal() as session:
+                row = session.execute(sql).mappings().first()
+                if row:
+                    model_version = row["model_version"]
+        except Exception:
+            logger.exception("Failed to query active Champion from pipeline_runs.")
+            return
+
+        if not model_version:
+            logger.warning("No active Champion found in database — skipping hot-swap.")
+            return
+
+        model_dir = os.path.join(os.path.dirname(__file__), "models", model_version)
+        p10_path = os.path.join(model_dir, "model_p10.txt")
+        p50_path = os.path.join(model_dir, "model_p50.txt")
+        p90_path = os.path.join(model_dir, "model_p90.txt")
+        feature_path = os.path.join(model_dir, "feature_cols.pkl")
+
+        if not (os.path.exists(p10_path) and os.path.exists(p50_path) and os.path.exists(p90_path) and os.path.exists(feature_path)):
+            logger.warning("One or more quantile model artifacts missing in %s — skipping hot-swap.", model_dir)
             return
 
         def _load_booster(path: str) -> lgb.Booster:
@@ -69,11 +90,11 @@ class ModelManager:
             return lgb.Booster(model_str=model_str)
 
         try:
-            new_p10 = _load_booster(p10_files[-1])
-            new_p50 = _load_booster(p50_files[-1])
-            new_p90 = _load_booster(p90_files[-1])
+            new_p10 = _load_booster(p10_path)
+            new_p50 = _load_booster(p50_path)
+            new_p90 = _load_booster(p90_path)
 
-            with open(feature_files[-1], "rb") as f:
+            with open(feature_path, "rb") as f:
                 new_feature_cols = pickle.load(f)
 
             # Atomic replacement — all four attributes update together
@@ -82,13 +103,11 @@ class ModelManager:
             self.booster_p90 = new_p90
             self.feature_cols = new_feature_cols
             logger.info(
-                "Hot-swapped quantile models: P10=%s | P50=%s | P90=%s",
-                os.path.basename(p10_files[-1]),
-                os.path.basename(p50_files[-1]),
-                os.path.basename(p90_files[-1]),
+                "Hot-swapped quantile models from Champion %s: P10, P50, P90",
+                model_version,
             )
         except Exception:
-            logger.exception("Error during quantile model hot-swap.")
+            logger.exception("Error during quantile model hot-swap from %s.", model_dir)
 
 
 _model_manager = ModelManager()

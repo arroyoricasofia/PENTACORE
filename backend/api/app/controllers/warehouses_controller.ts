@@ -39,9 +39,8 @@ export default class WarehousesController {
     return philippines.id
   }
 
-  async index({ logger, request, response, bouncer }: HttpContext) {
+  async index({ logger, request, response }: HttpContext) {
     logger.trace('WarehousesController index called', { request })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.WAREHOUSE_READ)
     const validateParams = WarehouseIndexParamsSchema.safeParse(request.qs())
 
     if (!validateParams.success) {

@@ -2,6 +2,7 @@ import logger from '@adonisjs/core/services/logger'
 import transmit from '@adonisjs/transmit/services/main'
 import Notification from '#models/notification'
 import type { CreateNotificationRequest, NotificationsIndexRequest } from '@pentacore/validators'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export class NotificationsService {
   async index(userId: string, params: NotificationsIndexRequest) {
@@ -60,6 +61,8 @@ export class NotificationsService {
       type: 'new_notification',
       notification: notification.serialize(),
     })
+
+    void PortalBadgesService.invalidate()
 
     logger.info(
       { notificationId: notification.id },

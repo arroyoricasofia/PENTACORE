@@ -2,6 +2,7 @@
   {
     "name": "Marine Plywood",
     "measurement": "pieces",
+    "itemClass": "heavy",
     "subCategories": [
       { "name": "Melamine Laminated" },
       { "name": "PETG High Gloss" },
@@ -28,6 +29,7 @@
   {
     "name": "Medium Density Fiberboard",
     "measurement": "pieces",
+    "itemClass": "heavy",
     "subCategories": [],
     "attributes": [
       {
@@ -50,6 +52,7 @@
   {
     "name": "PVC Board",
     "measurement": "pieces",
+    "itemClass": "heavy",
     "subCategories": [],
     "attributes": [
       {
@@ -72,6 +75,7 @@
   {
     "name": "Plyboard",
     "measurement": "pieces",
+    "itemClass": "heavy",
     "subCategories": [{ "name": "Melamine Laminated" }],
     "attributes": [
       {
@@ -94,6 +98,7 @@
   {
     "name": "Laminated",
     "measurement": "pieces",
+    "itemClass": "heavy",
     "subCategories": [{ "name": "HPL" }],
     "attributes": [
       {
@@ -106,6 +111,7 @@
   {
     "name": "Edgeband",
     "measurement": "meters",
+    "itemClass": "light",
     "increment": 10,
     "subCategories": [{ "name": "PVC" }, { "name": "PETG" }, { "name": "HPL" }, { "name": "UV" }],
     "attributes": [

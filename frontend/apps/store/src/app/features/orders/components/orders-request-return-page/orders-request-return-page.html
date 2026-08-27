@@ -94,7 +94,9 @@
                 <div class="details">
                   <p class="p-name">{{ item.name }}</p>
                   <p class="p-meta">{{ item.variationName }}</p>
-                  <div class="price-info">Php {{ item.unitPrice | number: '1.2-2' }}</div>
+                  <div class="price-info">
+                    Php {{ (item.unitPrice * item.quantity) | number: '1.2-2' }}
+                  </div>
                 </div>
                 @if (item.selected) {
                   <div class="qty-control-box">
@@ -114,7 +116,12 @@
                         (click)="incrementQuantity(item.orderItemId)"
                       >+</button>
                     </div>
-                    <span class="max-qty-badge">/ {{ item.maxQuantity }}</span>
+                    <span class="max-qty-badge">
+                      / {{ item.maxQuantity }}
+                      @if (item.measurement) {
+                        {{ item.measurement | formatMeasurement: item.maxQuantity: false }}
+                      }
+                    </span>
                   </div>
                 }
               </div>

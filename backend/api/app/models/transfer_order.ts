@@ -20,7 +20,7 @@ export default class TransferOrder extends BaseModel {
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 
-  @belongsTo(() => InventoryOrder)
+  @belongsTo(() => InventoryOrder, { foreignKey: 'inventoryOrderId' })
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 
   @belongsTo(() => Warehouse, { foreignKey: 'fromWarehouseId' })

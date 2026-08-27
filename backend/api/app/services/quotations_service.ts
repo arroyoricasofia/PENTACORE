@@ -13,6 +13,7 @@ import PaymentApprovalHistory from '#models/payment_approval_history'
 import StocksService from '#services/stocks_service'
 import User from '#models/user'
 import Address from '#models/address'
+import PsgcCityMunicipality from '#models/psgc_city_municipality'
 import { toError } from '#helpers/to_error'
 import {
   CustomerOrderStatus,
@@ -126,7 +127,9 @@ export class QuotationsService {
         const minPurchase = Number.parseFloat(coupon.minimumPurchaseAmount) || 0
         if (subtotal >= minPurchase) {
           if (coupon.couponType === CouponType.PERCENTAGE && coupon.percentageCoupon) {
-            const percentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+            const rawPercentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
+            const percentage =
+              rawPercentage > 0 && rawPercentage <= 1 ? rawPercentage * 100 : rawPercentage
             discountTotal = subtotal * (percentage / 100)
           } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
             discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
@@ -164,6 +167,14 @@ export class QuotationsService {
         customerCouponId = customerCoupon.id
       }
 
+      let shippingCityCode: string | null = request.cityMunicipalityCode || request.cityCode || null
+      if (!shippingCityCode && request.cityMunicipality) {
+        const cityMatch = await PsgcCityMunicipality.query({ client: trx })
+          .whereRaw('LOWER(name) = ?', [request.cityMunicipality.trim().toLowerCase()])
+          .first()
+        shippingCityCode = cityMatch?.code || null
+      }
+
       const deliveryCharge = request.deliveryCharge ?? 0
       const includeVat = request.vat ?? true
       const VAT_RATE = includeVat ? 0.12 : 0
@@ -177,6 +188,8 @@ export class QuotationsService {
           warehouseId: request.warehouseId,
           shippingAddress: request.shippingAddress,
           billingAddress: request.billingAddress,
+          shippingCityCode,
+          shippingAddressId: request.shippingAddressId ?? null,
           customerEmail: request.customerEmail,
           customerPhone: request.customerPhone,
           shippingMethod: request.shippingMethod,
@@ -237,11 +250,14 @@ export class QuotationsService {
               userId: user.id,
               addressLine: request.addressLine,
               barangay: request.barangay || '',
+              barangayCode: request.barangayCode || null,
               cityMunicipality: request.cityMunicipality,
+              cityMunicipalityCode: shippingCityCode,
               province: request.province || '',
+              provinceCode: request.provinceCode || null,
               countryId: 1, // Default PH mapping
               street: '',
-              postalCode: '0000',
+              postalCode: request.postalCode || '0000',
             },
             { client: trx }
           )
@@ -249,6 +265,11 @@ export class QuotationsService {
           user.customerProfile.defaultShippingAddressId = newAddress.id
           user.customerProfile.defaultBillingAddressId = newAddress.id
           await user.customerProfile.save()
+
+          if (!order.shippingAddressId) {
+            order.shippingAddressId = newAddress.id
+            await order.save()
+          }
         }
 
         if (request.socials && request.socials.length > 0) {
@@ -431,7 +452,7 @@ export class QuotationsService {
 
     try {
       const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
 
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -522,7 +543,7 @@ export class QuotationsService {
 
     try {
       const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
 
       const pdfBuffer = await page.pdf({
         width: '210mm',

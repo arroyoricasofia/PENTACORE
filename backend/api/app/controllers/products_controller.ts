@@ -11,7 +11,7 @@ import {
 import { z } from 'zod'
 import { parseError } from '#helpers/error_narrowing'
 import UnifiedPolicy from '#policies/unified_policy'
-import { PermissionAction } from '@pentacore/models'
+import { PermissionAction, UserType } from '@pentacore/models'
 
 @inject()
 export default class ProductsController {
@@ -27,7 +27,15 @@ export default class ProductsController {
     }
 
     await auth.check()
-    const products = await this.products.productsIndex(validateParams.data, auth.user?.id)
+    const user = auth.user
+    const isStaff = !!(
+      user &&
+      (user.userType === UserType.EMPLOYEE ||
+        user.userType === UserType.ROOT ||
+        user.userType === UserType.SYSTEM_ADMIN ||
+        user.userType === UserType.STAFF)
+    )
+    const products = await this.products.productsIndex(validateParams.data, user?.id, isStaff)
     logger.trace('Successfully retrieved products', products)
     return response.ok(products)
   }

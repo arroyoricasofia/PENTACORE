@@ -34,6 +34,7 @@ export interface CartItem {
   imageUrl: string;
   selected: boolean;
   specs: { label: string; value: string }[];
+  measurement?: string | null;
   rawVariation?: CartItemDto['variation'];
 }
 
@@ -47,6 +48,7 @@ export interface AddGuestCartItemPayload {
   increment?: number;
   imageUrl?: string;
   specs?: { label: string; value: string }[];
+  measurement?: string | null;
 }
 
 export interface CartState {
@@ -107,6 +109,10 @@ function mapDtoToUi(dto: CartItemDto): CartItem {
           value: av.value,
         })
       ) || [],
+    measurement:
+      dto.variation?.product?.measurement ||
+      dto.variation?.product?.category?.measurement ||
+      null,
     rawVariation: dto.variation,
   };
 }
@@ -124,6 +130,22 @@ export interface CartWarehouseInfo {
   id: string;
   name: string;
   isDefault: boolean;
+  /** Compact human-readable address string, e.g. "123 Main St, Dasmarinas, Cavite" */
+  address?: string;
+}
+
+function formatWarehouseAddress(addr: Record<string, unknown> | null | undefined): string {
+  if (!addr) return '';
+  const parts: string[] = [];
+  const line = (addr['addressLine'] ?? addr['address_line']) as string | undefined;
+  const barangay = addr['barangay'] as string | undefined;
+  const city = (addr['cityMunicipality'] ?? addr['city_municipality']) as string | undefined;
+  const province = addr['province'] as string | undefined;
+  if (line?.trim()) parts.push(line.trim());
+  if (barangay?.trim()) parts.push(barangay.trim());
+  if (city?.trim()) parts.push(city.trim());
+  if (province?.trim() && province.trim().toLowerCase() !== city?.trim().toLowerCase()) parts.push(province.trim());
+  return parts.join(', ');
 }
 
 export function extractWarehouses(items: CartItem[]): CartWarehouseInfo[] {
@@ -134,10 +156,12 @@ export function extractWarehouses(items: CartItem[]): CartWarehouseInfo[] {
         const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
         const whId = String(p.warehouseId || wh?.['id'] || '');
         if (whId && !map.has(whId)) {
+          const addr = (wh?.['address'] ?? (p.warehouse as unknown as Record<string, unknown>)?.['address']) as Record<string, unknown> | null | undefined;
           map.set(whId, {
             id: whId,
             name: (wh?.['name'] as string) || p.warehouse?.name || `Warehouse ${whId.substring(0, 6)}`,
             isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? p.warehouse?.isDefault ?? false),
+            address: formatWarehouseAddress(addr),
           });
         }
       }
@@ -230,6 +254,7 @@ export const CartStore = signalStore(
       return store.availableWarehouses().map(wh => ({
         label: wh.isDefault ? `${wh.name} (Default)` : wh.name,
         value: wh.id,
+        address: wh.address ?? '',
       }));
     }),
 
@@ -353,6 +378,7 @@ export const CartStore = signalStore(
               imageUrl: payload.imageUrl || '',
               selected: true,
               specs: payload.specs || [],
+              measurement: payload.measurement || null,
             };
             updated = [...currentItems, newItem];
           }
@@ -405,6 +431,7 @@ export const CartStore = signalStore(
                     imageUrl: guestPayload.imageUrl || '',
                     selected: true,
                     specs: guestPayload.specs || [],
+                    measurement: guestPayload.measurement || null,
                   };
                   updated.push(newItem);
                 }

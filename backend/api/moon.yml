@@ -38,7 +38,7 @@ tasks:
       CI: 'true'
 
   db:
-    script: 'node ace db:wipe && node ace migration:run && node ace db:seed && node ace sync:psgc && node ace permissions:sync  '
+    script: 'node ace db:wipe ; node ace migration:run ; node ace db:seed ; node ace sync:psgc ; node ace permissions:sync'
     options:
       runInCI: false
     env:

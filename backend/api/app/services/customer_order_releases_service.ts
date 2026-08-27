@@ -60,7 +60,7 @@ export class CustomerOrderReleasesService {
 
     const query = CustomerOrder.query()
       .preload('customer')
-      .preload('statusHistory')
+      .preload('statusHistory', (q) => q.orderBy('created_at', 'desc').limit(5))
       .preload('warehouse')
 
     if (request.warehouseId) {
@@ -83,24 +83,15 @@ export class CustomerOrderReleasesService {
       // For the remaining list, prioritize "in transit" then actionable statuses first
       query.orderByRaw(`
         CASE
-          WHEN (
-            SELECT status FROM order_status_histories
-            WHERE order_status_histories.order_id = customer_orders.id
-            ORDER BY created_at DESC LIMIT 1
-          ) = 'in transit' THEN 1
-          WHEN (
-            SELECT status FROM order_status_histories
-            WHERE order_status_histories.order_id = customer_orders.id
-            ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 2
+          WHEN customer_orders.latest_status = 'in transit' THEN 1
+          WHEN customer_orders.latest_status IN ('for pickup', 'for delivery') THEN 2
           ELSE 3
         END ASC
       `)
     } else {
-      // If no warehouse selected, we still prioritize items that are in ANY queue,
+      // If no warehouse selected, prioritize items in ANY queue,
       // then in transit, then actionable statuses, then the rest.
-      query.orderByRaw(
-        `
+      query.orderByRaw(`
         CASE
           WHEN EXISTS (
             SELECT 1 FROM warehouse_release_queues wrq
@@ -114,69 +105,38 @@ export class CustomerOrderReleasesService {
               AND wrq.completed_at IS NULL
               AND wrq.status = 'waiting'
           ) THEN 2
-          WHEN (
-            SELECT status FROM order_status_histories
-            WHERE order_status_histories.order_id = customer_orders.id
-            ORDER BY created_at DESC LIMIT 1
-          ) = 'in transit' THEN 3
-          WHEN (
-            SELECT status FROM order_status_histories
-            WHERE order_status_histories.order_id = customer_orders.id
-            ORDER BY created_at DESC LIMIT 1
-          ) IN ('for pickup', 'for delivery') THEN 4
+          WHEN customer_orders.latest_status = 'in transit' THEN 3
+          WHEN customer_orders.latest_status IN ('for pickup', 'for delivery') THEN 4
           ELSE 5
         END ASC
-      `
-      )
+      `)
     }
 
     query
       .orderBy('created_at', 'desc')
-      .whereNotIn(
-        db.raw(
-          `(
-          SELECT status
-          FROM order_status_histories
-          WHERE order_status_histories.order_id = customer_orders.id
-          ORDER BY created_at DESC
-          LIMIT 1
-        )`
-        ),
-        [
-          CustomerOrderStatus.PENDING,
-          CustomerOrderStatus.PENDING_PAYMENT,
-          CustomerOrderStatus.AWAITING_STOCK,
-        ]
-      )
+      .whereNotIn('latest_status', [
+        CustomerOrderStatus.PENDING,
+        CustomerOrderStatus.PENDING_PAYMENT,
+        CustomerOrderStatus.AWAITING_STOCK,
+      ])
       .where((builder) => {
         builder
-          .whereNotIn(
-            db.raw(
-              `(
-              SELECT status
-              FROM order_status_histories
-              WHERE order_status_histories.order_id = customer_orders.id
-              ORDER BY created_at DESC
-              LIMIT 1
-            )`
-            ),
-            [
-              CustomerOrderStatus.CANCEL_REQUESTED,
-              CustomerOrderStatus.CANCELLED,
-              CustomerOrderStatus.FOR_RETURN,
-              CustomerOrderStatus.RETURNED,
-              CustomerOrderStatus.PARTIALLY_RETURNED,
-            ]
-          )
+          .whereNotIn('latest_status', [
+            CustomerOrderStatus.CANCEL_REQUESTED,
+            CustomerOrderStatus.CANCELLED,
+            CustomerOrderStatus.FOR_RETURN,
+            CustomerOrderStatus.RETURNED,
+            CustomerOrderStatus.PARTIALLY_RETURNED,
+          ])
           .orWhereHas('releaseForms', () => {})
       })
 
     if (request.query) {
       const q = request.query
-      query.where((builder: any) => {
+      query.where((builder) => {
         builder
           .whereRaw('customer_orders.tracking_id_number::text ILIKE ?', [`%${q}%`])
-          .orWhereHas('customer', (customerQuery: any) => {
+          .orWhereHas('customer', (customerQuery) => {
             customerQuery
               .whereILike('first_name', `%${q}%`)
               .orWhereILike('last_name', `%${q}%`)
@@ -184,7 +144,7 @@ export class CustomerOrderReleasesService {
           })
           .orWhereILike('customer_email', `%${q}%`)
           .orWhereILike('customer_phone', `%${q}%`)
-          .orWhereHas('releaseForms', (releaseQuery: any) => {
+          .orWhereHas('releaseForms', (releaseQuery) => {
             releaseQuery.whereRaw('release_number::text ILIKE ?', [`%${q}%`])
           })
       })
@@ -208,17 +168,7 @@ export class CustomerOrderReleasesService {
     }
 
     if (request.status && request.status.length > 0) {
-      const placeholders = request.status.map(() => '?').join(', ')
-      query.whereRaw(
-        `(
-          SELECT status
-          FROM order_status_histories
-          WHERE order_status_histories.order_id = customer_orders.id
-          ORDER BY created_at DESC
-          LIMIT 1
-        ) IN (${placeholders})`,
-        request.status
-      )
+      query.whereIn('latest_status', request.status)
     }
 
     logger.info('Successfully fetched customer orders for releases, applying pagination')
@@ -786,7 +736,7 @@ export class CustomerOrderReleasesService {
 
     try {
       const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
 
       const pdfBuffer = await page.pdf({
         format: 'A4',
@@ -946,7 +896,7 @@ export class CustomerOrderReleasesService {
 
     try {
       const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'networkidle0' })
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
 
       const pdfBuffer = await page.pdf({
         width: '210mm',

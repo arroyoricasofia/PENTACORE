@@ -21,6 +21,10 @@
       </div>
       <div class="basicInfoField">
         <p-skeleton width="7rem" height="0.9rem" />
+        <p-skeleton width="200px" height="2.5rem" borderRadius="6px" />
+      </div>
+      <div class="basicInfoField">
+        <p-skeleton width="7rem" height="0.9rem" />
         <p-skeleton width="10rem" height="0.8rem" />
         <div style="display: flex; gap: 0.5rem; margin-bottom: 0.25rem">
           <p-skeleton width="6rem" height="1.75rem" borderRadius="1rem" />
@@ -106,6 +110,22 @@
             optionLabel="label"
             optionValue="value"
             placeholder="Select product unit"
+            [style]="{ width: '200px' }"
+            appendTo="body"
+          />
+        </div>
+
+        <!-- Item Class / Weight Category -->
+        <div class="basicInfoField">
+          <label class="fieldLabel" for="category-item-class-select">Item Class</label>
+          <p class="fieldHint">Weight classification for calculating delivery & shipping fees.</p>
+          <p-select
+            id="category-item-class-select"
+            [options]="itemClassOptions"
+            formControlName="itemClass"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select item class"
             [style]="{ width: '200px' }"
             appendTo="body"
           />

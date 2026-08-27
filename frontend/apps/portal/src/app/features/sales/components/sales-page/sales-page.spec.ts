@@ -55,6 +55,15 @@ describe('SalesPage', () => {
     getHistoricalDemand: vi.fn().mockReturnValue(of([])),
     getPredictions: vi.fn().mockReturnValue(of([])),
     getSkuMetrics: vi.fn().mockReturnValue(of({ skuMae: null, skuRmse: null })),
+    getOperationalKpis: vi.fn().mockReturnValue(
+      of({
+        totalInventoryValueAtCost: 0,
+        stockoutCostAtRisk: 0,
+        stockoutRatePct: 0,
+        orderFillRatePct: 0,
+      })
+    ),
+    getTopStockoutRisks: vi.fn().mockReturnValue(of([])),
   };
 
   const productApiMock = {

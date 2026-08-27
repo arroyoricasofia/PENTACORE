@@ -315,7 +315,7 @@
                     <th class="scroll-col numeric-header col-custom-price">Custom Price</th>
                     <th class="scroll-col numeric-header col-pending-price">Pending Price</th>
                     <th class="scroll-col col-updated-at">Last Updated</th>
-                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) || authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
                       <th pFrozenColumn alignFrozen="right" class="frozen-right-col col-actions" style="text-align: center;">Actions</th>
                     }
                   </tr>
@@ -399,7 +399,7 @@
                     </td>
 
                     <!-- Actions Column (Frozen Right) -->
-                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) || authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
                       <td pFrozenColumn alignFrozen="right" class="frozen-right-col actionsCell col-actions">
                         <div class="rowActionsCell flex items-center justify-center gap-1">
                           @if (row.isEditing) {
@@ -424,28 +424,30 @@
                               (click)="onCancelRowEdit(row)"
                             />
                           } @else {
-                            <!-- Quick action buttons or popover menu -->
-                            @if (row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
-                              <p-button
-                                icon="pi pi-check"
-                                severity="success"
-                                [outlined]="true"
-                                size="small"
-                                [loading]="row.isApproving"
-                                pTooltip="Approve discount"
-                                tooltipPosition="top"
-                                (click)="onApproveDiscount(row)"
-                              />
-                              <p-button
-                                icon="pi pi-times"
-                                severity="danger"
-                                [outlined]="true"
-                                size="small"
-                                [loading]="row.isRejecting"
-                                pTooltip="Reject discount"
-                                tooltipPosition="top"
-                                (click)="onRejectDiscount(row)"
-                              />
+                            <!-- Quick action buttons (Only for users with CUSTOMER_DISCOUNT_APPROVE permission) -->
+                            @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
+                              @if (row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || row.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
+                                <p-button
+                                  icon="pi pi-check"
+                                  severity="success"
+                                  [outlined]="true"
+                                  size="small"
+                                  [loading]="row.isApproving"
+                                  pTooltip="Approve discount"
+                                  tooltipPosition="top"
+                                  (click)="onApproveDiscount(row)"
+                                />
+                                <p-button
+                                  icon="pi pi-times"
+                                  severity="danger"
+                                  [outlined]="true"
+                                  size="small"
+                                  [loading]="row.isRejecting"
+                                  pTooltip="Reject discount"
+                                  tooltipPosition="top"
+                                  (click)="onRejectDiscount(row)"
+                                />
+                              }
                             }
 
                             <p-button
@@ -467,7 +469,7 @@
                 <ng-template pTemplate="emptymessage">
                   <tr>
                     <td
-                      [attr.colspan]="5 + (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) ? 1 : 0)"
+                      [attr.colspan]="5 + (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) || authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE) ? 1 : 0)"
                       class="text-center py-6 text-slate-500"
                     >
                       <div class="emptyState flex flex-col items-center justify-center gap-2">
@@ -483,36 +485,40 @@
               <p-popover #discountActionPopover>
                 <div class="action-popover-menu flex flex-col p-1 gap-1 text-xs">
                   @if (activeActionRow) {
-                    <button
-                      type="button"
-                      class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left hover:bg-slate-100 rounded transition"
-                      (click)="onStartRowEdit(activeActionRow); discountActionPopover.hide()"
-                    >
-                      <i class="pi pi-pencil text-slate-600"></i>
-                      <span>{{ hasCustomDiscount(activeActionRow) ? 'Edit Price' : 'Set Special Price' }}</span>
-                    </button>
-
-                    @if (activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE)) {
                       <button
                         type="button"
-                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-emerald-700 hover:bg-emerald-50 rounded transition"
-                        (click)="onApproveDiscount(activeActionRow); discountActionPopover.hide()"
+                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left hover:bg-slate-100 rounded transition"
+                        (click)="onStartRowEdit(activeActionRow); discountActionPopover.hide()"
                       >
-                        <i class="pi pi-check text-emerald-600"></i>
-                        <span>Approve Discount</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-rose-700 hover:bg-rose-50 rounded transition"
-                        (click)="onRejectDiscount(activeActionRow); discountActionPopover.hide()"
-                      >
-                        <i class="pi pi-times text-rose-600"></i>
-                        <span>Reject Discount</span>
+                        <i class="pi pi-pencil text-slate-600"></i>
+                        <span>{{ hasCustomDiscount(activeActionRow) ? 'Edit Price' : 'Set Special Price' }}</span>
                       </button>
                     }
 
-                    @if (hasCustomDiscount(activeActionRow)) {
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_APPROVE)) {
+                      @if (activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING || activeActionRow.customerProductDiscount?.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) {
+                        <button
+                          type="button"
+                          class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-emerald-700 hover:bg-emerald-50 rounded transition"
+                          (click)="onApproveDiscount(activeActionRow); discountActionPopover.hide()"
+                        >
+                          <i class="pi pi-check text-emerald-600"></i>
+                          <span>Approve Discount</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-rose-700 hover:bg-rose-50 rounded transition"
+                          (click)="onRejectDiscount(activeActionRow); discountActionPopover.hide()"
+                        >
+                          <i class="pi pi-times text-rose-600"></i>
+                          <span>Reject Discount</span>
+                        </button>
+                      }
+                    }
+
+                    @if (authService.hasPermission(PermissionAction.CUSTOMER_DISCOUNT_MANAGE) && hasCustomDiscount(activeActionRow)) {
                       <button
                         type="button"
                         class="action-menu-btn flex items-center gap-2 px-3 py-2 text-left text-red-600 hover:bg-red-50 rounded transition"

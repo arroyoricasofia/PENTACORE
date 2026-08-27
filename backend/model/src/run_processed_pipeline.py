@@ -10,12 +10,11 @@ from src.pipeline import (
     log_run_success,
     log_run_failure,
     save_artifacts,
-    save_run_id_meta,
 )
 
 logger = logging.getLogger(__name__)
 
-def run_processed_pipeline(csv_filename: str = "synthetic_weekly_demand.csv") -> None:
+def run_processed_pipeline(csv_filename: str = "company_weekly_demand.csv") -> None:
     """
     Runs the model pipeline using a preprocessed CSV dataset from backend/model/data/processed/.
     Skips the raw DB extract and daily ETL steps, and directly trains, evaluates,
@@ -60,7 +59,6 @@ def run_processed_pipeline(csv_filename: str = "synthetic_weekly_demand.csv") ->
 
         if is_promoted:
             save_artifacts(booster_p10, booster_p50, booster_p90, feature_cols, model_version=model_version)
-            save_run_id_meta(run_id)
         else:
             logger.info("Champion retained — skipping artifact write.")
 

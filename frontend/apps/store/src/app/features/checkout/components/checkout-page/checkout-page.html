@@ -1,5 +1,4 @@
 <div class="checkout-page-container">
-  <!-- Main Checkout Content -->
   @if (hasCheckoutItems() || checkoutStatus()) {
     <div class="content-wrapper" [class.blur-content]="checkoutStatus()">
       <div class="page-header">
@@ -12,11 +11,10 @@
           [rounded]="true"
         aria-label="Go back to cart"
         />
-        <h1>Checkout</h1>
+        <p class="checkout-header">Checkout</p>
       </div>
 
       <div class="main-layout">
-        <!-- ... existing layout content ... -->
         <div class="left-section">
           <div class="card shipping-card">
             <div class="card-header-row mb-3">
@@ -305,7 +303,6 @@
                   </div>
                 </div>
 
-                <!-- Payment Method Section -->
                 <div class="nested-box payment-method-box mb-3">
                   <div class="box-header">
                     <span class="box-label flex align-items-center gap-2">
@@ -314,7 +311,6 @@
                     </span>
                   </div>
                   <div class="box-content">
-                    <!-- Option 1: Manual Payment (Default) -->
                     <div
                       class="payment-option-card mb-3"
                       [class.selected]="selectedPrimaryMethod() === 'BANK_TRANSFER'"
@@ -343,7 +339,6 @@
                       </div>
                     </div>
 
-                    <!-- Option 2: Pentacore E-Wallet -->
                     <div
                       class="payment-option-card"
                       [class.selected]="selectedPrimaryMethod() === 'PENTACORE_WALLET'"
@@ -443,9 +438,12 @@
                   <div class="actions-row">
                     <div class="qty-readonly" role="group" aria-label="Quantity">
                       <span class="qty-readonly__label">Qty</span>
-                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">{{
-                        item.qty
-                      }}</span>
+                      <span class="qty-readonly__value" aria-label="Quantity {{ item.qty }}">
+                        {{ item.qty }}
+                        @if (item.measurement) {
+                          {{ item.measurement | formatMeasurement: item.qty: false }}
+                        }
+                      </span>
                     </div>
                   </div>
 
@@ -466,6 +464,7 @@
             <div class="coupon-item active-style mb-3">
               <div class="coupon-body">
                 <div class="row-header">
+                  <span class="coupon-code">{{ promo.code }}</span>
                   <span class="discount-text">{{ promo.discount }}</span>
                 </div>
                 <p class="sub-detail">
@@ -510,7 +509,13 @@
                 </div>
               } @else if (discountAmount() > 0) {
                 <div class="summary-row">
-                  <span>Discount</span>
+                  <span>
+                    @if (selectedCoupon()?.isPercentage) {
+                      Coupon Discount ({{ selectedCoupon()?.discount }})
+                    } @else {
+                      Coupon Discount
+                    }
+                  </span>
                   <span class="val text-green-500">- ₱ {{ discountAmount() | number: '1.2-2' }}</span>
                 </div>
               }
@@ -519,8 +524,24 @@
                 <span class="val">₱ {{ vatAmount() | number: '1.2-2' }}</span>
               </div>
               <div class="summary-row">
-                <span>Delivery Charge</span>
-                <span class="val">₱ {{ fulfillment().charge | number: '1.2-2' }}</span>
+                <span>
+                  Delivery Charge
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+                    <small class="text-secondary">(Pickup)</small>
+                  } @else if (checkoutStore.shippingFeeDetails(); as details) {
+                    <small class="text-secondary">({{ details.isDefaultFallback ? 'Standard Rate' : details.zoneName }})</small>
+                  }
+                </span>
+                <span class="val">
+                  @if (checkoutStore.isLoadingShippingFee()) {
+                    <i class="pi pi-spin pi-spinner text-xs mr-1 text-secondary"></i>
+                  }
+                  @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP) {
+                    FREE
+                  } @else {
+                    ₱ {{ fulfillment().charge | number: '1.2-2' }}
+                  }
+                </span>
               </div>
 
               <p-divider type="solid" />
@@ -532,21 +553,21 @@
 
               <p-button
                 severity="secondary"
-                [rounded]="true"
                 (click)="onProceed()"
+                styleClass="w-full"
                 [loading]="checkoutStore.isSubmitting()"
                 [disabled]="isCheckoutIncomplete() || checkoutStore.isSubmitting()"
                 [label]="checkoutStore.isSubmitting() ? 'Processing...' : 'Proceed with Purchase'"
               />
 
               @if (isCheckoutIncomplete()) {
-                <div class="validation-error text-red-500 mt-2 text-center text-xs">
+                <div class="validation-error text-red-500 mt-2 text-center text-xs align-items-center justify-content-center">
                   <i class="pi pi-exclamation-circle mr-1"></i>
                   {{ validationMessage() }}
                 </div>
               }
 
-              <div class="payment-notice-subtext text-500 text-center text-xs mt-3 flex align-items-center justify-content-center">
+              <div class="payment-notice-subtext text-500 text-xs mt-3 flex align-items-center justify-content-center">
                 <i class="pi pi-info-circle mr-1 text-secondary"></i>
                 <span>Payment details & instructions will be laid out after order confirmation.</span>
               </div>
@@ -572,7 +593,6 @@
   }
 </div>
 
-<!-- Status Modal -->
 <app-order-status-dialogue
   [visible]="statusVisible()"
   [status]="checkoutStatus()"
@@ -584,13 +604,9 @@
   (dismiss)="dismissFailureModal()"
 />
 
-<!-- Delivery & Warehouse Modal -->
 <app-fulfillment-select-dialogue [(visible)]="showFulfillmentDialog" />
 
-<!-- Select Coupon Modal -->
 <app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />
-
-<!-- Wallet Cash In Modal -->
 <app-wallet-cash-in-page
   [(visible)]="showCashInModal"
   (cashInCompleted)="onCashInCompleted()"

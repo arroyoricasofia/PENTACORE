@@ -1,14 +1,21 @@
 import { RefundRequestSchema } from '#database/schema'
 import CustomerOrder from '#models/customer_order'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
-import { belongsTo, hasMany, column } from '@adonisjs/lucid/orm'
+import { belongsTo, hasMany, column, afterSave, afterDelete } from '@adonisjs/lucid/orm'
 import RefundRequestItem from '#models/refund_request_item'
 import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import InventoryOrder from '#models/inventory_order'
 import File from '#models/file'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class RefundRequest extends RefundRequestSchema {
+  @afterSave()
+  @afterDelete()
+  static async onRefundRequestChange() {
+    void PortalBadgesService.invalidate()
+  }
+
   @belongsTo(() => CustomerOrder, {
     foreignKey: 'orderId',
   })

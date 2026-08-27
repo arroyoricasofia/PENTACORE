@@ -5,7 +5,7 @@ import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import cache from '@adonisjs/cache/services/main'
 import { inject } from '@adonisjs/core'
-import { ProductUnit, MeasurementAbbreviations } from '@pentacore/models'
+import { ProductUnit, MeasurementAbbreviations, ItemClass } from '@pentacore/models'
 import { createSlug } from '@pentacore/utils'
 import AuditService from '#services/audit_service'
 import type User from '#models/user'
@@ -140,6 +140,7 @@ export default class CategoriesService {
         {
           name: request.name,
           measurement: request.measurement,
+          itemClass: request.itemClass,
         },
         { client: trx }
       )
@@ -259,6 +260,30 @@ export default class CategoriesService {
     }
 
     return { measurement }
+  }
+
+  async updateCategoryItemClass(id: number, itemClass: ItemClass, actor?: User, ctx?: HttpContext) {
+    logger.info('Updating category item class', id, itemClass)
+    const category = await Category.findOrFail(id)
+    const oldValues = category.toJSON()
+
+    category.itemClass = itemClass
+    await category.save()
+    await cache.delete({ key: 'categories_tree' })
+    logger.info('Updated Category item class', category)
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'catalog.category_updated',
+        auditableType: 'Category',
+        auditableId: category.id.toString(),
+        oldValues,
+        newValues: category.toJSON(),
+        ctx,
+      })
+    }
+
+    return { itemClass }
   }
 
   async deleteCategory(id: number, actor?: User, ctx?: HttpContext) {

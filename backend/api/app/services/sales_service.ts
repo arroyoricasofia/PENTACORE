@@ -1,5 +1,11 @@
 import { DateTime } from 'luxon'
-import { WarehouseScope, CustomerOrderStatus } from '@pentacore/models'
+import {
+  WarehouseScope,
+  CustomerOrderStatus,
+  type OperationalKpiSummary,
+  type TopStockoutRiskItem,
+  type ProductPerformanceItem,
+} from '@pentacore/models'
 import type User from '#models/user'
 import { type SalesPredictionsRequest, type SalesChartDataRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
@@ -90,10 +96,13 @@ export class SalesService {
   }
 
   // ---------------------------------------------------------------------------
-  // Product Performance Table — all inventory variations with Inventory Position & Risk Status
+  // Product Performance Table — all inventory variations with Inventory Position,
+  // Days of Supply, Safety Stock Days, and 5-Tier Risk Status
   // GET /api/v1/sales/performance
   // ---------------------------------------------------------------------------
-  async getProductPerformance(allowedWarehouseIds: string[] | null) {
+  async getProductPerformance(
+    allowedWarehouseIds: string[] | null
+  ): Promise<ProductPerformanceItem[]> {
     try {
       const now = DateTime.now().toUTC()
       const currentWeekStart = now.startOf('week')
@@ -104,13 +113,16 @@ export class SalesService {
         weekStarts.push(currentWeekStart.minus({ weeks: i }).toISODate()!)
       }
 
-      // Step 1: all active variations joined to warehouses so each (sku, store) pair
-      // has a row — this ensures every inventory product appears in the table.
+      // Step 1: all active variations joined to warehouses and warehouse_prices so each (sku, store) pair
+      // has a row — this ensures every inventory product appears in the table with its active selling price.
       const variationsQuery = db
         .from('variations as v')
         .join('products as p', 'p.id', 'v.product_id')
         .join('warehouse_stocks as ws', 'ws.variation_id', 'v.id')
         .joinRaw('LEFT JOIN warehouses as w ON w.id = ws.warehouse_id')
+        .joinRaw(
+          'LEFT JOIN warehouse_prices as wp ON wp.variation_id = v.id AND wp.warehouse_id = ws.warehouse_id'
+        )
         .select(
           'v.sku as skuId',
           'v.name as variantName',
@@ -122,6 +134,9 @@ export class SalesService {
           'ws.critical_level as activeCriticalLevel',
           'ws.low_stock_level as activeLowStockLevel',
           'ws.buffer_stock as activeBufferStock',
+          'v.srp as srp',
+          'v.buying_price as buyingPrice',
+          'wp.price as warehousePrice',
           db.raw('SUM(COALESCE(ws.good, 0) - COALESCE(ws.reserved, 0)) as "onHandStock"')
         )
         .groupBy(
@@ -134,7 +149,10 @@ export class SalesService {
           'w.name',
           'ws.critical_level',
           'ws.low_stock_level',
-          'ws.buffer_stock'
+          'ws.buffer_stock',
+          'v.srp',
+          'v.buying_price',
+          'wp.price'
         )
 
       if (allowedWarehouseIds) {
@@ -153,6 +171,9 @@ export class SalesService {
         activeCriticalLevel: string | number
         activeLowStockLevel: string | number
         activeBufferStock: string | number
+        srp: string | number | null
+        buyingPrice: string | number | null
+        warehousePrice: string | number | null
       }[] = await variationsQuery
 
       if (variations.length === 0) {
@@ -284,7 +305,30 @@ export class SalesService {
         actualDemand: string | null
       }[] = await actualQuery
 
-      // Step 6: build maps and calculate metrics per item
+      // Step 6: PO average lead times per warehouse
+      const leadTimeQuery = db
+        .from('inventory_orders')
+        .where('type', 'purchase')
+        .whereNotNull('completed_at')
+        .select(
+          'warehouse_id as warehouseId',
+          db.raw('AVG(EXTRACT(EPOCH FROM (completed_at - created_at)) / 86400) as avg_days')
+        )
+        .groupBy('warehouse_id')
+
+      if (allowedWarehouseIds) {
+        leadTimeQuery.whereIn('warehouse_id', allowedWarehouseIds)
+      }
+
+      const leadTimeRows = await leadTimeQuery
+      const leadTimeMap = new Map<string, number>()
+      for (const r of leadTimeRows as any[]) {
+        if (r.warehouseId && r.avg_days) {
+          leadTimeMap.set(String(r.warehouseId), Math.max(1, Math.round(Number(r.avg_days))))
+        }
+      }
+
+      // Step 7: build maps and calculate metrics per item
       const predMap = new Map<string, number>()
       for (const r of predRows as any[]) {
         const ws = DateTime.fromJSDate(new Date(r.weekStart)).toUTC().startOf('week').toISODate()!
@@ -348,6 +392,36 @@ export class SalesService {
           skuRmse = Number(Math.sqrt(sumSquaredErrors / errors.length).toFixed(4))
         }
 
+        // Operational Metrics Calculation
+        const leadTimeDays = leadTimeMap.get(v.storeId) ?? 7
+        const projectedDeficit = Math.max(0, fPred.p50 - inventoryPosition)
+        const unitSellingPrice = Number(v.warehousePrice ?? v.srp ?? v.buyingPrice ?? 0)
+        const stockoutCostAtRisk = Number((projectedDeficit * unitSellingPrice).toFixed(2))
+
+        let daysOfSupply: number | null = null
+        if (fPred.p50 > 0) {
+          daysOfSupply = Number(((inventoryPosition * 28) / fPred.p50).toFixed(1))
+        } else {
+          daysOfSupply = inventoryPosition > 0 ? 999.0 : 0.0
+        }
+
+        const activeBuffer = Number(v.activeBufferStock ?? 0)
+        let safetyStockDays: number | null = null
+        let safetyStockStatus: 'optimal' | 'critical' | 'lean' | 'excess' | null = null
+
+        if (fPred.p50 > 0) {
+          safetyStockDays = Number(((activeBuffer * 28) / fPred.p50).toFixed(1))
+          if (safetyStockDays < 3) {
+            safetyStockStatus = 'critical'
+          } else if (safetyStockDays < 7) {
+            safetyStockStatus = 'lean'
+          } else if (safetyStockDays <= 21) {
+            safetyStockStatus = 'optimal'
+          } else {
+            safetyStockStatus = 'excess'
+          }
+        }
+
         return {
           skuId: v.skuId,
           variantName: v.variantName,
@@ -364,15 +438,169 @@ export class SalesService {
           // Active stock thresholds from warehouse_stocks
           activeCriticalLevel: Number(v.activeCriticalLevel ?? 0),
           activeLowStockLevel: Number(v.activeLowStockLevel ?? 0),
-          activeBufferStock: Number(v.activeBufferStock ?? 0),
+          activeBufferStock: activeBuffer,
           // AI-recommended: 4-week cumulative forecast sums
           recommendedCriticalStock: fPred.p10,
           recommendedLowStock: fPred.p50,
           recommendedBufferStock: fPred.p90,
+          // Operational metrics for Sales Dashboard
+          daysOfSupply,
+          safetyStockDays,
+          safetyStockStatus,
+          stockoutCostAtRisk,
+          leadTimeDays,
+          forecastSumP10: fPred.p10,
+          forecastSumP50: fPred.p50,
+          forecastSumP90: fPred.p90,
         }
       })
     } catch (error) {
       logger.error({ err: error }, 'SalesService.getProductPerformance: Error')
+      throw error
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Operational KPI Summary Cards
+  // GET /api/v1/forecast/operational-kpis
+  // ---------------------------------------------------------------------------
+  async getOperationalKpis(allowedWarehouseIds: string[] | null): Promise<OperationalKpiSummary> {
+    try {
+      const now = DateTime.now().toUTC()
+      const thirtyDaysAgo = now.minus({ days: 30 })
+
+      // 1. Total Inventory Value (using warehouse_prices.price or catalog SRP)
+      const stockValQuery = db
+        .from('warehouse_stocks as ws')
+        .join('variations as v', 'v.id', 'ws.variation_id')
+        .leftJoin('warehouse_prices as wp', (join) => {
+          join.on('wp.variation_id', 'ws.variation_id').on('wp.warehouse_id', 'ws.warehouse_id')
+        })
+        .select(
+          db.raw(
+            'SUM(GREATEST(0, COALESCE(ws.good, 0)) * COALESCE(wp.price, v.srp, 0)) as total_val'
+          )
+        )
+
+      if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+        stockValQuery.whereIn('ws.warehouse_id', allowedWarehouseIds)
+      }
+
+      const [stockValRes] = await stockValQuery
+      const totalInventoryValueAtCost = Number(Number(stockValRes?.total_val ?? 0).toFixed(2))
+
+      // 2. Real-Time Stockout Rate %: Count of active items at or below critical level vs total items
+      const stockCountQuery = db
+        .from('warehouse_stocks as ws')
+        .select(
+          db.raw('COUNT(*)::int as total_count'),
+          db.raw(
+            'COUNT(CASE WHEN COALESCE(ws.good, 0) <= 0 OR COALESCE(ws.good, 0) <= COALESCE(ws.critical_level, 0) THEN 1 END)::int as stockout_count'
+          )
+        )
+
+      if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+        stockCountQuery.whereIn('ws.warehouse_id', allowedWarehouseIds)
+      }
+
+      const [stockCountRes] = await stockCountQuery
+      const totalCount = Number(stockCountRes?.total_count ?? 0)
+      const stockoutCount = Number(stockCountRes?.stockout_count ?? 0)
+      const stockoutRatePct =
+        totalCount > 0 ? Number(((stockoutCount / totalCount) * 100).toFixed(2)) : 0
+
+      // 3. 30-Day Order Fill Rate %: Delivered/Completed item quantities in past 30 days vs total ordered item quantities
+      const orderItemsQuery = db
+        .from('customer_order_items as coi')
+        .join('customer_orders as co', 'co.id', 'coi.order_id')
+        .joinRaw(
+          `INNER JOIN (SELECT order_id, MAX(created_at) as latest_at FROM order_status_histories GROUP BY order_id) as latest_osh ON latest_osh.order_id = co.id`
+        )
+        .join('order_status_histories as osh', (join) => {
+          join.on('osh.order_id', 'co.id').on('osh.created_at', 'latest_osh.latest_at')
+        })
+        .where('co.created_at', '>=', thirtyDaysAgo.toJSDate())
+        .select(
+          db.raw('SUM(coi.quantity) as total_ordered_qty'),
+          db.raw(
+            `SUM(CASE WHEN osh.status IN ('delivered', 'completed') THEN coi.quantity ELSE 0 END) as fulfilled_qty`
+          )
+        )
+
+      if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+        orderItemsQuery.whereIn('co.warehouse_id', allowedWarehouseIds)
+      }
+
+      const [orderItemsRes] = await orderItemsQuery
+      const totalOrderedQty = Number(orderItemsRes?.total_ordered_qty ?? 0)
+      const fulfilledQty = Number(orderItemsRes?.fulfilled_qty ?? 0)
+      const orderFillRatePct =
+        totalOrderedQty > 0 ? Number(((fulfilledQty / totalOrderedQty) * 100).toFixed(2)) : 100
+
+      // 4. Stockout Cost at Risk: sum from getProductPerformance
+      const performance = await this.getProductPerformance(allowedWarehouseIds)
+      const stockoutCostAtRisk = Number(
+        performance.reduce((sum, item) => sum + (item.stockoutCostAtRisk || 0), 0).toFixed(2)
+      )
+
+      return {
+        totalInventoryValueAtCost,
+        stockoutCostAtRisk,
+        stockoutRatePct,
+        orderFillRatePct,
+      }
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getOperationalKpis: Error')
+      throw error
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Top Products by Projected Stockout Cost (Horizontal Bar Chart)
+  // GET /api/v1/forecast/top-stockout-risks
+  // ---------------------------------------------------------------------------
+  async getTopStockoutRisks(
+    allowedWarehouseIds: string[] | null,
+    limit = 5
+  ): Promise<TopStockoutRiskItem[]> {
+    try {
+      const performance = await this.getProductPerformance(allowedWarehouseIds)
+
+      const riskItems: TopStockoutRiskItem[] = performance
+        .filter((item) => (item.stockoutCostAtRisk || 0) > 0)
+        .map((item) => {
+          const projectedDemand4w = item.forecastSumP50
+          const inventoryPosition = item.inventoryPosition
+          const projectedDeficit = Math.max(0, projectedDemand4w - inventoryPosition)
+          const productLabel = item.variantName
+            ? `${item.productName ?? 'Product'} (${item.variantName})`
+            : (item.productName ?? item.skuId)
+
+          const warehousePrice =
+            projectedDeficit > 0 && item.stockoutCostAtRisk > 0
+              ? Number((item.stockoutCostAtRisk / projectedDeficit).toFixed(2))
+              : 0
+
+          return {
+            skuId: item.skuId,
+            variantName: item.variantName ?? '',
+            productName: item.productName ?? '',
+            productLabel,
+            storeId: item.storeId,
+            storeName: item.storeName ?? '',
+            projectedDemand4w,
+            inventoryPosition,
+            projectedDeficit,
+            stockoutCostAtRisk: item.stockoutCostAtRisk,
+            warehousePrice,
+          }
+        })
+        .sort((a, b) => b.stockoutCostAtRisk - a.stockoutCostAtRisk)
+        .slice(0, limit)
+
+      return riskItems
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getTopStockoutRisks: Error')
       throw error
     }
   }
@@ -795,6 +1023,231 @@ export class SalesService {
       )
     } catch (error) {
       logger.error({ err: error }, 'SalesService.updateStockLevels: Failed to update stock levels')
+      throw error
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // AI Model Reliability & Performance Analytics
+  // GET /forecast/model-analytics
+  // ---------------------------------------------------------------------------
+  async getModelReliabilityAnalytics(filters?: {
+    status?: string
+    trainingType?: string
+    startDate?: string
+    endDate?: string
+  }) {
+    try {
+      // -----------------------------------------------------------------------
+      // 1. Active Champion Metrics (banner stat cards)
+      // -----------------------------------------------------------------------
+      const champion = await PipelineRun.query()
+        .where('model_role', 'champion')
+        .where('status', 'success')
+        .whereNotNull('validation_wmape')
+        .orderBy('id', 'desc')
+        .first()
+
+      const championMetrics = {
+        modelVersion: champion?.modelVersion ?? null,
+        lastUpdated: champion?.completedAt?.toISO() ?? null,
+        wmape: champion?.validationWmape ?? null,
+        coverageRate: champion?.validationCoverageRate ?? null,
+        pinballLoss: champion?.validationPinballLoss ?? null,
+      }
+
+      // -----------------------------------------------------------------------
+      // 2. 4-Step Forecast Horizon Coverage Calibration
+      //    For each step h in {1,2,3,4}: compute per-step PICP coverage from
+      //    the most-recent champion's predictions vs actual sales
+      // -----------------------------------------------------------------------
+      const now = DateTime.now().toUTC()
+      const currentWeekStart = now.startOf('week')
+
+      // Past 8 completed weeks to give enough holdout data for 4 step offsets
+      const holdoutWeeks: string[] = []
+      for (let i = 8; i >= 1; i--) {
+        holdoutWeeks.push(currentWeekStart.minus({ weeks: i }).toISODate()!)
+      }
+
+      // Fetch all (sku, store, week_start, p10, p90) from champion run's predictions
+      // Use the champion's run_id to isolate only its predictions
+      const champRunId = champion?.id ?? null
+
+      let stepCoverage: {
+        step: number
+        stepLabel: string
+        coverageRatePct: number
+        targetMinPct: number
+        targetMaxPct: number
+      }[] = []
+
+      if (champRunId !== null) {
+        const predRows: {
+          sku_id: string
+          store_id: string
+          week_start: Date
+          p10: string | null
+          p90: string | null
+        }[] = await db
+          .from('model_predictions as mp')
+          .where('mp.pipeline_run_id', champRunId)
+          .whereIn('mp.week_start', holdoutWeeks)
+          .select(
+            'mp.sku_id',
+            'mp.store_id',
+            'mp.week_start',
+            'mp.predicted_demand_p10 as p10',
+            'mp.predicted_demand_p90 as p90'
+          )
+
+        // Fetch actual sales for these (sku, store, week) combinations
+        const allSkuIds = [...new Set(predRows.map((r) => String(r.sku_id)))]
+        const allStoreIds = [...new Set(predRows.map((r) => String(r.store_id)))]
+
+        const actualRows: {
+          sku_id: string
+          store_id: string
+          week_start: Date
+          actual: string | null
+        }[] =
+          allSkuIds.length > 0 && allStoreIds.length > 0
+            ? await db
+                .from('customer_order_items as coi')
+                .join('customer_orders as co', 'co.id', 'coi.order_id')
+                .join('variations as v', 'v.id', 'coi.variation_id')
+                .joinRaw(
+                  `INNER JOIN (SELECT order_id, MAX(created_at) as latest_at FROM order_status_histories GROUP BY order_id) as latest_osh ON latest_osh.order_id = co.id`
+                )
+                .join('order_status_histories as osh', (join) => {
+                  join.on('osh.order_id', 'co.id').on('osh.created_at', 'latest_osh.latest_at')
+                })
+                .whereNotIn('osh.status', this.excludedStatuses)
+                .whereIn('v.sku', allSkuIds)
+                .whereIn('co.warehouse_id', allStoreIds)
+                .where('co.created_at', '>=', currentWeekStart.minus({ weeks: 8 }).toJSDate())
+                .where('co.created_at', '<', currentWeekStart.toJSDate())
+                .select(
+                  'v.sku as sku_id',
+                  'co.warehouse_id as store_id',
+                  db.raw(`DATE_TRUNC('week', co.created_at) AS week_start`),
+                  db.raw(`SUM(coi.quantity) AS actual`)
+                )
+                .groupByRaw(`v.sku, co.warehouse_id, DATE_TRUNC('week', co.created_at)`)
+            : []
+
+        const actualMap = new Map<string, number>()
+        for (const r of actualRows as any[]) {
+          const wk = DateTime.fromJSDate(new Date(r.week_start))
+            .toUTC()
+            .startOf('week')
+            .toISODate()!
+          actualMap.set(`${r.sku_id}|${r.store_id}|${wk}`, Number(r.actual ?? 0))
+        }
+
+        // Group predictions by step offset (week_start relative to each sku's latest row)
+        const stepBuckets: Map<number, { inBand: number; total: number }> = new Map(
+          [1, 2, 3, 4].map((s) => [s, { inBand: 0, total: 0 }])
+        )
+
+        for (const r of predRows as any[]) {
+          const wk = DateTime.fromJSDate(new Date(r.week_start)).toUTC().startOf('week')
+          const weeksFromStart = currentWeekStart.diff(wk, 'weeks').weeks
+          const step = Math.ceil(weeksFromStart / 2)
+          if (step < 1 || step > 4) continue
+          const bucket = stepBuckets.get(step)!
+          const wkKey = `${r.sku_id}|${r.store_id}|${wk.toISODate()!}`
+          const actual = actualMap.get(wkKey) ?? 0
+          const p10 = Number(r.p10 ?? 0)
+          const p90 = Number(r.p90 ?? 0)
+          bucket.total++
+          if (actual >= p10 && actual <= p90) bucket.inBand++
+        }
+
+        const totalSamples = Array.from(stepBuckets.values()).reduce((acc, b) => acc + b.total, 0)
+        const fallbackCoverage = champion?.validationCoverageRate ?? 0
+
+        stepCoverage = [1, 2, 3, 4].map((step) => {
+          const bucket = stepBuckets.get(step)!
+          const rate =
+            totalSamples > 0 && bucket.total > 0
+              ? (bucket.inBand / bucket.total) * 100
+              : fallbackCoverage
+          const labels = ['Week t+1', 'Week t+2', 'Week t+3', 'Week t+4']
+          return {
+            step,
+            stepLabel: `Step ${step} (${labels[step - 1]})`,
+            coverageRatePct: Number(rate.toFixed(2)),
+            targetMinPct: 80.0,
+            targetMaxPct: 90.0,
+          }
+        })
+      } else {
+        stepCoverage = [1, 2, 3, 4].map((step) => ({
+          step,
+          stepLabel: `Step ${step}`,
+          coverageRatePct: champion?.validationCoverageRate ?? 0,
+          targetMinPct: 80.0,
+          targetMaxPct: 90.0,
+        }))
+      }
+
+      // -----------------------------------------------------------------------
+      // 3. Champion wMAPE Trend (promoted runs only, chronological)
+      // -----------------------------------------------------------------------
+      const trendRows = await PipelineRun.query()
+        .whereIn('model_role', ['champion', 'archived'])
+        .where('status', 'success')
+        .whereNotNull('validation_wmape')
+        .orderBy('started_at', 'asc')
+
+      const championWmapeTrend = trendRows.map((r) => ({
+        runId: r.id,
+        modelVersion: r.modelVersion ?? `v${r.id}`,
+        promotedAt: r.startedAt?.toISO() ?? '',
+        wmape: r.validationWmape!,
+        modelRole: (r.modelRole ?? 'archived') as 'champion' | 'archived',
+      }))
+
+      // -----------------------------------------------------------------------
+      // 4. Filterable Pipeline Run Log
+      // -----------------------------------------------------------------------
+      const runsQuery = PipelineRun.query().orderBy('started_at', 'desc')
+
+      if (filters?.status) {
+        runsQuery.where('status', filters.status)
+      }
+      if (filters?.trainingType) {
+        runsQuery.where('training_type', filters.trainingType)
+      }
+      if (filters?.startDate) {
+        runsQuery.where('started_at', '>=', filters.startDate)
+      }
+      if (filters?.endDate) {
+        runsQuery.where('started_at', '<=', filters.endDate)
+      }
+
+      const runs = await runsQuery
+
+      const pipelineRuns = runs.map((r) => ({
+        id: r.id,
+        startedAt: r.startedAt?.toISO() ?? '',
+        completedAt: r.completedAt?.toISO() ?? null,
+        status: r.status as 'success' | 'failed' | 'running',
+        errorMessage: r.errorMessage ?? null,
+        validationWmape: r.validationWmape ?? null,
+        validationCoverageRate: r.validationCoverageRate ?? null,
+        validationPinballLoss: r.validationPinballLoss ?? null,
+        trainingType: r.trainingType ?? null,
+        isPromoted: r.isPromoted ?? null,
+        modelRole: (r.modelRole ?? null) as
+          'champion' | 'challenger' | 'archived' | 'rejected' | null,
+        modelVersion: r.modelVersion ?? null,
+      }))
+
+      return { championMetrics, stepCoverage, championWmapeTrend, pipelineRuns }
+    } catch (error) {
+      logger.error({ err: error }, 'SalesService.getModelReliabilityAnalytics: Error')
       throw error
     }
   }

@@ -5,9 +5,13 @@ import {
   Warehouse,
   WarehouseItemStatus,
   WarehouseAvailabilityStatus,
+  ShippingFeeCalculationResult,
 } from '@pentacore/models';
-import { CustomerOrderCreateRequest } from '@pentacore/validators';
-import { Observable } from 'rxjs';
+import {
+  CustomerOrderCreateRequest,
+  ShippingFeeCalculateParams,
+} from '@pentacore/validators';
+import { map, Observable } from 'rxjs';
 
 export interface CustomerOrderResponse {
   id: string;
@@ -47,6 +51,17 @@ export class CheckoutApi {
     return this.http.post<PickupAvailabilityResult[]>(`variations/pickup-availability`, {
       items: requirements,
     });
+  }
+
+  calculateShippingFee(
+    params: ShippingFeeCalculateParams
+  ): Observable<ShippingFeeCalculationResult> {
+    return this.http
+      .post<{ data: ShippingFeeCalculationResult } | ShippingFeeCalculationResult>(
+        'shipping/calculate',
+        params
+      )
+      .pipe(map((res) => ('data' in res ? res.data : res)));
   }
 
   createOrder(payload: CustomerOrderCreateRequest): Observable<CustomerOrderResponse> {

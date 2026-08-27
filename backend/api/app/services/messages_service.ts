@@ -22,6 +22,7 @@ import { DateTime } from 'luxon'
 import env from '#start/env'
 import axios from 'axios'
 import { randomUUID } from 'node:crypto'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 @inject()
 export default class MessagesService {
@@ -49,6 +50,7 @@ export default class MessagesService {
 
     transmit.broadcast(`conversations/${conversationId}/messages`, readReceiptPayload)
     transmit.broadcast('admin/conversations/events', readReceiptPayload)
+    void PortalBadgesService.invalidate()
 
     return { conversationId, markedCount: updated[0] }
   }

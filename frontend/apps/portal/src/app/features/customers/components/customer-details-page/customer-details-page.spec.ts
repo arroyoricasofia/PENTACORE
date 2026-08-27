@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CustomerDetailsPage } from './customer-details-page';
+import { CustomerDetailsPage, EditableCustomerProductDiscountRow } from './customer-details-page';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { of } from 'rxjs';
@@ -12,7 +12,7 @@ import { CustomerNotesApiService } from '../../services/customer-notes-api';
 import { CustomerProductDiscountsApiService } from '../../services/customer-product-discounts-api';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { AuthService } from '../../../../core/services/auth-service';
-import { CustomerOrder, CustomerOrderStatus, CustomerProductDiscountStatus, User, UserType } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderStatus, CustomerProductDiscountStatus, PermissionAction, User, UserType } from '@pentacore/models';
 import { TableLazyLoadEvent } from 'primeng/table';
 
 describe('CustomerDetailsPage', () => {
@@ -20,6 +20,18 @@ describe('CustomerDetailsPage', () => {
   let fixture: ComponentFixture<CustomerDetailsPage>;
   let customersApiMock: { get: ReturnType<typeof vi.fn> };
   let ordersApiMock: { getAll: ReturnType<typeof vi.fn> };
+  let productDiscountsApiMock: {
+    getDiscounts: ReturnType<typeof vi.fn>;
+    create: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    approve: ReturnType<typeof vi.fn>;
+    reject: ReturnType<typeof vi.fn>;
+    delete: ReturnType<typeof vi.fn>;
+  };
+  let authServiceMock: {
+    currentUser: ReturnType<typeof signal>;
+    hasPermission: ReturnType<typeof vi.fn>;
+  };
 
   const mockUser: User = {
     id: 'cust-123',
@@ -119,7 +131,7 @@ describe('CustomerDetailsPage', () => {
       delete: vi.fn().mockReturnValue(of({})),
     };
 
-    const productDiscountsApiMock = {
+    productDiscountsApiMock = {
       getDiscounts: vi.fn().mockReturnValue(of({ discounts: [], meta: { total: 0 } })),
       create: vi.fn().mockReturnValue(of({})),
       update: vi.fn().mockReturnValue(of({})),
@@ -133,7 +145,7 @@ describe('CustomerDetailsPage', () => {
       getSubCategories: vi.fn().mockReturnValue(of([])),
     };
 
-    const authServiceMock = {
+    authServiceMock = {
       currentUser: signal(null),
       hasPermission: vi.fn().mockReturnValue(true),
     };
@@ -284,6 +296,65 @@ describe('CustomerDetailsPage', () => {
       component.fetchData('cust-123');
 
       expect(component.pendingDiscountsCount()).toBe(2);
+    });
+  });
+
+  describe('Discount Approval & Rejection Permissions', () => {
+    const createMockDiscountRow = (overrides: Partial<EditableCustomerProductDiscountRow> = {}): EditableCustomerProductDiscountRow => ({
+      id: 1,
+      name: 'Product A',
+      sku: 'SKU-1',
+      defaultPrice: 100,
+      productId: 1,
+      product: { id: 1, name: 'Product A' },
+      customerProductDiscount: null,
+      isApproving: false,
+      isRejecting: false,
+      ...overrides,
+    });
+
+    it('should call approve API when user has CUSTOMER_DISCOUNT_APPROVE permission', () => {
+      authServiceMock.hasPermission.mockImplementation((perm: PermissionAction) =>
+        perm === PermissionAction.CUSTOMER_DISCOUNT_APPROVE
+      );
+
+      const row = createMockDiscountRow({ isApproving: false });
+
+      component.onApproveDiscount(row);
+
+      expect(productDiscountsApiMock.approve).toHaveBeenCalledWith('cust-123', 1);
+    });
+
+    it('should NOT call approve API when user lacks CUSTOMER_DISCOUNT_APPROVE permission', () => {
+      authServiceMock.hasPermission.mockReturnValue(false);
+
+      const row = createMockDiscountRow({ isApproving: false });
+
+      component.onApproveDiscount(row);
+
+      expect(productDiscountsApiMock.approve).not.toHaveBeenCalled();
+    });
+
+    it('should call reject API when user has CUSTOMER_DISCOUNT_APPROVE permission', () => {
+      authServiceMock.hasPermission.mockImplementation((perm: PermissionAction) =>
+        perm === PermissionAction.CUSTOMER_DISCOUNT_APPROVE
+      );
+
+      const row = createMockDiscountRow({ isRejecting: false });
+
+      component.onRejectDiscount(row);
+
+      expect(productDiscountsApiMock.reject).toHaveBeenCalledWith('cust-123', 1);
+    });
+
+    it('should NOT call reject API when user lacks CUSTOMER_DISCOUNT_APPROVE permission', () => {
+      authServiceMock.hasPermission.mockReturnValue(false);
+
+      const row = createMockDiscountRow({ isRejecting: false });
+
+      component.onRejectDiscount(row);
+
+      expect(productDiscountsApiMock.reject).not.toHaveBeenCalled();
     });
   });
 });

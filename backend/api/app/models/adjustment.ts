@@ -2,6 +2,8 @@ import { DateTime } from 'luxon'
 import {
   BaseModel,
   beforeCreate,
+  afterSave,
+  afterDelete,
   belongsTo,
   column,
   manyToMany,
@@ -15,6 +17,7 @@ import Warehouse from '#models/warehouse'
 import Variation from '#models/variation'
 import File from '#models/file'
 import { randomUUID } from 'node:crypto'
+import { PortalBadgesService } from '#services/portal_badges_service'
 
 export default class Adjustment extends BaseModel {
   static selfAssignPrimaryKey = true
@@ -72,6 +75,12 @@ export default class Adjustment extends BaseModel {
   @beforeCreate()
   static assignUuid(adjustment: Adjustment) {
     adjustment.id = randomUUID()
+  }
+
+  @afterSave()
+  @afterDelete()
+  static async onAdjustmentChange() {
+    void PortalBadgesService.invalidate()
   }
 
   @belongsTo(() => Warehouse, { foreignKey: 'warehouseId' })

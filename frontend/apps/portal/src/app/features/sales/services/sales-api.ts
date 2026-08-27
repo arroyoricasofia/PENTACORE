@@ -9,6 +9,10 @@ import {
   HistoricalDemandPoint,
   SkuLevelMetrics,
   ProductChartData,
+  ModelReliabilityAnalyticsResponse,
+  PipelineRunLogQuery,
+  OperationalKpiSummary,
+  TopStockoutRiskItem,
 } from '@pentacore/models';
 import type { UpdateStockLevelsRequest } from '@pentacore/validators';
 
@@ -59,6 +63,23 @@ export class SalesApiService {
 
   updateStockLevels(params: UpdateStockLevelsRequest): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.base}/stock-levels`, params);
+  }
+
+  getModelReliabilityAnalytics(query?: PipelineRunLogQuery): Observable<ModelReliabilityAnalyticsResponse> {
+    const httpParams = createParams(query);
+    return this.http.get<ModelReliabilityAnalyticsResponse>(`${this.base}/model-analytics`, {
+      params: httpParams,
+    });
+  }
+
+  getOperationalKpis(params?: { warehouseId?: string }): Observable<OperationalKpiSummary> {
+    const httpParams = createParams(params);
+    return this.http.get<OperationalKpiSummary>(`${this.base}/operational-kpis`, { params: httpParams });
+  }
+
+  getTopStockoutRisks(params?: { warehouseId?: string; limit?: number }): Observable<TopStockoutRiskItem[]> {
+    const httpParams = createParams(params);
+    return this.http.get<TopStockoutRiskItem[]>(`${this.base}/top-stockout-risks`, { params: httpParams });
   }
 }
 

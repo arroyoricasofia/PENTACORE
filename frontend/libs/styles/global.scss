@@ -255,6 +255,93 @@ $xl: 1280px;
     background-color: var(--p-radiobutton-checked-hover-background, var(--p-primary-hover-background)) !important;
     border-color: var(--p-radiobutton-checked-hover-border-color, var(--p-primary-hover-background)) !important;
   }
+
+  // Shared Application UI Components
+  .info-card {
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  }
+
+  .status-banner {
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    border-radius: var(--p-border-radius-lg, 12px);
+    border: 1px solid transparent;
+
+    .banner-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+
+      .banner-icon {
+        font-size: 1.5rem;
+        flex-shrink: 0;
+        margin-top: 0.1rem;
+      }
+
+      strong {
+        display: block;
+        font-size: 0.95rem;
+        margin-bottom: 0.2rem;
+      }
+
+      span {
+        font-size: 0.825rem;
+        color: var(--p-text-color);
+      }
+    }
+
+    &.banner-yellow { background: #fefce8; border-color: #fef08a; .banner-icon { color: #ca8a04; } strong { color: #854d0e; } }
+    &.banner-blue   { background: #eff6ff; border-color: #bfdbfe; .banner-icon { color: #2563eb; } strong { color: #1e40af; } }
+    &.banner-green  { background: #f0fdf4; border-color: #bbf7d0; .banner-icon { color: #16a34a; } strong { color: #166534; } }
+    &.banner-orange { background: #fff7ed; border-color: #fed7aa; .banner-icon { color: #ea580c; } strong { color: #9a3412; } }
+    &.banner-red    { background: #fef2f2; border-color: #fecaca; .banner-icon { color: #dc2626; } strong { color: #991b1b; } }
+    &.banner-purple { background: #faf5ff; border-color: #e9d5ff; .banner-icon { color: #9333ea; } strong { color: #6b21a8; } }
+  }
+
+  .resubmission-note-block {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.7rem 0.9rem;
+    background: rgba(255, 237, 213, 0.7);
+    border-left: 4px solid #ea580c;
+    border-radius: 8px;
+    margin-top: 0.75rem;
+
+    .note-icon {
+      color: #ea580c;
+      font-size: 1.05rem;
+      flex-shrink: 0;
+      margin-top: 0.1rem;
+    }
+
+    .note-content {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+
+      .note-label {
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #9a3412;
+      }
+
+      .note-text {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #7c2d12;
+        font-style: italic;
+        line-height: 1.4;
+      }
+    }
+  }
 }
 
 /*purple: {

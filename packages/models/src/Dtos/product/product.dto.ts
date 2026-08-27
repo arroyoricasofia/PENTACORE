@@ -24,6 +24,8 @@ export interface Product {
     updatedAt: string | null
     variationsCount: number | null
     activeVariations: number | null
+    hasUnpricedVariations?: boolean | null
+    unpricedVariationsCount?: number | null
     isActive: boolean | null
     category: Category | null
     subCategory: SubCategory | null
