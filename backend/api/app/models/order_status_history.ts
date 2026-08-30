@@ -15,7 +15,8 @@ export default class OrderStatusHistory extends OrderStatusHistorySchema {
   static async syncLatestStatus(history: OrderStatusHistory) {
     // Keep the denormalized latest_status column on customer_orders in sync.
     // This eliminates all correlated subqueries in the Releasing index query.
-    await db
+    const client = history.$trx ?? db
+    await client
       .from('customer_orders')
       .where('id', history.orderId)
       .update({ latest_status: history.status })

@@ -4,7 +4,7 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { pipe, switchMap, tap } from 'rxjs';
 import { ProductsApi, ProductDetailResponse, EdgebandingOption } from '../services/products-api';
-import { AttributeValue } from '@pentacore/models';
+import { AttributeValue, Variation } from '@pentacore/models';
 import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../shared/utils/get-default-price';
 
 export interface ProductState {
@@ -33,6 +33,47 @@ const initialState: ProductState = {
   error: null,
 };
 
+function extractProductWarehouses(
+  variations: Variation[] | null | undefined
+): { id: string; name: string; isDefault: boolean }[] {
+  if (!variations) return [];
+  const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
+
+  for (const v of variations) {
+    if (v.prices) {
+      for (const p of v.prices) {
+        if (p.warehouseId && p.price != null && !map.has(p.warehouseId)) {
+          map.set(p.warehouseId, {
+            id: p.warehouseId,
+            name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
+            isDefault: p.warehouse?.isDefault ?? false,
+          });
+        }
+      }
+    }
+    if (v.stocks) {
+      for (const s of v.stocks) {
+        const isCarried = s.isActive ?? (s as unknown as Record<string, unknown>)['is_active'] ?? true;
+        const wh = (s as unknown as Record<string, unknown>)['warehouse'] as
+          | { id: string; name?: string; isDefault?: boolean }
+          | undefined;
+        const isDefault = wh?.isDefault ?? false;
+
+        // Only include warehouses that actively carry the item or are the designated default store warehouse
+        if (s.warehouseId && (isCarried || isDefault) && !map.has(s.warehouseId)) {
+          map.set(s.warehouseId, {
+            id: s.warehouseId,
+            name: wh?.name || `Warehouse ${s.warehouseId.substring(0, 6)}`,
+            isDefault,
+          });
+        }
+      }
+    }
+  }
+  const warehouses = Array.from(map.values());
+  return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+}
+
 export const ProductStore = signalStore(
   { providedIn: 'root' },
   withState<ProductState>(initialState),
@@ -57,38 +98,7 @@ export const ProductStore = signalStore(
 
     availableWarehouses: computed(() => {
       const product = store.product();
-      if (!product || !product.variations) return [];
-
-      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
-      for (const v of product.variations) {
-        if (v.prices) {
-          for (const p of v.prices) {
-            if (p.warehouseId && !map.has(p.warehouseId)) {
-              map.set(p.warehouseId, {
-                id: p.warehouseId,
-                name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
-                isDefault: p.warehouse?.isDefault ?? false,
-              });
-            }
-          }
-        }
-        if (v.stocks) {
-          for (const s of v.stocks) {
-            if (s.warehouseId && !map.has(s.warehouseId)) {
-              const wh = (s as unknown as Record<string, unknown>)['warehouse'] as
-                | { id: string; name?: string; isDefault?: boolean }
-                | undefined;
-              map.set(s.warehouseId, {
-                id: s.warehouseId,
-                name: wh?.name || `Warehouse ${s.warehouseId.substring(0, 6)}`,
-                isDefault: wh?.isDefault ?? false,
-              });
-            }
-          }
-        }
-      }
-      const warehouses = Array.from(map.values());
-      return warehouses.sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
+      return extractProductWarehouses(product?.variations);
     }),
 
     totalEdgebandingCost: computed(() => {
@@ -145,7 +155,7 @@ export const ProductStore = signalStore(
       const p = store.product();
       if (!p) return 0;
       const v = store.currentVariation();
-      let price = 0;
+      let price: number;
       if (v) {
         // If customer has an active discount, it takes priority over warehouse price
         if (hasCustomerDiscount(v)) {
@@ -235,26 +245,7 @@ export const ProductStore = signalStore(
         }
       });
 
-      // Auto select default warehouse
-      const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
-      if (response.variations) {
-        for (const v of response.variations) {
-          if (v.prices) {
-            for (const p of v.prices) {
-              if (p.warehouseId && !map.has(p.warehouseId)) {
-                map.set(p.warehouseId, {
-                  id: p.warehouseId,
-                  name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
-                  isDefault: p.warehouse?.isDefault ?? false,
-                });
-              }
-            }
-          }
-        }
-      }
-      const warehouses = Array.from(map.values()).sort(
-        (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
-      );
+      const warehouses = extractProductWarehouses(response.variations);
       const defaultWh = warehouses[0] ?? null;
 
       patchState(store, {
@@ -283,26 +274,7 @@ export const ProductStore = signalStore(
                   }
                 });
 
-                // Auto select default warehouse
-                const map = new Map<string, { id: string; name: string; isDefault: boolean }>();
-                if (response.variations) {
-                  for (const v of response.variations) {
-                    if (v.prices) {
-                      for (const p of v.prices) {
-                        if (p.warehouseId && !map.has(p.warehouseId)) {
-                          map.set(p.warehouseId, {
-                            id: p.warehouseId,
-                            name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
-                            isDefault: p.warehouse?.isDefault ?? false,
-                          });
-                        }
-                      }
-                    }
-                  }
-                }
-                const warehouses = Array.from(map.values()).sort(
-                  (a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0)
-                );
+                const warehouses = extractProductWarehouses(response.variations);
                 const defaultWh = warehouses[0] ?? null;
 
                 patchState(store, {

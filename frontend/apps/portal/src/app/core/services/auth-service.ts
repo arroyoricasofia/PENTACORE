@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { switchMap, tap } from 'rxjs';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import {
   type AccessContext,
   PermissionAction,
@@ -41,7 +41,18 @@ export class AuthService {
   );
 
   initApp() {
-    return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()));
+    return this.authApi.getCsrfToken().pipe(
+      switchMap(() => this.checkAuth()),
+      catchError(() => {
+        this.clearSession();
+        return of(null);
+      })
+    );
+  }
+
+  clearSession() {
+    this.clearAccessRefreshTimer();
+    this._currentUser.set(null);
   }
 
   checkAuth() {
@@ -50,8 +61,7 @@ export class AuthService {
         if (authenticated && user) {
           this.applyAuthenticatedUser(user, accessContext);
         } else {
-          this.clearAccessRefreshTimer();
-          this._currentUser.set(null);
+          this.clearSession();
         }
       })
     );

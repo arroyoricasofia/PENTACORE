@@ -644,74 +644,76 @@ export class QuotationsService {
     logger.info('QuotationsService submitPaymentProof called', { id, payload })
     const trx = await db.transaction()
 
-    const order = await CustomerOrder.query({ client: trx })
-      .where('id', id)
-      .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
-      .firstOrFail()
-
-    const currentStatus = order.status
-    if (
-      currentStatus !== CustomerOrderStatus.PENDING_PAYMENT &&
-      currentStatus !== CustomerOrderStatus.PENDING &&
-      currentStatus !== CustomerOrderStatus.PAYMENT_RESUBMISSION
-    ) {
-      throw new Error(`Cannot submit payment proof for quotation ${id}: status is ${currentStatus}`)
-    }
-
-    const existingApproval = await PaymentApproval.query({ client: trx })
-      .where('targetId', id)
-      .first()
-
-    let approval: PaymentApproval
-    if (existingApproval) {
-      if (existingApproval.status === PaymentApprovalStatus.PENDING) {
-        throw new Error(`A payment approval request is already pending for quotation ${id}`)
-      }
-      if (existingApproval.status === PaymentApprovalStatus.APPROVED) {
-        throw new Error(`Payment has already been approved for quotation ${id}`)
-      }
-
-      const channel = payload?.channel ?? payload?.paymentChannel ?? existingApproval.channel
-      const destination =
-        payload?.destination ?? payload?.paymentDestination ?? existingApproval.destination
-      const derivedMethod = resolvePaymentMethodFromChannel(channel)
-
-      existingApproval.status = PaymentApprovalStatus.PENDING
-      existingApproval.channel = channel
-      existingApproval.destination = destination
-      existingApproval.amount = Number(order.totalAmount)
-      existingApproval.paymentMethod = derivedMethod
-      await existingApproval.useTransaction(trx).save()
-      approval = existingApproval
-
-      order.paymentMethodType = derivedMethod
-      await order.useTransaction(trx).save()
-    } else {
-      const channel = payload?.channel ?? payload?.paymentChannel ?? PaymentChannel.DIRECT_BANK
-      const destination =
-        payload?.destination ?? payload?.paymentDestination ?? PaymentDestination.BPI
-      const derivedMethod = resolvePaymentMethodFromChannel(channel)
-
-      approval = await PaymentApproval.create(
-        {
-          targetType: PaymentApprovalType.QUOTATION_PAYMENT,
-          targetId: order.id,
-          status: PaymentApprovalStatus.PENDING,
-          channel,
-          destination,
-          requestedByUserId: order.userId ?? actor?.id ?? null,
-          source: 'quotation',
-          amount: Number(order.totalAmount),
-          paymentMethod: derivedMethod,
-        },
-        { client: trx }
-      )
-
-      order.paymentMethodType = derivedMethod
-      await order.useTransaction(trx).save()
-    }
-
     try {
+      const order = await CustomerOrder.query({ client: trx })
+        .where('id', id)
+        .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
+        .firstOrFail()
+
+      const currentStatus = order.status
+      if (
+        currentStatus !== CustomerOrderStatus.PENDING_PAYMENT &&
+        currentStatus !== CustomerOrderStatus.PENDING &&
+        currentStatus !== CustomerOrderStatus.PAYMENT_RESUBMISSION
+      ) {
+        throw new Error(
+          `Cannot submit payment proof for quotation ${id}: status is ${currentStatus}`
+        )
+      }
+
+      const existingApproval = await PaymentApproval.query({ client: trx })
+        .where('targetId', id)
+        .first()
+
+      let approval: PaymentApproval
+      if (existingApproval) {
+        if (existingApproval.status === PaymentApprovalStatus.PENDING) {
+          throw new Error(`A payment approval request is already pending for quotation ${id}`)
+        }
+        if (existingApproval.status === PaymentApprovalStatus.APPROVED) {
+          throw new Error(`Payment has already been approved for quotation ${id}`)
+        }
+
+        const channel = payload?.channel ?? payload?.paymentChannel ?? existingApproval.channel
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? existingApproval.destination
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        existingApproval.status = PaymentApprovalStatus.PENDING
+        existingApproval.channel = channel
+        existingApproval.destination = destination
+        existingApproval.amount = Number(order.totalAmount)
+        existingApproval.paymentMethod = derivedMethod
+        await existingApproval.useTransaction(trx).save()
+        approval = existingApproval
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
+      } else {
+        const channel = payload?.channel ?? payload?.paymentChannel ?? PaymentChannel.DIRECT_BANK
+        const destination =
+          payload?.destination ?? payload?.paymentDestination ?? PaymentDestination.BPI
+        const derivedMethod = resolvePaymentMethodFromChannel(channel)
+
+        approval = await PaymentApproval.create(
+          {
+            targetType: PaymentApprovalType.QUOTATION_PAYMENT,
+            targetId: order.id,
+            status: PaymentApprovalStatus.PENDING,
+            channel,
+            destination,
+            requestedByUserId: order.userId ?? actor?.id ?? null,
+            source: 'quotation',
+            amount: Number(order.totalAmount),
+            paymentMethod: derivedMethod,
+          },
+          { client: trx }
+        )
+
+        order.paymentMethodType = derivedMethod
+        await order.useTransaction(trx).save()
+      }
+
       const proofFile = await this.filesService.findForResource(
         FileResourceType.CUSTOMER_ORDER,
         id,

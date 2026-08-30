@@ -184,9 +184,24 @@ export const CheckoutStore = signalStore(
 
       if (cartWhId && pickupAvailability.length > 0) {
         const cartWh = pickupAvailability.find(
-          p => String(p.warehouse?.id) === String(cartWhId)
+          p => String(p.warehouse?.id) === String(cartWhId) && p.status !== WarehouseAvailabilityStatus.NONE
         )?.warehouse;
         if (cartWh) return cartWh;
+      }
+
+      if (pickupAvailability.length > 0) {
+        // Prioritize fully stocked, then backorder, then default if available
+        const fullStock = pickupAvailability.find(p => p.status === WarehouseAvailabilityStatus.FULL);
+        if (fullStock?.warehouse) return fullStock.warehouse;
+
+        const backorder = pickupAvailability.find(p => p.status === WarehouseAvailabilityStatus.PARTIAL_BACKORDER);
+        if (backorder?.warehouse) return backorder.warehouse;
+
+        const defaultWh = pickupAvailability.find(p => p.warehouse?.isDefault && p.status !== WarehouseAvailabilityStatus.NONE);
+        if (defaultWh?.warehouse) return defaultWh.warehouse;
+
+        const anyViable = pickupAvailability.find(p => p.status !== WarehouseAvailabilityStatus.NONE);
+        if (anyViable?.warehouse) return anyViable.warehouse;
       }
 
       const activeWarehouses = store.allActiveWarehouses();
@@ -195,45 +210,32 @@ export const CheckoutStore = signalStore(
         if (cartWh) return cartWh;
       }
 
-      if (pickupAvailability.length > 0) {
-        const defaultWh =
-          pickupAvailability.find(p => p.warehouse?.isDefault)?.warehouse ??
-          pickupAvailability[0]?.warehouse;
-        if (defaultWh) return defaultWh;
-      }
-
       if (activeWarehouses.length > 0) {
         const defaultWh = activeWarehouses.find(w => w.isDefault);
         if (defaultWh) return defaultWh;
       }
 
-      const variations = store.variationStocks() || [];
-      if (variations.length === 0) return null;
-
-      const warehouseStockTotals = new Map<string, { warehouse: Warehouse; total: number }>();
-
-      variations.forEach(v => {
-        v.stocks?.forEach(s => {
-          if (s.warehouse && s.warehouse.isActive) {
-            const current = warehouseStockTotals.get(s.warehouse.id) || {
-              warehouse: s.warehouse,
-              total: 0,
-            };
-            current.total += s.good;
-            warehouseStockTotals.set(s.warehouse.id, current);
-          }
-        });
-      });
-
-      const sorted = Array.from(warehouseStockTotals.values()).sort((a, b) => b.total - a.total);
-
-      return sorted.length > 0 ? sorted[0].warehouse : (store.allActiveWarehouses()[0] ?? null);
+      return activeWarehouses[0] ?? null;
     }),
 
     warehousesWithStockStatus: computed(() => {
       const pickupAvailability = store.pickupAvailability();
 
-      return pickupAvailability.map(p => ({
+      const statusPriority: Record<WarehouseAvailabilityStatus, number> = {
+        [WarehouseAvailabilityStatus.FULL]: 1,
+        [WarehouseAvailabilityStatus.PARTIAL_BACKORDER]: 2,
+        [WarehouseAvailabilityStatus.PARTIAL_NOT_CARRIED]: 3,
+        [WarehouseAvailabilityStatus.NONE]: 4,
+      };
+
+      const sorted = [...pickupAvailability].sort((a, b) => {
+        const priorityA = statusPriority[a.status] ?? 99;
+        const priorityB = statusPriority[b.status] ?? 99;
+        if (priorityA !== priorityB) return priorityA - priorityB;
+        return (b.warehouse?.isDefault ? 1 : 0) - (a.warehouse?.isDefault ? 1 : 0);
+      });
+
+      return sorted.map(p => ({
         warehouse: p.warehouse,
         status: p.status,
         itemDetails: p.itemDetails,

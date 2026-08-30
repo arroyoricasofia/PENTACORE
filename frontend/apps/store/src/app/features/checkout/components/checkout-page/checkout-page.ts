@@ -395,6 +395,12 @@ export class CheckoutPage implements OnInit {
       return 'Please select a warehouse for pickup.';
     }
     if (
+      this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
+      (this.selectedWarehouseStatus()?.hasRestrictedItems || this.selectedWarehouseStatus()?.isUnavailable)
+    ) {
+      return 'Some items in your cart cannot be fulfilled for pickup at the selected location. Please switch to Company Delivery or choose another branch.';
+    }
+    if (
       this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&
       !this.isWalletBalanceSufficient()
     ) {
@@ -404,6 +410,10 @@ export class CheckoutPage implements OnInit {
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
+
+  switchToDelivery(): void {
+    this.checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY);
+  }
 
   navigateToWalletTopUp(): void {
     void this.router.navigate(['/account/wallet']);

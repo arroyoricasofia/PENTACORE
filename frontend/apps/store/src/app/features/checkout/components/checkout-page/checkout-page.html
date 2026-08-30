@@ -162,6 +162,21 @@
                       <div class="box-subtext mt-1">
                         {{ formatFullAddress(checkoutStore.selectedWarehouse()?.address) }}
                       </div>
+                      @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && (selectedWarehouseStatus()?.hasRestrictedItems || selectedWarehouseStatus()?.isUnavailable)) {
+                        <div class="p-3 mt-2 border-round surface-100 border-1 border-orange-200 text-orange-800 text-xs flex align-items-center justify-content-between gap-2">
+                          <div class="flex align-items-center gap-2">
+                            <i class="pi pi-exclamation-triangle text-base text-orange-600"></i>
+                            <span>Some items in your cart are not carried at this branch.</span>
+                          </div>
+                          <p-button
+                            label="Switch to Delivery"
+                            size="small"
+                            severity="primary"
+                            icon="pi pi-truck"
+                            (click)="switchToDelivery()"
+                          />
+                        </div>
+                      }
                     } @else {
                       <div class="box-subtext text-red-500 font-medium mt-2 flex align-items-center gap-1">
                         <i class="pi pi-exclamation-circle"></i>

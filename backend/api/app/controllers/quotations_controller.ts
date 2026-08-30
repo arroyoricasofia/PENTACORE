@@ -96,21 +96,29 @@ export default class QuotationsController {
       return response.badRequest({ message: proofFile.errors })
     }
 
-    await this.filesService.uploadMultipart(proofFile, {
-      resourceType: FileResourceType.CUSTOMER_ORDER,
-      resourceId: validateId.data.id,
-      fileType: FileType.PAYMENT_RECEIPT,
-      uploadedBy: auth.user?.id,
-      folder: 'payment-proofs',
-    })
+    try {
+      await this.filesService.uploadMultipart(proofFile, {
+        resourceType: FileResourceType.CUSTOMER_ORDER,
+        resourceId: validateId.data.id,
+        fileType: FileType.PAYMENT_RECEIPT,
+        uploadedBy: auth.user?.id,
+        folder: 'payment-proofs',
+      })
 
-    const order = await this.quotations.submitPaymentProof(
-      validateId.data.id,
-      auth.user,
-      validateRequest.data
-    )
-    logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
-    return response.ok({ data: order })
+      const order = await this.quotations.submitPaymentProof(
+        validateId.data.id,
+        auth.user,
+        validateRequest.data
+      )
+      logger.trace('QuotationsController confirm succeeded', { orderId: order.id })
+      return response.ok({ data: order, message: 'Payment proof submitted successfully' })
+    } catch (error: any) {
+      if (error.name === 'E_ROW_NOT_FOUND') {
+        return response.notFound({ message: 'Quotation order not found' })
+      }
+      logger.error('Failed to submit payment proof for quotation', error)
+      return response.badRequest({ message: error.message || 'Failed to submit payment proof' })
+    }
   }
 
   async downloadPdf({ logger, params, response, bouncer }: HttpContext) {
