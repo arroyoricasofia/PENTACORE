@@ -1,0 +1,111 @@
+<p-dialog
+  header="Select Delivery Address"
+  [(visible)]="visible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '100%', maxWidth: '580px' }"
+>
+  <div class="dialog-inner">
+    <p class="dialog-subtitle mb-4">
+      Choose a saved address for shipping, or add a new delivery destination.
+    </p>
+
+    @if (checkoutStore.isLoadingAddresses()) {
+      <div class="flex justify-content-center align-items-center py-5">
+        <p-progressSpinner
+          class="w-3rem h-3rem"
+          strokeWidth="4"
+          fill="var(--surface-ground)"
+          animationDuration=".5s"
+        />
+      </div>
+    } @else {
+      <div class="address-grid mb-4">
+        @for (address of checkoutStore.addresses(); track address.id) {
+          <div
+            class="address-card"
+            [class.active]="checkoutStore.shippingAddress()?.id === address.id"
+            tabindex="0"
+            (click)="selectAddress(address)"
+            (keydown.enter)="selectAddress(address)"
+            (keydown.space)="selectAddress(address)"
+          >
+            <div class="address-card-header">
+              <div class="radio-indicator">
+                <i
+                  class="pi"
+                  [ngClass]="
+                    checkoutStore.shippingAddress()?.id === address.id
+                      ? 'pi-circle-fill active-icon'
+                      : 'pi-circle text-300'
+                  "
+                ></i>
+              </div>
+              <div class="address-main">
+                <div class="address-line-row">
+                  <span class="address-line font-bold text-900">{{ address.addressLine }}</span>
+                  @if (isDefault(address)) {
+                    <span class="default-badge">Default</span>
+                  }
+                </div>
+                <div class="address-location text-500 text-sm mt-1">
+                  {{ formatAddressDetails(address) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="address-card-actions mt-3 pt-2 border-top-1 surface-border flex align-items-center justify-content-between">
+              <div class="left-actions">
+                @if (!isDefault(address)) {
+                  <button
+                    type="button"
+                    class="action-btn text-btn"
+                    (click)="setAsDefault($event, address)"
+                    [disabled]="checkoutStore.isSettingDefaultAddress()"
+                  >
+                    <i class="pi pi-check text-xs mr-1"></i>
+                    Set as Default
+                  </button>
+                }
+              </div>
+              <button
+                type="button"
+                class="action-btn edit-btn"
+                (click)="onEdit($event, address)"
+                aria-label="Edit address"
+              >
+                <i class="pi pi-pencil mr-1"></i>
+                Edit
+              </button>
+            </div>
+
+            <div class="check-badge">
+              <i class="pi pi-check"></i>
+            </div>
+          </div>
+        }
+
+        @if (checkoutStore.addresses().length === 0) {
+          <div class="empty-address-state text-center p-5 surface-50 border-round-xl border-1 surface-border">
+            <i class="pi pi-map-marker text-4xl text-400 mb-3 block"></i>
+            <div class="font-bold text-900 mb-1">No Saved Addresses</div>
+            <p class="text-sm text-500 line-height-3 m-0">
+              You don't have any saved shipping addresses yet. Add your first address to proceed with checkout.
+            </p>
+          </div>
+        }
+      </div>
+
+      <div class="dialog-footer-actions">
+        <p-button
+          severity="secondary"
+          [outlined]="true"
+          icon="pi pi-plus"
+          label="Add New Address"
+          styleClass="w-full"
+          (click)="onAddNew()"
+        />
+      </div>
+    }
+  </div>
+</p-dialog>

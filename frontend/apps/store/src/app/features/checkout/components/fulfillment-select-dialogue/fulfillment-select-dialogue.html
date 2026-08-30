@@ -23,7 +23,21 @@
           <p class="card-title">Company Delivery</p>
           <p class="card-desc">Direct to your doorstep. Safe & reliable transport.</p>
         </div>
-        <span class="price-tag paid">₱ 150.00</span>
+        @if (checkoutStore.isLoadingShippingFee()) {
+          <span class="price-tag paid">
+            <i class="pi pi-spin pi-spinner mr-1"></i>Calculating...
+          </span>
+        } @else if (checkoutStore.shippingFeeDetails(); as details) {
+          @if (checkoutStore.shippingFee() === 0) {
+            <span class="price-tag free">FREE</span>
+          } @else {
+            <span class="price-tag paid">₱ {{ checkoutStore.shippingFee() | number: '1.2-2' }}</span>
+          }
+        } @else if (checkoutStore.shippingFee() > 0) {
+          <span class="price-tag paid">₱ {{ checkoutStore.shippingFee() | number: '1.2-2' }}</span>
+        } @else {
+          <span class="price-tag paid">Calculated at checkout</span>
+        }
         <div class="check-badge"><i class="pi pi-check"></i></div>
       </div>
 

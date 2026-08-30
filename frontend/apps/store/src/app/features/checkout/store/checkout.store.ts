@@ -556,6 +556,78 @@ export const CheckoutStore = signalStore(
         )
       ),
 
+      updateAddress: rxMethod<{
+        userId: string;
+        addressId: string;
+        address: import('@pentacore/validators').AddressUpdateRequest;
+        setAsDefault: boolean;
+      }>(
+        pipe(
+          tap(() => patchState(store, { isSavingAddress: true, error: null })),
+          switchMap(({ userId, addressId, address, setAsDefault }) =>
+            userApi.updateAddress(userId, addressId, address).pipe(
+              switchMap(res => {
+                if (!setAsDefault) {
+                  return of({ updatedAddress: res, profile: null as CustomerProfile | null });
+                }
+
+                return userApi.setDefaultShippingAddress(userId, res.id).pipe(
+                  map(profileRes => ({
+                    updatedAddress: res,
+                    profile: mapCustomerProfile(profileRes),
+                  }))
+                );
+              }),
+              tapResponse({
+                next: res => {
+                  const updatedAddr = res.updatedAddress;
+                  const existing = store.customerProfile();
+                  const updatedProfile = res.profile
+                    ? {
+                        ...existing,
+                        ...res.profile,
+                        companyName: res.profile.companyName || existing?.companyName || null,
+                      }
+                    : existing;
+
+                  const updatedAddresses = store
+                    .addresses()
+                    .map(a => (a.id === updatedAddr.id ? updatedAddr : a));
+
+                  const currentShipping = store.shippingAddress();
+                  const updatedShipping =
+                    currentShipping?.id === updatedAddr.id || setAsDefault
+                      ? updatedAddr
+                      : currentShipping;
+
+                  patchState(store, {
+                    addresses: updatedAddresses,
+                    shippingAddress: updatedShipping,
+                    customerProfile: updatedProfile,
+                    error: null,
+                    isSavingAddress: false,
+                  });
+                  messageService.add({
+                    severity: 'success',
+                    summary: 'Address Updated',
+                    detail: 'Your shipping address has been updated successfully.',
+                  });
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to update your shipping address.');
+                  patchState(store, { error: detail, isSavingAddress: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Address Update Failed',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
       placeOrder: rxMethod<CustomerOrderCreateRequest>(
         pipe(
           tap(() => patchState(store, { isSubmitting: true, error: null })),

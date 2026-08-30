@@ -124,6 +124,7 @@ router
     router.get('/auth/two-factor/setup', [controllers.Auth, 'twoFactorSetup'])
     router.post('/auth/two-factor/confirm', [controllers.Auth, 'twoFactorConfirm'])
     router.delete('/auth/two-factor', [controllers.Auth, 'twoFactorDisable'])
+    router.delete('/auth/users/:id/two-factor', [controllers.Auth, 'adminRemoveTwoFactor'])
 
     // Address
     router
@@ -335,6 +336,12 @@ router
       controllers.Variations,
       'toggleAvailability',
     ])
+
+    // Inventory Reports
+    router.get('inventory/reports/summary', [controllers.InventoryReports, 'summary'])
+    router.get('inventory/reports/ledger', [controllers.InventoryReports, 'ledger'])
+    router.get('inventory/reports/pdf', [controllers.InventoryReports, 'pdf'])
+    router.get('inventory/reports/export', [controllers.InventoryReports, 'export'])
 
     // Inventory
     router.get('inventory', [controllers.Inventories, 'index'])

@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, effect, inject, input, OnInit, OnDestroy, untracked, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import { Component, effect, inject, input, OnInit, OnDestroy, untracked, ViewChild, ElementRef, AfterViewInit, signal } from '@angular/core';
 import { NgStyle } from '@angular/common';
 import { ButtonModule } from 'primeng/button';
 import { InputGroupModule } from 'primeng/inputgroup';
@@ -15,12 +15,16 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, finalize } from 'rxjs/operators';
 import { InventoryStore } from '../../store/inventory.store';
 import { InventoryStatus, ProductType, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier-modal';
+import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
+import { InventoryReportsApiService } from '../../services/inventory-reports-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface InventoryRow {
@@ -62,15 +66,20 @@ interface InventoryRow {
     PaginatorModule,
     MessageModule,
     SkeletonModule,
+    ToastModule,
     NgStyle,
     ContactSupplierModal,
+    CreateReportModal,
   ],
+  providers: [MessageService],
   templateUrl: './inventory-page.html',
   styleUrls: ['./inventory-page.scss'],
 })
 export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
+  private messageService = inject(MessageService);
+  private reportsApi = inject(InventoryReportsApiService);
 
   protected store = inject(InventoryStore);
 
@@ -80,6 +89,9 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
 
   topScrollbarWidth = '1450px';
   private isSyncingScroll = false;
+
+  showCreateReportModal = signal(false);
+  isGeneratingReport = signal(false);
 
   query = input<string>('');
   warehouse_id = input<string | null>(null);
@@ -494,5 +506,52 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
 
   onSupplierStocksUpdated(event: { variationId: number; totalSupplierStocks: number }): void {
     this.store.updateSupplierStocks(event.variationId, event.totalSupplierStocks);
+  }
+
+  onGenerateReport(event: GenerateReportEvent): void {
+    this.isGeneratingReport.set(true);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Generating Report',
+      detail: `Generating ${event.format.toUpperCase()} inventory report. Please wait...`,
+      life: 4000,
+    });
+
+    const request$ =
+      event.format === 'pdf'
+        ? this.reportsApi.downloadPdf(event.params)
+        : this.reportsApi.exportCsv(event.params);
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.isGeneratingReport.set(false);
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+          anchor.download = `inventory_report_${event.params.preset || 'custom'}_${timestamp}.${event.format}`;
+          anchor.click();
+          window.URL.revokeObjectURL(url);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Report Ready',
+            detail: `Inventory ${event.format.toUpperCase()} report downloaded successfully.`,
+          });
+        },
+        error: (err) => {
+          console.error('InventoryPage: Failed to generate report', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Generation Failed',
+            detail: err?.error?.message || 'Failed to generate inventory report. Please try again.',
+          });
+        },
+      });
   }
 }

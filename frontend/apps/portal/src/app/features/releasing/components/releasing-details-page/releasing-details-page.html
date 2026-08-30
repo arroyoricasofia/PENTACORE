@@ -485,11 +485,21 @@
                 >
                   <ng-template pTemplate="selectedItem" let-selectedOption>
                     @if (selectedOption) {
-                      <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
+                      <div class="checkerOption">
+                        <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
+                        @if (getStaffRoleLabel(selectedOption); as roleLabel) {
+                          <span class="checkerRoleLabel">- {{ roleLabel }}</span>
+                        }
+                      </div>
                     }
                   </ng-template>
                   <ng-template pTemplate="item" let-staff>
-                    <span>{{ staff.firstName }} {{ staff.lastName }}</span>
+                    <div class="checkerOption">
+                      <span>{{ staff.firstName }} {{ staff.lastName }}</span>
+                      @if (getStaffRoleLabel(staff); as roleLabel) {
+                        <span class="checkerRoleLabel">- {{ roleLabel }}</span>
+                      }
+                    </div>
                   </ng-template>
                 </p-select>
               </div>

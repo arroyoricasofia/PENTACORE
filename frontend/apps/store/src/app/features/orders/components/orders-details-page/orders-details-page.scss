@@ -141,13 +141,11 @@ $tablet: 768px;
         text-transform: none;
         font-size: 1rem;
         color: var(--p-black-50);
-        margin-bottom: 0;
       }
 
       .attr-value {
         font-size: 1rem;
         color: var(--p-grey-500);
-        font-weight: 400;
       }
     }
   }
@@ -256,8 +254,6 @@ $tablet: 768px;
     font-size: 0.8125rem;
     color: var(--p-grey-600);
     margin: 0;
-    display: flex;
-    align-items: flex-start;
   }
 
   &.timeline-group {
@@ -534,9 +530,8 @@ $tablet: 768px;
 
 .channel-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.65rem;
-  @media (max-width: 600px) { grid-template-columns: 1fr; }
 }
 
 .channel-card {
@@ -587,10 +582,9 @@ $tablet: 768px;
     text-transform: uppercase;
     padding: 0.15rem 0.45rem;
     border-radius: 999px;
-    border: 1px solid transparent;
 
-    &.badge-instapay { background: #f0f9ff; color: #0369a1; border-color: #bae6fd; }
-    &.badge-pesonet { background: #faf5ff; color: #6b21a8; border-color: #e9d5ff; }
+    &.badge-instapay { background: #f0f9ff; color: #0369a1; border: 1px solid #bae6fd; }
+    &.badge-pesonet { background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; }
   }
 }
 
@@ -626,7 +620,6 @@ $tablet: 768px;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    margin-top: 0.1rem;
     i { color: #ffffff; font-size: 0.7rem; }
   }
 
@@ -642,9 +635,8 @@ $tablet: 768px;
 
 .bank-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.65rem;
-  @media (max-width: 480px) { grid-template-columns: 1fr; }
 }
 
 .bank-card {
@@ -702,7 +694,6 @@ $tablet: 768px;
     height: 40px;
     object-fit: contain;
     flex-shrink: 0;
-    margin-top: 0.1rem;
   }
 
   .account-details {

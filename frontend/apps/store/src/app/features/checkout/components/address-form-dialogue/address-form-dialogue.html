@@ -1,0 +1,120 @@
+<p-dialog
+  [header]="dialogTitle()"
+  [(visible)]="visible"
+  [modal]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '100%', maxWidth: '520px' }"
+>
+  <div class="dialog-inner">
+    <div class="form-group mb-3">
+      <label for="dialog-address-line" class="form-label">
+        Address Line <span class="text-red-500">*</span>
+      </label>
+      <input
+        id="dialog-address-line"
+        pInputText
+        type="text"
+        [ngModel]="addressLine()"
+        (ngModelChange)="addressLine.set($event)"
+        placeholder="e.g. Unit 302, Sunrise Condominium, 123 Main St."
+        class="w-full"
+        [class.ng-invalid]="isAddressLineInvalid()"
+        [class.ng-dirty]="isAddressLineInvalid()"
+      />
+      @if (isAddressLineInvalid()) {
+        <small class="text-red-500 text-xs mt-1 block">Address line is required.</small>
+      }
+    </div>
+
+    <div class="form-group mb-3">
+      <label for="dialog-province" class="form-label">
+        Province <span class="text-400 font-normal">(Optional)</span>
+      </label>
+      <p-select
+        id="dialog-province"
+        [options]="provinces()"
+        [ngModel]="selectedProvince()"
+        (ngModelChange)="onProvinceChange($event)"
+        optionLabel="name"
+        placeholder="Select Province (optional)"
+        [filter]="true"
+        filterBy="name"
+        [showClear]="true"
+        [loading]="isLoadingProvinces()"
+        class="w-full"
+        styleClass="w-full"
+        appendTo="body"
+        scrollHeight="220px"
+      />
+    </div>
+
+    <div class="form-group mb-4">
+      <label for="dialog-city" class="form-label">
+        City / Municipality <span class="text-red-500">*</span>
+      </label>
+      <p-select
+        id="dialog-city"
+        [options]="citiesMunicipalities()"
+        [ngModel]="selectedCity()"
+        (ngModelChange)="onCityChange($event)"
+        optionLabel="name"
+        placeholder="Select City / Municipality"
+        [filter]="true"
+        filterBy="name"
+        [loading]="isLoadingCities()"
+        [virtualScroll]="true"
+        [virtualScrollItemSize]="38"
+        class="w-full"
+        styleClass="w-full"
+        [showClear]="true"
+        [invalid]="isCityInvalid()"
+        appendTo="body"
+        scrollHeight="220px"
+      >
+        <ng-template #empty>
+          @if (isLoadingCities()) {
+            <div class="p-3 text-center text-500 flex align-items-center justify-content-center gap-2">
+              <i class="pi pi-spin pi-spinner"></i>
+              <span>Loading cities...</span>
+            </div>
+          } @else {
+            <div class="p-3 text-center text-500">
+              <span>No cities found.</span>
+            </div>
+          }
+        </ng-template>
+      </p-select>
+      @if (isCityInvalid()) {
+        <small class="text-red-500 text-xs mt-1 block">City or municipality is required.</small>
+      }
+    </div>
+
+    <div class="default-checkbox-row mb-4 flex align-items-center gap-2">
+      <p-checkbox
+        inputId="dialog-default-check"
+        [binary]="true"
+        [ngModel]="setAsDefault()"
+        (ngModelChange)="setAsDefault.set(!!$event)"
+      />
+      <label for="dialog-default-check" class="cursor-pointer text-sm font-medium text-700 m-0">
+        Set this as my default shipping address
+      </label>
+    </div>
+
+    <div class="dialog-actions flex justify-content-end gap-2 pt-2 border-top-1 surface-border">
+      <p-button
+        [outlined]="true"
+        severity="secondary"
+        label="Cancel"
+        (click)="onCancel()"
+      />
+      <p-button
+        severity="primary"
+        [label]="isEditMode() ? 'Update Address' : 'Save Address'"
+        [loading]="checkoutStore.isSavingAddress()"
+        [disabled]="checkoutStore.isSavingAddress()"
+        (click)="onSave()"
+      />
+    </div>
+  </div>
+</p-dialog>

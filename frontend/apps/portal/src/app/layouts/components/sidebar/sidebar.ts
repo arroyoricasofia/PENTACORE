@@ -220,7 +220,7 @@ export class Sidebar implements OnInit {
           permission: PermissionAction.BRAND_READ,
         },
         {
-          label: 'Accounts Management',
+          label: 'Accounts',
           icon: 'pi pi-fw pi-user',
           routerLink: '/accounts',
           permission: PermissionAction.EMPLOYEE_READ,

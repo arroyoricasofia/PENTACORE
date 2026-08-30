@@ -1,0 +1,99 @@
+.dialogHeader {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  .headerIcon {
+    font-size: 1.5rem;
+    color: var(--p-primary-color, #2563eb);
+    background-color: var(--p-primary-50, #eff6ff);
+    padding: 0.5rem;
+    border-radius: var(--p-border-radius-md, 6px);
+  }
+
+  .dialogTitle {
+    margin: 0;
+    font-size: 1.125rem;
+    font-weight: 700;
+    color: var(--p-text-color, #0f172a);
+    line-height: 1.25;
+  }
+
+  .dialogSubtitle {
+    margin: 0.25rem 0 0 0;
+    font-size: 0.8125rem;
+    color: var(--p-text-muted-color, #64748b);
+  }
+}
+
+.reportForm {
+  display: flex;
+  flex-direction: column;
+  gap: 1.125rem;
+  padding: 0.5rem 0;
+
+  .formGroup {
+    display: flex;
+    flex-direction: column;
+    gap: 0.375rem;
+
+    .formLabel {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--p-text-color, #1e293b);
+    }
+  }
+
+  .formRow {
+    display: flex;
+    gap: 0.75rem;
+
+    @media (max-width: 576px) {
+      flex-direction: column;
+    }
+  }
+
+  .formatSelectButton {
+    display: flex;
+    width: 100%;
+
+    :host ::ng-deep .p-selectbutton {
+      width: 100%;
+      display: flex;
+    }
+
+    :host ::ng-deep .p-button {
+      flex: 1;
+      justify-content: center;
+      padding: 0.625rem 0.75rem;
+    }
+  }
+
+  .formatOption {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    font-weight: 600;
+    font-size: 0.875rem;
+
+    i {
+      font-size: 1.125rem;
+    }
+  }
+
+  .dateValidationHint {
+    color: var(--p-red-600, #dc2626);
+    font-size: 0.75rem;
+    line-height: 1.25;
+    margin-top: -0.375rem;
+  }
+}
+
+.dialogFooter {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+}

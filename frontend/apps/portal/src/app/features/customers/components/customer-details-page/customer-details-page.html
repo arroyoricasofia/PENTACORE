@@ -83,6 +83,31 @@
               <span class="info-value">{{ c.registeredAt }}</span>
             </div>
 
+            <div class="info-block flex items-center justify-between gap-2 flex-wrap">
+              <div>
+                <span class="info-label">Two-Factor Authentication:</span>
+                <span class="info-value">
+                  <p-tag
+                    [severity]="c.isTwoFactorEnabled ? 'success' : 'secondary'"
+                    [value]="c.isTwoFactorEnabled ? 'Enabled' : 'Disabled'"
+                    [icon]="c.isTwoFactorEnabled ? 'pi pi-shield' : 'pi pi-shield'"
+                  />
+                </span>
+              </div>
+              @if (c.isTwoFactorEnabled && canRemoveTwoFactor()) {
+                <p-button
+                  type="button"
+                  label="Remove 2FA"
+                  icon="pi pi-shield-slash"
+                  severity="danger"
+                  [outlined]="true"
+                  size="small"
+                  [loading]="removingTwoFactor()"
+                  (onClick)="confirmRemoveCustomerTwoFactor(c)"
+                />
+              }
+            </div>
+
             <div class="info-block">
               <span class="info-label">Social Media and Website:</span>
             </div>

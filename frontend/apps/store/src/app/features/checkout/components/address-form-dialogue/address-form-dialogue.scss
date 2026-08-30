@@ -1,0 +1,15 @@
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--p-grey-700, #334155);
+  margin-bottom: 0.375rem;
+}
+
+.default-checkbox-row {
+  padding: 0.5rem 0;
+}

@@ -3,6 +3,7 @@ $md: 768px;
 .layout {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   position: relative;
 
@@ -17,7 +18,7 @@ $md: 768px;
     z-index: 1500; // Above sidebar z-index if needed or slightly below
     opacity: 0;
     visibility: hidden;
-    transition: all 0.3s ease-in-out;
+    transition: opacity 0.3s ease-in-out, visibility 0.3s ease-in-out;
   }
 
   // Mobile Drawer Backdrop: Visible when NOT collapsed (Expanded state)
@@ -35,7 +36,7 @@ $md: 768px;
   flex-grow: 1;
   margin-top: 55px;
   margin-left: 200px; // match .sidebar width
-  transition: all 0.3s ease-in-out;
+  transition: margin-left 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
   @media (max-width: $md) {
@@ -83,7 +84,7 @@ $md: 768px;
   cursor: pointer;
   z-index: 2001;
   border-radius: var(--p-border-radius-md, 6px);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: left 0.3s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease, color 0.2s ease;
 
   &:hover {
     background-color: var(--p-grey-100, #f1f5f9);

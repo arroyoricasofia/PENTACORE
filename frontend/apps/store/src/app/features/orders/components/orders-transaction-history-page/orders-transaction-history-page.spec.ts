@@ -1,23 +1,48 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { of } from 'rxjs';
+import { vi, describe, it, beforeEach, expect } from 'vitest';
 import { CustomerOrder } from '@pentacore/models';
 import { OrdersTransactionHistoryPage } from './orders-transaction-history-page';
+import { OrdersApiService } from '../../services/orders-api.service';
+import { ReturnsApiService } from '../../../returns/services/returns-api.service';
 
 describe('OrdersTransactionHistoryPage', () => {
   let component: OrdersTransactionHistoryPage;
   let fixture: ComponentFixture<OrdersTransactionHistoryPage>;
 
+  const mockOrdersApiService = {
+    getOrder: vi.fn().mockReturnValue(of(null)),
+  };
+
+  const mockReturnsApiService = {
+    getReturns: vi.fn().mockReturnValue(of({ data: [] })),
+  };
+
+  const mockActivatedRoute = {
+    params: of({}),
+    snapshot: {
+      params: {},
+      queryParams: {},
+    },
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [OrdersTransactionHistoryPage],
-      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideNoopAnimations(),
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: mockActivatedRoute },
+        { provide: OrdersApiService, useValue: mockOrdersApiService },
+        { provide: ReturnsApiService, useValue: mockReturnsApiService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(OrdersTransactionHistoryPage);
     component = fixture.componentInstance;
-    await fixture.whenStable();
+    fixture.detectChanges();
   });
 
   it('should create', () => {

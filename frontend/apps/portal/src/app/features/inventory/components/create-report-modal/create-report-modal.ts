@@ -1,0 +1,230 @@
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+  inject,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
+import { SelectModule } from 'primeng/select';
+import { SelectButtonModule } from 'primeng/selectbutton';
+import { DatePickerModule } from 'primeng/datepicker';
+import { TreeSelectModule } from 'primeng/treeselect';
+import { InputTextModule } from 'primeng/inputtext';
+import { TreeNode } from 'primeng/api';
+import { type InventoryReportParamsRaw } from '@pentacore/validators';
+import { CategoriesStore } from '../../../categories/categories/categories-store';
+import { AuthService } from '../../../../core/services/auth-service';
+import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import {
+  PermissionAction,
+  type InventoryReportTimeframePreset,
+} from '@pentacore/models';
+
+export interface GenerateReportEvent {
+  format: 'pdf' | 'csv';
+  params: Partial<InventoryReportParamsRaw>;
+}
+
+@Component({
+  selector: 'app-create-report-modal',
+  standalone: true,
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    SelectModule,
+    SelectButtonModule,
+    DatePickerModule,
+    TreeSelectModule,
+    InputTextModule,
+  ],
+  templateUrl: './create-report-modal.html',
+  styleUrl: './create-report-modal.scss',
+})
+export class CreateReportModal implements OnInit, OnChanges {
+  @Input() visible = false;
+  @Output() visibleChange = new EventEmitter<boolean>();
+
+  @Input() currentWarehouseId: string | null = null;
+  @Input() warehouses: { id: string; name: string }[] = [];
+
+  @Output() generateReport = new EventEmitter<GenerateReportEvent>();
+
+  protected categoriesStore = inject(CategoriesStore);
+  protected auth = inject(AuthService);
+  private warehouseApi = inject(WarehouseApiService);
+
+  format: 'pdf' | 'csv' = 'pdf';
+  preset: InventoryReportTimeframePreset = 'this_month';
+  selectedWarehouseId = 'all';
+  selectedCategoryNode: TreeNode | null = null;
+  searchQuery = '';
+  customStartDate: Date | null = null;
+  customEndDate: Date | null = null;
+  readonly today: Date = new Date();
+
+  get maxStartDate(): Date {
+    if (this.customEndDate && this.customEndDate < this.today) {
+      return this.customEndDate;
+    }
+    return this.today;
+  }
+
+  get minEndDate(): Date | null {
+    return this.customStartDate;
+  }
+
+  get isDateRangeValid(): boolean {
+    if (this.preset !== 'custom') return true;
+    if (!this.customStartDate || !this.customEndDate) return false;
+    const start = new Date(this.customStartDate).setHours(0, 0, 0, 0);
+    const end = new Date(this.customEndDate).setHours(0, 0, 0, 0);
+    const todayEnd = new Date(this.today).setHours(23, 59, 59, 999);
+    return start <= end && start <= todayEnd && end <= todayEnd;
+  }
+
+  onStartDateChange(date: Date | null): void {
+    this.customStartDate = date;
+    if (date && date > this.today) {
+      this.customStartDate = this.today;
+    }
+    if (this.customStartDate && this.customEndDate && this.customEndDate < this.customStartDate) {
+      this.customEndDate = this.customStartDate;
+    }
+  }
+
+  onEndDateChange(date: Date | null): void {
+    this.customEndDate = date;
+    if (date && date > this.today) {
+      this.customEndDate = this.today;
+    }
+    if (this.customStartDate && this.customEndDate && this.customStartDate > this.customEndDate) {
+      this.customStartDate = this.customEndDate;
+    }
+  }
+
+  availableWarehouses = signal<{ id: string; name: string }[]>([]);
+
+  readonly formatOptions = [
+    { label: 'PDF Document (.pdf)', value: 'pdf', icon: 'pi pi-file-pdf' },
+    { label: 'CSV Spreadsheet (.csv)', value: 'csv', icon: 'pi pi-file-excel' },
+  ];
+
+  readonly presetOptions: { label: string; value: InventoryReportTimeframePreset }[] = [
+    { label: 'This Month (Current)', value: 'this_month' },
+    { label: 'Today', value: 'today' },
+    { label: 'Yesterday', value: 'yesterday' },
+    { label: 'This Week', value: 'this_week' },
+    { label: 'Last Week', value: 'last_week' },
+    { label: 'Last Month', value: 'last_month' },
+    { label: 'This Quarter', value: 'this_quarter' },
+    { label: 'This Year', value: 'this_year' },
+    { label: 'Custom Date Range', value: 'custom' },
+  ];
+
+  ngOnInit(): void {
+    this.categoriesStore.loadAll();
+    this.loadWarehouses();
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['currentWarehouseId'] && this.currentWarehouseId) {
+      this.selectedWarehouseId = this.currentWarehouseId;
+    }
+    if (changes['warehouses'] && this.warehouses?.length > 0) {
+      this.updateWarehouseList(this.warehouses);
+    }
+  }
+
+  private loadWarehouses(): void {
+    if (this.warehouses && this.warehouses.length > 0) {
+      this.updateWarehouseList(this.warehouses);
+      return;
+    }
+
+    const hasFullAccess = this.auth.hasPermission(PermissionAction.WAREHOUSE_READ);
+    const request$ = hasFullAccess
+      ? this.warehouseApi.getAll()
+      : this.warehouseApi.getMyWarehouses();
+
+    request$.subscribe({
+      next: (list) => {
+        const mapped = list.map((w) => ({ id: w.id, name: w.name }));
+        this.updateWarehouseList(mapped);
+      },
+      error: (err) => console.error('CreateReportModal: Failed to load warehouses', err),
+    });
+  }
+
+  private updateWarehouseList(list: { id: string; name: string }[]): void {
+    const isRestricted = this.auth.isWarehouseRestricted();
+    const options: { id: string; name: string }[] = [];
+
+    if (!isRestricted) {
+      options.push({ id: 'all', name: 'All Warehouses' });
+    }
+
+    options.push(...list);
+    this.availableWarehouses.set(options);
+
+    if (this.currentWarehouseId && options.some((w) => w.id === this.currentWarehouseId)) {
+      this.selectedWarehouseId = this.currentWarehouseId;
+    } else if (options.length > 0) {
+      this.selectedWarehouseId = options[0].id;
+    }
+  }
+
+  onClose(): void {
+    this.visibleChange.emit(false);
+  }
+
+  onGenerate(): void {
+    if (!this.isDateRangeValid) {
+      return;
+    }
+
+    let categoryId: number | undefined;
+    let subCategoryId: number | undefined;
+
+    if (this.selectedCategoryNode) {
+      const key = String(this.selectedCategoryNode.key || '');
+      if (key.startsWith('sub_')) {
+        subCategoryId = Number(key.replace('sub_', ''));
+      } else if (key.startsWith('cat_')) {
+        categoryId = Number(key.replace('cat_', ''));
+      } else if (this.selectedCategoryNode.data?.id) {
+        categoryId = Number(this.selectedCategoryNode.data.id);
+      }
+    }
+
+    const params: Partial<InventoryReportParamsRaw> = {
+      preset: this.preset,
+      warehouseId: this.selectedWarehouseId || 'all',
+      ...(this.preset === 'custom' && this.customStartDate
+        ? { startDate: this.customStartDate.toISOString() }
+        : {}),
+      ...(this.preset === 'custom' && this.customEndDate
+        ? { endDate: this.customEndDate.toISOString() }
+        : {}),
+      ...(categoryId ? { categoryId } : {}),
+      ...(subCategoryId ? { subCategoryId } : {}),
+      ...(this.searchQuery?.trim() ? { search: this.searchQuery.trim() } : {}),
+    };
+
+    this.generateReport.emit({
+      format: this.format,
+      params,
+    });
+
+    this.onClose();
+  }
+}

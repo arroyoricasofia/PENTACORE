@@ -49,6 +49,7 @@ import {
   CustomerProductDiscountUpdateRequestRaw,
 } from '@pentacore/validators';
 import { AuthService } from '../../../../core/services/auth-service';
+import { AuthApiService } from '../../../auth/services/auth-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -80,6 +81,7 @@ export interface MappedCustomerDetail {
   noteUpdatedBy: string | null;
   noteUpdatedAt: string | null;
   noteAuthorName: string | null;
+  isTwoFactorEnabled?: boolean;
   orders?: MappedCustomerOrder[];
 }
 
@@ -134,6 +136,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   private datePipe = inject(DatePipe);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
+  private authApi = inject(AuthApiService);
 
   readonly PermissionAction = PermissionAction;
   readonly CustomerProductDiscountStatus = CustomerProductDiscountStatus;
@@ -145,6 +148,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   customer = signal<MappedCustomerDetail | null>(null);
   errorMessage = signal<string | null>(null);
   pendingDiscountsCount = signal<number>(0);
+  removingTwoFactor = signal(false);
 
   // Edit states
   discountInput = signal<number>(0);
@@ -285,6 +289,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
               ? `${profile.noteAuthor.firstName || ''} ${profile.noteAuthor.lastName || ''}`.trim() ||
                 profile.noteAuthor.email
               : null,
+            isTwoFactorEnabled: user.isTwoFactorEnabled ?? false,
           });
           this.loading.set(false);
           this.loadOrders();
@@ -1167,6 +1172,46 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
 
   viewOrder(orderId: string) {
     this.router.navigate(['orders', orderId]);
+  }
+
+  canRemoveTwoFactor(): boolean {
+    return this.authService.canRemoveCustomerTwoFactor();
+  }
+
+  confirmRemoveCustomerTwoFactor(c: MappedCustomerDetail): void {
+    if (this.removingTwoFactor()) return;
+
+    this.confirmationService.confirm({
+      header: 'Remove Customer 2FA',
+      message: `Are you sure you want to remove two-factor authentication for ${c.name}? This will allow the customer to log in without TOTP verification.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove 2FA',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.removingTwoFactor.set(true);
+        this.authApi.adminRemoveTwoFactor(c.id).subscribe({
+          next: res => {
+            this.removingTwoFactor.set(false);
+            this.messageService.add({
+              severity: 'success',
+              summary: '2FA Removed',
+              detail: res.message || `2FA removed for ${c.name}`,
+            });
+            this.customer.update(curr => (curr ? { ...curr, isTwoFactorEnabled: false } : null));
+          },
+          error: err => {
+            this.removingTwoFactor.set(false);
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail: err.error?.message || 'Failed to remove 2FA.',
+            });
+          },
+        });
+      },
+    });
   }
 
   onBack() {

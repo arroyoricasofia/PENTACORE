@@ -34,6 +34,7 @@ export * from './category/category_update_item_class.request.validator.js';
 export * from './inventory/inventory_index_params.validator.js';
 export * from './inventory/stock_movement_index_params.validator.js';
 export * from './inventory/inventory_update_threshold_request.validator.js';
+export * from './inventory/inventory_report_params.validator.js';
 
 // product
 export * from './product/product_create.request.validator.js';
@@ -222,6 +223,7 @@ export * from './system_admin/create_system_admin.validator.js';
 export * from './two_factor/two_factor_challenge_request.validator.js';
 export * from './two_factor/two_factor_code_request.validator.js';
 export * from './two_factor/recovery_code.validator.js';
+export * from './two_factor/admin_remove_two_factor_request.validator.js';
 
 // Discrepancy Reports
 export * from './discrepancy_report/approve_discrepancy_report_request.validator.js';
@@ -243,3 +245,9 @@ export * from './shipping_zones/shipping_zone_update.request.validator.js';
 export * from './shipping_zones/shipping_zone_cities.request.validator.js';
 export * from './shipping_zones/shipping_zone_rates.request.validator.js';
 export * from './shipping_zones/shipping_fee_calculate_params.validator.js';
+
+// Inventory & Reports
+export * from './inventory/inventory_index_params.validator.js';
+export * from './inventory/inventory_update_threshold_request.validator.js';
+export * from './inventory/stock_movement_index_params.validator.js';
+export * from './inventory/inventory_report_params.validator.js';

@@ -184,6 +184,45 @@ export class AuthService {
     return this.hasPermission(action) && this.hasWarehouseScope(warehouseId);
   }
 
+  canRemoveCustomerTwoFactor(): boolean {
+    const user = this._currentUser();
+    if (!user) return false;
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) return true;
+    return this.hasPermission(PermissionAction.CUSTOMER_MANAGE);
+  }
+
+  canRemoveEmployeeTwoFactor(target: User | null): boolean {
+    const user = this._currentUser();
+    if (!user || !target) return false;
+
+    // Self-removal is blocked via admin flow
+    if (user.id === target.id) return false;
+
+    // Root 2FA cannot be removed by any admin action
+    if (target.userType === UserType.ROOT) return false;
+
+    // Only Root can remove 2FA for a System Administrator
+    if (target.userType === UserType.SYSTEM_ADMIN) {
+      return user.userType === UserType.ROOT;
+    }
+
+    if (target.userType === UserType.EMPLOYEE) {
+      if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+        return true;
+      }
+
+      if (!this.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
+        return false;
+      }
+
+      const actorRank = user.accessContext?.highestRank ?? user.roles?.[0]?.rank ?? 0;
+      const targetRank = target.accessContext?.highestRank ?? target.roles?.[0]?.rank ?? 0;
+      return actorRank > targetRank;
+    }
+
+    return false;
+  }
+
   private getAllowedWarehouseIds(user: User): readonly string[] {
     return user.accessContext?.warehouseIds ?? user.warehouseAccess ?? [];
   }
