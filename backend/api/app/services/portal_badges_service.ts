@@ -120,7 +120,7 @@ export class PortalBadgesService {
           SELECT COUNT(*)::int
           FROM inventory_orders io
           WHERE io.warehouse_id = tw.id
-            AND io.status IN ('shipped', 'pending')
+            AND io.status IN ('shipped', 'pending', 'received')
         ) AS count
         FROM target_warehouses tw
       ),
@@ -167,6 +167,7 @@ export class PortalBadgesService {
           FROM warehouse_stocks ws
           WHERE ws.warehouse_id = tw.id
             AND ws.is_active = true
+            AND ws.critical_level > 0
             AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.critical_level
         ) AS count
         FROM target_warehouses tw

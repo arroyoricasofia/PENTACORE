@@ -28,6 +28,21 @@ export class CustomerCartItemsService {
               CustomerProductDiscountStatus.PENDING_ADJUSTMENT,
             ])
         })
+        variationQuery.preload('stocks', (stocksQuery) => {
+          stocksQuery.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address', (aq) =>
+              aq.select(
+                'id',
+                'address_line',
+                'city_municipality',
+                'province',
+                'barangay',
+                'postal_code'
+              )
+            )
+          })
+        })
         variationQuery.preload('prices', (pq) => {
           pq.preload('warehouse', (wq) => {
             wq.select('id', 'name', 'is_default', 'address_id')

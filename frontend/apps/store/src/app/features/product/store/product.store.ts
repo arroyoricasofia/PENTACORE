@@ -42,30 +42,57 @@ function extractProductWarehouses(
   for (const v of variations) {
     if (v.prices) {
       for (const p of v.prices) {
-        if (p.warehouseId && p.price != null && !map.has(p.warehouseId)) {
-          map.set(p.warehouseId, {
-            id: p.warehouseId,
-            name: p.warehouse?.name || `Warehouse ${p.warehouseId.substring(0, 6)}`,
-            isDefault: p.warehouse?.isDefault ?? false,
-          });
+        const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
+        const whId = String(p.warehouseId || wh?.['id'] || '');
+        if (whId && p.price != null) {
+          const whName = (wh?.['name'] as string) || p.warehouse?.name;
+          const isDefault = Boolean(
+            wh?.['isDefault'] ?? wh?.['is_default'] ?? p.warehouse?.isDefault ?? false
+          );
+          const existing = map.get(whId);
+          if (existing) {
+            if (whName && (!existing.name || existing.name.startsWith('Warehouse '))) {
+              existing.name = whName;
+            }
+            if (isDefault) existing.isDefault = true;
+          } else {
+            map.set(whId, {
+              id: whId,
+              name: whName || `Warehouse ${whId.substring(0, 6)}`,
+              isDefault,
+            });
+          }
         }
       }
     }
     if (v.stocks) {
       for (const s of v.stocks) {
-        const isCarried = s.isActive ?? (s as unknown as Record<string, unknown>)['is_active'] ?? true;
-        const wh = (s as unknown as Record<string, unknown>)['warehouse'] as
-          | { id: string; name?: string; isDefault?: boolean }
-          | undefined;
-        const isDefault = wh?.isDefault ?? false;
+        const wh =
+          (s.warehouse as unknown as Record<string, unknown> | undefined) ||
+          ((s as unknown as Record<string, unknown>)['warehouse'] as
+            | Record<string, unknown>
+            | undefined);
+        const whId = String(s.warehouseId || wh?.['id'] || '');
+        const isCarried =
+          s.isActive ?? (s as unknown as Record<string, unknown>)['is_active'] ?? true;
+        const isDefault = Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? false);
+        const whName = (wh?.['name'] as string) || s.warehouse?.name;
 
         // Only include warehouses that actively carry the item or are the designated default store warehouse
-        if (s.warehouseId && (isCarried || isDefault) && !map.has(s.warehouseId)) {
-          map.set(s.warehouseId, {
-            id: s.warehouseId,
-            name: wh?.name || `Warehouse ${s.warehouseId.substring(0, 6)}`,
-            isDefault,
-          });
+        if (whId && (isCarried || isDefault)) {
+          const existing = map.get(whId);
+          if (existing) {
+            if (whName && (!existing.name || existing.name.startsWith('Warehouse '))) {
+              existing.name = whName;
+            }
+            if (isDefault) existing.isDefault = true;
+          } else {
+            map.set(whId, {
+              id: whId,
+              name: whName || `Warehouse ${whId.substring(0, 6)}`,
+              isDefault,
+            });
+          }
         }
       }
     }

@@ -5,287 +5,251 @@ title: Employee Manual
 
 # Employee Manual
 
-## System overview
-Pentacore includes three web apps:
-- **Storefront:** customer-facing commerce experience.
-- **Employee Portal:** day-to-day operations for sales, inventory, and customer management.
-- **Internal Admin Console:** system administration and platform oversight.
+## System Overview
+Pentacore includes three web applications:
+- **Storefront:** Customer-facing e-commerce shopping experience.
+- **Employee Portal:** Day-to-day operations for sales, procurement, inventory, and customer management.
+- **Internal Admin Console:** System administration and platform oversight.
 
-The platform is backed by an API service and a separate model/analytics service, which power inventory, orders, and reporting.
+The platform is backed by an API service and an analytics service powering inventory, orders, and reporting.
 
-## Access and security
+---
+
+## Access and Security
+
 1. Open the **Employee Portal** link provided by your administrator.
-2. Enter your email and password.
+2. Enter your corporate email and password.
 
 <figure>
   <img src={require('./img/account-management/login-03.png').default} alt="Employee portal login form" />
   <figcaption align="center"><i>Figure 1: Employee portal login form.</i></figcaption>
 </figure>
 
-3. Complete email verification or two-factor authentication if required.
+3. Complete email verification or two-factor authentication (2FA) if enabled.
 
 <figure>
   <img src={require('./img/account-management/login-04.png').default} alt="Email verification page" />
   <figcaption align="center"><i>Figure 2: Email verification page.</i></figcaption>
 </figure>
 
-4. The portal shows only the modules you have permission to access.
+4. The portal displays only the modules you have permission to access based on your assigned role and warehouse scope.
 
-For system administration tasks, sign in to the **Internal Admin Console** using the same authentication flow.
+---
 
-## Employee Portal: daily operations
-### Navigation basics
-1. Use the left navigation to switch modules.
+## Daily Operations
+
+### Navigation Basics
+1. Use the left sidebar navigation to switch between modules.
 
 <figure>
   <img src={require('./img/navigation/nav-01.png').default} alt="Navigation menu" />
   <figcaption align="center"><i>Figure 3: Navigation menu.</i></figcaption>
 </figure>
 
-2. You may expand modules to see more options by clicking the arrow down icon placed next to the module name.
+2. Expand menu groups by clicking the dropdown arrow next to the module name.
 
 <figure>
   <img src={require('./img/navigation/nav-02.png').default} alt="Expanded navigation menu" />
   <figcaption align="center"><i>Figure 4: Expanded navigation menu.</i></figcaption>
 </figure>
 
+---
+
 ### Dashboard
-1. Open **Dashboard** to view high-level activity.
+Open the **Dashboard** to view high-level operational KPIs, daily sales revenue, pending payment approvals, low-stock alerts, and recent order activities.
 
 <figure>
   <img src={require('./img/navigation/dashboard-01.png').default} alt="Dashboard" />
   <figcaption align="center"><i>Figure 5: Dashboard.</i></figcaption>
 </figure>
 
-### Orders
-#### View and filter orders
+---
+
+### Orders & Quotations
+
+#### View and Filter Orders
 1. Go to **Store → Orders**.
-2. Filter by status, date range, or search by order number.
-3. Select an order to view items, totals, and status history.
+2. Filter by status (`Pending`, `Processing`, `Ready for Pickup`, `Completed`, `Cancelled`), date range, or search by customer name or order number.
+3. Select an order to view items, customer notes, fulfillment method, and status history timeline.
 
 <figure>
   <img src={require('./img/order-management/order-01.png').default} alt="View Customer Orders" />
   <figcaption align="center"><i>Figure 6: View customer orders.</i></figcaption>
 </figure>
 
-#### Update order status
-1. Open the order details page.
-2. Select the next status based on your workflow.
-3. Save changes and verify the update in the order timeline.
+#### Creating Custom Quotations
+1. Go to **Store → Orders** and click **Create Quotation**.
+2. Select the customer, fulfillment type (Pickup or Delivery), and add line items with negotiated **Quotation Unit Prices**.
+3. Set validity dates and payment terms, then click **Create Quotation**.
 
-### Payment approvals
+#### Payment Approvals
 1. Go to **Store → Payment Approvals**.
-2. Click **Details** to review the payment request.
+2. Click **Details** to review the customer's uploaded bank transfer or e-wallet payment proof.
 
 <figure>
   <img src={require('./img/order-management/payment-01.png').default} alt="Payment details" />
   <figcaption align="center"><i>Figure 7: Payment details.</i></figcaption>
 </figure>
 
-3. Approve or reject the request by clicking the **Approve** or **Reject** button found in the top right corner of the page.
+3. Click **Approve** to verify payment and convert the quotation/order to processing, or click **Reject** with a feedback reason.
 
 <figure>
   <img src={require('./img/order-management/payment-02.png').default} alt="Approve or Reject Payment" />
   <figcaption align="center"><i>Figure 8: Approve or reject payment.</i></figcaption>
 </figure>
 
-4. Save and verify the updated approval status.
+---
 
-### Inventory
-#### Check stock levels
-1. Open **Inventory**.
-2. Filter by warehouse or category.
-3. Review on-hand, available, and reserved quantities.
+### Customers & Pricing Discounts
 
-<figure>
-  <img src={require('./img/inventory-management/inventory-01.png').default} alt="Stock levels" />
-  <figcaption align="center"><i>Figure 9: Stock levels.</i></figcaption>
-</figure>
-
-#### Review movements
-1. Open **Movements** inside Inventory.
-2. Filter by date range, item, or warehouse.
-3. Open a movement to review source, destination, and reference.
-
-#### Configure inventory settings
-1. Go to **Warehouse Configuration** inside Inventory.
-2. Select the warehouse you want to configure.
-3. Update the low stock level, critical stock level, and status of a product in the warehouse.
-
-<figure>
-  <img src={require('./img/inventory-management/config-01.png').default} alt="Warehouse Configuration" />
-  <figcaption align="center"><i>Figure 10: Warehouse Configuration.</i></figcaption>
-</figure>
-
-4. Save changes.
-
-### Receiving
-1. Open **Receiving**.
-2. Select **Add New** to start a receiving record.
-3. Select the receiving warehouse and fill up the required order details.
-4. Add the items to be received.
-5. Click **Confirm Transfer** once everything is verified.
-
-<figure>
-  <img src={require('./img/inventory-management/receiving-01.png').default} alt="Receiving" />
-  <figcaption align="center"><i>Figure 11: Receiving.</i></figcaption>
-</figure>
-
-### Releasing
-1. Go to **Release Forms**.
-2. Click the **View Details** button of the order set for release.
-3. Review the items and details to be released.
-4. Click **Confirm Release**.
-
-### Warehouses
-#### Create a warehouse
-1. Go to **Warehouses**.
-2. Click **Add Warehouse**.
-
-<figure>
-  <img src={require('./img/warehouse-management/warehouse-01.png').default} alt="Add Warehouse" />
-  <figcaption align="center"><i>Figure 12: Add Warehouse.</i></figcaption>
-</figure>
-
-3. Update name, status, address, and staffs.
-4. Click **Save** to add the new warehouse to the list.
-
-<figure>
-  <img src={require('./img/warehouse-management/warehouse-02.png').default} alt="Warehouse Details" />
-  <figcaption align="center"><i>Figure 13: Warehouse details.</i></figcaption>
-</figure>
-
-### Stock adjustments
-1. Go to **Adjustments**.
-2. Click **Create New Adjustment**.
-
-<figure>
-  <img src={require('./img/inventory-management/adjustments-01.png').default} alt="Create Adjustment" />
-  <figcaption align="center"><i>Figure 14: Create New Adjustment.</i></figcaption>
-</figure>
-
-3. Fill up the required adjustment details.
-4. Choose the item to be adjusted and set the adjustment amount.
-5. Once confirmed, click the **Create Request** button.
-
-<figure>
-  <img src={require('./img/inventory-management/adjustments-02.png').default} alt="Create Adjustment" />
-  <figcaption align="center"><i>Figure 15: Create New Adjustment.</i></figcaption>
-</figure>
-
-### Sales
-1. Go to **Store → Sales** to review sales performance.
-2. Filter by date range to compare trends.
-
-<figure>
-  <img src={require('./img/support/sales-01.png').default} alt="View Sales Performance" />
-  <figcaption align="center"><i>Figure 16: View Sales Performance.</i></figcaption>
-</figure>
-
-### Products
-#### Create a product
-1. Go to **Inventory → Products**.
-2. Click on **Create Product**.
-
-<figure>
-  <img src={require('./img/products/products-01.png').default} alt="Create Product" />
-  <figcaption align="center"><i>Figure 17: Create Product.</i></figcaption>
-</figure>
-
-3. Enter the basic information about the product such as its name, category, and subcategory if applicable.
-4. Add variants and define the attributes for each variant.
-5. Click **Submit** to save the product.
-
-<figure>
-  <img src={require('./img/products/products-02.png').default} alt="Create Product" />
-  <figcaption align="center"><i>Figure 18: Create Product.</i></figcaption>
-</figure>
-
-### Categories
-1. Go to **Inventory → Categories**.
-2. Click on **Create Category**.
-
-<figure>
-  <img src={require('./img/products/category-01.png').default} alt="Create Category" />
-  <figcaption align="center"><i>Figure 18: Create Category.</i></figcaption>
-</figure>
-
-3. Provide the required basic information about the category to be added.
-4. Add attributes and default values by clicking on the **Add Attribute** button. This allows you to add specific characteristics for each variant.
-5. Click **Create Category** to save.
-
-<figure>
-  <img src={require('./img/products/category-02.png').default} alt="Create Category" />
-  <figcaption align="center"><i>Figure 19: Create Category.</i></figcaption>
-</figure>
-
-### Purchase orders
-1. Go to **Inventory → Ordering**.
-2. Click **Create Purchase Order**.
-
-<figure>
-  <img src={require('./img/inventory-management/po-01.png').default} alt="Create Category" />
-  <figcaption align="center"><i>Figure 20: Create Purchase Order.</i></figcaption>
-</figure>
-
-3. Select the warehouse requesting for a purchase order.
-4. Choose items to be ordered.
-5. Confirm the PO after approval.
-
-<figure>
-  <img src={require('./img/inventory-management/po-02.png').default} alt="Create Category" />
-  <figcaption align="center"><i>Figure 21: Create Purchase Order.</i></figcaption>
-</figure>
-
-### Promotions
-#### Coupons
-1. Go to **Store → Promotions**.
-2. Click **Create New Coupon**.
-
-<figure>
-  <img src={require('./img/support/promo-01.png').default} alt="Create Coupon" />
-  <figcaption align="center"><i>Figure 22: Create Coupon.</i></figcaption>
-</figure>
-
-3. Fill up the required details for the coupon.
-4. Click **Save Coupon** to create the new coupon.
-
-<figure>
-  <img src={require('./img/support/promo-02.png').default} alt="Create Coupon" />
-  <figcaption align="center"><i>Figure 22: Create Coupon.</i></figcaption>
-</figure>
-
-### Requests
-#### Refunds
-1. Go to **Store → Customer Request**.
-2. Click the eye icon that appears on the right side of the refund request.
-
-<figure>
-  <img src={require('./img/support/request-01.png').default} alt="View Request" />
-  <figcaption align="center"><i>Figure 23: View Request.</i></figcaption>
-</figure>
-
-3. Review the order and reason.
-4. Approve, reject, or request more information.
-
-### Customers
 1. Go to **Store → Customers**.
-2. Search by name, email, or customer ID.
-3. Review profile details and order history.
-4. Add notes or update contact details if permitted.
+2. Search by customer name, company, or email address.
 
 <figure>
   <img src={require('./img/account-management/customer-01.png').default} alt="View Customers" />
-  <figcaption align="center"><i>Figure 24: View Customers.</i></figcaption>
+  <figcaption align="center"><i>Figure 9: View Customers.</i></figcaption>
 </figure>
 
-### Communications
-#### In-app chat
+3. Open **Customer Details** to manage:
+   - **Account-Wide Special Discount (%):** Assign an automatic percentage discount applied to all orders placed by this customer.
+   - **Customer-Specific Product Discounts:** Add negotiated custom prices on specific product variations with an approval workflow (`PENDING` $\rightarrow$ `APPROVED`).
+   - **Admin 2FA Reset:** Click **Remove 2FA** to clear 2FA requirements for locked-out customers.
+   - **E-Wallet Balance & Adjustments:** View wallet transaction history and apply manual credit/debit adjustments with recorded reasons.
+
+---
+
+### Procurement & Suppliers
+
+#### Supplier Management
+1. Go to **Procurement → Suppliers**.
+2. Register new vendors with company legal name, TIN, payment terms (`COD`, `Net 15/30/60`), purchase type (`Standard` vs `Backorder`), and contact persons.
+3. In **Supplier Details**, configure the **Supplier Stocks** catalog to set contracted purchase costs, supplier SKUs, MOQs, and lead times.
+
+#### Purchase Orders (PO)
+1. Go to **Procurement → Purchase Orders** and click **Create Purchase Order**.
+
+<figure>
+  <img src={require('./img/inventory-management/po-01.png').default} alt="Create Purchase Order" />
+  <figcaption align="center"><i>Figure 10: Create Purchase Order.</i></figcaption>
+</figure>
+
+2. Select the vendor, destination warehouse, and supply type.
+3. Add line items from the supplier catalog (reviewing live Good, Reserved, and Damaged stocks).
+4. Submit for manager approval.
+5. Once approved, export the official **Purchase Order PDF**, send it to the vendor, and track delivery.
+
+<figure>
+  <img src={require('./img/inventory-management/po-02.png').default} alt="PO Details" />
+  <figcaption align="center"><i>Figure 11: Purchase Order Details.</i></figcaption>
+</figure>
+
+#### Stock Transfers
+1. Go to **Procurement → Transfer Orders**.
+2. Create transfer requests between source and destination warehouses.
+3. Source staff confirms dispatch, and destination staff verifies receiving upon arrival.
+
+---
+
+### Inventory Management
+
+#### Check Stock Levels & Movements
+1. Open **Inventory**.
+2. Filter by warehouse facility or product category to review on-hand, available (good), reserved, and damaged quantities.
+
+<figure>
+  <img src={require('./img/inventory-management/inventory-01.png').default} alt="Stock levels" />
+  <figcaption align="center"><i>Figure 12: Stock levels.</i></figcaption>
+</figure>
+
+3. Open **Movements** inside Inventory to audit complete chronological transaction histories (Receiving, Releasing, Adjustments, Transfers).
+
+#### Warehouse Configuration & Thresholds
+1. Go to **Inventory → Warehouse Configuration**.
+2. Select a warehouse to configure safety stock, reorder points, low stock alert levels, and critical stock alert thresholds.
+
+<figure>
+  <img src={require('./img/inventory-management/config-01.png').default} alt="Warehouse Configuration" />
+  <figcaption align="center"><i>Figure 13: Warehouse Configuration.</i></figcaption>
+</figure>
+
+#### Inventory Discrepancies & Physical Counts
+1. **Discrepancy Reports:** File damage, defect, or missing item reports under **Inventory → Discrepancy Reports**. Approved reports automatically adjust warehouse inventory or initiate scrap write-offs.
+2. **Physical Stock Counts:** Conduct warehouse cycle counts under **Inventory → Physical Counts**, record counted vs expected quantities, and apply variance reconciliations.
+
+#### Warehouse Receiving & Releasing
+1. **Receiving:** Go to **Receiving**, select the inbound PO or Transfer, verify items into `Good` or `Damaged`, and click **Confirm Receiving**.
+
+<figure>
+  <img src={require('./img/inventory-management/receiving-01.png').default} alt="Receiving" />
+  <figcaption align="center"><i>Figure 14: Receiving.</i></figcaption>
+</figure>
+
+2. **Releasing:** Go to **Release Forms**, review order items set for pickup or delivery dispatch, and click **Confirm Release**.
+
+---
+
+### Products & Categories
+
+#### Products
+1. Go to **Inventory → Products** and click **Create Product**.
+
+<figure>
+  <img src={require('./img/products/products-01.png').default} alt="Create Product" />
+  <figcaption align="center"><i>Figure 15: Create Product.</i></figcaption>
+</figure>
+
+2. Provide product title, brand, category, base SRP, and variant attributes.
+3. Set up variation SKUs, dimensions, and image thumbnails.
+
+<figure>
+  <img src={require('./img/products/products-02.png').default} alt="Product Variations" />
+  <figcaption align="center"><i>Figure 16: Product Variations.</i></figcaption>
+</figure>
+
+#### Categories
+1. Go to **Inventory → Categories** and click **Create Category**.
+
+<figure>
+  <img src={require('./img/products/category-01.png').default} alt="Create Category" />
+  <figcaption align="center"><i>Figure 17: Create Category.</i></figcaption>
+</figure>
+
+2. Define category name, parent hierarchy, and custom attributes.
+
+<figure>
+  <img src={require('./img/products/category-02.png').default} alt="Category Attributes" />
+  <figcaption align="center"><i>Figure 18: Category Attributes.</i></figcaption>
+</figure>
+
+---
+
+### Employee Accounts, Roles & Warehouse Scopes
+
+#### Employee Administration
+1. Go to **Accounts** and click **Create Employee**.
+2. Enter personal information and corporate Google email. A secure random temporary password is automatically generated.
+3. Assign the employee's permanent primary role.
+
+#### Warehouse Access Scopes
+* **All Warehouses:** Grants unrestricted access across all facilities (System Admins, Regional Managers).
+* **Specific Warehouses Only:** Restricts staff strictly to assigned branch locations for Inventory, Releasing, Receiving, and Stock Counts.
+
+#### Temporary Elevated Roles
+1. In **Accounts → Edit Employee**, locate the **Temporary Role** card.
+2. Select an elevated role, set a duration (`1h`, `8h`, `24h`, `7d`, or custom datetime), enter a business justification, and click **Assign Temporary Role**.
+3. Access automatically revokes upon expiration.
+
+#### Admin 2FA Reset
+If an employee is locked out of their authenticator device, an administrator with `EMPLOYEE_MANAGE` permissions opens the profile and clicks **Remove 2FA** to clear the requirement and prompt re-pairing on next sign-in.
+
+---
+
+### In-App Customer Communications
+
 1. Go to **Communication → Chat**.
-2. Select a user or thread.
-3. Send a message and track responses.
+2. Select customer conversation threads to answer product inquiries, quote requests, and order assistance.
 
 <figure>
   <img src={require('./img/support/comms-01.png').default} alt="View Chat" />
-  <figcaption align="center"><i>Figure 25: View Chat.</i></figcaption>
+  <figcaption align="center"><i>Figure 19: View Chat.</i></figcaption>
 </figure>

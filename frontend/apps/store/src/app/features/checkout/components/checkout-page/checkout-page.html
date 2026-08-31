@@ -166,14 +166,14 @@
                         <div class="p-3 mt-2 border-round surface-100 border-1 border-orange-200 text-orange-800 text-xs flex align-items-center justify-content-between gap-2">
                           <div class="flex align-items-center gap-2">
                             <i class="pi pi-exclamation-triangle text-base text-orange-600"></i>
-                            <span>Some items in your cart are not carried at this branch.</span>
+                            <span>The selected branch cannot fulfill your order. Please choose another warehouse.</span>
                           </div>
                           <p-button
-                            label="Switch to Delivery"
+                            label="Change Warehouse"
                             size="small"
                             severity="primary"
-                            icon="pi pi-truck"
-                            (click)="switchToDelivery()"
+                            icon="pi pi-building"
+                            (click)="onChangeFulfillment()"
                           />
                         </div>
                       }

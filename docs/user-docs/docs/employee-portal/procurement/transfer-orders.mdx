@@ -1,4 +1,59 @@
 ---
-sidebar_position: 3
+sidebar_position: 5
 title: Transfer Orders
+description: Inter-warehouse stock transfers, dispatch, in-transit tracking, and destination receiving
 ---
+
+# Multi-Warehouse Stock Transfers
+
+The **Transfer Orders** module manages the relocation of stock between Pentacore warehouses to balance inventory levels, meet local customer demand, or consolidate materials.
+
+---
+
+## Transfer Lifecycle
+
+```
+  ┌───────────┐      ┌─────────────┐      ┌────────────┐      ┌───────────┐
+  │ REQUESTED │ ───► │ DISPATCHED  │ ───► │ IN-TRANSIT │ ───► │ RECEIVED  │
+  └───────────┘      └─────────────┘      └────────────┘      └───────────┘
+```
+
+1. **Requested:** Destination warehouse requests items from a source warehouse.
+2. **Dispatched:** Source warehouse picks, packs, and deducts items from its on-hand inventory.
+3. **In-Transit:** Goods are currently en route between facilities.
+4. **Received:** Destination warehouse inspects, confirms item count, and adds to local inventory.
+
+---
+
+## Creating a Stock Transfer Request
+
+1. Navigate to **Procurement → Transfer Orders** (or **Inventory → Transfers**).
+2. Click **Create Transfer Order**.
+3. Select the **Source Warehouse** (supplying location) and **Destination Warehouse** (receiving location).
+4. Add line items and specify the quantities to transfer.
+   - The modal displays current **Good Stock** at the source location to ensure availability.
+5. Add transfer notes or carrier/vehicle details.
+6. Click **Submit Transfer Request**.
+
+---
+
+## Dispatching Stock (Source Warehouse)
+
+1. Staff at the source warehouse opens the transfer order under **Pending Dispatch**.
+2. Pick and verify the physical items.
+3. Click **Confirm Dispatch / Release Stock**.
+4. The system:
+   - Deducts the quantity from the source warehouse's `good` inventory.
+   - Updates the status to **In-Transit**.
+   - Generates a **Transfer Dispatch Slip** to accompany the cargo.
+
+---
+
+## Receiving Transferred Stock (Destination Warehouse)
+
+1. When the shipment arrives, destination staff opens **Inventory → Receiving** or the Transfer Order details page.
+2. Verify item counts against the dispatch manifest.
+3. Enter actual received quantities and classify any transit damage:
+   - **Good:** Added directly to destination available stock.
+   - **Damaged:** Quarantined and logged via an **Inventory Discrepancy Report**.
+4. Click **Confirm Transfer Receiving** to complete the transfer order.

@@ -1,21 +1,67 @@
 ---
 sidebar_position: 2
-title: Employee Management
+title: Employee Management & 2FA Reset
+description: Managing employee accounts, role assignments, warehouse access scopes, and administrative 2FA resets
 ---
 
 # Employee Management
 
-## Find an employee
-1. Open **Accounts**.
-2. Use search or filters to locate an employee.
-3. Select the employee to view details.
+The **Accounts** module enables administrators to manage staff accounts, configure role-based access control, set warehouse scope restrictions, and assist locked-out personnel through administrative 2FA resets.
 
-## Update employee details
-1. Select **Edit**.
-2. Update contact information, role, or status.
-3. Save changes.
+---
 
-## Deactivate or reactivate
-1. Open the employee record.
-2. Change status to **Inactive** or **Active**.
-3. Save to apply access changes.
+## Overview
+
+Only authorized administrators (`EMPLOYEE_MANAGE`) can create, modify, or deactivate employee profiles.
+
+### Key Management Features:
+- **Profile Details:** First name, last name, corporate email address, and account status (`Active` vs `Inactive`).
+- **Warehouse Access Scopes:**
+  - `All Warehouses:` Unrestricted operational access across all facilities.
+  - `Specific Warehouses Only:` Restricts staff to designated branches (e.g., only warehouse staff at Dasmariñas branch).
+- **Temporary Role Assignments:** Granting time-bound elevated permissions with automatic expiration.
+- **Administrative 2FA Override:** Resetting two-factor authentication for employees who lose their authenticator devices.
+
+---
+
+## Viewing and Searching Employee Accounts
+
+1. Navigate to **Accounts** in the left navigation menu.
+2. The table displays all active and inactive employees, assigned primary roles, warehouse access scopes, and 2FA status.
+3. Use the search bar to locate employees by name, email, or role title.
+
+---
+
+## Updating Employee Information
+
+1. In the **Accounts** list, click **Edit (Pencil)** on the employee row.
+2. Update profile fields (Name, Email, Contact Number).
+3. **Configure Warehouse Scope:**
+   - Select **All Warehouses** for regional managers or admins.
+   - Select **Specific Warehouses Only** and check the allowed warehouse branches for on-site staff.
+4. Click **Save Changes**.
+
+---
+
+## Resetting / Removing Employee Two-Factor Authentication (2FA)
+
+If an employee loses their phone or is locked out of their authenticator app:
+
+1. In **Accounts**, click **Edit** on the affected employee.
+2. Locate the **Security & Two-Factor Authentication** card.
+3. If 2FA is currently active, the badge will show **Enabled** with a **Remove 2FA** button.
+4. Click **Remove 2FA**.
+5. Read the confirmation dialog and click **Confirm Removal**:
+   - The employee's 2FA requirement is immediately cleared.
+   - The employee can now sign in using their corporate email and password.
+   - Upon their next login, they will be prompted to pair a new authenticator device.
+   - An immutable audit trail entry is logged under **Audit Logs**.
+
+---
+
+## Deactivating and Reactivating Accounts
+
+1. Open the employee record in **Edit Account**.
+2. Toggle the account status from **Active** to **Inactive**.
+3. Click **Save Changes**.
+4. Deactivated accounts are immediately prevented from logging into the Employee Portal and all active user sessions are terminated.

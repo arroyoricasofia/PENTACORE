@@ -139,18 +139,24 @@
     }
   }
   &.restricted {
-    border-color: var(--p-orange-300);
-    background: var(--p-orange-50);
+    border-color: var(--p-grey-300);
+    background: var(--p-grey-100);
     .warehouse-name {
-      color: var(--p-orange-700);
+      color: var(--p-grey-600);
     }
-    opacity: 0.9;
+    .warehouse-sub {
+      color: var(--p-grey-500);
+    }
+    opacity: 0.75;
   }
   &.unavailable {
     border-color: var(--p-grey-300);
-    background: var(--p-grey-50);
+    background: var(--p-grey-100);
     .warehouse-name {
       color: var(--p-grey-500);
+    }
+    .warehouse-sub {
+      color: var(--p-grey-400);
     }
     opacity: 0.65;
   }
@@ -159,7 +165,7 @@
     &:hover {
       border-color: var(--p-grey-300);
       box-shadow: none;
-      background: var(--p-grey-50);
+      background: var(--p-grey-100);
     }
   }
   .warehouse-name {
@@ -199,14 +205,14 @@
     border: 1px solid var(--p-yellow-200);
   }
   &.status-restricted {
-    background: var(--p-orange-50);
-    color: var(--p-orange-700);
-    border: 1px solid var(--p-orange-200);
+    background: var(--p-grey-200);
+    color: var(--p-grey-700);
+    border: 1px solid var(--p-grey-300);
   }
   &.status-none {
-    background: var(--p-grey-100);
+    background: var(--p-grey-200);
     color: var(--p-grey-600);
-    border: 1px solid var(--p-grey-200);
+    border: 1px solid var(--p-grey-300);
   }
 }
 

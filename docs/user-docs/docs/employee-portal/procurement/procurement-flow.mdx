@@ -1,14 +1,80 @@
 ---
-sidebar_position: 1
-title: Procurement Flow
+sidebar_position: 4
+title: Procurement Workflow
+description: Visualizing the full lifecycle from replenishment alerts to receiving and warehouse allocation
 ---
 
-# Procurement Flow
+# End-to-End Procurement Workflow
 
-## End-to-end process
-1. Request items from a supplier.
-2. Create a purchase order.
-3. Confirm the purchase order after approval.
-4. Receive items and validate quantities.
-5. Update inventory on receipt.
-6. Release items to fulfillment when needed.
+Pentacore streamlines procurement across multiple warehouse facilities by connecting stock monitoring, vendor catalogs, approval hierarchies, and warehouse receiving into a unified workflow.
+
+---
+
+## Process Overview
+
+```
+ ┌─────────────────────────────────────────────────────────────┐
+ │ 1. REPLENISHMENT TRIGGER                                   │
+ │    • Low Stock / Critical Alert from Warehouse Config      │
+ │    • Customer Order with Backorder / Custom Quotation       │
+ └──────────────────────────────┬──────────────────────────────┘
+                                │
+                                ▼
+ ┌─────────────────────────────────────────────────────────────┐
+ │ 2. SUPPLIER SELECTION & REQUISITION                         │
+ │    • Select vendor from Suppliers directory                 │
+ │    • Auto-load contracted costs from Supplier Stocks        │
+ │    • Create Draft Purchase Order (PO)                       │
+ └──────────────────────────────┬──────────────────────────────┘
+                                │
+                                ▼
+ ┌─────────────────────────────────────────────────────────────┐
+ │ 3. INTERNAL APPROVAL & TRANSMISSION                         │
+ │    • Manager reviews quantities, pricing, and destination   │
+ │    • Official PO PDF generated and sent to Supplier         │
+ │    • Status advances to ORDERED                             │
+ └──────────────────────────────┬──────────────────────────────┘
+                                │
+                                ▼
+ ┌─────────────────────────────────────────────────────────────┐
+ │ 4. RECEIVING & QUALITY INSPECTION                           │
+ │    • Goods arrive at Destination Warehouse                  │
+ │    • Staff verifies SKU, count, and quality condition       │
+ │    • Discrepancies logged (if any)                          │
+ └──────────────────────────────┬──────────────────────────────┘
+                                │
+                                ▼
+ ┌─────────────────────────────────────────────────────────────┐
+ │ 5. INVENTORY UPDATE & FULFILLMENT                           │
+ │    • On-hand stock immediately increases (Good Stock)       │
+ │    • Reserved stock allocated to pending customer orders    │
+ │    • PO marked COMPLETED                                    │
+ └─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Detailed Workflow Steps
+
+### Step 1: Identification & Reorder
+- **Automated Thresholds:** Warehouse managers monitor the **Inventory Levels** page. When good inventory drops below the configured **Reorder Point**, a replenishment requisition is initiated.
+- **Backorders:** When customers place orders containing items with insufficient stock at the chosen branch, the system generates backorder requirements.
+
+### Step 2: PO Creation & Supplier Catalog Matching
+- The procurement officer selects an active vendor registered in **Suppliers**.
+- Eligible variations and contracted purchase costs are pulled directly from the vendor's **Supplier Stocks** catalog, ensuring price consistency and adherence to vendor MOQs.
+
+### Step 3: Approval & Vendor Order
+- Draft Purchase Orders require review by authorized approvers (`PURCHASE_ORDER_APPROVE`).
+- Upon approval, the buyer exports the official Purchase Order document as a PDF to submit to the vendor.
+
+### Step 4: Warehouse Receiving & Quality Control
+- Upon delivery, warehouse staff opens **Receiving** and matches incoming packages against the PO.
+- Staff categorizes counts into:
+  - **Good:** Immediate addition to salable stock.
+  - **Semi-Damaged / Damaged:** Moved to quarantine for return or scrap write-off.
+- If quantities differ from the order, staff creates an **Inventory Discrepancy Report**.
+
+### Step 5: Ledger Reconciliation
+- Verified received quantities immediately increment the destination warehouse's inventory ledger.
+- Pending backorders and quotation orders waiting for these items become ready for pick, pack, and release.

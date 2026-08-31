@@ -1,0 +1,76 @@
+---
+sidebar_position: 2
+title: Quotations & Payment Approvals
+description: Creating custom customer quotations, negotiating terms, reviewing payment proofs, and order conversion
+---
+
+# Custom Quotations & Payment Approvals
+
+The **Quotations** module enables sales teams to generate custom price quotes for bulk or specialized orders, provide negotiated discounts, set validity terms, and review customer payment submissions.
+
+---
+
+## Quotation Lifecycle
+
+```
+  ┌────────────────┐      ┌───────────────────────┐      ┌───────────────────┐
+  │ PENDING REVIEW │ ───► │ APPROVED FOR PAYMENT  │ ───► │ PAYMENT SUBMITTED │
+  └────────────────┘      └───────────────────────┘      └─────────┬─────────┘
+                                                                   │
+                                                                   ▼
+  ┌───────────────┐                                          ┌───────────┐
+  │ REJECTED /    │ ◄─────────────────────────────────────── │ CONFIRMED │ (Converted to Order)
+  │    EXPIRED    │                                          └───────────┘
+  └───────────────┘
+```
+
+| Status | Description |
+| :--- | :--- |
+| **Pending Review** | Initial quotation request submitted by customer or drafted by a sales rep. |
+| **Approved for Payment** | Pricing, stock availability, and delivery terms approved; ready for customer payment. |
+| **Payment Submitted** | Customer has uploaded bank deposit slip or e-wallet transaction receipt. |
+| **Confirmed** | Payment verified by staff; quotation automatically converts into an active Customer Order. |
+| **Expired** | The quotation validity date passed without payment. |
+| **Rejected** | Quotation cancelled or declined by either party. |
+
+---
+
+## Creating a Quotation (Sales Employee)
+
+1. Navigate to **Store → Orders** (or **Store → Quotations**).
+2. Click **Create Quotation**.
+3. **Select Customer:** Choose a registered customer or enter guest contact details.
+4. **Choose Fulfillment Method:** Select **Store Pickup** (and pickup warehouse) or **Company Delivery** (with shipping address).
+5. **Add Quotation Items:**
+   - Add product variations, custom dimensions, or edgebanding requirements.
+   - Enter requested quantities.
+   - Adjust the **Quotation Unit Price** (special negotiated price for this quote).
+6. **Set Terms & Validity:**
+   - **Validity Expiration Date:** Date until which the quoted pricing is guaranteed.
+   - **Payment Terms:** Bank Transfer, E-Wallet, or Cash on Pickup.
+   - **Internal Notes:** Delivery instructions, customer agreements, or reference numbers.
+7. Click **Create & Send Quotation**.
+
+---
+
+## Customer Experience in Storefront
+
+1. The customer receives an email notification with a direct link to view the quotation.
+2. In **Storefront → My Account → Quotations**:
+   - The customer reviews the itemized breakdown, custom unit prices, taxes, and shipping fees.
+   - The customer clicks **Accept Quotation & Pay**.
+   - If paying via Bank Transfer / E-Wallet, the customer uploads the payment proof screenshot or reference number.
+3. The quotation status updates to **Payment Submitted**.
+
+---
+
+## Reviewing Payment Proofs & Order Confirmation
+
+1. In the Employee Portal, navigate to **Store → Payment Approvals** (or open the Quotation Details page).
+2. Click on the quotation awaiting payment review.
+3. **Inspect Payment Details:**
+   - View the uploaded payment proof image (bank slip, GCash reference, OTC receipt).
+   - Verify the reference number, deposit date, and exact payment amount against bank records.
+4. **Confirm or Reject Payment:**
+   - **Approve Payment:** Click **Confirm Payment**. The quotation instantly transitions to `CONFIRMED` and automatically converts into an active fulfillment order (`AWAITING_STOCK_ALLOCATION` or `READY_FOR_PICKUP`).
+   - **Reject Payment:** Click **Reject Proof**, select a rejection reason (e.g., *"Amount mismatch"*, *"Illegible receipt"*), and prompt the customer to resubmit valid proof.

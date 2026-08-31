@@ -1,20 +1,107 @@
 ---
 sidebar_position: 3
-title: Employee Roles and Permissions
+title: Roles, Permissions & Warehouse Scopes
+description: Role-based access control, permanent vs temporary elevated roles, and multi-warehouse scope isolation
 ---
 
-# Employee Roles and Permissions
+# Roles, Permissions & Warehouse Scopes
 
-## Understand roles
-Roles group permissions for common job responsibilities. Assigning a role defines what modules and actions an employee can access.
+Pentacore enforces granular security and data segregation through two complementary access control layers:
+1. **Role-Based Access Control (RBAC):** Governs **which actions and modules** an employee can access.
+2. **Warehouse Access Scopes:** Governs **which physical facilities and inventory records** an employee can see and operate on.
 
-## Assign a role
-1. Open **Accounts** and select an employee.
-2. Choose a role from the role list.
-3. Save to apply access changes.
+---
 
-## Adjust permissions
-1. Open **Roles**.
-2. Select a role to edit.
-3. Add or remove permissions as needed.
-4. Save changes and verify access.
+## 1. Role-Based Access Control (RBAC)
+
+Every employee has a **Permanent Primary Role** and can optionally receive **Temporary Elevated Roles**.
+
+### Standard System Roles
+
+| Role | Target Responsibility | Key Permissions |
+| :--- | :--- | :--- |
+| **System Administrator / Root** | Global IT and executive management. | Full system oversight, security configuration, 2FA resets, user provisioning. |
+| **Store Admin / Manager** | Retail and customer commerce operations. | Orders, custom quotations, payment approvals, customer discounts, customer returns. |
+| **Procurement Officer** | Supplier cataloging and stock purchasing. | Supplier profiles, supplier stocks, purchase requisitions, PO lifecycle, PO PDF export. |
+| **Inventory Supervisor** | Warehouse oversight, audits, and quality control. | Stock configurations, physical count sessions, discrepancy approvals, scrap write-offs. |
+| **Warehouse / Dock Staff** | Daily fulfillment, receiving, and storage. | Release form processing, dock receiving, package inspection, physical stock count entry. |
+| **Customer Support** | Frontline customer care and chat assistance. | In-app chat, refund ticket intake, customer account lookup, 2FA customer resets. |
+
+---
+
+## 2. Permanent vs. Temporary Elevated Roles
+
+### Permanent Role
+The core baseline role assigned to the employee upon hiring. It persists indefinitely until modified by an administrator.
+
+### Temporary Elevated Roles (Time-Bound Access)
+Administrators can grant short-term elevated permissions to staff (e.g., covering for an absent warehouse supervisor for 3 days or handling weekend inventory audits):
+
+1. Open **Accounts → Edit Employee**.
+2. Locate the **Temporary Role** card.
+3. Select the elevated role to grant.
+4. **Choose Duration:**
+   - Predefined timeframes: `1 Hour`, `8 Hours`, `24 Hours`, `7 Days`.
+   - Custom Expiration: Specify an exact expiration date and time.
+5. Provide an internal justification **Reason** (e.g., *"Covering supervisor duties during annual inventory cycle count"*).
+6. Click **Assign Temporary Role**.
+7. When the expiration time arrives, the system automatically revokes the elevated permissions without requiring manual admin intervention.
+8. Past and expired roles remain visible under the **Past & Expired Roles** audit history table.
+
+---
+
+## 3. Warehouse Access Scopes
+
+Warehouse Scopes enforce geographic and facility-level data boundaries across all operational modules.
+
+```
+                   ┌─────────────────────────────────────────┐
+                   │         Warehouse Access Scopes         │
+                   └────────────────────┬────────────────────┘
+                                        │
+             ┌──────────────────────────┴──────────────────────────┐
+             ▼                                                     ▼
+┌─────────────────────────┐                               ┌─────────────────────────┐
+│     All Warehouses      │                               │   Specific Warehouses   │
+│  (Global / Regional)    │                               │     (Branch-Scoped)     │
+└────────────┬────────────┘                               └────────────┬────────────┘
+             │                                                         │
+             ▼                                                         ▼
+ • Access to all facilities                                • Restricted to assigned branches
+ • Regional oversight & analytics                          • Branch-level receiving & releasing
+ • System-wide badge totals                                • Filtered sidebar notification counts
+```
+
+### Scope Types
+
+#### A. Global Scope (`All Warehouses`)
+* **Intended For:** Executive management, regional supply chain directors, and system administrators.
+* **Capabilities:** Unrestricted access to view, filter, transfer, and manage inventory across every active warehouse facility in the platform.
+
+#### B. Specific Scoped Access (`Specific Warehouses Only`)
+* **Intended For:** On-site warehouse supervisors, dockworkers, branch cashiers, and store fulfillment staff.
+* **Capabilities:** The platform automatically filters all queries and interfaces strictly to the employee's assigned branches.
+
+---
+
+## 4. Operational Impact of Warehouse Scopes Across Modules
+
+| Module | Behavior for Scoped Employees (`Specific Warehouses`) |
+| :--- | :--- |
+| **Inventory & Stock Levels** | Staff only sees stock balances, items, and movements for their assigned warehouse branches. |
+| **Releasing & Pickups** | Only orders routed for fulfillment or store pickup at their assigned facility appear on their dispatch queue. |
+| **Receiving** | Inbound supplier purchase orders and inter-warehouse stock transfers are visible only if the destination warehouse matches their assigned scope. |
+| **Physical Counts & Audits** | Staff can only start, participate in, or reconcile cycle counts for their designated warehouse shelves. |
+| **Sidebar Notification Badges** | Badge indicators (pending releases, inbound shipments, critical stocks) reflect exclusively actionable counts within the employee's assigned warehouses. |
+
+---
+
+## 5. Managing Facility Staff Assignments
+
+Branch assignments can be configured directly from the **Warehouses** module:
+
+1. Navigate to **Warehouses** and open the target facility.
+2. Scroll to the **Users with Access** section.
+3. Select the employee from the searchable staff dropdown.
+4. Set the **Access Duration** (`Permanent` or custom temporary assignment with automatic expiration).
+5. Click **Grant Access**.
