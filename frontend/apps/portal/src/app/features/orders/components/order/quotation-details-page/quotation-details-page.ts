@@ -7,6 +7,7 @@ import { TableModule } from 'primeng/table';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ToastModule } from 'primeng/toast';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { finalize, timeout } from 'rxjs';
 
 import { CustomerOrdersApiService } from '../../../services/customer-orders-api';
 import { QuotationsApiService } from '../../../services/quotations-api';
@@ -405,12 +406,39 @@ export class QuotationDetailsPage implements OnInit {
   }
 
   submitPaymentProof() {
-    if (
-      !this.orderId ||
-      !this.selectedFile ||
-      !this.resolvedPaymentChannel() ||
-      !this.selectedPaymentDestination()
-    ) {
+    if (!this.orderId) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Missing Order',
+        detail: 'Quotation order ID is missing.',
+      });
+      return;
+    }
+
+    if (!this.selectedChannelOption() || !this.resolvedPaymentChannel()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Payment Channel Required',
+        detail: 'Please select a payment channel.',
+      });
+      return;
+    }
+
+    if (!this.selectedPaymentDestination()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Destination Bank Required',
+        detail: 'Please select a destination bank account.',
+      });
+      return;
+    }
+
+    if (!this.selectedFile) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Receipt Required',
+        detail: 'Please upload a proof of payment image.',
+      });
       return;
     }
 
@@ -422,6 +450,18 @@ export class QuotationDetailsPage implements OnInit {
         this.resolvedPaymentChannel()!,
         this.selectedPaymentDestination()!
       )
+      .pipe(
+        timeout({
+          first: 30000,
+          with: () => {
+            throw new Error('Request timed out. Please check your internet connection or try again.');
+          },
+        }),
+        finalize(() => {
+          this.submittingProof = false;
+          this.cdr.markForCheck();
+        })
+      )
       .subscribe({
         next: () => {
           this.messageService.add({
@@ -429,18 +469,21 @@ export class QuotationDetailsPage implements OnInit {
             summary: 'Success',
             detail: 'Payment proof submitted successfully. Pending approval.',
           });
-          this.submittingProof = false;
           this.submitPaymentProofVisible = false;
           this.fetchQuotation();
         },
         error: err => {
           console.error('Failed to submit payment proof', err);
+          const errorMsg =
+            err.error?.message ||
+            (typeof err.error === 'string' ? err.error : null) ||
+            err.message ||
+            'Failed to submit payment proof. Please try again.';
           this.messageService.add({
             severity: 'error',
-            summary: 'Error',
-            detail: 'Failed to submit payment proof.',
+            summary: 'Submission Failed',
+            detail: errorMsg,
           });
-          this.submittingProof = false;
         },
       });
   }

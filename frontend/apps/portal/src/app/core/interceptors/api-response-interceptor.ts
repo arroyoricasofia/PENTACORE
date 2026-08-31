@@ -7,9 +7,13 @@ import {
 import { catchError, map, throwError } from 'rxjs';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
+import { Router } from '@angular/router';
+import { AuthService } from '../services/auth-service';
 
 export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
+  const router = inject(Router);
+  const authService = inject(AuthService);
 
   return next(req).pipe(
     map((event: HttpEvent<unknown>) => {
@@ -19,7 +23,31 @@ export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
       return event;
     }),
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 429) {
+      if (error.status === 401) {
+        const isAuthEndpoint =
+          req.url.includes('auth/status') ||
+          req.url.includes('csrf-token') ||
+          req.url.includes('employee/login') ||
+          req.url.includes('auth/two-factor') ||
+          req.url.includes('auth/validate-reset-token') ||
+          req.url.includes('auth/check-email');
+
+        if (!isAuthEndpoint) {
+          authService.clearSession();
+          const currentUrl = router.url;
+          if (!currentUrl.startsWith('/auth')) {
+            router.navigate(['/auth/login'], {
+              queryParams: currentUrl && currentUrl !== '/' ? { returnUrl: currentUrl } : undefined,
+            });
+            messageService.add({
+              severity: 'warn',
+              summary: 'Session Expired',
+              detail: 'Your session has expired or you are not logged in. Please log in to continue.',
+              life: 5000,
+            });
+          }
+        }
+      } else if (error.status === 429) {
         messageService.add({
           severity: 'warn',
           summary: 'Too Many Requests',

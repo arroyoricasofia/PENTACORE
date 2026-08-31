@@ -67,6 +67,20 @@ $md: 768px;
       margin-right: 8px;
     }
   }
+
+  .actionButtons {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    @media (max-width: $md) {
+      width: 100%;
+
+      .createReportBtn {
+        width: 100%;
+      }
+    }
+  }
 }
 
 .skuCell {

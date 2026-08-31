@@ -176,12 +176,15 @@ export class PortalBadgesService {
           SELECT COUNT(*)::int
           FROM customer_orders co
           WHERE co.warehouse_id = tw.id
-            AND (
-              SELECT osh.status FROM order_status_histories osh
-              WHERE osh.order_id = co.id
-              ORDER BY osh.created_at DESC, osh.id DESC
-              LIMIT 1
-            ) IN ('cancel requested', 'awaiting stock', 'failed transit', 'payment resubmission', 'for return')
+            AND COALESCE(
+              co.latest_status,
+              (
+                SELECT osh.status FROM order_status_histories osh
+                WHERE osh.order_id = co.id
+                ORDER BY osh.created_at DESC, osh.id DESC
+                LIMIT 1
+              )
+            ) IN ('cancel requested', 'awaiting stock', 'failed transit')
         ) AS count
         FROM target_warehouses tw
       ),

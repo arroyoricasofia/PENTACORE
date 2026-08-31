@@ -9,7 +9,7 @@ import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 import { ConfirmationService, Confirmation } from 'primeng/api';
-import { CustomerOrder, CustomerOrderStatus, PermissionAction } from '@pentacore/models';
+import { CustomerOrder, CustomerOrderStatus, PermissionAction, User } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 
 describe('ReleasingDetailsPage', () => {
@@ -98,5 +98,15 @@ describe('ReleasingDetailsPage', () => {
 
     component.onMarkDelivered();
     expect(customerOrdersApiMock.update).toHaveBeenCalledWith('order-123', { status: CustomerOrderStatus.DELIVERED });
+  });
+
+  it('should return normalized role label for staff', () => {
+    expect(component.getStaffRoleLabel(null)).toBeNull();
+    expect(component.getStaffRoleLabel({} as unknown as User)).toBeNull();
+    expect(
+      component.getStaffRoleLabel({
+        roles: [{ roleName: 'Warehouse Supervisor' }],
+      } as unknown as User)
+    ).toBe('warehouse supervisor');
   });
 });

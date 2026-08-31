@@ -61,6 +61,12 @@ export class AuthApiService {
     return this.http.delete<{ message: string }>('auth/two-factor', { body: { code } });
   }
 
+  adminRemoveTwoFactor(userId: string, reason?: string): Observable<{ message: string }> {
+    return this.http.delete<{ message: string }>(`auth/users/${userId}/two-factor`, {
+      body: reason ? { reason } : {},
+    });
+  }
+
   logout(): Observable<{ message: string }> {
     return this.http.post<{ message: string }>('logout', {});
   }

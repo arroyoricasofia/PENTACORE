@@ -1,5 +1,5 @@
 import { computed, inject, Injectable, signal } from '@angular/core';
-import { switchMap, tap } from 'rxjs';
+import { catchError, of, switchMap, tap } from 'rxjs';
 import {
   type AccessContext,
   PermissionAction,
@@ -41,7 +41,18 @@ export class AuthService {
   );
 
   initApp() {
-    return this.authApi.getCsrfToken().pipe(switchMap(() => this.checkAuth()));
+    return this.authApi.getCsrfToken().pipe(
+      switchMap(() => this.checkAuth()),
+      catchError(() => {
+        this.clearSession();
+        return of(null);
+      })
+    );
+  }
+
+  clearSession() {
+    this.clearAccessRefreshTimer();
+    this._currentUser.set(null);
   }
 
   checkAuth() {
@@ -50,8 +61,7 @@ export class AuthService {
         if (authenticated && user) {
           this.applyAuthenticatedUser(user, accessContext);
         } else {
-          this.clearAccessRefreshTimer();
-          this._currentUser.set(null);
+          this.clearSession();
         }
       })
     );
@@ -182,6 +192,45 @@ export class AuthService {
 
   hasPermissionAndWarehouseScope(action: PermissionAction, warehouseId?: string | null): boolean {
     return this.hasPermission(action) && this.hasWarehouseScope(warehouseId);
+  }
+
+  canRemoveCustomerTwoFactor(): boolean {
+    const user = this._currentUser();
+    if (!user) return false;
+    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) return true;
+    return this.hasPermission(PermissionAction.CUSTOMER_MANAGE);
+  }
+
+  canRemoveEmployeeTwoFactor(target: User | null): boolean {
+    const user = this._currentUser();
+    if (!user || !target) return false;
+
+    // Self-removal is blocked via admin flow
+    if (user.id === target.id) return false;
+
+    // Root 2FA cannot be removed by any admin action
+    if (target.userType === UserType.ROOT) return false;
+
+    // Only Root can remove 2FA for a System Administrator
+    if (target.userType === UserType.SYSTEM_ADMIN) {
+      return user.userType === UserType.ROOT;
+    }
+
+    if (target.userType === UserType.EMPLOYEE) {
+      if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+        return true;
+      }
+
+      if (!this.hasPermission(PermissionAction.EMPLOYEE_MANAGE)) {
+        return false;
+      }
+
+      const actorRank = user.accessContext?.highestRank ?? user.roles?.[0]?.rank ?? 0;
+      const targetRank = target.accessContext?.highestRank ?? target.roles?.[0]?.rank ?? 0;
+      return actorRank > targetRank;
+    }
+
+    return false;
   }
 
   private getAllowedWarehouseIds(user: User): readonly string[] {

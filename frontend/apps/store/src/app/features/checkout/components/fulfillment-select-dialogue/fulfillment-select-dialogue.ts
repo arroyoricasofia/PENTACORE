@@ -5,7 +5,7 @@ import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
 import { CheckoutStore } from '../../store/checkout.store';
-import { DeliveryMethod, Warehouse, WarehouseItemStatus } from '@pentacore/models';
+import { DeliveryMethod, WarehouseItemStatus } from '@pentacore/models';
 
 @Component({
   selector: 'app-fulfillment-select-dialogue',
@@ -20,8 +20,11 @@ export class FulfillmentSelectDialogue {
 
   visible = model<boolean>(false);
 
-  selectWarehouse(warehouse: Warehouse) {
-    this.checkoutStore.setSelectedWarehouse(warehouse);
+  selectWarehouse(item: ReturnType<typeof this.checkoutStore.warehousesWithStockStatus>[number]) {
+    if (item.isUnavailable || item.hasRestrictedItems) {
+      return;
+    }
+    this.checkoutStore.setSelectedWarehouse(item.warehouse);
     this.visible.set(false);
   }
 

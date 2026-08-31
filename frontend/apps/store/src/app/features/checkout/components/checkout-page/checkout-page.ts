@@ -15,16 +15,9 @@ import { Title } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
-import { CardModule } from 'primeng/card';
 import { DividerModule } from 'primeng/divider';
-import { DialogModule } from 'primeng/dialog';
-import { RadioButtonModule } from 'primeng/radiobutton';
-import { ListboxModule } from 'primeng/listbox';
-import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { InputTextModule } from 'primeng/inputtext';
-import { SelectModule } from 'primeng/select';
-import { CheckboxModule } from 'primeng/checkbox';
 import { ImageModule } from 'primeng/image';
 import { CartStore } from '@cart-store';
 import { CheckoutStore } from '../../store/checkout.store';
@@ -38,8 +31,6 @@ import {
   DeliveryMethod,
   PaymentMethod,
   PaymentMethodType,
-  Psgc,
-  PsgcCityMunicipality,
   Variation,
 } from '@pentacore/models';
 
@@ -47,13 +38,14 @@ type VariationWithCustomerDiscounts = Variation & {
   customerProductDiscounts?: CustomerProductDiscount[] | CustomerProductDiscount | null;
 };
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
-import { AddressApiService } from '../../../../shared/services/address-api';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
 import { CouponSelect } from '../coupon-select/coupon-select';
 import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialogue';
 import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
+import { AddressSelectDialogue } from '../address-select-dialogue/address-select-dialogue';
+import { AddressFormDialogue } from '../address-form-dialogue/address-form-dialogue';
 import { WalletCashInPage } from '../../../wallet/components/wallet-cash-in-page/wallet-cash-in-page';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
@@ -104,22 +96,17 @@ export interface FulfillmentMethod {
   imports: [
     CommonModule,
     ButtonModule,
-    CardModule,
     FormsModule,
     DividerModule,
-    DialogModule,
-    RadioButtonModule,
-    ListboxModule,
-    ProgressSpinnerModule,
     TooltipModule,
     InputTextModule,
-    SelectModule,
     NgOptimizedImage,
     RouterModule,
     FulfillmentSelectDialogue,
+    AddressSelectDialogue,
+    AddressFormDialogue,
     CouponSelect,
     OrderStatusDialogue,
-    CheckboxModule,
     WalletCashInPage,
     ImageModule,
     FormatMeasurementPipe,
@@ -212,7 +199,6 @@ export class CheckoutPage implements OnInit {
   protected checkoutStore = inject(CheckoutStore);
   private ordersApi = inject(OrdersApiService);
   lastOrder = signal<CustomerOrder | null>(null);
-  selectedAddress = this.checkoutStore.shippingAddress;
   private authService = inject(AuthService);
   private messageService = inject(MessageService);
 
@@ -409,6 +395,12 @@ export class CheckoutPage implements OnInit {
       return 'Please select a warehouse for pickup.';
     }
     if (
+      this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
+      (this.selectedWarehouseStatus()?.hasRestrictedItems || this.selectedWarehouseStatus()?.isUnavailable)
+    ) {
+      return 'Some items in your cart cannot be fulfilled for pickup at the selected location. Please switch to Company Delivery or choose another branch.';
+    }
+    if (
       this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&
       !this.isWalletBalanceSufficient()
     ) {
@@ -418,6 +410,10 @@ export class CheckoutPage implements OnInit {
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());
+
+  switchToDelivery(): void {
+    this.checkoutStore.setFulfillmentMethod(DeliveryMethod.DELIVERY);
+  }
 
   navigateToWalletTopUp(): void {
     void this.router.navigate(['/account/wallet']);
@@ -448,21 +444,36 @@ export class CheckoutPage implements OnInit {
   showFulfillmentDialog = signal(false);
   showPromoDialog = signal(false);
 
-  // PSGC Address Form
-  private addressApi = inject(AddressApiService);
+  showAddressSelectDialog = signal(false);
+  showAddressFormDialog = signal(false);
+  editingAddress = signal<Address | null>(null);
 
-  showNewAddressForm = signal(false);
-  addressFormAttempted = signal(false);
-  setNewAddressAsDefault = signal(true);
-  provinces = signal<Psgc[]>([]);
-  citiesMunicipalities = signal<PsgcCityMunicipality[]>([]);
-  isLoadingProvinces = signal(false);
-  isLoadingCities = signal(false);
-  newAddress = signal({
-    addressLine: '',
-    province: null as Psgc | null,
-    cityMunicipality: null as PsgcCityMunicipality | null,
-  });
+  openAddressSelect(): void {
+    this.showAddressSelectDialog.set(true);
+  }
+
+  onAddNewAddress(): void {
+    this.editingAddress.set(null);
+    this.showAddressFormDialog.set(true);
+  }
+
+  onEditActiveAddress(address: Address, event?: Event): void {
+    event?.stopPropagation();
+    this.editingAddress.set(address);
+    this.showAddressFormDialog.set(true);
+  }
+
+  onEditAddressFromSelect(address: Address): void {
+    this.showAddressSelectDialog.set(false);
+    this.editingAddress.set(address);
+    this.showAddressFormDialog.set(true);
+  }
+
+  onAddNewAddressFromSelect(): void {
+    this.showAddressSelectDialog.set(false);
+    this.editingAddress.set(null);
+    this.showAddressFormDialog.set(true);
+  }
 
   userId = computed(() => this.authService.currentUser()?.id || '');
   walletBalance = computed(() => this.checkoutStore.customerProfile()?.walletBalance ?? 0);
@@ -535,6 +546,20 @@ export class CheckoutPage implements OnInit {
     return parts.filter(Boolean).join(', ');
   }
 
+  formatAddressDetails(addr: Address): string {
+    const parts: string[] = [];
+    if (addr.barangay) parts.push(addr.barangay);
+    if (addr.cityMunicipality) parts.push(addr.cityMunicipality);
+    if (
+      addr.province &&
+      (!addr.cityMunicipality || !addr.cityMunicipality.toLowerCase().includes(addr.province.toLowerCase()))
+    ) {
+      parts.push(addr.province);
+    }
+    if (addr.postalCode) parts.push(addr.postalCode);
+    return parts.filter(Boolean).join(', ');
+  }
+
   userAddress = linkedSignal(() => {
     const addr = this.checkoutStore.shippingAddress();
     return this.formatFullAddress(addr);
@@ -562,12 +587,6 @@ export class CheckoutPage implements OnInit {
   });
   defaultShippingAddressId = computed(
     () => this.checkoutStore.customerProfile()?.defaultShippingAddressId || null
-  );
-  addressOptions = computed(() =>
-    this.checkoutStore.addresses().map(address => ({
-      label: this.buildAddressLabel(address),
-      value: address,
-    }))
   );
 
   items = signal<CartItem[]>([]);
@@ -870,20 +889,8 @@ export class CheckoutPage implements OnInit {
     return this.couponValidationInfo()[id]?.isApplicable ?? false;
   }
 
-  selectAddress(address: Address) {
-    this.checkoutStore.setShippingAddress(address);
-  }
-
   isDefaultAddress(address: Address): boolean {
     return this.defaultShippingAddressId() === address.id;
-  }
-
-  setAddressAsDefault(address: Address, event?: Event) {
-    event?.stopPropagation();
-    const userId = this.userId();
-    if (!userId || this.isDefaultAddress(address)) return;
-
-    this.checkoutStore.setDefaultShippingAddress({ userId, addressId: address.id });
   }
 
   onProceed() {
@@ -1040,148 +1047,6 @@ export class CheckoutPage implements OnInit {
     if (isPlatformBrowser(this.platformId)) {
       sessionStorage.removeItem('pentacore_checkout_prefs');
     }
-  }
-
-  // --- New Address Form Methods ---
-
-  openNewAddressForm() {
-    this.showNewAddressForm.set(true);
-    this.loadProvinces();
-    this.loadAllCities();
-  }
-
-  closeNewAddressForm() {
-    this.showNewAddressForm.set(false);
-    this.addressFormAttempted.set(false);
-    this.setNewAddressAsDefault.set(true);
-    this.newAddress.set({
-      addressLine: '',
-      province: null,
-      cityMunicipality: null,
-    });
-    this.citiesMunicipalities.set([]);
-  }
-
-  private loadProvinces() {
-    this.isLoadingProvinces.set(true);
-    this.addressApi.getProvinces().subscribe({
-      next: data => {
-        this.provinces.set(data);
-        this.isLoadingProvinces.set(false);
-      },
-      error: () => {
-        this.isLoadingProvinces.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Address Data Unavailable',
-          detail: 'Unable to load the province list right now.',
-        });
-      },
-    });
-  }
-
-  private loadAllCities() {
-    this.isLoadingCities.set(true);
-    this.addressApi.getCitiesMunicipalities().subscribe({
-      next: data => {
-        this.citiesMunicipalities.set(data);
-        this.isLoadingCities.set(false);
-      },
-      error: () => {
-        this.isLoadingCities.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Address Data Unavailable',
-          detail: 'Unable to load the city and municipality list right now.',
-        });
-      },
-    });
-  }
-
-  onProvinceChange(province: Psgc | null) {
-    const current = this.newAddress();
-    this.newAddress.set({ ...current, province, cityMunicipality: null });
-
-    if (province) {
-      this.isLoadingCities.set(true);
-      this.addressApi.getCitiesMunicipalities(province.code).subscribe({
-        next: data => {
-          this.citiesMunicipalities.set(data);
-          this.isLoadingCities.set(false);
-        },
-        error: () => {
-          this.isLoadingCities.set(false);
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Address Data Unavailable',
-            detail: 'Unable to load cities for the selected province.',
-          });
-        },
-      });
-    } else {
-      this.loadAllCities();
-    }
-  }
-
-  onCityChange(city: PsgcCityMunicipality | null) {
-    const province = city?.provinceCode
-      ? (this.provinces().find(p => p.code === city.provinceCode) ?? null)
-      : null;
-
-    this.newAddress.update(current => ({
-      ...current,
-      cityMunicipality: city,
-      province,
-    }));
-  }
-
-  updateNewAddressField(field: 'addressLine', value: string) {
-    this.newAddress.update(addr => ({ ...addr, [field]: value }));
-  }
-
-  isAddressLineInvalid(): boolean {
-    return this.addressFormAttempted() && !this.newAddress().addressLine.trim();
-  }
-
-  isCityMunicipalityInvalid(): boolean {
-    return this.addressFormAttempted() && !this.newAddress().cityMunicipality;
-  }
-
-  get canSaveAddress(): boolean {
-    const addr = this.newAddress();
-    return !!(addr.addressLine && addr.cityMunicipality);
-  }
-
-  saveNewAddress() {
-    const userId = this.userId();
-    const addr = this.newAddress();
-    this.addressFormAttempted.set(true);
-    if (!userId || !addr.addressLine.trim() || !addr.cityMunicipality) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Address Incomplete',
-        detail: 'Enter the required address details before saving.',
-      });
-      return;
-    }
-
-    this.checkoutStore.createAddress({
-      userId,
-      address: {
-        addressLine: addr.addressLine,
-        province: addr.province?.name,
-        provinceCode: addr.province?.code,
-        cityMunicipality: addr.cityMunicipality.name,
-        cityMunicipalityCode: addr.cityMunicipality.code,
-        countryId: 1,
-      },
-      setAsDefault: this.setNewAddressAsDefault(),
-    });
-    this.closeNewAddressForm();
-  }
-
-  private buildAddressLabel(address: Address): string {
-    return this.formatFullAddress(address);
   }
 
   private captureDirectCheckoutItem(): void {

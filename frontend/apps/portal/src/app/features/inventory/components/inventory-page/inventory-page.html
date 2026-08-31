@@ -1,3 +1,5 @@
+<p-toast position="top-right" />
+
 <div class="inventoryToolbar">
   <div class="searchContainer">
     <p-inputgroup styleClass="p-inputtext-sm">
@@ -68,6 +70,20 @@
       </ng-template>
     </p-selectButton>
   </div>
+
+  @if (authService.hasPermission(PermissionAction.INVENTORY_READ)) {
+    <div class="actionButtons">
+      <p-button
+        label="Create Report"
+        icon="pi pi-file-export"
+        [loading]="isGeneratingReport()"
+        [disabled]="isGeneratingReport()"
+        (onClick)="showCreateReportModal.set(true)"
+        severity="secondary"
+        styleClass="createReportBtn"
+      />
+    </div>
+  }
 </div>
 
 <div class="inventoryContainer">
@@ -215,3 +231,10 @@
     (stocksUpdated)="onSupplierStocksUpdated($event)"
   />
 }
+
+<app-create-report-modal
+  [visible]="showCreateReportModal()"
+  (visibleChange)="showCreateReportModal.set($event)"
+  [currentWarehouseId]="warehouse_id()"
+  (generateReport)="onGenerateReport($event)"
+/>

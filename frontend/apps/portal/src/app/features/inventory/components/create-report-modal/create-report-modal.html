@@ -1,0 +1,158 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="visibleChange.emit($event)"
+  (onHide)="onClose()"
+  [modal]="true"
+  [dismissableMask]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '92vw', maxWidth: '540px' }"
+  styleClass="create-report-dialog"
+>
+  <ng-template #header>
+    <div class="dialogHeader">
+      <i class="pi pi-file-export headerIcon"></i>
+      <div>
+        <h3 class="dialogTitle">Generate Inventory Report</h3>
+        <p class="dialogSubtitle">Select timeframe, warehouse scope, and format for the audit report</p>
+      </div>
+    </div>
+  </ng-template>
+
+  <div class="reportForm">
+    <!-- Format Selection -->
+    <div class="formGroup">
+      <span class="formLabel">Report Format</span>
+      <p-selectButton
+        [options]="formatOptions"
+        [(ngModel)]="format"
+        optionLabel="label"
+        optionValue="value"
+        styleClass="w-full formatSelectButton"
+      >
+        <ng-template let-option pTemplate="item">
+          <div class="formatOption">
+            <i [class]="option.icon"></i>
+            <span>{{ option.label }}</span>
+          </div>
+        </ng-template>
+      </p-selectButton>
+    </div>
+
+    <!-- Timeframe Preset -->
+    <div class="formGroup">
+      <label class="formLabel" for="reportPreset">Reporting Period</label>
+      <p-select
+        id="reportPreset"
+        [options]="presetOptions"
+        [(ngModel)]="preset"
+        optionLabel="label"
+        optionValue="value"
+        placeholder="Select Reporting Timeframe"
+        styleClass="w-full"
+        appendTo="body"
+      />
+    </div>
+
+    <!-- Custom Date Range (Conditional) -->
+    @if (preset === 'custom') {
+      <div class="formRow dateRangeRow">
+        <div class="formGroup flex-1">
+          <label class="formLabel" for="customStartDate">Start Date</label>
+          <p-datePicker
+            id="customStartDate"
+            [ngModel]="customStartDate"
+            (ngModelChange)="onStartDateChange($event)"
+            [maxDate]="maxStartDate"
+            placeholder="Select Start Date"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+        <div class="formGroup flex-1">
+          <label class="formLabel" for="customEndDate">End Date</label>
+          <p-datePicker
+            id="customEndDate"
+            [ngModel]="customEndDate"
+            (ngModelChange)="onEndDateChange($event)"
+            [minDate]="minEndDate"
+            [maxDate]="today"
+            placeholder="Select End Date"
+            [showIcon]="true"
+            dateFormat="yy-mm-dd"
+            styleClass="w-full"
+            appendTo="body"
+          />
+        </div>
+      </div>
+      @if (!isDateRangeValid) {
+        <small class="dateValidationHint">
+          Start and end dates are required, cannot be in the future, and end date must be on or after start date.
+        </small>
+      }
+    }
+
+    <!-- Warehouse Scope -->
+    <div class="formGroup">
+      <label class="formLabel" for="reportWarehouse">Warehouse Scope</label>
+      <p-select
+        id="reportWarehouse"
+        [options]="availableWarehouses()"
+        [(ngModel)]="selectedWarehouseId"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Select Warehouse"
+        styleClass="w-full"
+        appendTo="body"
+      />
+    </div>
+
+    <!-- Category Filter (Optional) -->
+    <div class="formGroup">
+      <label class="formLabel" for="reportCategory">Category (Optional)</label>
+      <p-treeSelect
+        id="reportCategory"
+        [(ngModel)]="selectedCategoryNode"
+        [options]="categoriesStore.tree()"
+        placeholder="All Categories"
+        [showClear]="true"
+        styleClass="w-full"
+        containerStyleClass="w-full"
+        appendTo="body"
+      />
+    </div>
+
+    <!-- Search Query (Optional) -->
+    <div class="formGroup">
+      <label class="formLabel" for="reportSearch">Keyword Filter (Optional)</label>
+      <input
+        pInputText
+        id="reportSearch"
+        type="text"
+        [(ngModel)]="searchQuery"
+        placeholder="Search SKU or product name..."
+        class="w-full"
+      />
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <div class="dialogFooter">
+      <p-button
+        label="Cancel"
+        variant="text"
+        severity="secondary"
+        (onClick)="onClose()"
+      />
+      <p-button
+        label="Generate & Download"
+        [icon]="format === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file-excel'"
+        severity="primary"
+        [disabled]="!isDateRangeValid"
+        (onClick)="onGenerate()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

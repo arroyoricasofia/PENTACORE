@@ -214,6 +214,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
 
   public async getMaxRoleRank(): Promise<number> {
     if (this.userType === UserType.ROOT) return 1000
+    if (this.userType === UserType.SYSTEM_ADMIN) return 999
 
     const now = DateTime.utc().toSQL()!
     const result = await db

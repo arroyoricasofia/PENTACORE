@@ -6,6 +6,10 @@ import { Title } from '@angular/platform-browser';
 import { InventoryPage } from './inventory-page';
 import { InventoryStore } from '../../store/inventory.store';
 import { vi } from 'vitest';
+import {provideHttpClient} from '@angular/common/http';
+
+import { MessageService } from 'primeng/api';
+import { InventoryReportsApiService } from '../../services/inventory-reports-api';
 
 describe('InventoryPage', () => {
   let component: InventoryPage;
@@ -39,14 +43,31 @@ describe('InventoryPage', () => {
       load: vi.fn(),
     };
 
+    const mockInventoryReportsApi = {
+      downloadPdf: vi.fn(),
+      exportCsv: vi.fn(),
+      getSummary: vi.fn(),
+      getLedger: vi.fn(),
+    };
+
     await TestBed.configureTestingModule({
       imports: [InventoryPage],
-      providers: [provideRouter([]), provideNoopAnimations(), Title],
+      providers: [
+        provideRouter([]),
+        provideNoopAnimations(),
+        provideHttpClient(),
+        Title,
+        MessageService,
+        { provide: InventoryReportsApiService, useValue: mockInventoryReportsApi },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     })
       .overrideComponent(InventoryPage, {
         set: {
-          providers: [{ provide: InventoryStore, useValue: mockInventoryStore }],
+          providers: [
+            MessageService,
+            { provide: InventoryStore, useValue: mockInventoryStore },
+          ],
         },
       })
       .compileComponents();

@@ -151,6 +151,40 @@
               </div>
             }
           </section>
+
+          <section class="password-reset-panel full-width" aria-labelledby="twoFactorTitle">
+            <div class="password-reset-heading">
+              <div>
+                <span class="panel-label">Two-Factor Authentication</span>
+                <h3 id="twoFactorTitle" class="flex items-center gap-2">
+                  <span>2FA Security:</span>
+                  <p-tag
+                    [severity]="account.isTwoFactorEnabled ? 'success' : 'secondary'"
+                    [value]="account.isTwoFactorEnabled ? 'Enabled' : 'Disabled'"
+                    [icon]="account.isTwoFactorEnabled ? 'pi pi-shield' : 'pi pi-shield'"
+                  />
+                </h3>
+                <p>
+                  {{
+                    account.isTwoFactorEnabled
+                      ? 'Remove 2FA if the employee lost access to their authenticator app or device.'
+                      : 'Two-factor authentication is not enabled on this account.'
+                  }}
+                </p>
+              </div>
+              @if (account.isTwoFactorEnabled && canRemoveTwoFactor(account)) {
+                <p-button
+                  type="button"
+                  label="Remove 2FA"
+                  icon="pi pi-shield-slash"
+                  severity="danger"
+                  [outlined]="true"
+                  [loading]="removingTwoFactor()"
+                  (onClick)="confirmRemoveTwoFactor()"
+                />
+              }
+            </div>
+          </section>
         </form>
 
         <aside class="account-status-panel" aria-label="Employee account status">
@@ -173,6 +207,16 @@
             <div>
               <dt>Permanent role</dt>
               <dd>{{ account.roles?.[0]?.roleName || 'Not assigned' }}</dd>
+            </div>
+            <div>
+              <dt>2FA Security</dt>
+              <dd>
+                <p-tag
+                  [severity]="account.isTwoFactorEnabled ? 'success' : 'secondary'"
+                  [value]="account.isTwoFactorEnabled ? 'Enabled' : 'Disabled'"
+                  [icon]="account.isTwoFactorEnabled ? 'pi pi-shield' : 'pi pi-shield'"
+                />
+              </dd>
             </div>
             <div>
               <dt>Warehouse access</dt>

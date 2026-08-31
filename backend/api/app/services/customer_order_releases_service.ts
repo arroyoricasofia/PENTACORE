@@ -597,7 +597,16 @@ export class CustomerOrderReleasesService {
 
     logger.info('eligible checkers retrieved', { warehouseId, count: eligible.length })
 
-    return eligible.map((u) => ({ id: u.id, firstName: u.firstName, lastName: u.lastName }))
+    return eligible.map((u) => ({
+      id: u.id,
+      firstName: u.firstName,
+      lastName: u.lastName,
+      roles: u.roles.map((r) => ({
+        id: r.id,
+        roleName: r.roleName,
+        slug: r.slug,
+      })),
+    }))
   }
 
   private async assertCheckerIsEligible(

@@ -155,7 +155,7 @@ export function extractWarehouses(items: CartItem[]): CartWarehouseInfo[] {
       for (const p of item.rawVariation.prices) {
         const wh = p.warehouse as unknown as Record<string, unknown> | undefined;
         const whId = String(p.warehouseId || wh?.['id'] || '');
-        if (whId && !map.has(whId)) {
+        if (whId && p.price != null && !map.has(whId)) {
           const addr = (wh?.['address'] ?? (p.warehouse as unknown as Record<string, unknown>)?.['address']) as Record<string, unknown> | null | undefined;
           map.set(whId, {
             id: whId,
@@ -170,11 +170,16 @@ export function extractWarehouses(items: CartItem[]): CartWarehouseInfo[] {
       for (const s of item.rawVariation.stocks) {
         const wh = s.warehouse as unknown as Record<string, unknown> | undefined;
         const whId = String(s.warehouseId || wh?.['id'] || '');
-        if (whId && !map.has(whId)) {
+        const isCarried = s.isActive ?? (s as unknown as Record<string, unknown>)['is_active'] ?? true;
+        const isDefault = Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? false);
+
+        if (whId && (isCarried || isDefault) && !map.has(whId)) {
+          const addr = wh?.['address'] as Record<string, unknown> | null | undefined;
           map.set(whId, {
             id: whId,
             name: (wh?.['name'] as string) || `Warehouse ${whId.substring(0, 6)}`,
-            isDefault: Boolean(wh?.['isDefault'] ?? wh?.['is_default'] ?? false),
+            isDefault,
+            address: formatWarehouseAddress(addr),
           });
         }
       }

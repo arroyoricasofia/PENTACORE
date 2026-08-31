@@ -154,6 +154,14 @@
     }
     opacity: 0.65;
   }
+  &.disabled {
+    cursor: not-allowed;
+    &:hover {
+      border-color: var(--p-grey-300);
+      box-shadow: none;
+      background: var(--p-grey-50);
+    }
+  }
   .warehouse-name {
     font-weight: 600;
     font-size: 14px;

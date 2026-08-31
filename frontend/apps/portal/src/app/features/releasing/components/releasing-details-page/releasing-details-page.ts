@@ -215,6 +215,15 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       });
   }
 
+  getStaffRoleLabel(staff: User | null | undefined): string | null {
+    if (!staff) return null;
+    const role = staff.roles?.[0]?.roleName;
+    if (role) {
+      return role.toLowerCase();
+    }
+    return null;
+  }
+
   loadOrderDetails(id: string): void {
     if (!this.order) {
       this.isLoading = true;

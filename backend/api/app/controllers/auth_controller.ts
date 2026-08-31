@@ -2,6 +2,7 @@ import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { DateTime } from 'luxon'
 import {
+  adminRemoveTwoFactorSchema,
   ChangePasswordRequestSchema,
   LoginRequestSchema,
   RegisterRequestSchema,
@@ -11,19 +12,21 @@ import {
 import { inject } from '@adonisjs/core'
 import { AuthService } from '#services/auth_service'
 import { z } from 'zod'
-import { PROVIDER, UserType } from '@pentacore/models'
+import { PermissionAction, PROVIDER, UserType } from '@pentacore/models'
 import env from '#start/env'
 import { getNames, getRefreshToken } from '#helpers/providers_helper'
 import { parseError } from '#helpers/error_narrowing'
 import TwoFactorService from '#services/two_factor_service'
 import { UserLoginsService } from '#services/user_logins_service'
+import AuditService from '#services/audit_service'
 
 @inject()
 export default class AuthController {
   constructor(
     protected users: AuthService,
     protected twoFactor: TwoFactorService,
-    protected userLogins: UserLoginsService
+    protected userLogins: UserLoginsService,
+    protected audit: AuditService
   ) {}
   async register({ logger, request, response, auth }: HttpContext) {
     logger.trace('Registering a new user', { request: request.body() })
@@ -853,5 +856,105 @@ export default class AuthController {
 
     await this.twoFactor.disable(user)
     return response.ok({ message: '2FA has been disabled.' })
+  }
+
+  async adminRemoveTwoFactor({ logger, auth, params, request, response }: HttpContext) {
+    const actor = auth.use('web').getUserOrFail()
+
+    // 1. Validate target ID
+    const validateId = z.uuid().safeParse(params.id)
+    if (!validateId.success) {
+      return response.badRequest({ message: 'Invalid user ID.' })
+    }
+
+    // 2. Validate body (optional reason)
+    const validateBody = adminRemoveTwoFactorSchema.safeParse(request.body())
+    if (!validateBody.success) {
+      return response.badRequest(validateBody.error.message)
+    }
+
+    // 3. Find target user
+    const target = await User.find(validateId.data)
+    if (!target) {
+      return response.notFound({ message: 'User not found.' })
+    }
+
+    // 4. Block self-removal
+    if (actor.id === target.id) {
+      return response.badRequest({
+        message: 'Use the self-service endpoint to manage your own 2FA.',
+      })
+    }
+
+    // 5. Check 2FA is actually enabled
+    if (!target.isTwoFactorEnabled) {
+      return response.badRequest({ message: 'This user does not have 2FA enabled.' })
+    }
+
+    // 6. Enforce hierarchy — Root users are protected unconditionally
+    if (target.userType === UserType.ROOT) {
+      return response.forbidden({ message: 'Cannot remove 2FA for a Root administrator.' })
+    }
+
+    // 7. Protect System Admins — only Root can touch them
+    if (target.userType === UserType.SYSTEM_ADMIN) {
+      if (actor.userType !== UserType.ROOT) {
+        return response.forbidden({
+          message: 'Only Root administrators can remove 2FA for a System Administrator.',
+        })
+      }
+    }
+    // 8. Employee targets — require EMPLOYEE_MANAGE + rank superiority
+    else if (target.userType === UserType.EMPLOYEE) {
+      if (actor.userType !== UserType.ROOT && actor.userType !== UserType.SYSTEM_ADMIN) {
+        // Check permission via access context
+        const actorCtx = await AuthService.getAccessContext(actor.id, actor.userType)
+        if (!actorCtx.permissions.includes(PermissionAction.EMPLOYEE_MANAGE)) {
+          return response.forbidden({ message: 'You do not have permission to manage employees.' })
+        }
+
+        // Rank check: actor must outrank target
+        const actorRank = await actor.getMaxRoleRank()
+        const targetRank = await target.getMaxRoleRank()
+        if (actorRank <= targetRank) {
+          return response.forbidden({
+            message: 'You cannot remove 2FA for a user with an equal or higher role.',
+          })
+        }
+      }
+    }
+    // 9. Customer / Guest targets — require CUSTOMER_MANAGE
+    else if (target.userType === UserType.CUSTOMER || target.userType === UserType.GUEST_CUSTOMER) {
+      if (actor.userType !== UserType.ROOT && actor.userType !== UserType.SYSTEM_ADMIN) {
+        const actorCtx = await AuthService.getAccessContext(actor.id, actor.userType)
+        if (!actorCtx.permissions.includes(PermissionAction.CUSTOMER_MANAGE)) {
+          return response.forbidden({ message: 'You do not have permission to manage customers.' })
+        }
+      }
+    } else {
+      // Unknown user type
+      return response.forbidden({ message: 'Cannot remove 2FA for this user type.' })
+    }
+
+    // 10. Disable 2FA
+    await this.twoFactor.disable(target)
+
+    // 11. Clear access context cache (employees only; customers have no cached context)
+    if (target.userType === UserType.EMPLOYEE) {
+      await AuthService.clearAccessContext(target.id)
+    }
+
+    // 12. Audit log
+    await this.audit.log(actor, {
+      event: 'auth.two_factor_removed',
+      auditableType: 'User',
+      auditableId: target.id,
+      oldValues: { twoFactorEnabled: true },
+      newValues: { twoFactorEnabled: false, reason: validateBody.data.reason ?? null },
+      ctx: { request } as HttpContext,
+    })
+
+    logger.info(`Admin ${actor.email} removed 2FA for ${target.email}`)
+    return response.ok({ message: `2FA has been removed for ${target.normalizedUsername}.` })
   }
 }

@@ -1,104 +1,256 @@
 <div class="about-us-container">
   <!-- Hero Section -->
   <header class="hero">
-    <div class="hero-overlay"></div>
+    <div class="hero-backdrop">
+      <div class="glow-orb orb-1"></div>
+      <div class="glow-orb orb-2"></div>
+      <div class="grid-pattern"></div>
+    </div>
     <div class="hero-content">
-      <h1>About {{ brandThemeService.companyName() }}</h1>
-      <p>Building the future of construction and hardware solutions through digital innovation.</p>
+      <div class="hero-badge">
+        <i class="pi pi-verified"></i>
+        <span>DIRECT IMPORTER & PREMIUM DISTRIBUTOR</span>
+      </div>
+      <h1>About <span class="gradient-text">{{ brandThemeService.companyName() }} Corporation</span></h1>
+      <p class="hero-lead">Built on Quality, Driven by Trust</p>
     </div>
   </header>
 
-  <!-- Mission & Vision -->
-  <section class="info-section">
+  <!-- Company Overview / Who We Are -->
+  <section class="overview-section">
     <div class="section-container">
-      <div class="grid-layout">
-        <div class="info-card">
-          <div class="icon-header">
-            <i class="pi pi-send"></i>
-            <h2>Our Mission</h2>
+      <div class="overview-content">
+        <div class="section-badge">WHO WE ARE</div>
+        <h2>Building Stronger Foundations with Premium Wood Solutions</h2>
+        <div class="accent-bar centered"></div>
+        <p class="lead-paragraph">
+          <strong>{{ brandThemeService.companyName() }} Corporation</strong> is a trusted supplier of premium
+          Marine Plywood in the Philippines, providing high-quality wood panel solutions for residential,
+          commercial, industrial, and marine applications. We are committed to delivering durable, reliable,
+          and cost-effective plywood products that meet the highest standards of strength, moisture resistance,
+          and performance.
+        </p>
+        <p>
+          With a customer-focused approach, <strong>{{ brandThemeService.companyName() }} Corporation</strong> serves
+          contractors, builders, furniture manufacturers, interior designers, hardware stores, and construction
+          companies by offering quality products, competitive pricing, and dependable service.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mission & Vision -->
+  <section class="mission-vision-section">
+    <div class="section-container">
+      <div class="mv-grid">
+        <!-- Mission Card -->
+        <div class="mv-card mission-card">
+          <div class="mv-orb"></div>
+          <div class="mv-header">
+            <div class="mv-icon-wrap">
+              <i class="pi pi-compass"></i>
+            </div>
+            <div>
+              <span class="mv-tag">OUR PURPOSE</span>
+              <h2>Mission</h2>
+            </div>
           </div>
           <p>
-            Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-            incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-            exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat.
+            To provide superior marine plywood products that deliver exceptional quality, durability, and value
+            while building long-term partnerships through integrity, reliability, and excellent customer service.
           </p>
         </div>
-        <div class="info-card">
-          <div class="icon-header">
-            <i class="pi pi-eye"></i>
-            <h2>Our Vision</h2>
+
+        <!-- Vision Card -->
+        <div class="mv-card vision-card">
+          <div class="mv-orb"></div>
+          <div class="mv-header">
+            <div class="mv-icon-wrap">
+              <i class="pi pi-eye"></i>
+            </div>
+            <div>
+              <span class="mv-tag">OUR ASPIRATION</span>
+              <h2>Vision</h2>
+            </div>
           </div>
           <p>
-            Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat
-            nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui
-            officia deserunt mollit anim id est laborum.
+            To become one of the Philippines' leading and most trusted suppliers of marine plywood and engineered
+            wood products, recognized for quality, innovation, and customer satisfaction.
           </p>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Our Story -->
-  <section class="story-section">
+  <!-- Core Values Section -->
+  <section class="values-section">
     <div class="section-container">
       <header class="section-header">
-        <h2>Our Story</h2>
-        <div class="accent-line"></div>
+        <div class="section-badge">GUIDING PRINCIPLES</div>
+        <h2>Our Core Values</h2>
+        <p>The standard of excellence that drives every shipment, partnership, and customer interaction.</p>
+        <div class="accent-bar centered"></div>
       </header>
-      <div class="story-content">
-        <p>
-          Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque
-          laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi
-          architecto beatae vitae dicta sunt explicabo. Nemo enim ipsam voluptatem quia voluptas sit
-          aspernatur aut odit aut fugit, sed quia consequuntur magni dolores eos qui ratione
-          voluptatem sequi nesciunt.
-        </p>
-        <p>
-          Neque porro quisquam est, qui dolorem ipsum quia dolor sit amet, consectetur, adipisci
-          velit, sed quia non numquam eius modi tempora incidunt ut labore et dolore magnam aliquam
-          quaerat voluptatem. Ut enim ad minima veniam, quis nostrum exercitationem ullam corporis
-          suscipit laboriosam, nisi ut aliquid ex ea commodi consequatur?
-        </p>
+
+      <div class="values-grid">
+        <div class="value-card value-quality">
+          <div class="value-icon">
+            <i class="pi pi-shield"></i>
+          </div>
+          <h3>Quality</h3>
+          <p>Deliver only products that meet high industry standards.</p>
+        </div>
+
+        <div class="value-card value-integrity">
+          <div class="value-icon">
+            <i class="pi pi-verified"></i>
+          </div>
+          <h3>Integrity</h3>
+          <p>Build trust through honesty and transparency.</p>
+        </div>
+
+        <div class="value-card value-customer">
+          <div class="value-icon">
+            <i class="pi pi-heart"></i>
+          </div>
+          <h3>Customer Commitment</h3>
+          <p>Prioritize customer satisfaction and long-term relationships.</p>
+        </div>
+
+        <div class="value-card value-reliability">
+          <div class="value-icon">
+            <i class="pi pi-clock"></i>
+          </div>
+          <h3>Reliability</h3>
+          <p>Ensure consistent product availability and on-time delivery.</p>
+        </div>
+
+        <div class="value-card value-excellence">
+          <div class="value-icon">
+            <i class="pi pi-star"></i>
+          </div>
+          <h3>Excellence</h3>
+          <p>Continuously improve our products and services.</p>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- Why Choose Us -->
-  <section class="values-section">
+  <section class="why-choose-section">
     <div class="section-container">
-      <header class="section-header">
-        <h2>Why Choose {{ brandThemeService.companyName() }}?</h2>
-        <p>We pride ourselves on excellence and reliability.</p>
+      <header class="section-header light">
+        <div class="section-badge light">THE PENTACORE ADVANTAGE</div>
+        <h2>Why Choose {{ brandThemeService.companyName() }} Corporation?</h2>
+        <p>A proven track record of dependability, quality, and comprehensive customer care.</p>
+        <div class="accent-bar centered light"></div>
       </header>
-      <div class="grid-layout three-col">
-        <div class="value-item">
-          <i class="pi pi-shield"></i>
-          <h3>Quality Assured</h3>
-          <p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor.</p>
+
+      <div class="reasons-grid">
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-check-circle"></i></div>
+          <div class="reason-content">
+            <h4>Premium Quality Marine Plywood</h4>
+            <p>Engineered for moisture resistance, structural integrity, and maximum longevity.</p>
+          </div>
         </div>
-        <div class="value-item">
-          <i class="pi pi-truck"></i>
-          <h3>Fast Delivery</h3>
-          <p>Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip.</p>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-tag"></i></div>
+          <div class="reason-content">
+            <h4>Competitive Pricing</h4>
+            <p>Direct supply partnerships providing maximum value for projects of all sizes.</p>
+          </div>
         </div>
-        <div class="value-item">
-          <i class="pi pi-headphones"></i>
-          <h3>24/7 Support</h3>
-          <p>Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt.</p>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-box"></i></div>
+          <div class="reason-content">
+            <h4>Reliable Supply</h4>
+            <p>Robust warehouse inventory levels to meet ongoing and scheduled build demands.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-bolt"></i></div>
+          <div class="reason-content">
+            <h4>Fast Delivery</h4>
+            <p>Streamlined logistics and order processing for prompt site delivery.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-headphones"></i></div>
+          <div class="reason-content">
+            <h4>Professional Customer Service</h4>
+            <p>Dedicated staff providing responsive assistance, quotations, and technical support.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-sliders-h"></i></div>
+          <div class="reason-content">
+            <h4>Flexible Order Quantities</h4>
+            <p>Tailored fulfillment catering to both bulk wholesale and customized orders.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-building"></i></div>
+          <div class="reason-content">
+            <h4>Trusted by Contractors and Builders</h4>
+            <p>Proven reliability on commercial construction and interior design builds nationwide.</p>
+          </div>
+        </div>
+
+        <div class="reason-card">
+          <div class="reason-icon"><i class="pi pi-thumbs-up"></i></div>
+          <div class="reason-content">
+            <h4>Strong Commitment to Customer Satisfaction</h4>
+            <p>Unwavering focus on long-term client relationships and dependable partnerships.</p>
+          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Footer CTA -->
+  <!-- Our Commitment Section -->
+  <section class="commitment-section">
+    <div class="section-container">
+      <div class="commitment-card">
+        <div class="commitment-stamp">
+          <i class="pi pi-bookmark-fill"></i>
+        </div>
+        <div class="commitment-badge">OUR DEDICATION</div>
+        <h2>Our Commitment</h2>
+        <p class="commitment-lead">
+          At <strong>{{ brandThemeService.companyName() }} Corporation</strong>, we understand that every project
+          requires dependable materials. That's why we are committed to supplying marine plywood that meets the
+          demands of modern construction, furniture manufacturing, and industrial applications.
+        </p>
+        <div class="commitment-quote-box">
+          <i class="pi pi-quote-left quote-icon"></i>
+          <p>
+            We strive to be more than just a supplier—we aim to be a trusted business partner by delivering
+            consistent quality, reliable service, and lasting value.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA Section -->
   <section class="cta-section">
+    <div class="cta-backdrop"></div>
     <div class="cta-content">
       <h2>Ready to start your project?</h2>
-      <p>Browse our catalog today and find the best materials for your needs.</p>
-      <button pButton class="p-button-lg p-button-raised" routerLink="/">
-        <i class="pi pi-shopping-cart" pButtonIcon></i>
-        <span pButtonLabel>Go to Shop</span>
-      </button>
+      <p>Browse our complete catalog today and find the best marine plywood and wood panel materials for your needs.</p>
+      <div class="cta-buttons">
+        <button pButton class="p-button-lg p-button-raised cta-shop-btn" routerLink="/">
+          <i class="pi pi-shopping-bag" pButtonIcon></i>
+          <span pButtonLabel>Explore Catalog & Shop</span>
+        </button>
+      </div>
     </div>
   </section>
 </div>

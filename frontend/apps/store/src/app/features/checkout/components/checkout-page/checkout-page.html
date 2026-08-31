@@ -38,200 +38,73 @@
               </div>
 
               <div class="input-group mb-4">
-                <label for="address">Selected Shipping Address</label>
-                <div class="readonly-display-field">
-                  <i class="pi pi-map-marker mr-2 text-secondary"></i>
-                  <span class="address-text">{{
-                    userAddress() || 'Select or add a shipping address'
-                  }}</span>
-                </div>
-                <small class="text-500"
-                  >Auto-filled from your default shipping address when available.</small
-                >
-              </div>
-
-              <div class="input-group mb-3">
-                <label for="saved-address"
-                  >Saved Addresses <span class="text-red-500">*</span></label
-                >
-                <p-select
-                  id="saved-address"
-                  [options]="addressOptions()"
-                  [(ngModel)]="selectedAddress"
-                  (ngModelChange)="selectAddress($event)"
-                  optionLabel="label"
-                  optionValue="value"
-                  dataKey="id"
-                  [placeholder]="
-                    addressOptions().length === 0
-                      ? 'No saved addresses. Please add a new address.'
-                      : 'Select a saved address'
-                  "
-                  [filter]="true"
-                  filterBy="label"
-                  class="w-full"
-                  styleClass="w-full"
-                  [disabled]="addressOptions().length === 0"
-                  appendTo="body"
-                  scrollHeight="220px"
-                />
-                @if (selectedAddress() && !isDefaultAddress(selectedAddress()!)) {
-                  <p-button
-                    [text]="true"
-                    severity="secondary"
-                    size="small"
-                    styleClass="p-0 mt-2 font-semibold text-secondary"
-                    icon="pi pi-check-circle"
-                    label="Set selected as default"
-                    [loading]="checkoutStore.isSettingDefaultAddress()"
-                    [disabled]="checkoutStore.isSettingDefaultAddress()"
-                    (click)="setAddressAsDefault(selectedAddress()!)"
-                  />
+                <p class="section-sub-label">Shipping Address <span class="text-red-500">*</span></p>
+                @if (checkoutStore.shippingAddress(); as currentAddr) {
+                  <div
+                    class="selected-address-card"
+                    tabindex="0"
+                    (click)="openAddressSelect()"
+                    (keydown.enter)="openAddressSelect()"
+                    (keydown.space)="openAddressSelect()"
+                    role="button"
+                    aria-label="Change delivery address"
+                  >
+                    <div class="card-main-content flex align-items-center gap-3">
+                      <div class="address-icon-col">
+                        <i class="pi pi-map-marker text-primary text-xl"></i>
+                      </div>
+                      <div class="address-details-col flex-1 min-w-0">
+                        <div class="address-title-row flex align-items-center gap-2 flex-wrap mb-1">
+                          <span class="address-line font-bold text-900">{{ currentAddr.addressLine }}</span>
+                          @if (isDefaultAddress(currentAddr)) {
+                            <span class="default-chip">Default</span>
+                          }
+                        </div>
+                        <div class="address-sub-row text-500 text-sm line-height-3">
+                          {{ formatAddressDetails(currentAddr) }}
+                        </div>
+                      </div>
+                      <div class="card-action-side flex align-items-center gap-2 flex-shrink-0">
+                        <p-button
+                          [outlined]="true"
+                          size="small"
+                          severity="secondary"
+                          icon="pi pi-pencil"
+                          label="Edit"
+                          styleClass="edit-address-btn"
+                          (click)="onEditActiveAddress(currentAddr, $event)"
+                          pTooltip="Edit this address"
+                          tooltipPosition="top"
+                        />
+                        <p-button
+                          [outlined]="true"
+                          size="small"
+                          severity="primary"
+                          icon="pi pi-sync"
+                          label="Change"
+                          styleClass="change-address-btn"
+                          (click)="openAddressSelect()"
+                          pTooltip="Select a different address"
+                          tooltipPosition="top"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                } @else {
+                  <div class="empty-address-card text-center p-4 border-2 border-dashed surface-border border-round-xl">
+                    <i class="pi pi-map-marker text-3xl text-400 mb-2 block"></i>
+                    <div class="font-bold text-900 mb-1">No Shipping Address Selected</div>
+                    <p class="text-xs text-500 mb-3">Add or select a delivery destination to calculate shipping rates.</p>
+                    <p-button
+                      size="small"
+                      severity="primary"
+                      icon="pi pi-plus"
+                      label="Add Shipping Address"
+                      (click)="onAddNewAddress()"
+                    />
+                  </div>
                 }
               </div>
-
-              @if (!showNewAddressForm()) {
-                <p-button
-                  severity="secondary"
-                  icon="pi pi-plus"
-                  (click)="openNewAddressForm()"
-                  styleClass="w-full mb-4"
-                  label="Add New Address"
-                />
-              }
-
-              @if (showNewAddressForm()) {
-                <div
-                  class="inline-address-form mb-4"
-                  role="group"
-                  aria-labelledby="new-address-heading"
-                >
-                  <div id="new-address-heading" class="inline-address-form__heading">
-                    New Shipping Address
-                  </div>
-                  <div class="input-group">
-                    <label for="new-address-line"
-                      >Address Line <span class="text-red-500">*</span></label
-                    >
-                    <input
-                      id="new-address-line"
-                      pInputText
-                      type="text"
-                      [ngModel]="newAddress().addressLine"
-                      (ngModelChange)="updateNewAddressField('addressLine', $event)"
-                      placeholder="e.g. Block 5, Lot 12, Sunrise Village"
-                      class="w-full"
-                      [attr.aria-invalid]="isAddressLineInvalid()"
-                      aria-describedby="new-address-line-hint new-address-line-error"
-                    />
-                    <small id="new-address-line-hint" class="field-hint"
-                      >Required. Include house/building and street details.</small
-                    >
-                    @if (isAddressLineInvalid()) {
-                      <small id="new-address-line-error" class="field-error" role="alert"
-                        >Address line is required.</small
-                      >
-                    }
-                  </div>
-
-                  <div class="input-group">
-                    <label for="new-province"
-                      >Province <span class="text-400">(Optional)</span></label
-                    >
-                    <p-select
-                      id="new-province"
-                      [options]="provinces()"
-                      [ngModel]="newAddress().province"
-                      (ngModelChange)="onProvinceChange($event)"
-                      optionLabel="name"
-                      placeholder="Select Province (optional)"
-                      [filter]="true"
-                      filterBy="name"
-                      [showClear]="true"
-                      [loading]="isLoadingProvinces()"
-                      class="w-full"
-                      appendTo="body"
-                      scrollHeight="220px"
-                    />
-                  </div>
-
-                  <div class="input-group">
-                    <label for="new-city"
-                      >City / Municipality <span class="text-red-500">*</span></label
-                    >
-                    <p-select
-                      id="new-city"
-                      [options]="citiesMunicipalities()"
-                      [ngModel]="newAddress().cityMunicipality"
-                      (ngModelChange)="onCityChange($event)"
-                      optionLabel="name"
-                      placeholder="Select City/Municipality"
-                      [filter]="true"
-                      filterBy="name"
-                      [loading]="isLoadingCities()"
-                      [virtualScroll]="true"
-                      [virtualScrollItemSize]="38"
-                      class="w-full"
-                      [showClear]="true"
-                      [invalid]="isCityMunicipalityInvalid()"
-                      appendTo="body"
-                      scrollHeight="220px"
-                      aria-describedby="new-city-hint new-city-error"
-                    >
-                      <ng-template #empty>
-                        @if (isLoadingCities()) {
-                          <div class="p-3 text-center text-500 flex align-items-center justify-content-center gap-2">
-                            <i class="pi pi-spin pi-spinner"></i>
-                            <span>Loading cities and municipalities...</span>
-                          </div>
-                        } @else {
-                          <div class="p-3 text-center text-500">
-                            <span>No cities found.</span>
-                          </div>
-                        }
-                      </ng-template>
-                    </p-select>
-                    <small id="new-city-hint" class="field-hint"
-                      >Required. Choose city or municipality to continue.</small
-                    >
-                    @if (isCityMunicipalityInvalid()) {
-                      <small id="new-city-error" class="field-error" role="alert"
-                        >City or municipality is required.</small
-                      >
-                    }
-                  </div>
-
-                  <div class="set-default-row">
-                    <p-checkbox
-                      inputId="new-address-default"
-                      [binary]="true"
-                      [ngModel]="setNewAddressAsDefault()"
-                      (ngModelChange)="setNewAddressAsDefault.set(!!$event)"
-                    ></p-checkbox>
-                    <label for="new-address-default">Set this as my default shipping address</label>
-                  </div>
-
-                  <div class="form-actions">
-                    <p-button
-                      [outlined]="true"
-                      (click)="closeNewAddressForm()"
-                      styleClass="w-full"
-                      label="Cancel"
-                    />
-                    <p-button
-                      severity="secondary"
-                      [disabled]="!canSaveAddress || checkoutStore.isSavingAddress()"
-                      [loading]="checkoutStore.isSavingAddress()"
-                      (click)="saveNewAddress()"
-                      styleClass="w-full"
-                      label="Save Address"
-                    />
-                  </div>
-                  @if (checkoutStore.error()) {
-                    <small class="field-error" role="alert">{{ checkoutStore.error() }}</small>
-                  }
-                </div>
-              }
 
               <div class="contact-info flex gap-4 mb-4">
                 <div class="input-group flex-1">
@@ -289,6 +162,21 @@
                       <div class="box-subtext mt-1">
                         {{ formatFullAddress(checkoutStore.selectedWarehouse()?.address) }}
                       </div>
+                      @if (checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP && (selectedWarehouseStatus()?.hasRestrictedItems || selectedWarehouseStatus()?.isUnavailable)) {
+                        <div class="p-3 mt-2 border-round surface-100 border-1 border-orange-200 text-orange-800 text-xs flex align-items-center justify-content-between gap-2">
+                          <div class="flex align-items-center gap-2">
+                            <i class="pi pi-exclamation-triangle text-base text-orange-600"></i>
+                            <span>Some items in your cart are not carried at this branch.</span>
+                          </div>
+                          <p-button
+                            label="Switch to Delivery"
+                            size="small"
+                            severity="primary"
+                            icon="pi pi-truck"
+                            (click)="switchToDelivery()"
+                          />
+                        </div>
+                      }
                     } @else {
                       <div class="box-subtext text-red-500 font-medium mt-2 flex align-items-center gap-1">
                         <i class="pi pi-exclamation-circle"></i>
@@ -605,6 +493,17 @@
 />
 
 <app-fulfillment-select-dialogue [(visible)]="showFulfillmentDialog" />
+
+<app-address-select-dialogue
+  [(visible)]="showAddressSelectDialog"
+  (editAddress)="onEditAddressFromSelect($event)"
+  (addNewAddress)="onAddNewAddressFromSelect()"
+/>
+
+<app-address-form-dialogue
+  [(visible)]="showAddressFormDialog"
+  [address]="editingAddress()"
+/>
 
 <app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />
 <app-wallet-cash-in-page

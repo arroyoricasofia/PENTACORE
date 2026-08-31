@@ -51,6 +51,7 @@ export type ScannedRoutes = {
     'auth.two_factor_setup': { paramsTuple?: []; params?: {} }
     'auth.two_factor_confirm': { paramsTuple?: []; params?: {} }
     'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
+    'auth.admin_remove_two_factor': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'addresses.get_countries': { paramsTuple?: []; params?: {} }
     'addresses.get_provinces': { paramsTuple?: []; params?: {} }
     'addresses.get_cities_municipalities': { paramsTuple?: []; params?: {} }
@@ -174,6 +175,10 @@ export type ScannedRoutes = {
     'variations.remove_image': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.set_price': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
     'variations.toggle_availability': { paramsTuple: [ParamValue,ParamValue]; params: {'product_id': ParamValue,'id': ParamValue} }
+    'inventory_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -417,6 +422,10 @@ export type ScannedRoutes = {
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
     'return_policies.index': { paramsTuple?: []; params?: {} }
     'return_policies.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -549,6 +558,10 @@ export type ScannedRoutes = {
     'categories.attributes.values.index': { paramsTuple: [ParamValue,ParamValue]; params: {'category_id': ParamValue,'attribute_id': ParamValue} }
     'return_policies.index': { paramsTuple?: []; params?: {} }
     'return_policies.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -810,6 +823,7 @@ export type ScannedRoutes = {
   }
   DELETE: {
     'auth.two_factor_disable': { paramsTuple?: []; params?: {} }
+    'auth.admin_remove_two_factor': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customers.destroy_address': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'address_id': ParamValue} }
     'customer_discounts.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

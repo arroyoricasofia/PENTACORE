@@ -36,6 +36,7 @@ export const controllers = {
   Inventories: () => import('#controllers/inventories_controller'),
   InventoryOrderItems: () => import('#controllers/inventory_order_items_controller'),
   InventoryOrders: () => import('#controllers/inventory_orders_controller'),
+  InventoryReports: () => import('#controllers/inventory_reports_controller'),
   Messages: () => import('#controllers/messages_controller'),
   Notifications: () => import('#controllers/notifications_controller'),
   PaymentApprovals: () => import('#controllers/payment_approvals_controller'),

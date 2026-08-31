@@ -17,6 +17,7 @@ import { PermissionAction, Role, TemporaryRoleAssignment, User, UserType, Wareho
 import { AccountsApiService } from '../../services/accounts-api';
 import { RolesApiService } from '../../../roles/services/roles-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { AuthApiService } from '../../../auth/services/auth-api';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
 @Component({
@@ -46,11 +47,17 @@ export class EditAccountsPage implements OnInit {
   private readonly accountsApi = inject(AccountsApiService);
   private readonly rolesApi = inject(RolesApiService);
   private readonly authService = inject(AuthService);
+  private readonly authApi = inject(AuthApiService);
   private readonly confirmationService = inject(ConfirmationService);
 
   canManageTemporaryRoles(): boolean {
     return this.authService.hasPermission(PermissionAction.EMPLOYEE_MANAGE);
   }
+
+  canRemoveTwoFactor(account: User | null): boolean {
+    return this.authService.canRemoveEmployeeTwoFactor(account);
+  }
+
   readonly localTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
   employeeId = '';
@@ -59,6 +66,7 @@ export class EditAccountsPage implements OnInit {
   roles = signal<Role[]>([]);
   loading = signal(true);
   saving = signal(false);
+  removingTwoFactor = signal(false);
   error = signal<string | null>(null);
   success = signal<string | null>(null);
   generatedPassword = signal<string | null>(null);
@@ -286,6 +294,37 @@ export class EditAccountsPage implements OnInit {
             this.saving.set(false);
           },
           error: err => this.failSave(err, 'Failed to reset employee password.'),
+        });
+      },
+    });
+  }
+
+  confirmRemoveTwoFactor(): void {
+    const account = this.employee();
+    if (!account || this.removingTwoFactor()) return;
+
+    this.confirmationService.confirm({
+      header: 'Remove Two-Factor Authentication',
+      message: `Are you sure you want to remove two-factor authentication for ${account.name || account.email}? They will be able to log in with only their password until they set up 2FA again.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Remove 2FA',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.removingTwoFactor.set(true);
+        this.error.set(null);
+        this.success.set(null);
+        this.authApi.adminRemoveTwoFactor(this.employeeId).subscribe({
+          next: response => {
+            this.removingTwoFactor.set(false);
+            this.success.set(response.message || '2FA has been removed successfully.');
+            this.employee.update(curr => (curr ? { ...curr, isTwoFactorEnabled: false } : null));
+          },
+          error: err => {
+            this.removingTwoFactor.set(false);
+            this.error.set(err.error?.message || 'Failed to remove 2FA.');
+          },
         });
       },
     });
