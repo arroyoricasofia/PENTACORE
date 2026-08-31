@@ -1,0 +1,113 @@
+---
+sidebar_position: 1
+title: Customers & Pricing Discounts
+description: Managing customer accounts, VIP percentage discounts, custom product pricing, and 2FA resets
+---
+
+# Customer Management & Custom Discounts
+
+The **Customers** module provides a 360-degree view of all registered and guest customer accounts, order histories, custom pricing agreements, e-wallet balances, and security settings.
+
+---
+
+## Customer Overview
+
+1. Navigate to **Store → Customers** in the Employee Portal.
+2. The customers table displays:
+   - **Customer Name & Type:** `Registered` or `Guest`.
+   - **Contact Information:** Email address and phone number.
+   - **Company Name:** Business name (for B2B / wholesale accounts).
+   - **Special Discount:** Configured account-wide percentage discount.
+   - **Inactivity Status:** Active, Inactive (> 90 days without an order), or "No orders yet".
+3. Use the search bar to find customers by name, company, email, or customer ID.
+
+---
+
+## Customer Profile & Account Details
+
+Click on a customer row to access the full **Customer Details** page:
+
+- **Basic Profile:** Company name, primary email, contact numbers, social media/website links, registration date, and last online timestamp.
+- **Inactivity Indicators:** Highlights customers requiring re-engagement or follow-up from sales representatives.
+- **Order History:** Complete chronological record of all completed, pending, and cancelled storefront orders.
+- **Quotations History:** All custom quotations issued to or requested by this customer.
+- **E-Wallet Balance & Logs:** Real-time ledger of credits, debits, manual adjustments, and refund deposits.
+
+---
+
+## Customer Pricing & Discount Systems
+
+Pentacore offers two levels of custom customer pricing:
+
+### 1. Account-Wide Special Discount (%)
+- **Scope:** Applies an automatic percentage discount (0% – 100%) across **all orders** placed by this customer.
+- **How to Configure:**
+  1. Open the customer's profile in **Customer Details**.
+  2. Locate the **Customer Special Discount (Account-Wide)** card.
+  3. Enter the approved percentage (e.g., `5.00%` or `10.00%`).
+  4. Click **Save**.
+- **Application:** Automatically deducted as an order-level discount during checkout in the Storefront.
+
+---
+
+### 2. Customer-Specific Product Discounts (Variation-Level)
+For B2B contracts, corporate clients, or bulk buyers, staff can assign **negotiated custom pricing** on specific product variations.
+
+#### Discount Approval Lifecycle
+```
+  ┌─────────┐      ┌──────────┐
+  │ PENDING │ ───► │ APPROVED │ (Active on Storefront)
+  └────┬────┘      └──────────┘
+       │
+       ▼
+  ┌──────────┐
+  │ REJECTED │
+  └──────────┘
+```
+
+#### Adding a Custom Product Discount:
+1. In **Customer Details**, scroll to the **Customer-Specific Product Discounts** section.
+2. Click **Add Product Discount**.
+3. Select the **Product Variation**.
+4. Choose the **Discount Type**:
+   - **Custom Fixed Price (₱):** Directly set a negotiated unit price (e.g., standard ₱1,200 item priced at ₱950 for this customer).
+   - **Percentage Discount (%):** Set a percentage deduction specific to this SKU.
+5. Add internal justification / remarks (e.g., *"Volume contract approved by Sales Director"*).
+6. Click **Submit Request**.
+7. Authorized managers review and click **Approve Discount**.
+
+#### Storefront Pricing Hierarchy
+When a logged-in customer views a product on the Storefront or adds it to their cart, prices resolve in the following order of priority:
+
+```text
+Customer-Specific Product Discount  >  Warehouse-Specific Price  >  Standard Retail Price (SRP)
+```
+
+The custom discounted price is highlighted in green with an "Approved Special Price" indicator.
+
+---
+
+## Admin Two-Factor Authentication (2FA) Reset
+
+If a customer loses access to their authenticator device (e.g., lost phone, broken device) and cannot log in with recovery codes:
+
+1. Verify the customer's identity via customer support protocols.
+2. Open the customer's profile in **Customer Details**.
+3. Locate the **Two-Factor Authentication** status block.
+4. If 2FA is active, an authorized administrator (`CUSTOMER_MANAGE`) can click **Remove 2FA**.
+5. Confirm the action in the security prompt:
+   - The customer's 2FA requirement is immediately removed.
+   - An audit log event is recorded with the admin's identity and timestamp.
+   - The customer can now log in using their primary password and will be prompted to re-enroll a new 2FA authenticator app.
+
+---
+
+## Customer E-Wallet Management
+
+1. In **Customer Details**, navigate to the **E-Wallet** section.
+2. Review the **Current Available Balance** and recent transaction history.
+3. **Manual Balance Adjustments (Admin Only):**
+   - Click **Adjust Balance**.
+   - Select **Credit (Add Funds)** or **Debit (Deduct Funds)**.
+   - Enter the amount and a mandatory **Adjustment Reason** (e.g., *"Goodwill store credit for delayed delivery"*).
+   - Click **Apply Adjustment** to update the balance and create an immutable audit record.

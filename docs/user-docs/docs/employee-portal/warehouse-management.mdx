@@ -1,17 +1,45 @@
 ---
 sidebar_position: 2
-sidebar_label: "Warehouse Management"
+title: Warehouse Facility Management
+description: Creating warehouse branches, designating default storefront locations, and assigning authorized facility personnel
 ---
 
-# Warehouse Management
+# Warehouse Facility Management
 
-## Create a warehouse
-1. Open **Warehouses**.
-2. Select **Create**.
-3. Enter warehouse name, address, and contact details.
-4. Save the warehouse record.
+The **Warehouses** module allows administrators to establish branch locations, set default storefront pickup depots, and manage facility access permissions for staff.
 
-## Update warehouse details
-1. Select a warehouse from the list.
-2. Edit capacity or location details.
-3. Save changes.
+---
+
+## 1. Creating a Warehouse Location
+
+1. Navigate to **Warehouses** in the sidebar navigation.
+2. Click **Create Warehouse** in the top-right toolbar.
+3. **Provide Facility Details:**
+   - **Warehouse Name:** e.g., *"Cebu Central Distribution Hub"*, *"Dasmariñas Branch"*.
+   - **Physical Address:** Street line, Barangay, City / Municipality, Province, Postal Code, and Country.
+4. Click **Create Warehouse**.
+5. Once created, the system automatically initializes inventory tracking for all active product variations for this new facility.
+
+---
+
+## 2. Setting the Default Storefront Warehouse
+
+The **Default Warehouse** serves as the primary fallback location for storefront pricing, inventory availability checks, and automatic order pickup recommendations:
+
+1. Open **Warehouses** and click the target facility to open **Warehouse Details**.
+2. Click the **Set as Default** button in the header toolbar.
+3. Confirm the action in the prompt. The previous default warehouse is automatically unflagged, and the new branch becomes the designated default.
+
+---
+
+## 3. Managing Facility Staff ("Users with Access")
+
+Administrators can assign or revoke staff access to individual warehouse branches directly from the facility page:
+
+1. In **Warehouse Details**, scroll down to the **Users with Access** card.
+2. Select the employee from the searchable **Employee** dropdown.
+3. **Set Access Duration:**
+   - **Permanent:** The employee has ongoing operational rights at this facility until manually removed.
+   - **Time-Bound Temporary (e.g., 8h, 24h, 7d, or Custom Date):** The employee is granted short-term coverage access that expires automatically.
+4. Click **Grant Access**.
+5. The employee's name and role appear in the active staff list. To terminate access early, click **Revoke Access**.

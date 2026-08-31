@@ -1,16 +1,51 @@
 ---
 sidebar_position: 3
-title: Inventory Configuration
+title: Warehouse Inventory Configuration
+description: Configuring safety stocks, reorder points, low stock alert levels, and critical stock alert thresholds
 ---
 
-# Inventory Configuration
+# Warehouse Inventory Configuration
 
-## Configure warehouses
-1. Open **Inventory → Configuration**.
-2. Add or edit warehouse settings.
-3. Save changes.
+The **Warehouse Configuration** module allows inventory managers to establish safety thresholds, replenishment triggers, and visibility rules for product variations across each warehouse location.
 
-## Set reorder points
-1. Select an item or SKU.
-2. Enter the reorder threshold and preferred restock quantity.
-3. Save updates to enable low-stock alerts.
+---
+
+## Key Threshold Metrics
+
+Each product variation can have tailored operational thresholds configured on a per-warehouse basis:
+
+| Metric | Purpose | System Behavior |
+| :--- | :--- | :--- |
+| **Safety Stock** | Buffer inventory reserved to protect against sudden demand spikes or vendor delays. | Prevents overselling; triggers early procurement alerts. |
+| **Reorder Point (ROP)** | The stock level at which a new Purchase Order must be placed. | Flags item as `Reorder Required` on procurement dashboards. |
+| **Low Stock Level** | Warning threshold indicating declining stock. | Displays yellow warning tags on Inventory and Storefront listings. |
+| **Critical Stock Level** | Urgent threshold indicating near-depletion. | Triggers high-priority alerts to procurement officers. |
+
+---
+
+## Configuring Warehouse Stock Rules
+
+1. Navigate to **Inventory → Warehouse Configuration**.
+2. Select the target **Warehouse Facility** from the dropdown.
+3. Browse the product catalog or search for a specific item/SKU.
+4. **Edit Thresholds:**
+   - **Low Stock Threshold:** e.g., `10` units.
+   - **Critical Stock Threshold:** e.g., `3` units.
+   - **Reorder Point Quantity:** e.g., `20` units.
+   - **Safety Stock Buffer:** e.g., `5` units.
+5. **Product Carrying Status:**
+   - Toggle **Carried at this Warehouse** (`Active` vs `Not Carried`).
+   - If an item is marked `Not Carried`, the storefront automatically excludes this branch from the product's pickup options.
+6. Click **Save Configuration**.
+
+---
+
+## Automated Stock Status Indicators
+
+Based on live `good` stock relative to configured thresholds, the system automatically assigns stock status tags:
+
+- 🟢 **In Stock:** Good quantity is above the Low Stock threshold.
+- 🟡 **Low Stock:** Good quantity is between Critical and Low Stock thresholds.
+- 🔴 **Critical Stock:** Good quantity is at or below the Critical threshold.
+- ⚪ **Out of Stock:** Good quantity is `0` (item is actively carried, eligible for backorders).
+- ⛔ **Not Carried / Inactive:** Warehouse does not stock or sell this variation.

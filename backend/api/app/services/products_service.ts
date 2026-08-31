@@ -180,9 +180,17 @@ export default class ProductsService {
           .withScopes((s) => s.ignoreDeleted())
           .select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
           .preload('stocks', (stocksQuery) => {
-            stocksQuery.select('good', 'variationId')
+            stocksQuery.preload('warehouse', (wq) => {
+              wq.select('id', 'name', 'is_default', 'address_id')
+              wq.preload('address')
+            })
           })
-          .preload('prices')
+          .preload('prices', (pq) => {
+            pq.preload('warehouse', (wq) => {
+              wq.select('id', 'name', 'is_default', 'address_id')
+              wq.preload('address')
+            })
+          })
         if (customerId) {
           variationQuery.preload('customerProductDiscounts', (dq) => {
             dq.where('user_id', customerId).whereIn('status', [
@@ -397,10 +405,16 @@ export default class ProductsService {
         variationQuery.withScopes((s) => s.ignoreDeleted())
         variationQuery.select('id', 'productId', 'sku', 'srp', 'isAvailable', 'forReview')
         variationQuery.preload('stocks', (stocksQuery) => {
-          stocksQuery.select('good', 'variationId')
+          stocksQuery.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address')
+          })
         })
         variationQuery.preload('prices', (pq) => {
-          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+          pq.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address')
+          })
         })
         if (customerId) {
           variationQuery.preload('customerProductDiscounts', (dq) => {
@@ -421,9 +435,6 @@ export default class ProductsService {
         })
         categoryQuery.preload('attributes', (attributeQuery) => {
           attributeQuery.select('id', 'name')
-          attributeQuery.preload('values', (valueQuery) => {
-            valueQuery.select('id', 'value', 'attributeId')
-          })
         })
       })
       .preload('subCategory', (subCategoryQuery) => {
@@ -437,10 +448,18 @@ export default class ProductsService {
         q.preload('attributeValues', (attributeQuery) => {
           attributeQuery.preload('attribute')
         })
-        q.preload('stocks')
+        q.preload('stocks', (stocksQuery) => {
+          stocksQuery.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address')
+          })
+        })
         q.preload('image')
         q.preload('prices', (pq) => {
-          pq.preload('warehouse', (wq) => wq.select('id', 'name', 'is_default'))
+          pq.preload('warehouse', (wq) => {
+            wq.select('id', 'name', 'is_default', 'address_id')
+            wq.preload('address')
+          })
         })
         if (customerId) {
           q.preload('customerProductDiscounts', (dq) => {

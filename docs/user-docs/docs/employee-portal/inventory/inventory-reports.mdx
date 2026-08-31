@@ -1,0 +1,84 @@
+---
+sidebar_position: 5
+title: Inventory Reports & Discrepancies
+description: Logging damage/loss discrepancy reports, conducting physical counts, and auditing stock movements
+---
+
+# Inventory Reports & Discrepancies
+
+The **Inventory Reports** system provides operational tools to identify, investigate, and reconcile inventory variances, record damaged or lost materials, and conduct warehouse physical counts.
+
+---
+
+## 1. Discrepancy Reporting System
+
+When items in the warehouse are damaged, found defective, lost, or show physical count variances during receiving or storage, staff can file a formal **Discrepancy Report**.
+
+### Discrepancy Types
+- **Damaged:** Broken, chipped, or water-damaged boards/items during handling or transit.
+- **Defective / Quality Failure:** Manufacturing flaws or specification mismatches.
+- **Missing / Loss:** Unaccounted stock shortages discovered during audit.
+- **Count Discrepancy:** Receiving shortage or surplus compared to vendor Purchase Order documents.
+
+### Filing a Discrepancy Report:
+1. Navigate to **Inventory → Discrepancy Reports** (or click **Create Report** directly from the Inventory table).
+2. Select the **Warehouse** and the specific **Product Variation**.
+3. Choose the **Discrepancy Type** (`Damaged`, `Defective`, `Missing`, `Surplus`).
+4. Enter the **Affected Quantity**.
+5. Attach supporting photo evidence and provide a detailed explanation.
+6. Click **Submit Report**.
+
+### Discrepancy Approval & Stock Resolution Workflow:
+```
+  ┌───────────┐      ┌──────────────┐      ┌──────────┐
+  │ SUBMITTED │ ───► │ UNDER REVIEW │ ───► │ APPROVED │ ───► Auto-Adjust Inventory / Scrap Write-Off
+  └───────────┘      └──────────────┘      └────┬─────┘
+                                                │
+                                                ▼
+                                           ┌──────────┐
+                                           │ REJECTED │ ───► Return to Active Stock
+                                           └──────────┘
+```
+
+1. **Under Review:** Warehouse supervisors or quality managers investigate the reported discrepancy.
+2. **Approved:** The affected stock quantity is automatically moved from `good` to `damaged` or written off from the warehouse ledger.
+3. **Scrap vs Return to Supplier:** Depending on the vendor warranty, staff can initiate a supplier claim or scrap write-off.
+
+---
+
+## 2. Physical Stock Counts (Cycle Counting)
+
+Physical stock counting ensures that physical warehouse shelves match digital database records.
+
+### Conducting a Physical Count:
+1. Navigate to **Inventory → Physical Counts**.
+2. Click **Start New Physical Count**.
+3. Select the target **Warehouse** and category scope (Full Warehouse or Specific Product Category).
+4. **Recording Counts:**
+   - Warehouse staff enters the physically counted quantities for each product variation.
+   - The system displays the **Expected System Quantity**, **Counted Quantity**, and computes the **Variance (Difference)**.
+5. **Variance Review:**
+   - **Green (0 Variance):** Count matches digital records.
+   - **Red (Negative Variance):** Shortage (missing units).
+   - **Blue (Positive Variance):** Overage (unrecorded surplus).
+6. Click **Submit Physical Count Report**.
+7. Managers review the variance report and click **Apply Reconciliation Adjustments** to synchronize digital stock with the counted quantities.
+
+---
+
+## 3. Stock Movements & Audit Trail
+
+The **Stock Movements** ledger provides an immutable, chronological history of every inventory change in the system.
+
+1. Navigate to **Inventory → Movements**.
+2. Filter movements by:
+   - **Date Range:** Day, week, month, or custom period.
+   - **Warehouse:** Specific branch or all locations.
+   - **Transaction Type:**
+     - `RECEIVING:` Inbound stock from supplier Purchase Orders.
+     - `RELEASING:` Outbound fulfillment for customer orders.
+     - `TRANSFER_IN / TRANSFER_OUT:` Inter-warehouse relocations.
+     - `ADJUSTMENT:` Manual stock corrections or physical count reconciliations.
+     - `DISCREPANCY_SCRAP:` Deductions for damaged/scrapped goods.
+   - **Product / Variation SKU:** Tracking a specific item's lifecycle.
+3. Each movement record displays the timestamp, performing employee, previous quantity, change amount (+ / -), and resulting quantity.

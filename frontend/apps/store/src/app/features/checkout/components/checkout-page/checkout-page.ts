@@ -398,7 +398,7 @@ export class CheckoutPage implements OnInit {
       this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
       (this.selectedWarehouseStatus()?.hasRestrictedItems || this.selectedWarehouseStatus()?.isUnavailable)
     ) {
-      return 'Some items in your cart cannot be fulfilled for pickup at the selected location. Please switch to Company Delivery or choose another branch.';
+      return 'The selected warehouse cannot fulfill your order for pickup. Please choose a different warehouse branch.';
     }
     if (
       this.selectedPrimaryMethod() === 'PENTACORE_WALLET' &&

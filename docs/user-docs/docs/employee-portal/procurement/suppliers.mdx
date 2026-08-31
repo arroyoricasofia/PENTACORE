@@ -1,0 +1,66 @@
+---
+sidebar_position: 1
+title: Suppliers
+description: Managing vendors, procurement channels, terms, and supplier profiles
+---
+
+# Supplier Management
+
+The **Suppliers** module allows procurement teams to register, manage, and evaluate third-party vendors and manufacturers supplying inventory and raw materials to Pentacore warehouses.
+
+---
+
+## Overview
+
+Suppliers are linked directly to product variations through the **Supplier Stocks** catalog and serve as the source entity for all **Purchase Orders (POs)**.
+
+### Key Capabilities
+- **Vendor Profiles:** Maintain company legal names, Tax Identification Numbers (TIN), business addresses, and contact persons.
+- **Payment & Purchasing Terms:** Define standard payment terms (e.g., Cash on Delivery, Net 15, Net 30, Net 60).
+- **Procurement Types:** Classify vendors as **Standard Suppliers** (for routine warehouse replenishment) or **Backorder Suppliers** (for on-demand customer order fulfillment).
+- **Performance & Order History:** Track all purchase requisitions, lead times, and fulfillment statuses associated with each supplier.
+
+---
+
+## Viewing and Filtering Suppliers
+
+1. Open the left navigation menu in the Employee Portal and navigate to **Procurement → Suppliers**.
+2. The suppliers table displays:
+   - **Supplier Name:** Company legal or trade name.
+   - **Contact Person:** Primary representative, email, and phone number.
+   - **Purchase Type:** `Standard` or `Backorder`.
+   - **Payment Terms:** Configured payment schedule (e.g., `COD`, `Net 30`).
+   - **Status:** Active or Inactive.
+3. Use the search bar to find suppliers by name, TIN, or contact details.
+4. Filter by **Purchase Type** or **Status** to narrow down the vendor list.
+
+---
+
+## Adding a New Supplier
+
+1. Go to **Procurement → Suppliers**.
+2. Click the **Add Supplier** button in the upper-right corner.
+3. Fill in the required vendor details:
+   - **Company Name:** Official legal name of the vendor.
+   - **TIN (Tax Identification Number):** Valid corporate or business tax number.
+   - **Purchase Type:**
+     - `Standard:` Routine replenishment of inventory for warehouse stocking.
+     - `Backorder:` Direct fulfillment of customer backorders or specialized materials.
+   - **Payment Terms:** Select the agreed payment terms (`Cash on Delivery`, `Net 15`, `Net 30`, `Net 60`).
+   - **Lead Time (Days):** Standard estimated days for order preparation and dispatch.
+4. Add **Contact Information**:
+   - **Contact Person Name**, **Email Address**, and **Mobile / Telephone Number**.
+5. Enter the **Business Address**:
+   - Address line, Barangay, City / Municipality, Province, and Postal Code.
+6. Click **Save Supplier** to register the vendor.
+
+---
+
+## Managing Supplier Profiles & Actions
+
+From the **Supplier Details** page, authorized employees (`SUPPLIER_MANAGE`) can:
+
+- **Edit Details:** Update contact numbers, payment terms, or addresses by clicking **Edit Supplier**.
+- **Manage Supplier Stocks:** Link product variations, unit purchase costs, and supplier SKU codes in the **Supplier Stocks** tab.
+- **Deactivate / Delete:** Deactivate inactive vendors or permanently delete suppliers that have no active purchase order histories.
+- **Review Purchase History:** View past and pending purchase orders generated for this vendor.
