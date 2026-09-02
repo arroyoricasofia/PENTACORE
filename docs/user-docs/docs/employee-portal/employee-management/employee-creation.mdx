@@ -6,7 +6,7 @@ description: Creating employee accounts, setting up corporate credentials, assig
 
 # Employee Onboarding & Account Creation
 
-The **Accounts** module enables administrators with `EMPLOYEE_MANAGE` permissions to create new staff accounts, assign operational roles, generate secure credentials, and configure warehouse access scopes.
+The **Accounts** module enables administrators with permissions to create new staff accounts, assign operational roles, generate secure credentials, and configure warehouse access scopes.
 
 ---
 
@@ -20,29 +20,16 @@ The **Accounts** module enables administrators with `EMPLOYEE_MANAGE` permission
 
 ### Step 2: Enter Personal & Corporate Details
 * **First Name & Last Name:** Full legal employee name.
-* **Email Address:** The employee's corporate Google email (`@gmail.com` or Google Workspace account).
+* **Email Address:** The employee's corporate Google email (`@gmail.com`).
 * **Temporary Generated Password:**
-  * When a new employee account is submitted, the system automatically generates a cryptographically secure random password.
-  * *Important:* Copy and safely share this temporary password with the new hire. They will use it for initial sign-in.
-
----
-
-### Step 3: Assign Primary Role
-* Select the employee's initial permanent role (e.g., `Warehouse Staff`, `Inventory Supervisor`, `Procurement Officer`, `Sales Staff`, or `Store Admin`).
-* The assigned role determines which modules appear in the employee's sidebar navigation and what actions they can perform.
-
----
-
-### Step 4: Provision Warehouse Access Scopes
-After saving the employee profile:
-1. By default, new staff accounts have a `Specific Warehouses` scope.
-2. Navigate to **Warehouses → Select Warehouse → Users with Access** (or **Accounts → Edit Employee**).
-3. Assign the target branch facilities where the employee is authorized to work.
-4. Set access duration as **Permanent** or configure a time-bound temporary assignment.
+* Select the employee's role (e.g., `Administrator`, `Assistant Administrator`, `Warehouse Supervisor`, `Sales Manager`).
+   * The assigned role determines which modules appear in the employee's navigation and what actions they can perform.
+* When a new employee account is submitted, the system automatically generates a secure random password.
+> *Important:* Copy and safely share this temporary password with the employee. They will use it for initial sign-in, to be changed upon first login.
 
 ---
 
 ## Employee First-Time Login
 1. The new employee navigates to the **Employee Portal** login URL.
 2. They enter their registered Google email and the initial generated password.
-3. Upon first sign-in, the employee is prompted to set up **Two-Factor Authentication (2FA)** by scanning a QR code with Google Authenticator or Microsoft Authenticator.
+3. Upon first sign-in, the employee is prompted to set up **Email Verification** where they will have to open their gmail account to verify their accounts before logging in.

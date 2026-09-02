@@ -1,18 +1,58 @@
 ---
 sidebar_position: 2
-title: Products
+title: Products & Variations
+description: Creating and managing products, variations, warehouse pricing, and movement type classification
 ---
 
-# Products
+# Products & Variations
 
-## Create a product
-1. Open **Products**.
-2. Select **Create**.
-3. Enter product name, description, and pricing.
-4. Add images and variants if applicable.
-5. Save the product.
+The **Products** module manages the catalog of items sold through the storefront. Each product contains one or more **Variations** — the specific purchasable SKUs (e.g. different thicknesses, colors, or finishes).
 
-## Update a product
-1. Open a product from the list.
-2. Edit price, inventory settings, or status.
-3. Save changes.
+---
+
+## 1. Creating a Product
+
+1. Navigate to **Products**.
+2. Click **Create Product**.
+3. **Enter Product Details:**
+   - **Product Name:** The base product title (e.g. *Melamine Faced Board*).
+   - **Category / Subcategory:** Associates the product with a category and inherits its item class and order multiples.
+   - **Movement Type:**
+     - **Fast Moving:** Standard inventory-tracked items restocked against thresholds.
+     - **Slow Moving:** Made-to-order or on-demand items procured per order.
+4. Click **Save**.
+
+---
+
+## 2. Managing Variations
+
+Each product requires at least one **Variation** (the specific SKU being sold).
+
+1. Inside **Product Details**, go to the **Variations** tab.
+2. Click **Add Variation**.
+3. **Variation Fields:**
+   - **Variation Name:** Specific description (e.g. *18mm White*).
+   - **SKU:** Automatically generated - Unique item code for inventory and order tracking.
+   - **Attributes:** Dimension, thickness, finish, or other values inherited from the category.
+4. Click **Save Variation**.
+
+---
+
+## 3. Warehouse Pricing
+
+Prices are configured per variation **per warehouse branch**, allowing regional pricing differences.
+
+1. Inside a Variation, go to the **Listing** tab.
+2. In the listing tab, go to the **Variations and Pricing** section.
+3. Select a warehouse and click the pencil icon to edit its pricing.
+4. Enter the unit price for that branch.
+> If a warehouse does not have a price set for a variation, the price will fall to the default warehouse's price for that variation.
+
+> Variations without a price in at least the default warehouse will not be available for sale for customers in the e-commerce application.
+
+---
+
+## 4. Publishing & Availability
+
+* **Active / Inactive:** Toggle a product's visibility on the storefront.
+* Items marked inactive are hidden from all customer-facing catalog pages and cannot be added to cart.

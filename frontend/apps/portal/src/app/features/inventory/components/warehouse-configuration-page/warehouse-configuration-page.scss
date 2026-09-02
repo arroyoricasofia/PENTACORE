@@ -26,7 +26,14 @@
 .item-info-cell {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
+
+  .item-title-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
 
   .variation-name {
     font-weight: 600;
@@ -48,6 +55,35 @@
     border-radius: 4px;
     padding: 1px 6px;
     width: fit-content;
+  }
+}
+
+.threshold-cell-box {
+  background-color: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  display: inline-block;
+  min-width: 80px;
+}
+
+.not-applicable-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  padding: 0.25rem 0.5rem;
+  color: var(--p-grey-400);
+  font-weight: 600;
+  font-size: 1.1rem;
+  user-select: none;
+}
+
+.slow-moving-row {
+  background-color: rgba(254, 243, 199, 0.15);
+
+  &:hover {
+    background-color: rgba(254, 243, 199, 0.28) !important;
   }
 }
 

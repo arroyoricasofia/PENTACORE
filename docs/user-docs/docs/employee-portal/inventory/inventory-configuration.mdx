@@ -1,51 +1,39 @@
 ---
 sidebar_position: 3
 title: Warehouse Inventory Configuration
-description: Configuring safety stocks, reorder points, low stock alert levels, and critical stock alert thresholds
+description: Configuring safety buffers, low stock levels, critical stock thresholds, and handling fast vs slow moving items
 ---
 
 # Warehouse Inventory Configuration
 
-The **Warehouse Configuration** module allows inventory managers to establish safety thresholds, replenishment triggers, and visibility rules for product variations across each warehouse location.
+The **Warehouse Configuration** module allows inventory supervisors to configure safety buffer stocks, low/critical stock alert thresholds, and product availability statuses across warehouse facilities.
 
 ---
 
-## Key Threshold Metrics
+## 1. Fast-Moving vs. Slow-Moving Item Configurations
 
-Each product variation can have tailored operational thresholds configured on a per-warehouse basis:
+The configuration table clearly distinguishes between **Fast-Moving** and **Slow-Moving** products:
 
-| Metric | Purpose | System Behavior |
-| :--- | :--- | :--- |
-| **Safety Stock** | Buffer inventory reserved to protect against sudden demand spikes or vendor delays. | Prevents overselling; triggers early procurement alerts. |
-| **Reorder Point (ROP)** | The stock level at which a new Purchase Order must be placed. | Flags item as `Reorder Required` on procurement dashboards. |
-| **Low Stock Level** | Warning threshold indicating declining stock. | Displays yellow warning tags on Inventory and Storefront listings. |
-| **Critical Stock Level** | Urgent threshold indicating near-depletion. | Triggers high-priority alerts to procurement officers. |
+* **Fast-Moving Items (Prioritized by Default):**
+  - High-velocity items requiring minimum inventory threshold monitoring.
+  - Prioritized at the top of the configuration table so supervisors can immediately manage replenishment triggers.
+  - **Buffer Stock:** Safety stock held to absorb demand spikes.
+  - **Low Stock Level:** Warning threshold triggering reorder recommendations.
+  - **Critical Level:** High-priority alert threshold indicating imminent stockout.
+
+* **Slow-Moving Items (On-Demand / Made-to-Order):**
+  - Made-to-order, specialized panels, or on-demand materials procured against specific customer orders.
+  - Badged with a **`Slow Moving`** tag
+  - **Blanked Thresholds (`—`):** Low Stock and Critical Stock levels are intentionally blanked out with `—` because threshold-based replenishment does not apply to on-demand inventory.
 
 ---
 
-## Configuring Warehouse Stock Rules
+## 2. Managing Warehouse Thresholds
 
 1. Navigate to **Inventory → Warehouse Configuration**.
-2. Select the target **Warehouse Facility** from the dropdown.
-3. Browse the product catalog or search for a specific item/SKU.
-4. **Edit Thresholds:**
-   - **Low Stock Threshold:** e.g., `10` units.
-   - **Critical Stock Threshold:** e.g., `3` units.
-   - **Reorder Point Quantity:** e.g., `20` units.
-   - **Safety Stock Buffer:** e.g., `5` units.
-5. **Product Carrying Status:**
-   - Toggle **Carried at this Warehouse** (`Active` vs `Not Carried`).
-   - If an item is marked `Not Carried`, the storefront automatically excludes this branch from the product's pickup options.
-6. Click **Save Configuration**.
-
----
-
-## Automated Stock Status Indicators
-
-Based on live `good` stock relative to configured thresholds, the system automatically assigns stock status tags:
-
-- 🟢 **In Stock:** Good quantity is above the Low Stock threshold.
-- 🟡 **Low Stock:** Good quantity is between Critical and Low Stock thresholds.
-- 🔴 **Critical Stock:** Good quantity is at or below the Critical threshold.
-- ⚪ **Out of Stock:** Good quantity is `0` (item is actively carried, eligible for backorders).
-- ⛔ **Not Carried / Inactive:** Warehouse does not stock or sell this variation.
+2. Select the target **Warehouse**.
+3. **Filter by Movement Type:** Use the toolbar filter to view **All Items**, **Fast Moving**, or **Slow Moving**.
+4. **Edit Configurations:**
+   - Click the action menu (`⋮`) on any item and select **Edit stock levels** (or **Edit buffer stock** for slow-moving items).
+   - Enter updated buffer quantities or threshold numbers and click **Save (✓)**.
+5. **Set Availability:** Toggle **Set product as available / unavailable** to control whether the warehouse actively carries the variation.

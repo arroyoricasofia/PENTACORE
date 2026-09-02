@@ -112,7 +112,7 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
 
 3. Open **Customer Details** to manage:
    - **Account-Wide Special Discount (%):** Assign an automatic percentage discount applied to all orders placed by this customer.
-   - **Customer-Specific Product Discounts:** Add negotiated custom prices on specific product variations with an approval workflow (`PENDING` $\rightarrow$ `APPROVED`).
+   - **Customer-Specific Product Discounts:** Add negotiated custom prices on specific product variations with an approval workflow (`PENDING` → `APPROVED`).
    - **Admin 2FA Reset:** Click **Remove 2FA** to clear 2FA requirements for locked-out customers.
    - **E-Wallet Balance & Adjustments:** View wallet transaction history and apply manual credit/debit adjustments with recorded reasons.
 
@@ -164,8 +164,10 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
 3. Open **Movements** inside Inventory to audit complete chronological transaction histories (Receiving, Releasing, Adjustments, Transfers).
 
 #### Warehouse Configuration & Thresholds
-1. Go to **Inventory → Warehouse Configuration**.
-2. Select a warehouse to configure safety stock, reorder points, low stock alert levels, and critical stock alert thresholds.
+1. Go to **Inventory → Warehouse Configuration** and select a facility.
+2. **Fast-Moving Items (Prioritized):** Configure safety buffer stock, low stock warning levels, and critical stock alert thresholds.
+3. **Slow-Moving Items:** Clearly separated with a `Slow Moving` badge; low and critical stock thresholds are blanked out (`—`) as on-demand items do not use replenishment levels.
+4. **Availability:** Toggle whether the warehouse actively carries each product variation.
 
 <figure>
   <img src={require('./img/inventory-management/config-01.png').default} alt="Warehouse Configuration" />
@@ -206,20 +208,28 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
   <figcaption align="center"><i>Figure 16: Product Variations.</i></figcaption>
 </figure>
 
-#### Categories
-1. Go to **Inventory → Categories** and click **Create Category**.
+#### Categories & Item Classification
+1. Go to **Items → Categories** and click **Create Category**.
 
 <figure>
   <img src={require('./img/products/category-01.png').default} alt="Create Category" />
   <figcaption align="center"><i>Figure 17: Create Category.</i></figcaption>
 </figure>
 
-2. Define category name, parent hierarchy, and custom attributes.
+2. Configure category name, sales measurement unit (`PC`, `SQM`, `KG`, `ROLL`, `METER`, `SHEET`), and packaging increment multiples.
+3. **Item Class:** Select **Light Item** (courier rate) or **Heavy Item** (truck freight rate). Orders containing at least one heavy item resolve under the Heavy Item rate.
+4. Define subcategories and custom category attributes.
 
 <figure>
   <img src={require('./img/products/category-02.png').default} alt="Category Attributes" />
   <figcaption align="center"><i>Figure 18: Category Attributes.</i></figcaption>
 </figure>
+
+#### Delivery Fees & Shipping Zones
+1. Navigate to **Store → Shipping Zones**.
+2. **Shipping Zones:** Create regional delivery zones (e.g. *Metro Manila Hub*, *Cavite & Laguna Zone*) and assign member cities / municipalities.
+3. **Warehouse Rate Matrix:** Configure delivery costs per dispatch warehouse and Item Class (`Light Item Rate ₱` vs `Heavy Item Freight Rate ₱`).
+4. **Default Zone:** Unmapped cities automatically resolve using the Default Shipping Zone rates.
 
 ---
 
@@ -228,11 +238,11 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
 #### Employee Administration
 1. Go to **Accounts** and click **Create Employee**.
 2. Enter personal information and corporate Google email. A secure random temporary password is automatically generated.
-3. Assign the employee's permanent primary role.
+3. Assign the employee's permanent primary role (`Administrator`, `Assistant Administrator`, `Sales Manager`, or `Warehouse Supervisor`).
 
 #### Warehouse Access Scopes
-* **All Warehouses:** Grants unrestricted access across all facilities (System Admins, Regional Managers).
-* **Specific Warehouses Only:** Restricts staff strictly to assigned branch locations for Inventory, Releasing, Receiving, and Stock Counts.
+* **All Warehouses:** Grants unrestricted operational visibility across all facilities (System Admins, Regional Managers).
+* **Specific Warehouses Only:** Restricts staff strictly to designated branch locations for inventory records and order dispatch queues.
 
 #### Temporary Elevated Roles
 1. In **Accounts → Edit Employee**, locate the **Temporary Role** card.

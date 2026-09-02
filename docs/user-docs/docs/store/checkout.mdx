@@ -1,18 +1,59 @@
 ---
 sidebar_position: 3
-title: Checkout
+title: Checkout & Fulfillment
+description: Configuring fulfillment methods, warehouse pickup stock verification, E-Wallet payments, and manual bank transfers
 ---
 
-# Checkout
+# Checkout, Fulfillment & Payment Methods
 
-## Complete checkout
-1. Confirm your contact information.
-2. Add or select a shipping address.
-3. Choose a shipping method if available.
-4. Select a payment method.
-5. Review the order summary.
-6. Place the order.
+The **Checkout** page allows customers to finalize shipping or pickup details, verify warehouse stock readiness, choose payment channels, and submit orders.
 
-## After checkout
-1. Save the confirmation number.
-2. Open **Account → Orders** to track status.
+---
+
+## 1. Fulfillment Methods
+
+### A. Store Pickup
+1. Select **Store Pickup**, set to the default warehouse upon selection.
+2. Click **Change Location** to open the warehouse selection modal.
+
+---
+
+### B. Company Delivery
+1. Select **Company Delivery**.
+2. Click **Change Location** to select a location where the delivery will come from.
+2. **Shipping Address:** Select an existing address from your address book, or enter a new address (`Address Line`, `City / Municipality`, and `Province`).
+3. **Delivery Fee:** The system automatically calculates shipping rates based on the destination zone and whether the order contains heavy items.
+
+---
+
+> ### Branch readiness statuses:
+>   - **In Stock:** All cart items available for immediate pickup.
+>   - **Backorder Required:** Items can be ordered via replenishment backorder.
+>   - **Items Not Available Here (Disabled):** One or more items are not carried at this branch; location cannot be selected.
+
+---
+
+## 2. Order Placement
+
+1. Confirm line items, discounts, and delivery charges.
+2. Provide contact details (Email and Phone Number).
+
+---
+
+## 3. Payment Channels
+
+### Option 1: Pentacore E-Wallet
+* Instant 1-click payment using available wallet balance.
+* If balance is insufficient, checkout indicates the deficit amount with a link to top up.
+*  Upon order confirmation, the order automatically proceeds for fulfillment.
+
+### Option 2: Manual Payment (Direct Bank Transfer & E-Wallets)
+* Displays Pentacore's corporate account details .
+* **Supported Channels:** Bank to bank, Cheque, InstaPay, PesoNET.
+  * Transfer from other banks are subject to InstaPay when order value is below ₱50,000.00, or PesoNET for amounts above ₱50,000.00.
+* **Destination Banks:** BPI, BDO.
+* Confirm Order
+
+1.  Upon order confirmation, the user is prompted to upload proof of payment in their selected payment channel in the order details page.
+2. After payment, the order will await approval.
+3. Once confirmed, the order will be processed and proceed for fulfillment.

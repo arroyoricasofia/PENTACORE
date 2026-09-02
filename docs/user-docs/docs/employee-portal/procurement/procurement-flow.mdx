@@ -1,80 +1,159 @@
 ---
 sidebar_position: 4
 title: Procurement Workflow
-description: Visualizing the full lifecycle from replenishment alerts to receiving and warehouse allocation
+description: End-to-end process from replenishment triggers and purchase requisitions through supplier confirmation, warehouse receiving, and live stock finalization
 ---
 
 # End-to-End Procurement Workflow
 
-Pentacore streamlines procurement across multiple warehouse facilities by connecting stock monitoring, vendor catalogs, approval hierarchies, and warehouse receiving into a unified workflow.
+Pentacore manages stock procurement through a structured, two-track workflow depending on the supplier type and procurement purpose. The system connects inventory monitoring, supplier partner management, purchase requisition drafting, warehouse receiving intake, and supervised stock finalization into a single traceable pipeline.
 
 ---
 
-## Process Overview
+## Procurement Tracks: General Purchase vs. Backorder
 
-```
- ┌─────────────────────────────────────────────────────────────┐
- │ 1. REPLENISHMENT TRIGGER                                   │
- │    • Low Stock / Critical Alert from Warehouse Config      │
- │    • Customer Order with Backorder / Custom Quotation       │
- └──────────────────────────────┬──────────────────────────────┘
-                                │
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │ 2. SUPPLIER SELECTION & REQUISITION                         │
- │    • Select vendor from Suppliers directory                 │
- │    • Auto-load contracted costs from Supplier Stocks        │
- │    • Create Draft Purchase Order (PO)                       │
- └──────────────────────────────┬──────────────────────────────┘
-                                │
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │ 3. INTERNAL APPROVAL & TRANSMISSION                         │
- │    • Manager reviews quantities, pricing, and destination   │
- │    • Official PO PDF generated and sent to Supplier         │
- │    • Status advances to ORDERED                             │
- └──────────────────────────────┬──────────────────────────────┘
-                                │
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │ 4. RECEIVING & QUALITY INSPECTION                           │
- │    • Goods arrive at Destination Warehouse                  │
- │    • Staff verifies SKU, count, and quality condition       │
- │    • Discrepancies logged (if any)                          │
- └──────────────────────────────┬──────────────────────────────┘
-                                │
-                                ▼
- ┌─────────────────────────────────────────────────────────────┐
- │ 5. INVENTORY UPDATE & FULFILLMENT                           │
- │    • On-hand stock immediately increases (Good Stock)       │
- │    • Reserved stock allocated to pending customer orders    │
- │    • PO marked COMPLETED                                    │
- └─────────────────────────────────────────────────────────────┘
-```
+Before starting any procurement activity, the correct **Purchase Order Type** determines which operational rules apply throughout the entire flow:
+
+| | General Purchase | Backorder |
+| :--- | :--- | :--- |
+| **Purpose** | Replenishing regular warehouse stock levels to maintain buffer stock and safety thresholds. | Fulfilling customer orders placed on backorder by acquiring vendor-committed quantities. |
+| **Supplier Pool** | Filters to **General Purchase** suppliers only. | Filters to **Backorder** suppliers only. |
+| **Quantity Rules** | Buyers can request any amount needed. No vendor commitment caps apply. | Order amounts are **strictly capped** by the supplier's committed stock (`supplierStocks`). Items not committed by the supplier cannot be ordered. |
+| **Reference Document** | Records a **Proforma Invoice #** from the vendor. | Records an **Order Reference #** linked to the customer backorder. |
 
 ---
 
-## Detailed Workflow Steps
+## Full Process Workflow
 
-### Step 1: Identification & Reorder
-- **Automated Thresholds:** Warehouse managers monitor the **Inventory Levels** page. When good inventory drops below the configured **Reorder Point**, a replenishment requisition is initiated.
-- **Backorders:** When customers place orders containing items with insufficient stock at the chosen branch, the system generates backorder requirements.
+### 1. Identify the Need
 
-### Step 2: PO Creation & Supplier Catalog Matching
-- The procurement officer selects an active vendor registered in **Suppliers**.
-- Eligible variations and contracted purchase costs are pulled directly from the vendor's **Supplier Stocks** catalog, ensuring price consistency and adherence to vendor MOQs.
+**General Purchase:**
+- Warehouse monitors the **Inventory** page for items dropping below low stock or critical stock thresholds.
+- Administrators and Owners initiate restocking.
 
-### Step 3: Approval & Vendor Order
-- Draft Purchase Orders require review by authorized approvers (`PURCHASE_ORDER_APPROVE`).
-- Upon approval, the buyer exports the official Purchase Order document as a PDF to submit to the vendor.
+**Backorder:**
+- A customer order on the store contains items that are out of stock at the selected warehouse.
+- The system marks the inventory item as `Backorder` status.
+- Procurement is initiated to acquire stock committed by a Backorder supplier to fulfill the outstanding customer order.
 
-### Step 4: Warehouse Receiving & Quality Control
-- Upon delivery, warehouse staff opens **Receiving** and matches incoming packages against the PO.
-- Staff categorizes counts into:
-  - **Good:** Immediate addition to salable stock.
-  - **Semi-Damaged / Damaged:** Moved to quarantine for return or scrap write-off.
-- If quantities differ from the order, staff creates an **Inventory Discrepancy Report**.
+---
 
-### Step 5: Ledger Reconciliation
-- Verified received quantities immediately increment the destination warehouse's inventory ledger.
-- Pending backorders and quotation orders waiting for these items become ready for pick, pack, and release.
+### 2. Draft the Purchase Requisition
+
+Navigate to **Procurement → Purchase Orders → Create Purchase Order**.
+
+1. Select the **Purchase Order Type** (`General Purchase` or `Backorder`).
+2. Select the **Supplier** — filtered automatically to vendors matching the selected PO type.
+3. Select the **Destination Warehouse** that will receive and store the incoming goods.
+4. Set the **Expected Delivery Date**.
+5. Add an optional internal **Note**.
+6. Click **Add Items from Inventory / Supplier Stocks** to build the line items:
+   - Specify the requested quantity and purchase price for each product variation.
+   - **Backorder POs only:** Items with `0` committed supplier stock are disabled and cannot be ordered. Order amounts cannot exceed the vendor's committed quantity.
+7. Click **Submit** to create the Purchase Requisition with status **Pending**.
+
+> **Note:** Backorder Supplier Commitments
+For Backorder orders, always verify that the supplier's committed quantities (`Supplier Stocks`) are current before submitting. Committed stocks can be updated from the **Supplier Details page** or directly from the **Inventory page** via the Supplier Stocks column.
+
+
+---
+
+### 3. Review, Edit, or Cancel the Requisition
+
+The requisition remains in **Pending** status until it is confirmed with the vendor or cancelled.
+
+From **Procurement → Purchase Orders**, select the requisition to open its details page.
+
+**Editing:**
+- Click **Edit** to modify the warehouse, supplier, delivery date, notes, or line item quantities and prices.
+- Items and amounts can be added or removed.
+- For Backorder requisitions, vendor commitments are re-verified in real time when editing.
+- Click **Save Changes** to apply updates.
+
+**Cancelling:**
+- If the order is no longer needed or the vendor cannot fulfill the request, click **Cancel Requisition**.
+- Cancellation requires confirmation. This action is permanent and cannot be undone.
+
+**Downloading:**
+- Click **Download PDF** to generate and export a printable purchase requisition document for vendor review.
+
+---
+
+### 4. Confirm with Vendor & Create Receiving Order
+
+Once the supplier has reviewed and responded with final terms, navigate to the requisition details and click **Confirm Purchase Order**.
+
+Enter the following on the confirmation page:
+- **Proforma Invoice Number** (General Purchase) or **Order Reference Number** (Backorder): Mandatory vendor billing identifier.
+- **Expected Arrival Date:** Confirmed delivery date.
+- **Expected Pallets:** Estimated number of pallets.
+- **Attachment:** Upload the scanned vendor invoice or proforma document (optional).
+- **Actual Line Items:** Adjust quantities and prices to match what the vendor has formally confirmed for delivery. Items can be added, changed, or removed from what was originally requisitioned.
+
+Click **Confirm Purchase Order** to finalize.
+
+What happens:
+- The Purchase Requisition status changes from **Pending** to **Completed**.
+- An official **Purchase Order** is generated and dispatched to the **Receiving** module automatically with status **Pending** (or **For Arrival** once shipped).
+
+---
+
+### 5. Warehouse Receiving
+
+When the freight arrives at the destination warehouse, navigate to **Receiving** in the sidebar.
+
+Locate the incoming Purchase Order in the list and click **Review & Confirm** to open the receiving details page, then click **Confirm Receipt** to begin the physical intake process.
+
+On the receiving confirmation page:
+
+1. **Assign Warehouse Supervisor:** Select the supervising staff member overseeing the unloading.
+2. **Log Received Pallets:** Count and record the actual pallets offloaded from the delivery.
+3. **Enter Actual Good Counts:** For each line item, enter the quantity of units physically counted as good stock.
+   - Shortages and overages are calculated and highlighted in real time.
+4. **Log Unexpected Items:** If the delivery includes items not on the original Purchase Order, add them using **Add Unexpected Items**.
+5. **Log Discrepancy Reports (if applicable):** If items arrived damaged, defective, or in compromised packaging:
+   - Click **Add Discrepancy Report**.
+   - Select the applicable reason (e.g., Damaged in Transit, Defective Goods).
+   - Enter semi-damaged and damaged unit counts per affected product variation.
+   - Optionally attach photos or supporting documentation (up to 8 attachments per report).
+   - Total discrepancy quantities cannot exceed the actual received good units for that item.
+
+Click **Submit** to record the intake.
+
+**After Submission:**
+- The Purchase Order status changes to **Pending Confirmation** (`RECEIVED`).
+- The system computes the **Receiving Status**: `Full`, `Partial`, `Excess`, or `Discrepancy`.
+
+> **Note:** Two-Stage Receiving Safety
+Submitting the dock intake does **not** immediately update live inventory. Goods are physically at the warehouse, but on-hand sellable stock is not credited until a supervisor completes the Finalization step. This protects inventory accuracy until a higher-level review is completed.
+
+---
+
+### 6. Supervisory Review & Finalization
+
+After the intake is submitted, the order details page displays a **"Ready for Finalization"** panel visible to authorized users.
+
+**Authorized roles:** Administrators, Owners, and users with receiving confirmation authority.
+
+After reviewing the received counts and discrepancy reports, click **Finalize Order**.
+
+What finalization does (atomically, in a single database transaction):
+1. **Stock Ingest:** The verified received quantities are formally added to the destination warehouse's on-hand inventory ledger.
+2. **Discrepancy Isolation:** Damaged and semi-damaged units from any linked discrepancy reports are moved out of the good stock pool into semi damaged and damaged stocks.
+3. **Automated Customer Backorder Allocation:** The fulfillment engine immediately runs allocations against existing customer sales orders waiting for restocked items. Backorders become ready for pick dispatch.
+4. **Order Closure:** The inventory order is stamped with the finalizing supervisor's identity and timestamp, and permanently marked as **Completed**.
+
+Once finalized, the newly received stock is live and available across all inventory, sales, and reporting views.
+
+---
+
+## Status Reference
+
+| Phase | Status | Meaning |
+| :--- | :--- | :--- |
+| Requisition — Draft | **Pending** | Purchase Requisition created. Awaiting vendor confirmation or internal action. |
+| Requisition — Aborted | **Cancelled** | Requisition cancelled before vendor confirmation. No order generated. |
+| Requisition — Converted | **Completed** | Vendor confirmed; official Purchase Order created and sent to Receiving. |
+| Receiving — In Transit | **Pending / For Arrival** | Purchase Order generated; goods not yet at warehouse dock. |
+| Receiving — Intake Done | **Pending Confirmation** | Physical count submitted; awaiting supervisory finalization. |
+| Receiving — Finalized | **Completed** | Supervisor signed off; stock updated; backorder allocations executed. |

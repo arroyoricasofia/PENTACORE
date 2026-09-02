@@ -1,0 +1,132 @@
+---
+sidebar_position: 6
+title: Customer Returns & Refunds
+description: Reviewing, approving, and processing customer return and refund requests from submission through payout
+---
+
+# Customer Returns & Refunds
+
+The **Customer Returns & Refunds** module handles refund requests submitted by customers or filed on their behalf by staff. Requests are managed under **Store → Customer Request**.
+
+---
+
+## 1. What Triggers a Refund Request
+
+Customers initiate requests from the storefront depending on where their order is in the process:
+
+| Scenario | Conditions | Evidence Required |
+| :--- | :--- | :--- |
+| **Order Cancellation (Pre-Delivery)** | Order is paid but not yet delivered or completed. | Not required. |
+| **Return & Refund (Post-Delivery)** | Order is `Delivered` or `Completed`. Must be filed within **7 days** of delivery. | At least 1 photo or video of the defective/wrong item. |
+
+**Single-Opportunity Rule:** Only one refund request can ever be filed per order. If one already exists, any subsequent attempt is rejected.
+
+---
+
+## 2. Refund Queue
+
+The Refunds list is under the **Refunds** tab in **Store → Customer Request**. Filter by:
+- **Search** — Order tracking ID or customer name.
+- **Type** — Full Refund or Partial Refund.
+- **Status** — Multi-select filter across all status stages.
+- **Date Range** — Filter by submission date.
+
+---
+
+## 3. Processing a Refund Request
+
+Click any row to open the **Request Details Page**.
+
+### Reviewing the Request
+
+The details page shows:
+- The order and its tracking ID (linked directly to the order record).
+- The specific items and quantities being returned.
+- The customer's reason and description.
+- Photo/video evidence uploaded by the customer (if post-delivery).
+- The requested payout method.
+- The computed total refund amount broken down per line item.
+
+### Approving a Request
+
+Click **Approve Refund**. A dialog prompts you to confirm the refund total and payout method.
+
+Upon approval, the system determines whether the customer physically has the goods:
+
+**If the goods were already delivered to the customer (Released):**
+- A **Return Order** (`RET-[ID]`) is automatically generated and appears in **Receiving**.
+- Reserved unreleased stock is immediately returned to available inventory.
+- The request transitions to **Awaiting Return** — the customer must physically ship back the items.
+- Customer is notified of approval and instructed to return the items.
+
+**If the goods were not yet released from the warehouse:**
+- All reserved stock is immediately unreserved.
+- The order is cancelled.
+- The request moves directly to **Awaiting Payout** — no physical return is necessary.
+
+### Rejecting a Request
+
+Click **Reject Request**. A dialog prompts for a rejection reason note. Upon rejection:
+- The request status becomes **Rejected**.
+- The associated order reverts to **Completed**.
+- The customer is notified with the rejection note.
+
+---
+
+## 4. Receiving Returned Goods (Warehouse)
+
+When a return requires a physical shipment back from the customer, it generates a **Return Order** visible in **Receiving**. The warehouse dock procedure:
+
+1. Open the linked Return Order (`RET-[ID]`) in the **Receiving** module.
+2. Unbox and inspect the returned item(s).
+3. Classify each item's condition:
+   - **Good** — Suitable for resale. Returned to active available inventory.
+   - **Semi-Damaged** — Minor flaws. Restocked as semi-damaged supply.
+   - **Damaged** — Defective/unusable. Isolated as damaged supply and linked to a discrepancy report.
+4. Confirm the return receipt.
+
+Upon confirmation:
+- Each unit is restocked into warehouse inventory.
+- Good-condition stock immediately triggers the fulfillment engine to allocate to any other customer orders waiting on that item.
+- The refund request automatically advances to **Awaiting Payout**.
+- Customer is notified that their return has been received and inspected.
+
+---
+
+## 5. Confirming Payout
+
+When the request reaches **Awaiting Payout**, click **Confirm Payout** on the Request Details page. Select the payout channel:
+
+| Channel | Mechanics                                                                              | Settlement |
+| :--- |:---------------------------------------------------------------------------------------| :--- |
+| **Pentacore E-Wallet** | Instantly credits the refund amount to the customer's internal wallet balance.         | Immediate. Customer is notified. |
+| **Manual Bank Transfer** | Staff transfers the amount manually via corporate account                                     | Dependent on staff. Customer is notified on confirmation. |
+
+:::info
+Quotation-based orders (not direct storefront purchases) are always refunded through the **Manual Bank Transfer** channel, as they were originally paid offline. The E-Wallet option is not available for these orders.
+:::
+
+Once payout is completed, the request status becomes **Completed**.
+
+---
+
+## 6. Refund Calculation
+
+- **Full Refund** — All items at full ordered quantities returned.
+- **Partial Refund** — Only selected items or partial quantities returned. Each item's refund value is allocated proportionally based on its share of the order's product subtotal.
+- **Shipping Fee Treatment:** If the payout method is **Pentacore E-Wallet**, the original shipping fee is excluded from the refund base. If refunded via gateway or manual transfer, the gross order total including shipping is eligible.
+
+---
+
+## 7. Status Reference
+
+| Status | Meaning |
+| :--- | :--- |
+| **Pending** | Submitted and awaiting staff pickup. |
+| **Under Review** | Opened by a staff member; actively being evaluated. |
+| **Awaiting Return** | Approved; customer must ship items back to the warehouse. |
+| **Awaiting Payout** | Goods received (or no return required); payout ready to be confirmed. |
+| **Payout Processing** | Xendit gateway payout submitted; awaiting bank confirmation. |
+| **Completed** | Refund finalized and funds disbursed. |
+| **Rejected** | Request denied. Order returned to Completed. |
+| **Cancelled** | Revoked before review. |

@@ -1,22 +1,32 @@
 ---
 sidebar_position: 2
 title: Stock Availabilities
+description: Reading stock availability statuses and responding to low or depleted inventory
 ---
 
 # Stock Availabilities
 
-## View available stock
-1. Open **Inventory**.
-2. Select **Stock Availabilities**.
-3. Filter by warehouse, item, or category.
-4. Review on-hand, available, and reserved quantities.
+The **Stock Availabilities** view provides a quick at-a-glance read of each product variation's current availability status at a selected warehouse.
 
-## Check availability for an item
-1. Search for the item name or SKU.
-2. Open the item row.
-3. Review availability per warehouse or location if shown.
+---
 
-## Respond to low availability
-1. Filter for low or zero availability.
-2. Create a purchase order or receiving record if restock is required.
-3. Use stock adjustments to correct mismatches if needed.
+## 1. Reading Availability Statuses
+
+Navigate to **Inventory** and select a warehouse. The status column indicates each item's current state:
+
+| Status | Condition |
+| :--- | :--- |
+| **In Stock** | Good quantity is above the Low Stock threshold. |
+| **Low Stock** | Good quantity is between the Critical and Low Stock thresholds. |
+| **Critical** | Good quantity is at or below the Critical threshold. |
+| **Out of Stock** | Good quantity is zero; eligible for backorder replenishment. |
+| **Backorder** | Active customer orders exceed on-hand stock; awaiting replenishment. |
+| **Unavailable** | Variation is marked inactive at this warehouse. |
+
+---
+
+## 2. Responding to Low or Depleted Stock
+
+* **Create a Purchase Order** under **Procurement → Purchase Orders** to replenish from a supplier.
+* **Create a Transfer Order** under **Receiving** to relocate available stock from another warehouse.
+* **File a Stock Adjustment** if a physical count reveals more stock than the system shows.

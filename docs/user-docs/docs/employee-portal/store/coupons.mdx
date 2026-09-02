@@ -1,14 +1,145 @@
 ---
 sidebar_position: 4
-title: Coupons
+title: Promotional Coupons
+description: Creating and managing coupon codes, distributing them to customers, and how they are applied at checkout
 ---
 
-# Coupons
+# Promotional Coupons
 
-## Apply a coupon
-1. Open **Cart**.
-2. Enter your coupon code.
-3. Select **Apply** to update totals.
+The **Coupons** module allows authorized staff to create and manage promotional discount vouchers. Coupons can be made available to customers in the storefront for self-claiming, or privately distributed to specific customers directly by staff.
 
-## Coupon rules
-Coupons can have expiry dates, minimum spend, or product restrictions. If a code fails, double-check the spelling and validity.
+Navigate to **Promotions → Coupons** to access the module.
+
+---
+
+## 1. Creating a Coupon
+
+1. Click **Create New Coupon** in the top-right of the Coupons list.
+2. Fill in the following details:
+
+### Coupon Code
+
+A unique code that identifies the coupon (e.g. `SUMMER25`, `VIPLOYALTY`). Must be unique across the system.
+
+### Discount Type
+
+| Type | Description |
+| :--- | :--- |
+| **Percentage Discount** | Deducts a percentage of the eligible cart subtotal (e.g. 15%). |
+| **Fixed Amount Discount** | Deducts a flat peso amount from the eligible cart subtotal (e.g. ₱250.00). |
+
+- For **Percentage** coupons, you may optionally set a **Discount Cap** — the maximum peso amount the percentage can discount (e.g. 15% capped at ₱1,000).
+- The **Discount Value** is required for both types.
+
+### Applicability Scope
+
+Determines which items in the cart are eligible for the discount:
+
+- **All Products** — The discount applies to the full cart subtotal.
+- **Specific Products** — The discount applies only to specific products you select.
+- **Specific Categories** — The discount applies only to products belonging to specific categories you select.
+
+### Restrictions
+
+| Field | Description |
+| :--- | :--- |
+| **Minimum Purchase Value** | Optional. The minimum cart subtotal required before the coupon can be applied. |
+| **One-Time Use Per Customer** | If enabled, a single customer can only use this coupon once. |
+| **Total Redemptions Limit** | If enabled, sets a maximum number of total claims across all customers. Once this limit is reached, no further claims are allowed. |
+
+### Validity Period
+
+- Set a **Validity Start** and **Validity End** date range for when the coupon can be claimed and used.
+- Check **Never Expires** to leave the coupon permanently active with no expiry.
+- Duration shortcut buttons (7 days, 14 days, 30 days) are available to quickly calculate the end date from the start date.
+
+### Visibility
+
+- **Public** — The coupon is visible in the customer storefront. Customers can browse and claim it themselves.
+- **Private** — The coupon is hidden from the storefront entirely. Customers cannot discover or claim it on their own. It must be distributed directly by staff. See [Distributing Coupons to Customers](#3-distributing-coupons-to-customers).
+
+### Activation Status
+
+- **Enable Immediately** — Sets the coupon to **Active** upon creation.
+- If unchecked, the coupon is saved as **Inactive** and will not be available for claiming until manually activated.
+
+3. Click **Create Coupon** and confirm the dialog to save.
+
+---
+
+## 2. Managing Existing Coupons
+
+### Viewing the List
+
+The Coupons list displays all coupons with their code, discount type and value, the number of customers currently holding an active unredeemed copy, expiry date, and status.
+
+Use the toolbar to filter by:
+- **Search** — Find by coupon code or name.
+- **Type** — Percentage or Fixed Amount.
+- **Status** — Active or Inactive.
+- **Visibility** — Public or Private.
+
+### Viewing Coupon Details
+
+Click the **Eye icon** on any row to open the Coupon Details page. This page shows:
+
+- **Total Redemptions** — How many times this coupon has been successfully redeemed across finalized orders.
+- **Total Savings** — The total peso value of discounts granted across all redeemed orders.
+- **Rules and Configuration** — A summary of the coupon's discount settings, applicability scope, validity window, and visibility.
+- **Users with Active Coupon** — Customers currently holding an unredeemed copy in their wallet, with the date they received it and their personal expiry date.
+- **Usage History** — All orders where this coupon was applied and approved, including the discount amount given on each order.
+
+### Editing a Coupon
+
+From the Coupon Details page, click **Edit**. You can update the discount value, validity dates, minimum purchase amount, redemption limits, applicability scope, and status.
+
+The coupon code and type cannot be changed after creation.
+
+### Deleting a Coupon
+
+From the Coupons list, click the **Context Menu (⋮)** on a coupon row and select **Delete**. A confirmation dialog will appear. Deletion is permanent and removes all associated records.
+
+---
+
+## 3. Distributing Coupons to Customers
+
+### Public Coupons — Customer Self-Claiming
+
+Public coupons appear in the customer storefront under the available promotions section. Customers can browse and claim them directly into their account wallet. Once claimed, the coupon appears in the customer's coupon list during checkout.
+
+### Private Coupons — Direct Staff Distribution
+
+Private coupons are hidden from the storefront. Staff must issue them directly from the Coupon Details page:
+
+1. Open the Coupon Details page for the coupon you want to distribute.
+2. Click **Give to Customer** in the top-right header.
+3. In the dialog, search for the customer by name or email address (type at least 2 characters).
+4. Select the customer from the autocomplete results.
+5. Enter the **Number of Copies** to grant — this determines how many separate checkout orders the customer can apply the coupon to.
+6. Click **Give Coupon**.
+
+The coupon is immediately added to the customer's account wallet and available for use at checkout. The customer will appear in the **Users with Active Coupon** table on the details page.
+
+:::info
+Giving 3 copies means the customer can apply this coupon to 3 separate orders.
+:::
+
+---
+
+## 4. How Customers Use a Coupon
+
+Customers apply a coupon during checkout or when a staff member creates a quotation on their behalf.
+
+1. During checkout (or when a quotation is being drafted), the customer selects an available coupon from their wallet.
+2. The system validates that:
+   - The coupon is currently active and within its validity window.
+   - The cart subtotal meets the minimum purchase requirement.
+   - The coupon has not already been fully redeemed (if a per-customer or global limit applies).
+3. The discount is applied to eligible line items based on the coupon's applicability scope.
+4. The discounted amount appears on the order total before the customer proceeds to payment.
+
+Once the payment is approved and the order is finalized, the coupon is marked as redeemed and can no longer be reused for that copy.
+
+### Cancellations and Coupon Restoration
+
+If an order containing a redeemed coupon is subsequently cancelled and the cancellation is approved, the coupon is automatically restored to the customer's wallet as active. The customer can then apply it to a future order.

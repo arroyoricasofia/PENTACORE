@@ -164,7 +164,7 @@ export class Sidebar implements OnInit {
           badgeKey: 'store.customers',
         },
         {
-          label: 'Promotions',
+          label: 'Coupons',
           icon: 'pi pi-fw pi-gift',
           routerLink: '/promotions',
           permission: PermissionAction.COUPON_READ,

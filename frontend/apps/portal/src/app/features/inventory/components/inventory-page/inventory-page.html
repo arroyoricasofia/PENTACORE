@@ -128,7 +128,24 @@
         <tr>
           <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
             <div class="item-info-cell">
-              <div class="variation-name">{{ item.variation?.name ?? '—' }}</div>
+              <div class="item-title-row">
+                <span class="variation-name">{{ item.variation?.name ?? '—' }}</span>
+                @if (isSlowMoving(item)) {
+                  <p-tag
+                    severity="warn"
+                    value="Slow Moving"
+                    icon="pi pi-clock"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                  />
+                } @else {
+                  <p-tag
+                    severity="info"
+                    value="Fast Moving"
+                    icon="pi pi-bolt"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                  />
+                }
+              </div>
               <div class="product-name">{{ item.variation?.product?.name ?? '—' }}</div>
               <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
             </div>
