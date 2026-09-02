@@ -1,0 +1,109 @@
+---
+sidebar_position: 5
+title: Payment Approvals
+description: Reviewing, approving, requesting resubmission, and rejecting customer payment proofs for orders, quotations, E-Wallet top-ups, and refunds
+---
+
+# Payment Approvals
+
+The **Payment Approvals** module is the centralized financial verification queue where authorized staff review and confirm offline customer payments before orders advance to fulfillment.
+
+Navigate to **Store → Payment Approvals** to access the queue.
+
+---
+
+## 1. What Appears in the Queue
+
+The queue consolidates four distinct types of payment submissions:
+
+| Type | Origin |
+| :--- | :--- |
+| **Customer Order Payment** | Customer checks out via direct bank transfer (BPI, BDO) and uploads a deposit receipt. |
+| **Quotation Payment** | A sales quotation drafted by an employee has been paid and the customer or agent submitted a receipt. |
+| **E-Wallet Cash-In** | A customer has requested to top up their internal E-Wallet balance and submitted proof of transfer. |
+
+The queue automatically prioritizes records requiring action — items awaiting resubmission appear first, followed by pending submissions, with already-decided records at the bottom.
+
+---
+
+## 2. Reviewing a Payment Submission
+
+Click **Details** on any queue entry to open the inspection workspace.
+
+### Payment Details Panel
+
+Displays the verified payable amount, the target reference (linked directly to the order, quotation, or customer profile), the payment channel and method, the customer who submitted the request, and the submission date.
+
+### Destination Bank
+
+The **Destination Bank** field shows a direct login link to the corporate bank's online banking portal — **BPI** or **BDO** .
+
+### Proof of Payment
+
+The submitted deposit receipt image is displayed in an interactive viewer. Click the image to open a full zoom and pan view to inspect reference numbers, timestamps, and sender account names clearly. **Open Full Image** opens the full-resolution file in a new tab.
+
+### History Timeline
+
+All previous submission attempts and decisions are recorded chronologically — including the reviewer's name, decision timestamp, feedback notes, and a thumbnail of each uploaded receipt.
+
+---
+
+## 3. Making a Decision
+
+The **Approve Payment**, **Request Resubmission**, and **Reject** action buttons are visible at the top-right of the details page for all requests in **pending** status.
+
+### Approve Payment
+
+Use this when the bank transfer has been confirmed and the receipt details are valid.
+
+For **Customer Orders and Quotations**, approving a payment triggers the following automatically:
+- The order is marked as payment confirmed.
+- Purchased items are removed from the customer's active shopping cart.
+- The order is transitioned to **Awaiting Stock**.
+- Inventory is reserved for every item in the order, locking that stock from being sold elsewhere.
+- The fulfillment engine runs and advances the order to **For Delivery** or **For Pickup** if items are physically available, or holds it in **Awaiting Stock** if fulfillment is pending stock.
+- The customer receives an in-app notification that their payment has been approved and the order is being processed.
+
+For **E-Wallet Cash-In**, approving prompts a confirmation dialog where the reviewer can verify or adjust the exact peso amount to credit. Upon confirmation:
+- The customer's E-Wallet balance is credited with the approved amount.
+- A wallet transaction record is created.
+- The customer receives a notification confirming the top-up.
+
+For **Refunds**, approving initiates the payout process via the payment gateway.
+
+### Request Resubmission
+
+Use this when the receipt is submitted but is unclear, cropped, missing the reference number, or cannot be verified against the bank statement.
+
+Clicking **Request Resubmission** opens a dialog with quick preset feedback options:
+- *Receipt image is cropped; please upload full screenshot showing reference number*
+- *Please upload a clearer receipt showing transfer timestamp and recipient bank account*
+- *Transaction reference could not be verified on our official bank statement*
+- *Payment proof is blurry or unreadable*
+
+Select a preset or type a custom message, then confirm. The customer is notified with the reviewer's exact note and prompted in their order tracker to re-upload a clearer receipt. Once resubmitted, the record returns to the top of the queue as **Pending** for re-review. No inventory is locked at this stage.
+
+### Reject
+
+Use this when the payment is invalid, fraudulent, sent to an unauthorized bank account, already applied, or cancelled at the customer's request.
+
+Clicking **Reject** opens a dialog with quick preset rejection reasons:
+- *Amount transferred does not match the payable balance*
+- *Destination account does not match official corporate bank details*
+- *Duplicate or already redeemed payment proof*
+- *Payment not received / invalid bank reference code*
+- *Cancelled per customer request*
+
+Select a preset or type a custom reason, then confirm. The customer is notified with the rejection reason. For customer orders, the order is retained in **Pending Payment** allowing the customer to retry with a different payment method or proceed with cancellation. For E-Wallet cash-ins, no funds are credited.
+
+---
+
+## 4. Approval Status Reference
+
+| Status | Description |
+| :--- | :--- |
+| **Pending** | Submitted and awaiting staff review. |
+| **For Resubmission** | Reviewer has flagged the proof as insufficient. Customer must re-upload. |
+| **Approved** | Payment confirmed. Order or balance has been advanced accordingly. |
+| **Rejected** | Payment proof was invalid or cancelled. No funds transferred. |
+| **Cancelled** | Cancelled before a decision was made. |

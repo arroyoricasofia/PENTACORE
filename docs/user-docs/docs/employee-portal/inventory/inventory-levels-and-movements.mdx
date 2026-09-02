@@ -1,16 +1,43 @@
 ---
 sidebar_position: 1
-title: Inventory Levels and Movements
+title: Inventory Levels & Stock Movements
+description: Viewing warehouse stock balances, interpreting stock categories, and auditing movement transactions
 ---
 
-# Inventory Levels and Movements
+# Inventory Levels & Stock Movements
 
-## View inventory levels
-1. Open **Inventory**.
-2. Use filters to choose a warehouse or category.
-3. Review on-hand, available, and reserved quantities.
+---
 
-## Review stock movements
-1. Open **Movements** from the Inventory module.
-2. Filter by date range, item, or warehouse.
-3. Select a movement to view source, destination, and reference.
+## 1. Viewing Inventory Levels
+
+1. Navigate to **Inventory**.
+2. Select a **Warehouse** from the facility selector in the header.
+3. Each row represents a product variation at the selected facility with the following stock categories:
+
+| Category | Description                                                                           |
+| :--- |:--------------------------------------------------------------------------------------|
+| **Good** | Sellable, available-to-order quantity.                                                |
+| **Reserved** | Allocated to pending customer orders awaiting dispatch.                               |
+| **Semi Damaged** | Can be sold to customers at a custom price in employee-made quotations for customers. |
+| **Damaged** | Can be sold to customers at a custom price in employee-made quotations for customers.                                                                          |
+| **Backorder** | Customer orders exceeding current good stock; pending replenishment.                  |
+
+**Available quantity** = Good − Reserved.
+
+4. Use the **Movement Type** filter (`Fast Moving` / `Slow Moving`) and **Category** filter to narrow the list.
+5. Use the **Status** selector to isolate items by condition (`In Stock`, `Low Stock`, `Critical`, `Out of Stock`, `Backorder`).
+
+---
+
+## 2. Stock Movement Audit Ledger
+
+The **Movements** sub-tab provides a chronological, immutable record of every inventory change.
+
+1. Navigate to **Inventory → Movements**.
+2. Filter by **Date Range**, **Warehouse**, **Product / SKU**, or **Transaction Type**:
+   - `RECEIVING` — Inbound stock from supplier Purchase Orders.
+   - `RELEASING` — Outbound fulfillment for customer orders.
+   - `TRANSFER_IN / TRANSFER_OUT` — Inter-warehouse relocations.
+   - `ADJUSTMENT` — Manual stock corrections or physical count reconciliations.
+   - `DISCREPANCY_SCRAP` — Deductions for damaged or scrapped goods.
+3. Each movement record displays the timestamp, performing employee, quantity change (+ / −), and resulting balance.

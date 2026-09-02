@@ -15,6 +15,20 @@
         [allowEmpty]="false"
         (onChange)="onStatusGroupChange($event.value)"
       />
+
+      <div class="ordersActions">
+        <p-button
+          [outlined]="true"
+          icon="pi pi-refresh"
+          (click)="store.load()"
+          [loading]="store.loading()"
+          pTooltip="Refresh orders list"
+          tooltipPosition="top"
+        />
+        @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
+          <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
+        }
+      </div>
     </div>
 
     <div class="filtersRow">
@@ -61,20 +75,6 @@
             label="Clear filters"
             (click)="clearFilters()"
           />
-        }
-      </div>
-
-      <div class="ordersActions">
-        <p-button
-          [outlined]="true"
-          icon="pi pi-refresh"
-          (click)="store.load()"
-          [loading]="store.loading()"
-          pTooltip="Refresh orders list"
-          tooltipPosition="top"
-        />
-        @if (authService.hasPermission(PermissionAction.QUOTATION_CREATE)) {
-          <p-button severity="primary" icon="pi pi-plus" label="Create Order" (click)="onCreate()" />
         }
       </div>
     </div>

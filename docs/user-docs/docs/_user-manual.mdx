@@ -76,31 +76,38 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
 
 ---
 
-## Update Profile Information
-1. Open **Account → Profile**.
+## Update Profile & Manage Address Book
+
+### Update Profile Information
+1. Open **Account → My Profile**.
 
 <figure>
   <img src={require('./img/account-management/update_profile-01.png').default} alt="Navigate to profile page" />
   <figcaption align="center"><i>Figure 7: Navigate to profile page.</i></figcaption>
 </figure>
 
-2. Click **Edit Profile**.
+2. Click **Edit Profile** to update your name, company title, or contact numbers.
+3. Click **Change Password** to update your account password.
 
 <figure>
   <img src={require('./img/account-management/update_profile-02.png').default} alt="Edit Profile button" />
   <figcaption align="center"><i>Figure 8: Edit Profile button.</i></figcaption>
 </figure>
 
-3. Update your name, email, phone number, or delivery addresses, then click **Save Changes**.
-
 <figure>
   <img src={require('./img/account-management/update_profile-03.png').default} alt="Edit Profile form" />
   <figcaption align="center"><i>Figure 9: Edit Profile form.</i></figcaption>
 </figure>
 
+### Managing Saved Addresses (Address Book)
+1. In **My Profile**, click the **Manage Addresses** button (or navigate to `/account/user/addresses`).
+2. **Add New Address:** Click **Add New Address**, provide recipient name, mobile number, street line, barangay, city, province, and postal code.
+3. **Set Default Address:** Click **Set as Default** on any saved address to mark it as your primary shipping location for instant checkout pre-selection.
+4. **Edit & Delete:** Click the pencil icon to update delivery details or the trash icon to delete outdated addresses.
+
 ---
 
-## Browse Products & Customer Discounts
+## Browse Products, Warehouse Pricing & VIP Discounts
 1. Go to **Store** to browse available products or search by keywords.
 
 <figure>
@@ -108,8 +115,11 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
   <figcaption align="center"><i>Figure 10: Storefront home page.</i></figcaption>
 </figure>
 
-2. **Special Customer Discounts:** If your account has an approved VIP discount or custom product pricing, you will automatically see your exclusive negotiated rates highlighted in green on product cards and details pages.
-3. Select an item to choose variants, dimensions, and quantities.
+2. **Branch-Specific Pricing & VIP Discounts:**
+   - Select your preferred warehouse pickup branch in the warehouse dropdown to view location-specific pricing and live stock readiness.
+   - If your account has an approved VIP discount or custom product rate, your negotiated price takes highest precedence and is highlighted in green.
+   - Pricing Hierarchy: `Approved VIP Discount` > `Selected Warehouse Price` > `Standard Retail Price (SRP)`.
+3. Select an item to choose variants, dimensions, and quantities (respecting configured bundle multiples).
 
 <figure>
   <img src={require('./img/shopping/shopping-02.png').default} alt="Selecting product card" />
@@ -125,7 +135,7 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
 
 ---
 
-## Manage Your Cart
+## Manage Your Cart & Pickup Branch
 1. Open the **Cart** page via the cart icon in the top header.
 
 <figure>
@@ -133,7 +143,9 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
   <figcaption align="center"><i>Figure 13: View cart.</i></figcaption>
 </figure>
 
-2. Select your preferred warehouse pickup location or proceed to checkout.
+2. **Select Warehouse Branch:** Choose your preferred pickup warehouse. Cart item prices instantly adjust to the branch price or your account discount.
+3. Review line item carrying statuses (Warehouses that do not stock specific items in your cart display an *"Items Not Available Here"* indicator).
+4. Apply available promotional coupons and click **Proceed to Checkout**.
 
 <figure>
   <img src={require('./img/shopping/cart-02.png').default} alt="Cart page" />
@@ -142,11 +154,13 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
 
 ---
 
-## Checkout & Payment
+## Checkout, Fulfillment & Payment Methods
 1. Select your **Fulfillment Method**:
-   - **Store Pickup:** Choose an available warehouse branch.
-   - **Company Delivery:** Enter or choose a shipping address.
-2. Select your **Payment Method** (Manual Bank Transfer, GCash/E-Wallet, or Pentacore E-Wallet).
+   - **Store Pickup (Free):** Pick up directly from our warehouse. If the chosen branch cannot fulfill all cart items, click **Switch Warehouse** on the alert banner to select an available location.
+   - **Company Delivery:** Enter or select your delivery address for doorstep transport.
+2. Select your **Payment Method**:
+   - **Pentacore E-Wallet:** Instant, 1-click checkout using available wallet balance.
+   - **Manual Payment (Direct Bank Transfer / GCash):** Direct funds transfer via BPI, BDO, or GCash with custom payment reference code.
 
 <figure>
   <img src={require('./img/checkout/checkout-01.png').default} alt="Checkout page" />
@@ -158,28 +172,29 @@ Pentacore is an ERP and e-commerce platform. Customers use the Storefront web ap
   <figcaption align="center"><i>Figure 16: Delivery and payment methods.</i></figcaption>
 </figure>
 
-3. Review your order totals, applied coupons, and customer discounts.
-4. Click **Place Order**.
+3. Review order totals, applied discounts, and click **Place Order**.
 
 ---
 
-## Custom Quotations & Payment Proof Submission
+## Payment Proof Submission, Approvals & Resubmission
 
-If you requested a custom quotation for specialized items, volume purchases, or custom edgebanding:
+For orders placed via **Manual Bank Transfer** or custom **Quotations**:
 
-1. Open **Account → Quotations**.
-2. Review the quoted unit prices, delivery terms, and expiration validity date.
-3. Click **Accept & Pay**.
-4. **Submit Payment Proof:**
-   - Transfer payment via Bank Deposit (BPI/BDO) or GCash.
-   - Upload the deposit slip or transaction screenshot and enter the reference number.
-5. Once Pentacore staff verifies the payment proof under Payment Approvals, your quotation automatically converts to an active order.
+1. **Submit Payment Proof:**
+   - In **Account → My Orders** (or **Account → Quotations**), open the order and click **Upload Payment Proof**.
+   - Select your payment channel, enter the exact transaction reference number, and upload a clear screenshot/photo of your bank deposit slip or GCash receipt.
+2. **Payment Verification:**
+   - Finance staff verify payment receipts against bank statements under **Payment Approvals**.
+   - Upon approval, the order status changes to **Processing** and warehouse fulfillment commences.
+3. **Resubmitting Payment Proof:**
+   - If finance staff flags a receipt (e.g. blurry image, missing trace number, or amount discrepancy), the order status updates to **Resubmission Requested**.
+   - Open the order, read the staff feedback note, and click **Resubmit Payment Proof** to upload a clear, corrected receipt image.
 
 ---
 
-## Pentacore E-Wallet
+## Pentacore E-Wallet & Manual Cash-In
 
-### Cashing In
+### Cashing In via Manual Bank Transfer & E-Wallets
 1. Go to **Account → Wallet** and click **Cash In**.
 
 <figure>
@@ -192,20 +207,26 @@ If you requested a custom quotation for specialized items, volume purchases, or 
   <figcaption align="center"><i>Figure 18: Click Cash In button.</i></figcaption>
 </figure>
 
-2. Enter the cash-in amount, select payment channel, and complete the transaction.
+2. Enter the cash-in amount (minimum ₱100.00).
 
 <figure>
   <img src={require('./img/checkout/e_wallet-03.png').default} alt="Enter the amount" />
   <figcaption align="center"><i>Figure 19: Enter the amount.</i></figcaption>
 </figure>
 
+3. Select your transfer channel: **Direct Bank Transfer (BPI, BDO)** or **Other Bank / E-Wallet (GCash, Maya, InstaPay)**.
+
 <figure>
   <img src={require('./img/checkout/e_wallet-04.png').default} alt="Transfer method dialog" />
   <figcaption align="center"><i>Figure 20: Choose method of transfer.</i></figcaption>
 </figure>
 
+4. Transfer funds to Pentacore's displayed corporate account with your unique payment reference code.
+5. Upload your transaction receipt screenshot or deposit slip and enter the reference number.
+6. **Verification & Approvals:** Finance staff verifies the receipt under Payment Approvals. If clarification is needed, a **"Resubmission Requested"** alert banner will prompt you to upload an updated receipt.
+
 ### Using E-Wallet at Checkout
-Select **Pentacore E-Wallet** during checkout for instant, one-click payment.
+Select **Pentacore E-Wallet** during checkout for instant, one-click payment without transaction fees. If your balance is insufficient, checkout displays the exact deficit amount along with a direct cash-in link.
 
 <figure>
   <img src={require('./img/checkout/e_wallet_transac.png').default} alt="Pentacore E-Wallet transaction" />

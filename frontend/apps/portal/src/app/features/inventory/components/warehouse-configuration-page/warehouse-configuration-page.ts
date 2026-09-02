@@ -217,6 +217,10 @@ export class WarehouseConfigurationPage implements OnInit, OnDestroy {
     this.applyFilters({ page: newPage, page_size: newRows });
   }
 
+  isSlowMoving(cfg: Inventory | null | undefined): boolean {
+    return cfg?.variation?.product?.type === ProductType.SLOW;
+  }
+
   openConfigMenu(event: Event, config: Inventory) {
     this.activeConfig = config;
     this.configOp.show(event);
@@ -234,7 +238,8 @@ export class WarehouseConfigurationPage implements OnInit, OnDestroy {
   }
 
   saveEdit(item: Inventory) {
-    if (item.lowStockLevel < item.criticalLevel) {
+    const isSlow = this.isSlowMoving(item);
+    if (!isSlow && item.lowStockLevel < item.criticalLevel) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Invalid Thresholds',
@@ -244,12 +249,15 @@ export class WarehouseConfigurationPage implements OnInit, OnDestroy {
     }
 
     if (this.store.warehouseId()) {
+      const criticalLevel = isSlow ? 0 : item.criticalLevel || 0;
+      const lowStockLevel = isSlow ? 0 : item.lowStockLevel || 0;
+
       this.store.updateThreshold({
         warehouseId: this.store.warehouseId()!,
         variationId: item.variationId,
         payload: {
-          criticalLevel: item.criticalLevel || 0,
-          lowStockLevel: item.lowStockLevel || 0,
+          criticalLevel,
+          lowStockLevel,
           bufferStock: item.bufferStock ?? 0,
         },
         onSuccess: () => {

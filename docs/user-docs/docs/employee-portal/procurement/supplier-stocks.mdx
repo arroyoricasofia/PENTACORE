@@ -1,67 +1,53 @@
 ---
 sidebar_position: 2
 title: Supplier Stocks
-description: Managing supplier product catalogs, purchase costs, MOQs, and lead times
+description: Managing committed stock quantities and purchase pricing for Backorder suppliers
 ---
 
-# Supplier Stocks & Product Catalogs
+# Supplier Stocks
 
-The **Supplier Stocks** catalog establishes the relationship between inventory product variations and the vendors who supply them. This enables automated cost population, Minimum Order Quantity (MOQ) enforcement, and supplier availability tracking during purchase order creation.
+**Supplier Stocks** are exclusive to **Backorder** suppliers. They represent the committed quantities and purchase prices that a vendor has confirmed they can supply for a specific product variation.
+
+General Purchase suppliers do not have supplier stocks — but product pricing can be set during purchase order creation and in the supplier details page.
 
 ---
 
 ## Overview
 
-When creating a Purchase Order, selecting a supplier automatically filters the eligible product variations to those defined in that vendor's **Supplier Stocks** catalog.
+When a product variation falls into **Backorder** status, the system needs to know which suppliers can fulfill the demand and how much stock each can commit. Supplier Stocks track this per-variation commitment data per Backorder supplier:
 
-### Key Catalog Parameters:
-- **Unit Purchase Cost:** The baseline contracted price per unit charged by the vendor.
-- **Supplier SKU / Part Code:** The vendor's internal item reference or manufacturer part number.
-- **Minimum Order Quantity (MOQ):** The minimum number of units required per order batch.
-- **Lead Time (Days):** The expected number of calendar days from order placement to warehouse delivery.
-- **Availability Status:** `In Stock`, `Low Stock`, `Out of Stock`, or `Discontinued` at the supplier's facility.
+- **Committed Quantity:** The number of units the vendor has confirmed they can supply.
+- **Purchase Price:** The agreed per-unit cost for this commitment.
+- **Status:** Reflects whether the supplier has been contacted and responded (`Not Contacted`, `Contacted`, `Responded`).
+- **Last Updated:** Timestamp of the most recent commitment change.
 
 ---
 
 ## Accessing Supplier Stocks
 
+There are two ways to view and manage supplier stocks for a product variation:
+
+### From the Supplier Details Page
+
 1. Navigate to **Procurement → Suppliers**.
-2. Click on a supplier row to open their **Supplier Details** page.
-3. Scroll down to the **Supplier Stocks / Products** section.
+2. Click **View** on a **Backorder** supplier.
+3. The **Products List** table on the supplier's details page lists all registered variations along with their committed stock quantities, prices, and statuses.
+4. To edit, click the **three-dot (⋮) menu** on a product row and select **Edit**. Inline fields for quantity and price become active — update them, then click the **checkmark** to save or **×** to cancel.
+
+### From the Inventory Page
+
+1. Navigate to **Inventory → Inventory**.
+2. In the inventory table, locate the item. The **Supplier Stocks** column shows the current total committed units across all linked Backorder suppliers.
+3. Click directly on the **Supplier Stocks number**, or open the **three-dot (⋮) menu** on the row and select **Supplier Stocks**.
+4. A panel opens listing all Backorder suppliers linked to that variation, with each supplier's committed quantity, price, status, and last updated date.
+5. To record a commitment:
+   - Click **Input Amount** on a supplier row (for suppliers not yet contacted).
+   - Enter the quantity and price the supplier has confirmed.
+   - Click **Save** to record the commitment.
+6. Once a commitment is recorded, the supplier's status updates to **Saved** and the row can be used to **Create a Purchase Order** directly from this panel.
 
 ---
 
-## Assigning Products to a Supplier
+>**Note:**
+General Purchase suppliers do not have supplier stocks. Their pricing is configured at the point of purchase order creation or at the supplier details page and is not tied to a specific product commitment.
 
-1. In the **Supplier Stocks** section, click **Add Product to Supplier**.
-2. Select the **Category** and **Product Variation** from the system inventory catalog.
-3. Enter the vendor-specific supply parameters:
-   - **Supplier SKU / Part Number:** e.g., `SUP-PLY-18MM-01`.
-   - **Contracted Unit Cost (₱):** Standard procurement cost per unit.
-   - **Minimum Order Quantity (MOQ):** e.g., `50` units.
-   - **Lead Time:** Number of days required for manufacturing or delivery.
-   - **Stock Availability:** Current vendor supply status (`In Stock`, `Limited`, `Out of Stock`).
-4. Click **Save Product** to link the variation to this supplier.
-
----
-
-## Updating Supplier Costs and Terms
-
-1. Locate the product in the supplier's product table.
-2. Click the **Edit (Pencil)** icon in the action column.
-3. Adjust the **Unit Cost**, **MOQ**, or **Lead Time**.
-4. Click **Save Changes**.
-
-:::note Purchase Order Price Integration
-When creating a new Purchase Order for this supplier, the item's purchase price will automatically default to the configured **Contracted Unit Cost**, speeding up order drafting while allowing authorized buyers to make negotiated adjustments if necessary.
-:::
-
----
-
-## Filtering Supplier Catalog Items
-
-Within the supplier's product catalog table:
-- **Search:** Search products by name, variant SKU, or supplier SKU.
-- **Category Filter:** Filter by primary product category or subcategory.
-- **Stock Status Filter:** Filter by vendor availability status.
-- **Pagination:** Switch between 5, 10, 20, or 50 items per page with horizontal scrolling for complete stock details.

@@ -1,17 +1,39 @@
 ---
 sidebar_position: 1
-title: Categories
+title: Product Categories & Item Classification
+description: Configuring product categories, measurement units, item weight classes (Light vs Heavy), packaging increments, and attributes
 ---
 
-# Categories
+# Product Categories & Item Classification
 
-## Create a category
-1. Open **Categories**.
-2. Select **Create**.
-3. Enter the category name and optional parent category.
-4. Save the category.
+The **Categories** module under **Items** establishes catalog taxonomy, attribute inheritance, order bundle constraints, and weight classifications for automated shipping fee calculations.
 
-## Assign products to a category
-1. Open a category.
-2. Add or remove products.
-3. Save changes.
+---
+
+## 1. Category Fields & Parameters
+
+When creating or editing a category, configure the following core fields:
+
+* **Category Name:** Classification title (e.g., *Melamine Faced Boards*, *Cabinet Hardware*).
+* **Product Unit (Measurement):** Standard sales measurement (`Piece - PC`, `Square Meter - SQM`, `Kilogram - KG`, `Roll - ROLL`, `Meter - METER`, `Sheet - SHEET`).
+* **Item Class (Weight Classification):**
+  - **Light Item:** Calculated at the Light Item delivery rate.
+  - **Heavy Item:** Calculated at the Heavy Item delivery rate.
+* **Order Multiples (Increments):** Enforces packaging quantities (e.g. entering `2` requires orders in multiples of 2, 4, 6, etc.).
+* **Subcategories:** Subcategory labels for catalog filtering.
+* **Category Attributes:** Common variant attributes inherited by products in this category (e.g., *Thickness*, *Color Finish*, *Woodgrain Texture*).
+
+---
+
+## 2. Shipping Calculation Rules
+
+* **Mixed-Cart Rule:** If an order contains any Heavy Item, the entire shipment is rated at the Heavy Item delivery rate.
+* Rates are configured per dispatch warehouse under **Store → Shipping Zones**.
+
+---
+
+## 3. Managing Categories
+
+1. Navigate to **Items → Categories**.
+2. Click **Create Category** to add a new category, or select an existing category row and click **Edit**.
+3. Update parameters, attributes, or subcategory lists, and click **Save**.

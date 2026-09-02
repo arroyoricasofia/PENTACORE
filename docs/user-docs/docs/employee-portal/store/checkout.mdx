@@ -1,18 +1,143 @@
 ---
 sidebar_position: 3
-title: Checkout
+title: Order Fulfillment & Warehouse Releasing
+description: Processing confirmed orders, managing the warehouse releasing queue, live public display monitors, supervisor inspection, and dispatch
 ---
 
-# Checkout
+# Order Fulfillment & Warehouse Releasing
 
-## Complete checkout
-1. Confirm your contact information.
-2. Add or select a shipping address.
-3. Choose a shipping method if available.
-4. Select a payment method.
-5. Review the order summary.
-6. Place the order.
+The **Releasing** module manages the physical picking, staging, and dispatch of confirmed customer orders. It incorporates a real-time **Warehouse Releasing Queue** with live public display screens to manage customer and courier waiting lines at physical facilities.
 
-## After checkout
-1. Save the confirmation number.
-2. Open **Account → Orders** to track status.
+Navigate to **Releasing** in the portal sidebar to access the module.
+
+---
+
+## 1. Order Fulfillment Lifecycle
+
+Once payment is approved, the fulfillment engine allocates available inventory using FIFO (First-In, First-Out). Orders advance through the following progression:
+
+```
+  PENDING PAYMENT → AWAITING STOCK → FOR PICKUP / FOR DELIVERY → IN-TRANSIT → COMPLETED
+```
+
+| Status | Meaning |
+| :--- | :--- |
+| **Pending Payment** | Awaiting manual bank transfer verification under Payment Approvals. |
+| **Awaiting Stock** | Payment confirmed; awaiting warehouse inventory allocation or supplier backorders. |
+| **For Pickup** | Stock allocated; order is ready to be staged for customer collection at the warehouse. |
+| **For Delivery** | Stock allocated; order is ready to be staged for courier/truck dispatch. |
+| **Partially Ready** | Portion of the items are allocated and ready for partial release while waiting on backorders. |
+| **In-Transit** | Items have been released and loaded onto delivery vehicles en route to customer. |
+| **Delivered / Completed** | Goods handed over to customer at pickup counter or confirmed delivered at address. |
+
+---
+
+## 2. The Warehouse Releasing Queue
+
+To prevent floor congestion and organize counter handovers, each physical warehouse operates a dedicated, real-time release queue.
+
+### Selecting a Warehouse Facility
+
+1. Open **Releasing**.
+2. Select your warehouse facility from the **Select Warehouse** dropdown in the toolbar.
+3. The page automatically scopes to that warehouse and connects to the facility's live queue stream.
+
+### Queue Sections
+
+When a warehouse is selected, the page organizes orders into three distinct sections:
+
+1. **Processing (Active Dispatch)** — Orders currently being retrieved from racks, packaged, and verified at the release bay.
+2. **In Queue (Waiting Line)** — Orders in line awaiting handler assignment. Each card displays the customer's queue position number.
+3. **For Release (Not Yet Queued)** — Confirmed orders with allocated stock ready to be added into the queue.
+
+### Adding an Order to the Queue
+
+When a customer arrives at the pickup counter or a delivery truck is assigned:
+1. Locate the order under the **For Release** section (or search by customer name or order number).
+2. Click **Add to Release Queue**.
+3. The order immediately joins the queue as **Waiting** and appears in the **In Queue** section.
+
+---
+
+## 3. Public TV Queue Display
+
+Warehouses can display the live queue on monitors mounted in customer waiting lobbies or dispatch docks:
+
+1. Select the warehouse from the facility dropdown.
+2. Click **Open Public Queue** in the top-right toolbar.
+3. A full-screen display opens in a new window, optimized for television screens and lobby monitors.
+
+The display splits into two live columns powered by Server-Sent Events (SSE) that update automatically without page refreshes:
+- **In Queue:** Shows customer names and tracking IDs currently waiting in line.
+- **Processing:** Shows orders actively being prepared at the counter.
+
+Once an order is confirmed released, it is automatically cleared from the screen.
+
+---
+
+## 4. Releasing (Dispatching) an Order
+
+Orders **must** be in the queue and moved to **Processing** status before a release form can be confirmed.
+
+### Step 1: Begin Processing
+
+1. In the **In Queue** or **Processing** section, click **Process Release** on the order card.
+2. Confirm the prompt to start processing.
+3. The order advances to **Processing**, signaling on the public display that the order is being assembled.
+
+### Step 2: Item Verification & Quantities
+
+Clicking **Process Release** opens the **Release Details** page:
+1. Review the line items requested for release.
+2. Check off the items to release and enter the release quantity.
+   - You can click **Select All** to release all currently available items.
+   - The system prevents releasing more than what is physically allocated by the FIFO engine.
+
+### Step 3: Supervisor Verification & Proof Upload
+
+To ensure accountability and prevent shipping errors, the system enforces two mandatory prerequisites:
+
+1. **Warehouse Supervisor Checker:** Select the authorized supervisor or checker who physically verified the packed items from the staff dropdown.
+2. **Media Evidence Upload:** Upload at least one photo or video proof of the loaded parcel/cargo (images up to 5MB, MP4 videos up to 20MB).
+
+### Step 4: Confirm Release
+
+Click **Confirm Release** and approve the confirmation dialog. The system executes the following automatically inside an atomic transaction:
+
+- **Inventory Reduction:** Deducts the released quantities from the warehouse stock ledger under a `SALE` transaction.
+- **Unreserves Stock:** Releases the stock reservation hold.
+- **Queue Finalization:** Marks the queue entry as `COMPLETED` and clears the order from the public TV screen.
+- **Status Progression:**
+  - For **Delivery:** Transitions the order to **In-Transit**.
+  - For **Store Pickup:** Transitions the order to **Completed**.
+- **Customer Notification:** The customer receives a real-time notification that their order is out for delivery or ready/completed.
+
+---
+
+## 5. Printing Release Slips & Delivery Receipts
+
+Upon release confirmation, two official PDF documents are automatically generated and archived in the order's release history:
+
+### Release Slip (`REL-MM-YYYY-NNN`)
+An internal warehouse authorization slip recording:
+- Sequential release form number (e.g. `REL-09-2026-004`).
+- Warehouse location and timestamp.
+- Releaser and supervisor checker names with signature lines.
+- Itemized list of released SKUs, quantities, and units of measurement.
+
+### Delivery Receipt (`DR-MM-YYYY-NNN`)
+An external document accompanying the delivery driver or handed to the customer at pickup:
+- Delivery recipient, shipping address, and contact details.
+- Prepared by, checked by, and sales manager signatures.
+- Customer acknowledgement signature line confirming goods received in good condition.
+
+Click the **Download** or **Print** buttons in the Release History section to print copies at any time.
+
+---
+
+## 6. Completing Delivery Orders
+
+For orders dispatched via delivery (`In-Transit`):
+1. When delivery confirmation is received from the driver or courier, open the order details.
+2. Click **Mark Delivered**.
+3. Confirm the dialog. The order status updates to **Delivered / Completed**, finalizing the fulfillment cycle.

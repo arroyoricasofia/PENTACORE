@@ -73,25 +73,33 @@
         </tr>
       </ng-template>
       <ng-template #body let-cfg>
-        <tr>
+        <tr [class.slow-moving-row]="isSlowMoving(cfg)">
           <td>
             <div class="item-info-cell">
-              <div class="variation-name">{{ cfg.variation?.name ?? '—' }}</div>
+              <div class="item-title-row">
+                <span class="variation-name">{{ cfg.variation?.name ?? '—' }}</span>
+                @if (isSlowMoving(cfg)) {
+                  <p-tag
+                    severity="warn"
+                    value="Slow Moving"
+                    icon="pi pi-clock"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                  />
+                } @else {
+                  <p-tag
+                    severity="info"
+                    value="Fast Moving"
+                    icon="pi pi-bolt"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                  />
+                }
+              </div>
               <div class="product-name">{{ cfg.variation?.product?.name ?? '—' }}</div>
               <div class="sku-badge">{{ cfg.variation?.sku ?? '—' }}</div>
             </div>
           </td>
           <td style="text-align: center">
-            <div
-              style="
-                background-color: #f1f5f9;
-                border: 1px solid #cbd5e1;
-                border-radius: 6px;
-                padding: 0.25rem 0.5rem;
-                display: inline-block;
-                min-width: 80px;
-              "
-            >
+            <div class="threshold-cell-box">
               @if (editingConfigId === cfg.id) {
                 <p-inputNumber
                   [(ngModel)]="cfg.bufferStock"
@@ -106,53 +114,43 @@
             </div>
           </td>
           <td style="text-align: center">
-            <div
-              style="
-                background-color: #f1f5f9;
-                border: 1px solid #cbd5e1;
-                border-radius: 6px;
-                padding: 0.25rem 0.5rem;
-                display: inline-block;
-                min-width: 80px;
-              "
-            >
-              @if (editingConfigId === cfg.id) {
-                <p-inputNumber
-                  [(ngModel)]="cfg.lowStockLevel"
-                  [min]="cfg.criticalLevel"
-                  [showButtons]="true"
-                  size="small"
-                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-                ></p-inputNumber>
-              } @else {
-                <span style="font-weight: 500">{{ cfg.lowStockLevel ?? 0 }}</span>
-              }
-            </div>
+            @if (isSlowMoving(cfg)) {
+              <span class="not-applicable-cell" title="Not applicable for slow-moving items">—</span>
+            } @else {
+              <div class="threshold-cell-box">
+                @if (editingConfigId === cfg.id) {
+                  <p-inputNumber
+                    [(ngModel)]="cfg.lowStockLevel"
+                    [min]="cfg.criticalLevel"
+                    [showButtons]="true"
+                    size="small"
+                    [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                  ></p-inputNumber>
+                } @else {
+                  <span style="font-weight: 500">{{ cfg.lowStockLevel ?? 0 }}</span>
+                }
+              </div>
+            }
           </td>
           <td style="text-align: center">
-            <div
-              style="
-                background-color: #f1f5f9;
-                border: 1px solid #cbd5e1;
-                border-radius: 6px;
-                padding: 0.25rem 0.5rem;
-                display: inline-block;
-                min-width: 80px;
-              "
-            >
-              @if (editingConfigId === cfg.id) {
-                <p-inputNumber
-                  [(ngModel)]="cfg.criticalLevel"
-                  [min]="0"
-                  [max]="cfg.lowStockLevel"
-                  [showButtons]="true"
-                  size="small"
-                  [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
-                ></p-inputNumber>
-              } @else {
-                <span style="font-weight: 500; color: #dc2626">{{ cfg.criticalLevel ?? 0 }}</span>
-              }
-            </div>
+            @if (isSlowMoving(cfg)) {
+              <span class="not-applicable-cell" title="Not applicable for slow-moving items">—</span>
+            } @else {
+              <div class="threshold-cell-box">
+                @if (editingConfigId === cfg.id) {
+                  <p-inputNumber
+                    [(ngModel)]="cfg.criticalLevel"
+                    [min]="0"
+                    [max]="cfg.lowStockLevel"
+                    [showButtons]="true"
+                    size="small"
+                    [inputStyle]="{ width: '6rem', 'text-align': 'center' }"
+                  ></p-inputNumber>
+                } @else {
+                  <span style="font-weight: 500; color: #dc2626">{{ cfg.criticalLevel ?? 0 }}</span>
+                }
+              </div>
+            }
           </td>
           <td style="text-align: center">
             @if (editingConfigId === cfg.id) {
@@ -164,7 +162,7 @@
                   [rounded]="true"
                   [text]="true"
                   [disabled]="
-                    cfg.lowStockLevel < cfg.criticalLevel ||
+                    (!isSlowMoving(cfg) && cfg.lowStockLevel < cfg.criticalLevel) ||
                     (cfg.lowStockLevel === editingOriginalValues?.lowStockLevel &&
                       cfg.criticalLevel === editingOriginalValues?.criticalLevel &&
                       (cfg.bufferStock ?? 0) === editingOriginalValues?.bufferStock)
@@ -238,7 +236,7 @@
           <p-button
             size="small"
             variant="text"
-            label="Edit stock levels"
+            [label]="isSlowMoving(activeConfig) ? 'Edit buffer stock' : 'Edit stock levels'"
             (click)="activeConfig && enableEdit(activeConfig); configOp.hide()"
           />
         }

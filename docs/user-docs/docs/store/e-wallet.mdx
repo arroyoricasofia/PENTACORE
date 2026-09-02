@@ -1,26 +1,55 @@
 ---
 sidebar_position: 5
-title: E-Wallet
+title: Pentacore E-Wallet & Manual Cash-In
+description: Managing customer wallet balance, manual cash-in, payment approvals, resubmissions, and checkout payments
 ---
 
-# E-Wallet
+# Pentacore E-Wallet & Manual Cash-In
 
-## View wallet balance
-1. Open **Account → Wallet**.
-2. Review your current balance and recent transactions.
+The **Pentacore E-Wallet** provides a payment method for direct refund crediting and instant checkout.
 
-## Cash in to your wallet
-1. Select **Cash In**.
-2. Choose a payment method.
-3. Enter the amount.
-4. Confirm the transaction.
-5. Verify the updated balance.
+---
 
-## Pay with wallet
-1. During checkout, select **Wallet** as your payment method if available.
-2. Confirm the amount to use.
-3. Place the order.
+## Viewing Wallet Balance
 
-## Transaction history
-1. Open **Account → Wallet**.
-2. Review cash-ins, payments, and refunds.
+1. Navigate to **Account → E-Wallet**.
+2. **Current Balance:** Displays real-time available spending funds.
+3. **Pending Top-Ups:** If a top-up is under review, its status reflects `Pending Verification` or `Requires Resubmission`.
+  * Payment Verifications can be seen in **Account → Transactions** page.
+
+---
+
+## Manual Cash-In Procedure
+
+1. In **Account → E-Wallet**, click **Cash In**.
+2. **Amount:** Enter the top-up amount (minimum ₱100.00).
+3. **Channel and Destination:** Select the desired payment channel (Direct Transfer / InstaPay / PesoNET / Cheque) and destination bank (BPI / BDO).
+5. **Submit Verification:** Enter the transaction reference / trace ID, upload the receipt screenshot or deposit slip, and click **Submit Top-Up Request**.
+
+---
+
+## Verification & Approval Lifecycle
+
+| Status | Description | Action Required |
+| :--- | :--- | :--- |
+| **Pending Verification** | Receipt submitted; awaiting finance review. | None. Processed during business hours. |
+| **Approved** | Deposit verified against bank records. | Top-up amount is credited to your wallet. |
+| **Requires Resubmission** | Receipt was unclear, cut off, or had an amount mismatch. | Click **View & Resubmit** on the alert banner to read staff notes and upload an updated receipt. |
+| **Rejected** | Duplicate or invalid transaction proof. | Top-up is declined. |
+
+---
+
+## 4. Resubmitting Cash-In Proof
+
+1. Open **Account → E-Wallet**.
+2. On the **Action Required: Payment Proof Resubmission** banner, click **View & Resubmit**.
+3. Review the finance staff's feedback note.
+4. Upload the corrected receipt and click **Submit Resubmission**.
+
+---
+
+## 5. Checkout Usage & Transaction Ledger
+
+* **1-Click Checkout:** Select **Pentacore E-Wallet** during checkout. Funds are deducted automatically upon placing the order.
+* **Deficit Alert:** If balance is insufficient, checkout indicates the deficit amount with a direct link to cash in.
+* **Transaction History:** Under **Recent Transactions** (or **View All**), review credits (top-ups, return refunds, admin adjustments) and debits (order payments) with transaction timestamps and balance logs.

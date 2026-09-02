@@ -1,21 +1,54 @@
 ---
 sidebar_position: 1
-title: Product Listing
+title: Product Catalog
+description: Browsing catalog items, variant selection, warehouse-specific pricing resolution, and stock availability statuses
 ---
 
-# Product Listing
+# Product Catalog & Warehouse Pricing
 
-## Browse the catalog
-1. Open **Shop** from the Storefront menu.
-2. Use search and filters to narrow results.
-3. Select a product card to open details.
+The storefront allows customers to browse items, configure variant specifications, review warehouse inventory availability, and view branch-specific pricing.
 
-## Review product details
-1. Check price, options, and availability.
-2. Select variants such as size or color if available.
-3. Choose quantity.
+---
 
-## Add to cart or wishlist
-1. Select **Add to Cart** to buy now.
-2. Select **Add to Wishlist** to save for later.
-3. Open **Cart** or **Wishlist** from the header to review.
+## 1. Catalog Browsing & Variant Configuration
+
+1. Navigate to **Store** in the header navigation.
+2. Filter items by category, sub-category, keywords, or SKU.
+3. Open any product card to access the **Product Details** page:
+   - **Variant Attributes:** Select attributes such as thickness, size, etc.
+   - **Order Quantity Multiples:** If a product enforces increments (e.g. multiples of 5 or 10), the quantity increments automatically.
+
+---
+
+## 2. Warehouse Branch Pricing
+
+Unit prices may vary across warehouse facilities based on regional logistics.
+
+### Selecting a Warehouse
+Select a warehouse from the **Warehouse** dropdown on the product page. The unit price updates dynamically to reflect the selected location's rate.
+
+### Pricing Resolution Hierarchy
+The storefront calculates the final unit price according to the following precedence:
+
+1. **Custom Approved Customer Discount:** Custom negotiated contract prices or account percentage discounts take highest precedence (highlighted with an *Approved Special Price* badge).
+2. **Warehouse-Specific Price:** The configured price for the selected warehouse branch.
+
+---
+
+## 3. Stock Availability Indicators
+
+Selecting a warehouse displays the physical inventory readiness for the selected variation:
+
+| Status | Description | Fulfillment Behavior                                                                 |
+| :--- | :--- |:-------------------------------------------------------------------------------------|
+| **In Stock** | Sufficient inventory on site. | Ready for immediate fulfillment or pickup.                                           |
+| **Low / Critical Stock** | Limited quantities remaining. | Available while remaining units last. Eligible for backorder if stocks can't fulfill order in full         |
+| **Out of Stock** | Zero physical inventory. | Eligible for backorder replenishment.                                                |
+| **Not Carried / Unavailable** | Variation is not stocked at this branch. | Cannot be ordered from this branch.                                                  |
+
+---
+
+## 4. Cart & Purchase Actions
+
+* **Add to Cart:** Adds the selected variant and quantity to the active cart.
+* **Buy Now:** Proceeds directly to the Checkout page.

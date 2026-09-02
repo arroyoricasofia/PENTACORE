@@ -1,0 +1,51 @@
+---
+sidebar_position: 4
+title: Delivery Fees & Shipping Zones Management
+description: Configuring geographic shipping zones, city mappings, multi-warehouse delivery rates, and default fallback zones
+---
+
+# Delivery Fees & Shipping Zones Management
+
+The **Shipping Zones** module enables administrators (`SETTINGS_READ` / `SETTINGS_UPDATE`) to configure regional shipping boundaries, map Philippine cities and municipalities, and define delivery rate matrices for each dispatch warehouse facility.
+
+---
+
+## 1. Shipping Zones
+
+### Default Shipping Zone
+* Serves as the system fallback for any city or municipality not mapped to a custom zone.
+* Cannot be deleted, guaranteeing that checkout delivery calculations always resolve a valid rate.
+
+### Custom Regional Zones
+1. Navigate to **Store → Shipping Zones**.
+2. Click **Create Shipping Zone**.
+3. **Configure Zone Details:**
+   - **Zone Name:** e.g., *Metro Manila Hub*, *Cavite & Laguna Zone*, *Cebu Metropolitan*.
+   - **Status:** Toggle active/inactive.
+   - **Assigned Cities:** Select provinces and check member cities / municipalities (each city can belong to only one active zone).
+
+---
+
+## 2. Multi-Warehouse Delivery Rate Matrix
+
+Delivery rates are defined per **Dispatch Warehouse**, **Shipping Zone**, and **Item Class** (`LIGHT` vs `HEAVY`):
+
+| Dispatch Warehouse      | Delivery Zone | Light Item Rate (₱) | Heavy Item Rate (₱) |
+|:------------------------| :--- | :--- | :--- |
+| **Bulacan Warehouse**                    | Metro Manila Hub | ₱ 150.00 | ₱ 850.00 |
+| **Cavite Warehouse**    | Cavite & Laguna Zone | ₱ 100.00 | ₱ 500.00 |
+| **All Warehouses**      | *Default Fallback Zone* | ₱ 250.00 | ₱ 1,200.00 |
+
+### Updating Rates:
+1. Open the target **Shipping Zone**.
+2. In the **Warehouse Rates** table, set the **Light Item Cost** and **Heavy Item Cost** for each active dispatch warehouse.
+3. Click **Save Rates**.
+
+---
+
+## 3. Automated Checkout Resolution
+
+When a customer selects **Company Delivery**:
+1. The destination city/municipality is matched to its assigned **Shipping Zone** (or the **Default Zone** fallback).
+2. The cart is inspected: if any item belongs to a `HEAVY` category, the **Heavy Item Rate** is applied; otherwise, the **Light Item Rate** is used.
+3. The resolved fee for the fulfillment warehouse is appended to the order total.

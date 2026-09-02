@@ -21,7 +21,8 @@ Pentacore secures user and employee accounts through multi-layered authenticatio
 
 Users can update their password in both web applications via **User Settings / Profile**:
 1. **Direct Change:** Enter the current password followed by the new secure password.
-2. **Forgot Password Reset:** Request a password reset email from the login page. The reset token is single-use and time-limited.
+2. **Forgot Password Reset For Customers:** Request a password reset email from the login page. The reset token is single-use and time-limited.
+2. **Forgot Password Reset For Employees:** Request an administrator to reset your password and you will be given a new temporary password that can be used for login
 
 ---
 
@@ -30,10 +31,7 @@ Users can update their password in both web applications via **User Settings / P
 Two-Factor Authentication adds a critical second layer of protection by requiring a 6-digit dynamic passcode in addition to your password.
 
 ### Supported Authenticator Apps
-- Google Authenticator
-- Microsoft Authenticator
-- Authy
-- 1Password / Bitwarden
+Any TOTP-compatible authenticator (e.g. Google Authenticator, Microsoft Authenticator, Authy).
 
 ### How to Enable 2FA:
 1. Log into your account and navigate to **Settings / Profile → Security**.
@@ -57,11 +55,11 @@ Two-Factor Authentication adds a critical second layer of protection by requirin
 If a user loses both their authenticator device and emergency recovery codes:
 
 ### For Employees:
-1. Contact your system administrator or HR manager.
-2. An administrator with `EMPLOYEE_MANAGE` permissions opens **Accounts → Edit Employee → Remove 2FA**.
+1. Contact your administrator.
+2. An administrator with permissions can remove your **2FA**.
 3. Once removed, you can log in using your primary credentials and pair a new authenticator device.
 
 ### For Customers:
 1. Contact Pentacore Customer Support.
-2. Upon customer identity verification, a support representative opens **Store → Customers → Customer Details → Remove 2FA**.
+2. Upon customer identity verification, an administrator opens **Store → Customers → Customer Details → Remove 2FA**.
 3. The customer can then sign in and re-enroll their authenticator app.

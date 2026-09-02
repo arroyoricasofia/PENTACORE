@@ -1,59 +1,128 @@
 ---
 sidebar_position: 5
 title: Transfer Orders
-description: Inter-warehouse stock transfers, dispatch, in-transit tracking, and destination receiving
+description: Creating, managing, and receiving inter-warehouse stock transfers in the Pentacore Portal
 ---
 
 # Multi-Warehouse Stock Transfers
 
-The **Transfer Orders** module manages the relocation of stock between Pentacore warehouses to balance inventory levels, meet local customer demand, or consolidate materials.
+Transfer Orders handle the movement of inventory between warehouse facilities — redistributing stock to balance levels across locations, supply a branch in need, or relocate specific supply types (Good, Semi-Damaged, or Damaged) to a central sorting or repair facility.
 
 ---
 
-## Transfer Lifecycle
+## Creating a Transfer Order
 
-```
-  ┌───────────┐      ┌─────────────┐      ┌────────────┐      ┌───────────┐
-  │ REQUESTED │ ───► │ DISPATCHED  │ ───► │ IN-TRANSIT │ ───► │ RECEIVED  │
-  └───────────┘      └─────────────┘      └────────────┘      └───────────┘
-```
+Transfer Orders are created from the **Receiving** module.
 
-1. **Requested:** Destination warehouse requests items from a source warehouse.
-2. **Dispatched:** Source warehouse picks, packs, and deducts items from its on-hand inventory.
-3. **In-Transit:** Goods are currently en route between facilities.
-4. **Received:** Destination warehouse inspects, confirms item count, and adds to local inventory.
+**Access paths:**
+- Navigate to **Receiving** in the sidebar → click **Create Transfer Order**.
+- Navigate to **Inventory → Inventory** → open the row action menu (⋮) → click **Create Transfer Order**.
 
----
+### Required Fields
 
-## Creating a Stock Transfer Request
+| Field | Description |
+| :--- | :--- |
+| **Destination Warehouse** | The warehouse that will receive and store the incoming goods. |
+| **Source Warehouse** | The originating warehouse sending the stock. The destination warehouse is excluded from this list. |
+| **Expected Date of Arrival** | Projected date the cargo will arrive at the destination warehouse. |
+| **Note** | Optional logistics notes, driver instructions, or remarks. |
 
-1. Navigate to **Procurement → Transfer Orders** (or **Inventory → Transfers**).
-2. Click **Create Transfer Order**.
-3. Select the **Source Warehouse** (supplying location) and **Destination Warehouse** (receiving location).
-4. Add line items and specify the quantities to transfer.
-   - The modal displays current **Good Stock** at the source location to ensure availability.
-5. Add transfer notes or carrier/vehicle details.
-6. Click **Submit Transfer Request**.
+### Adding Items
 
----
+Click **Choose item** to open the inventory selection modal. Items are shown with live stock levels from the selected source warehouse.
 
-## Dispatching Stock (Source Warehouse)
+For each item in the line list:
+- **Transfer Quantity:** Enter the number of units to transfer. Automatically capped at the source warehouse's current available stock — items with zero source stock are disabled and cannot be added.
+- **Supply Type:** Select `Good` (default), `Semi Damaged`, or `Damaged`. The same product variation can appear more than once under different supply types, but not the same combination twice.
+- **Current Supply** (destination warehouse): Displays how much of this item the destination warehouse already holds.
+- **Source Warehouse Supply:** Displays available stock at the source, with real-time remaining balance as you enter a quantity.
 
-1. Staff at the source warehouse opens the transfer order under **Pending Dispatch**.
-2. Pick and verify the physical items.
-3. Click **Confirm Dispatch / Release Stock**.
-4. The system:
-   - Deducts the quantity from the source warehouse's `good` inventory.
-   - Updates the status to **In-Transit**.
-   - Generates a **Transfer Dispatch Slip** to accompany the cargo.
+Click **Confirm Transfer** when the order is ready. A confirmation dialog will appear before the order is submitted.
+
+> **Note** Origin Stock Reservation
+When a transfer order is created, the specified quantities are immediately **reserved** in the source warehouse inventory. This prevents the same stock from being sold or claimed by another order while the transfer is in flight.
+
 
 ---
 
-## Receiving Transferred Stock (Destination Warehouse)
+## Editing or Cancelling a Pending Transfer
 
-1. When the shipment arrives, destination staff opens **Inventory → Receiving** or the Transfer Order details page.
-2. Verify item counts against the dispatch manifest.
-3. Enter actual received quantities and classify any transit damage:
-   - **Good:** Added directly to destination available stock.
-   - **Damaged:** Quarantined and logged via an **Inventory Discrepancy Report**.
-4. Click **Confirm Transfer Receiving** to complete the transfer order.
+While a transfer order is in **Pending** status, it can be modified from the Receiving details page (`/receiving/:id/details`).
+
+### Editing Details
+The destination warehouse, source warehouse, expected arrival date, and note can all be updated.
+
+If the **source warehouse** is changed, the system automatically:
+- Validates that the new warehouse has sufficient available stock.
+- Reserves stock at the new source warehouse.
+- Releases the reservation at the old source warehouse.
+
+### Editing Items
+Items, quantities, and supply types can be added, changed, or removed. When items are updated, the system:
+1. Releases all existing reservations from the source warehouse.
+2. Saves the updated item list.
+3. Re-reserves the new quantities at the source warehouse.
+
+### Cancelling
+If a transfer is no longer needed, click **Cancel Order** from the details page.
+
+- Cancellation requires confirmation.
+- This action is permanent and cannot be undone.
+- All reserved stock is **immediately released** back to the source warehouse's available inventory.
+
+---
+
+## Receiving Transferred Stock
+
+When the cargo arrives at the destination warehouse dock, the intake process mirrors the same two-stage workflow used for Purchase Orders.
+
+### Stage 1: Stock Intake
+
+Open the transfer order from the **Receiving** list and click **Review & Confirm**, then **Confirm Receipt**.
+
+On the receiving confirmation page:
+
+1. **Assign Warehouse Supervisor:** Select the staff member overseeing the unload.
+2. **Log Received Pallets:** Record the actual number of pallets offloaded.
+3. **Enter Actual Good Counts:** Count physical units received per item. The system highlights shortages and overages in real time.
+4. **Unexpected Items:** If the delivery includes items not on the original transfer order, use **Add Unexpected Items** to record them.
+5. **Discrepancy Reports (if applicable):** If items were damaged or lost in transit, log a discrepancy report:
+   - Select a reason (e.g. Damaged in Transit, Missing Units).
+   - Enter semi-damaged and damaged unit counts.
+   - Attach supporting photos or documents (up to 8 attachments per report).
+   - Total reported discrepancy quantities cannot exceed actual received good units for that item.
+
+Click **Submit** to record the dock intake.
+
+After submission, the transfer order status changes to **Pending Confirmation**. Discrepancy reports are created in a pending state awaiting supervisory review.
+
+> **Important:** Two-Stage Receiving Safety
+Submitting dock intake does **not** immediately update inventory on either warehouse. Both the source and destination warehouse ledgers remain unchanged until a supervisor completes the Finalization step. This protects stock accuracy until a higher-level review is done.
+
+
+### Stage 2: Supervisory Finalization
+
+When the order is in **Pending Confirmation** status, a **"Ready for Finalization"** panel is shown on the Receiving details page to authorized users.
+
+**Authorized roles:** Administrators, Owners, and users with receiving confirmation authority.
+
+After reviewing the received counts and any discrepancy reports, click **Finalize Order**.
+
+Finalization executes a complete settlement in a single atomic transaction:
+
+1. **Source Warehouse Settlement:** The reserved quantities are released, and the actual received amount is permanently deducted from the source warehouse inventory.
+2. **Destination Warehouse Credit:** The verified received units are formally added to the destination warehouse on-hand stock.
+3. **Discrepancy Quarantine:** Damaged and semi-damaged units from linked discrepancy reports are isolated into quarantined inventory buckets.
+4. **Customer Backorder Allocation:** The fulfillment engine automatically runs FIFO allocations for any customer orders in backorder status waiting for the now-restocked items at the destination warehouse.
+5. **Order Closure:** The order is marked **Completed** with an audit timestamp and the finalizing supervisor's identity recorded.
+
+---
+
+## Status Reference
+
+| Status | Meaning |
+| :--- | :--- |
+| **Pending** | Transfer order created. Stock reserved at source warehouse. Awaiting dispatch or dock arrival. |
+| **Pending Confirmation** | Dock intake submitted. Awaiting supervisory finalization. Neither warehouse ledger has been updated yet. |
+| **Completed** | Supervisor finalized. Source warehouse deducted, destination warehouse credited, discrepancies settled, backorders allocated. |
+| **Cancelled** | Transfer order cancelled. Reserved stock released back to source warehouse. |

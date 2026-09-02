@@ -104,6 +104,10 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   page_size = input<number>(10);
 
   readonly ProductType = ProductType;
+
+  isSlowMoving(item: InventoryRow | null | undefined): boolean {
+    return item?.variation?.product?.type === ProductType.SLOW;
+  }
   readonly InventoryStatus = InventoryStatus;
 
   private router = inject(Router);
