@@ -1,0 +1,113 @@
+﻿---
+sidebar_position: 9
+sidebar_label: "Brand Management"
+title: Brand Management
+description: Configuring company identity, portal and storefront logos, dynamic color themes, social channels, and promotional banners
+---
+
+# Brand Management
+
+The **Brand Management** module provides a centralized administrative suite for customizing the company's corporate identity, color themes, logos, customer communication channels, and marketing banners across both the **Employee Portal** and the **Customer Storefront**.
+
+Navigate to **Administration → Brand** in the portal sidebar to access the settings.
+
+> **Note:** Viewing and modifying brand settings can only be opened by authorized users, that being the **Owner** and **Administrators**.
+
+---
+
+## 1. Company Identity
+
+The **Company Identity** card manages global corporate information displayed on storefront headers and footers, system notifications, and official generated PDF documents.
+
+| Field | Description | Where It Appears |
+| :--- | :--- | :--- |
+| **Company / Brand Name** | The official registered trading name (e.g., `PENTACORE`). | Browser titles, storefront headers, emails, PDF document letterheads. |
+| **Company Email** | Primary corporate support email (e.g., `support@pentacore.ph`). | Storefront contact sections, PDF invoices, customer notification footers. |
+| **Telephone / Phone Number** | Official hotline or mobile number for inquiries. | Storefront top bar, contact drawer, quotation headers. |
+| **Company Location / Address** | Physical office or central warehouse facility address. | Storefront footer, warehouse return instructions, Delivery Receipts. |
+| **Store Description** | Short summary or bio of the business. | Storefront "About" section and search engine (SEO) meta descriptions. |
+
+*To update any identity field, edit the text and click the corresponding **Save** button beside that field.*
+
+---
+
+## 2. Social Media & Contact Channels
+
+Direct messaging channels configured here appear as interactive click-to-chat links in the customer storefront header and footer.
+
+Each platform requires two entries:
+1. **Display Label / Handle** — The text shown to customers (e.g., phone number or page handle).
+2. **Destination URL Link** — The active link or protocol that opens the chat application.
+
+### Supported Channels:
+
+- **Viber Contact / Channel:**
+- *Label:* Mobile phone number (e.g., `092347523`).
+- *Destination URL:* Viber deep link (e.g., `viber://chat?number=092347523`). Clicking automatically launches the Viber app on desktop or mobile.
+- **Facebook Page:**
+- *Label:* Facebook page name (e.g., `PENTACORE`).
+- *Destination URL:* Direct fan page link (e.g., `https://facebook.com/pentacore`).
+- **Telegram Contact / Channel:**
+- *Label:* Channel handle or phone number (e.g., `092347523`).
+- *Destination URL:* Direct `t.me` link (e.g., `https://t.me/pentacore`).
+
+---
+
+## 3. Visual Identity & Favicons
+
+Brand assets are separated into **Portal Application** and **Storefront** identities to allow distinct branding between internal administrative operations and external customer shopping.
+
+### 3.1. Portal Application Identity (Internal)
+
+- **Portal Logo:** The primary logo displayed at the top-left of the Employee Portal sidebar and navigation bar.
+- **Portal Favicon:** The browser tab icon displayed when staff browse the portal.
+
+### 3.2. Storefront Identity (Customer-Facing)
+
+- **Store Logo:** The logo displayed in the storefront navigation header and checkout pages.
+- **Store Favicon:** The browser tab icon displayed to customers browsing the online store.
+---
+
+## 4. Dynamic Color Theming
+
+The **Primary Color** setting allows administrators to tailor the platform's color scheme to match corporate brand guidelines.
+
+1. Locate the **Primary Color (Sidebar & Navbar)** section.
+2. Choose a color using the interactive color picker or type an exact hex code (e.g., `#0d47a1`).
+3. Click **Save Color**.
+
+---
+
+## 5. Visual Marketing Assets
+
+### 5.1. Promotional Store Banners (`store_banners`)
+
+Promotional carousel banners are displayed prominently on the customer storefront home page.
+
+- **Capacity:** Up to **8 banners**.
+- **Recommended Ratio:** Landscape ratio (e.g., `21:9` or `3:1` ratio, recommended `1920x820px`).
+- **Adding a Banner:**
+1. Click **Add Banner (+)** in the Store Banners card.
+2. Select an image file (up to 10MB).
+3. Enter a **Title** (e.g., *Summer Clearance Sale*).
+4. Enter a **Link Destination** (e.g., `/shop?category=power-tools` or an external URL).
+5. The banner saves automatically upon typing or clicking away.
+- **Deleting a Banner:** Click the trash icon on the table row to remove the banner from the carousel.
+
+### 5.2. Customer Login Side Banner (`login_banner`)
+
+A full-height side pillar banner displayed on customer authentication pages (Login, Register, and Password Reset).
+
+- **Recommended Ratio:** Portrait ratio (e.g., `9:16` or `4:5` ratio, recommended `800x1200px`).
+- **Uploading:** Click **Upload Login Banner**, select your image, and confirm.
+
+---
+
+## 6. Official Document Propagation
+
+Brand settings configured here automatically propagate to all official backend-generated PDF documents:
+
+- **Quotations (`QT-XXXX`):** Injects company name, logo, contact numbers, and corporate email onto customer quotation printouts.
+- **Release Forms (`REL-XXXX`):** Displays official letterhead and facility address on warehouse dispatch slips.
+- **Delivery Receipts (`DR-XXXX`):** Injects corporate branding, contact numbers, and delivery confirmation lines for courier handovers.
+- **Purchase Requisitions (`PR-XXXX`):** Applies corporate identity to supplier procurement orders.

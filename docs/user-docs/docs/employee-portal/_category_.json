@@ -2,6 +2,7 @@
   "label": "Employee Portal",
   "position": 5,
   "link": {
-    "type": "generated-index"
+    "type": "generated-index",
+    "description": "Operations guide for the employee portal, covering warehouse inventory, order fulfillment, sales quotations, payments, and system administration."
   }
 }
