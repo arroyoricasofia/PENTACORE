@@ -34,7 +34,7 @@ import {
   WarehouseReleaseQueueStatus,
   PermissionAction,
 } from '@pentacore/models';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, finalize } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
@@ -75,6 +75,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private destroy$ = new Subject<void>();
   protected readonly brandThemeService = inject(BrandThemeService);
   private queueStop$ = new Subject<void>();
+  private ordersCancel$ = new Subject<void>();
 
   readonly PermissionAction = PermissionAction;
 
@@ -92,6 +93,8 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   currentPage = 1;
   pageSize = 5;
   loading = false;
+  queueLoading = false;
+  addingToQueueTrackingId: number | null = null;
   apiError: string | null = null;
   queue: WarehouseReleaseQueueDto[] = [];
 
@@ -147,6 +150,8 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   }
 
   ngOnDestroy(): void {
+    this.ordersCancel$.next();
+    this.ordersCancel$.complete();
     this.queueStop$.next();
     this.queueStop$.complete();
     this.destroy$.next();
@@ -195,6 +200,8 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   loadOrders(statuses?: CustomerOrderStatus[]): void {
     this.ngZone.run(() => {
+      this.ordersCancel$.next();
+
       const requestParams = {
         status: statuses,
         queueStatus: undefined,
@@ -211,7 +218,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
       this.apiService
         .getAll(requestParams)
-        .pipe(takeUntil(this.destroy$))
+        .pipe(takeUntil(this.ordersCancel$), takeUntil(this.destroy$))
         .subscribe({
           next: res => {
             this.allOrders = res.releasing;
@@ -250,6 +257,9 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onWarehouseChange(): void {
+    this.currentPage = 1;
+    this.allOrders = [];
+    this.totalRecords = 0;
     // Always restart the queue stream when warehouse changes (it feeds the section headers)
     if (this.selectedWarehouseId) {
       this.startQueueStream();
@@ -258,6 +268,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
       this.queue = [];
       this.processingOrders = [];
       this.waitingOrders = [];
+      this.queueLoading = false;
     }
     this.updateUrl();
     this.refreshCurrentOrders();
@@ -316,12 +327,25 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     this.waitingOrders = [];
 
     if (this.selectedWarehouseId) {
+      this.queueLoading = true;
       // First, get the initial state instantly via HTTP
       this.apiService
         .getQueue(this.selectedWarehouseId)
-        .pipe(takeUntil(this.queueStop$), takeUntil(this.destroy$))
-        .subscribe(queue => {
-          this.updateQueueState(queue);
+        .pipe(
+          finalize(() => {
+            this.queueLoading = false;
+            this.cdr.detectChanges();
+          }),
+          takeUntil(this.queueStop$),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: queue => {
+            this.updateQueueState(queue);
+          },
+          error: () => {
+            // Queue fetch error handled gracefully
+          },
         });
 
       // Then subscribe to the real-time stream
@@ -332,15 +356,19 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
           next: queue => {
             this.ngZone.run(() => {
               this.updateQueueState(queue);
+              this.queueLoading = false;
             });
           },
           error: err => {
             this.ngZone.run(() => {
               console.error('Queue Stream Error:', err);
+              this.queueLoading = false;
               this.cdr.detectChanges();
             });
           },
         });
+    } else {
+      this.queueLoading = false;
     }
   }
 
@@ -353,13 +381,27 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   private refreshQueue(): void {
     if (this.selectedWarehouseId) {
+      this.queueLoading = true;
       this.apiService
         .getQueue(this.selectedWarehouseId)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe(queue => {
-          this.ngZone.run(() => {
-            this.updateQueueState(queue);
-          });
+        .pipe(
+          finalize(() => {
+            this.queueLoading = false;
+            this.cdr.detectChanges();
+          }),
+          takeUntil(this.destroy$)
+        )
+        .subscribe({
+          next: queue => {
+            this.ngZone.run(() => {
+              this.updateQueueState(queue);
+            });
+          },
+          error: () => {
+            this.ngZone.run(() => {
+              this.cdr.detectChanges();
+            });
+          },
         });
     }
   }
@@ -375,12 +417,18 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
 
   onSearch(event: AutoCompleteCompleteEvent): void {
     this.searchQuery = event.query;
+    this.currentPage = 1;
+    this.allOrders = [];
+    this.totalRecords = 0;
     this.updateUrl();
     this.refreshCurrentOrders();
   }
 
   onSearchClear(): void {
     this.searchQuery = '';
+    this.currentPage = 1;
+    this.allOrders = [];
+    this.totalRecords = 0;
     this.updateUrl();
     this.refreshCurrentOrders();
   }
@@ -388,37 +436,55 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   setTab(tab: 'ALL' | 'FOR_RELEASE' | 'COMPLETED'): void {
     this.activeTab = tab;
     this.currentPage = 1; // Reset to page 1 when tab changes
+    this.allOrders = [];
+    this.totalRecords = 0;
     this.updateUrl();
     this.refreshCurrentOrders();
   }
 
   onAddToQueue(trackingId: number): void {
-    if (this.selectedWarehouseId) {
-      this.apiService
-        .addToQueue(trackingId, this.selectedWarehouseId)
-        .pipe(takeUntil(this.destroy$))
-        .subscribe({
-          next: () => {
-            this.messageService.add({
-              severity: 'success',
-              summary: 'Added to Queue',
-              detail: `Order ORD-${trackingId} has been added to the release queue.`,
-              life: 3000,
-            });
-            this.refreshQueue();
-            this.refreshCurrentOrders();
-          },
-          error: err => {
-            console.error('Error adding to queue:', err);
-            this.messageService.add({
-              severity: 'error',
-              summary: 'Failed to add to queue',
-              detail: 'Please try again later.',
-              life: 4000,
-            });
-          },
-        });
+    if (this.loading || this.queueLoading || !this.selectedWarehouseId) {
+      return;
     }
+    if (this.addingToQueueTrackingId !== null) {
+      return;
+    }
+
+    this.addingToQueueTrackingId = trackingId;
+    this.apiService
+      .addToQueue(trackingId, this.selectedWarehouseId)
+      .pipe(
+        finalize(() => {
+          this.addingToQueueTrackingId = null;
+          this.cdr.markForCheck();
+        }),
+        takeUntil(this.destroy$)
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Added to Queue',
+            detail: `Order ORD-${trackingId} has been added to the release queue.`,
+            life: 3000,
+          });
+          this.refreshQueue();
+          this.refreshCurrentOrders();
+        },
+        error: err => {
+          console.error('Error adding to queue:', err);
+          const detail =
+            typeof err.error?.message === 'string'
+              ? err.error.message
+              : 'Please try again later.';
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Failed to add to queue',
+            detail,
+            life: 4000,
+          });
+        },
+      });
   }
 
   onViewDetails(order: CustomerOrder): void {
@@ -434,7 +500,28 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   }
 
   canAddToQueue(status: CustomerOrderStatus | string | null): boolean {
-    return status === CustomerOrderStatus.FOR_PICKUP || status === CustomerOrderStatus.FOR_DELIVERY;
+    return (
+      status === CustomerOrderStatus.FOR_PICKUP ||
+      status === CustomerOrderStatus.FOR_DELIVERY ||
+      status === CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP ||
+      status === CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY
+    );
+  }
+
+  canAddToQueueForOrder(order: CustomerOrder): boolean {
+    if (this.loading || this.queueLoading) {
+      return false;
+    }
+    if (!this.selectedWarehouseId) {
+      return false;
+    }
+    if (this.activeQueuedTrackingIds.has(order.trackingIdNumber)) {
+      return false;
+    }
+    if (order.warehouseId && order.warehouseId !== this.selectedWarehouseId) {
+      return false;
+    }
+    return this.canAddToQueue(order.status);
   }
 
   getFulfillmentLabel(order: CustomerOrder): string {

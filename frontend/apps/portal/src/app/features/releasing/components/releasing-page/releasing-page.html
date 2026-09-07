@@ -66,7 +66,7 @@
           (click)="setTab('FOR_RELEASE')"
         >
           <span class="tabLabel">For Release</span>
-          @if (selectedWarehouseId && processingOrders.length + waitingOrders.length > 0) {
+          @if (selectedWarehouseId && !queueLoading && processingOrders.length + waitingOrders.length > 0) {
             <span class="tabBadge processing">{{
               processingOrders.length + waitingOrders.length
             }}</span>
@@ -90,6 +90,7 @@
           severity="primary"
           size="small"
           class="publicQueueBtn"
+          [disabled]="loading || queueLoading"
         />
       }
     </div>
@@ -315,15 +316,15 @@
                     role="presentation"
                   >
                     @if (
-                      !activeQueuedTrackingIds.has(order.trackingIdNumber) &&
-                      selectedWarehouseId &&
-                      canAddToQueue(order.status) &&
+                      canAddToQueueForOrder(order) &&
                       authService.hasPermission(PermissionAction.RELEASING_MANAGE)
                     ) {
                       <p-button
                         label="Add to Release Queue"
                         size="small"
                         class="yellowBtn"
+                        [loading]="addingToQueueTrackingId === order.trackingIdNumber"
+                        [disabled]="loading || queueLoading"
                         (click)="onAddToQueue(order.trackingIdNumber)"
                       />
                     }
@@ -456,15 +457,15 @@
                 role="presentation"
               >
                 @if (
-                  !activeQueuedTrackingIds.has(order.trackingIdNumber) &&
-                  selectedWarehouseId &&
-                  canAddToQueue(order.status) &&
+                  canAddToQueueForOrder(order) &&
                   authService.hasPermission(PermissionAction.RELEASING_MANAGE)
                 ) {
                   <p-button
                     label="Add to Release Queue"
                     size="small"
                     class="yellowBtn"
+                    [loading]="addingToQueueTrackingId === order.trackingIdNumber"
+                    [disabled]="loading || queueLoading"
                     (click)="onAddToQueue(order.trackingIdNumber)"
                   />
                 }
