@@ -122,6 +122,10 @@ export class RegisterPage implements OnInit {
   }
 
   goNextStep() {
+    if (this.loading()) {
+      return;
+    }
+
     this.form.controls.firstName.markAsTouched();
     this.form.controls.lastName.markAsTouched();
     this.form.controls.email.markAsTouched();
@@ -231,6 +235,10 @@ export class RegisterPage implements OnInit {
   }
 
   onRegister(): void {
+    if (this.loading()) {
+      return;
+    }
+
     this.form.markAllAsTouched();
     if (this.form.invalid) {
       this.messageService.add({

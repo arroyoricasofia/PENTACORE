@@ -21,6 +21,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { StoreScrollService } from '../../../../core/services/store-scroll.service';
 import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
@@ -49,6 +50,7 @@ export class ShopPage implements OnInit {
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
   protected brandThemeService = inject(BrandThemeService);
+  private scrollService = inject(StoreScrollService);
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
@@ -115,9 +117,7 @@ export class ShopPage implements OnInit {
   onPageChange(event: { page?: number }) {
     if (event.page !== undefined) {
       this.store.setPage(event.page + 1);
-      if (typeof window !== 'undefined') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      this.scrollService.scrollToTop('smooth');
     }
   }
 

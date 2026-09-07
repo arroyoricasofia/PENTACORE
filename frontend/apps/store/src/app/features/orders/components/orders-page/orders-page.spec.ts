@@ -13,10 +13,11 @@ describe('OrdersPage', () => {
 
   const mockRouter = {
     navigate: vi.fn(),
+    events: of(),
   };
 
   const mockOrdersApiService = {
-    getOrders: vi.fn().mockReturnValue(of([])),
+    getOrders: vi.fn().mockReturnValue(of({ data: [], meta: { currentPage: 1, lastPage: 1, total: 0, perPage: 10 } })),
     updateOrderStatus: vi.fn().mockReturnValue(of({})),
   };
 

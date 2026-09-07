@@ -57,6 +57,7 @@ export class WalletTransactionsPage implements OnInit {
           date: new Date(p.createdAt).toLocaleDateString('en-US', {
             month: 'short',
             day: 'numeric',
+            year: 'numeric',
             hour: '2-digit',
             minute: '2-digit',
           }),
@@ -183,6 +184,7 @@ export class WalletTransactionsPage implements OnInit {
       date: new Date(tx.createdAt).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
+        year: 'numeric',
         hour: '2-digit',
         minute: '2-digit',
       }),

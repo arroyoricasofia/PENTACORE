@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal, OnInit } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  OnInit,
+  AfterViewInit,
+  ElementRef,
+  ViewChild,
+} from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import {
@@ -13,6 +22,7 @@ import { DrawerModule } from 'primeng/drawer';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
+import { StoreScrollService } from '../../../core/services/store-scroll.service';
 
 @Component({
   selector: 'app-auth-layout',
@@ -20,10 +30,13 @@ import { CustomerChatLauncherService } from '../../../features/customer-chat/ser
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
-export class AuthLayout implements OnInit {
+export class AuthLayout implements OnInit, AfterViewInit {
+  @ViewChild('scrollContainer') scrollContainer?: ElementRef<HTMLElement>;
+
   displayContact = false;
   mobileMenuVisible = signal(false);
   protected brandThemeService = inject(BrandThemeService);
+  protected scrollService = inject(StoreScrollService);
 
   ngOnInit(): void {
     this.brandThemeService.loadBrandSettings().subscribe({
@@ -149,5 +162,15 @@ export class AuthLayout implements OnInit {
       item,
     });
     this.mobileMenuVisible.set(false);
+  }
+
+  ngAfterViewInit(): void {
+    if (this.scrollContainer) {
+      this.scrollService.registerContainer(this.scrollContainer.nativeElement);
+    }
+  }
+
+  onContainerScroll(event: Event): void {
+    this.scrollService.handleScroll(event);
   }
 }

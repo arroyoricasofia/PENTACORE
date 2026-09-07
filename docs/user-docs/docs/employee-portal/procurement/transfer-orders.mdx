@@ -39,6 +39,11 @@ For each item in the line list:
 
 Click **Confirm Transfer** when the order is ready. A confirmation dialog will appear before the order is submitted.
 
+<figure>
+  <img src={require('../img/create-transfer-order.png').default} alt="Creating an inter-warehouse transfer order with source stock verification" />
+  <figcaption align="center"><i>Figure 1: Creating an inter-warehouse transfer order with source stock verification.</i></figcaption>
+</figure>
+
 > **Note** Origin Stock Reservation
 When a transfer order is created, the specified quantities are immediately **reserved** in the source warehouse inventory. This prevents the same stock from being sold or claimed by another order while the transfer is in flight.
 
@@ -70,6 +75,11 @@ If a transfer is no longer needed, click **Cancel Order** from the details page.
 - This action is permanent and cannot be undone.
 - All reserved stock is **immediately released** back to the source warehouse's available inventory.
 
+<figure>
+  <img src={require('../img/transfer-order-details-pending.png').default} alt="Pending transfer order details view with Edit, Cancel Order, and Confirm Receipt actions" />
+  <figcaption align="center"><i>Figure 2: Pending transfer order details view with Edit, Cancel Order, and Confirm Receipt actions.</i></figcaption>
+</figure>
+
 ---
 
 ## Receiving Transferred Stock
@@ -93,6 +103,11 @@ On the receiving confirmation page:
    - Total reported discrepancy quantities cannot exceed actual received good units for that item.
 
 Click **Submit** to record the dock intake.
+
+<figure>
+  <img src={require('../img/confirm-transfer-order.png').default} alt="Destination warehouse stock intake: verifying received counts and logging transit discrepancies" />
+  <figcaption align="center"><i>Figure 3: Destination warehouse stock intake: verifying received counts and logging transit discrepancies.</i></figcaption>
+</figure>
 
 After submission, the transfer order status changes to **Pending Confirmation**. Discrepancy reports are created in a pending state awaiting supervisory review.
 

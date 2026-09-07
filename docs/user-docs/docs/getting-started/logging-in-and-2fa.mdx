@@ -15,6 +15,22 @@ Pentacore secures user and employee accounts through multi-layered authenticatio
 - **Employee Portal:** Requires an employee account provisioned by an administrator. Employees must verify their email upon initial invitation to set up their password.
 - **Storefront:** Customers can self-register using their email address or sign in via Google / Facebook OAuth.
 
+### Storefront Customer Registration
+1. Navigate to the storefront and click **Sign Up**.
+2. Enter your full name and email address.
+
+<figure>
+  <img src={require('../store/img/store/store-register-page.png').default} alt="Customer registration form" />
+  <figcaption align="center"><i>Figure 1: Customer account registration form (Name and Email).</i></figcaption>
+</figure>
+
+3. Create and confirm a secure password, review and accept the Terms of Service, and submit the form.
+
+<figure>
+  <img src={require('../store/img/store/register-page-create-password.png').default} alt="Customer password creation" />
+  <figcaption align="center"><i>Figure 2: Creating an account password and agreeing to terms.</i></figcaption>
+</figure>
+
 ---
 
 ## Password Management
@@ -22,7 +38,7 @@ Pentacore secures user and employee accounts through multi-layered authenticatio
 Users can update their password in both web applications via **User Settings / Profile**:
 1. **Direct Change:** Enter the current password followed by the new secure password.
 2. **Forgot Password Reset For Customers:** Request a password reset email from the login page. The reset token is single-use and time-limited.
-2. **Forgot Password Reset For Employees:** Request an administrator to reset your password and you will be given a new temporary password that can be used for login
+3. **Forgot Password Reset For Employees:** Request an administrator to reset your password and you will be given a new temporary password that can be used for login.
 
 ---
 
@@ -42,9 +58,15 @@ Any TOTP-compatible authenticator (e.g. Google Authenticator, Microsoft Authenti
 
 ---
 
-## Logging In with 2FA
+## Logging In & 2FA Verification
 
-1. Enter your email and password on the login screen.
+1. On the login page, enter your registered email address and password, or sign in via Google / Facebook OAuth.
+
+<figure>
+  <img src={require('../store/img/store/login-page-1.png').default} alt="Storefront customer login" />
+  <figcaption align="center"><i>Figure 3: Storefront customer login page with email and social sign-in options.</i></figcaption>
+</figure>
+
 2. When prompted, enter the current 6-digit code from your authenticator app.
 3. If your authenticator device is unavailable, click **Use Recovery Code** and enter one of your saved single-use recovery codes.
 

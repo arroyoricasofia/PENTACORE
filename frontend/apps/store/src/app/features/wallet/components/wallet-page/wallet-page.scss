@@ -122,7 +122,7 @@
 
 .balance-date {
   font-size: 0.85rem;
-  color: var(--p-grey-100);
+  color: var(--p-grey-600, #4b5563);
 }
 
 .transactions-card {
@@ -229,7 +229,16 @@
 
 .tx-date {
   font-size: 0.8rem;
-  color: var(--p-grey-100);
+  font-weight: 500;
+  color: var(--p-grey-600, #4b5563);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+
+  .pi {
+    font-size: 0.75rem;
+    color: var(--p-grey-500, #64748b);
+  }
 }
 
 .tx-right {

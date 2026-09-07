@@ -262,74 +262,278 @@
   [(visible)]="showGiveModal"
   header="Give Coupon to Customer"
   [modal]="true"
-  [style]="{ width: '450px' }"
+  [style]="{ width: '540px', maxWidth: '95vw' }"
   [draggable]="false"
   [resizable]="false"
+  [blockScroll]="true"
+  [closeOnEscape]="true"
+  styleClass="give-coupon-dialog"
 >
-  <div style="display: flex; flex-direction: column; gap: 1.25rem; padding-top: 0.5rem">
-    <div>
-      <label
-        for="customerSearch"
-        style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem"
-      >
-        Select Customer <span style="color: #ef4444">*</span>
-      </label>
-      <p-autocomplete
-        inputId="customerSearch"
-        [(ngModel)]="selectedCustomer"
-        [suggestions]="customerSuggestions"
-        (completeMethod)="onSearchCustomer($event)"
-        field="label"
-        placeholder="Search by customer name or email..."
-        [style]="{ width: '100%' }"
-        [inputStyle]="{ width: '100%' }"
-      >
-        <ng-template let-customer pTemplate="item">
-          <div style="display: flex; flex-direction: column">
-            <span style="font-weight: 500">{{ customer.label }}</span>
-            <span style="font-size: 0.775rem; color: #6b7280">{{ customer.email }}</span>
+  <div class="give-modal-content">
+    <!-- Coupon Context Summary Banner -->
+    @if (coupon) {
+      <div class="give-coupon-banner">
+        <div class="banner-top">
+          <div class="banner-code-group">
+            <span class="banner-icon-badge">
+              <i class="pi pi-ticket"></i>
+            </span>
+            <div class="banner-code-details">
+              <span class="banner-coupon-code">{{ coupon.code }}</span>
+              <span class="banner-type">{{ coupon.couponType || 'Coupon' }}</span>
+            </div>
           </div>
-        </ng-template>
-      </p-autocomplete>
+          <span class="banner-discount-badge">{{ couponDiscountLabel }}</span>
+        </div>
+        <div class="banner-rules">
+          <span class="rule-chip">
+            <i class="pi pi-shopping-cart"></i>
+            Min: ₱{{ coupon.minimumPurchaseAmount || 0 | number: '1.2-2' }}
+          </span>
+          <span class="rule-chip">
+            <i class="pi pi-clock"></i>
+            @if (coupon.validityEnd) {
+              Exp: {{ coupon.validityEnd | date: 'MM/dd/yyyy' }}
+            } @else {
+              No expiry
+            }
+          </span>
+          @if (coupon.isPrivate) {
+            <span class="rule-chip private-chip">
+              <i class="pi pi-lock"></i>
+              Private
+            </span>
+          }
+        </div>
+      </div>
+    }
+
+    <!-- Customer Selection -->
+    <div class="customer-selection-section">
+      <div class="section-header-row">
+        <span class="section-label">
+          Customer Recipient <span class="required-star">*</span>
+        </span>
+        @if (selectedCustomer) {
+          <button type="button" class="change-customer-btn" (click)="clearSelectedCustomer()">
+            <i class="pi pi-sync"></i>
+            Change
+          </button>
+        }
+      </div>
+
+      <!-- State A: Search & Results List -->
+      @if (!selectedCustomer) {
+        <div class="customer-search-wrapper">
+          <div class="search-input-box">
+            <i class="pi pi-search search-icon"></i>
+            <input
+              type="text"
+              pInputText
+              [ngModel]="customerSearchQuery"
+              (ngModelChange)="onSearchCustomerInput($event)"
+              placeholder="Search by customer name or email..."
+              class="customer-search-input"
+            />
+            @if (customersLoading) {
+              <i class="pi pi-spinner pi-spin loading-icon"></i>
+            } @else if (customerSearchQuery) {
+              <button
+                type="button"
+                class="clear-search-btn"
+                (click)="clearSearchQuery()"
+                title="Clear search"
+              >
+                <i class="pi pi-times"></i>
+              </button>
+            }
+          </div>
+
+          <!-- Customer Results List (Scrollable, doesn't close on scroll!) -->
+          <div class="customer-results-container">
+            @if (customersLoading && customerSuggestions.length === 0) {
+              <div class="loading-state">
+                @for (_ of [1, 2, 3]; track _) {
+                  <div class="loading-skeleton-row">
+                    <p-skeleton shape="circle" size="36px" />
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 4px">
+                      <p-skeleton width="60%" height="14px" />
+                      <p-skeleton width="40%" height="11px" />
+                    </div>
+                  </div>
+                }
+              </div>
+            } @else if (customerSuggestions.length > 0) {
+              <div class="customer-results-list" role="listbox">
+                @for (cust of customerSuggestions; track cust.id) {
+                  <div
+                    class="customer-result-item"
+                    (click)="selectCustomer(cust)"
+                    (keydown.enter)="selectCustomer(cust)"
+                    tabindex="0"
+                    role="option"
+                    aria-selected="false"
+                  >
+                    <div
+                      class="customer-avatar"
+                      [style.background-color]="cust.avatarBg"
+                    >
+                      {{ cust.initials }}
+                    </div>
+                    <div class="customer-info">
+                      <div class="customer-name-row">
+                        <span class="customer-name">{{ cust.label }}</span>
+                        @if (isCustomerActiveUser(cust.id, cust.email)) {
+                          <span class="active-badge" title="Customer currently holds this coupon">
+                            Active User
+                          </span>
+                        }
+                      </div>
+                      <span class="customer-email">{{ cust.email }}</span>
+                    </div>
+                    <button type="button" class="select-chip-btn" tabindex="-1">
+                      <span>Select</span>
+                      <i class="pi pi-arrow-right"></i>
+                    </button>
+                  </div>
+                }
+
+                @if (customerCurrentPage < customerTotalPages) {
+                  <div class="load-more-row">
+                    <button
+                      type="button"
+                      class="load-more-btn"
+                      (click)="loadMoreCustomers()"
+                      [disabled]="customersLoading"
+                    >
+                      @if (customersLoading) {
+                        <i class="pi pi-spinner pi-spin"></i> Loading...
+                      } @else {
+                        <i class="pi pi-chevron-down"></i> Load more customers ({{ customerSuggestions.length }} of {{ customerTotalRecords }})
+                      }
+                    </button>
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="empty-customer-state">
+                <i class="pi pi-user-minus empty-icon"></i>
+                <span class="empty-title">No customers found</span>
+                <span class="empty-desc">
+                  @if (customerSearchQuery) {
+                    No customer matches "{{ customerSearchQuery }}"
+                  } @else {
+                    No registered customers found
+                  }
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      } @else {
+        <!-- State B: Selected Customer Card -->
+        <div class="selected-customer-card">
+          <div
+            class="selected-avatar"
+            [style.background-color]="selectedCustomer.avatarBg"
+          >
+            {{ selectedCustomer.initials }}
+          </div>
+          <div class="selected-details">
+            <div class="selected-name-row">
+              <span class="selected-name">{{ selectedCustomer.label }}</span>
+              <span class="selected-badge">
+                <i class="pi pi-check-circle"></i> Selected
+              </span>
+            </div>
+            <span class="selected-email">{{ selectedCustomer.email }}</span>
+
+            @if (isCustomerActiveUser(selectedCustomer.id, selectedCustomer.email)) {
+              <div class="active-warning-notice">
+                <i class="pi pi-info-circle"></i>
+                <span>This customer already holds active instance(s) of this coupon. Giving more copies will add to their wallet.</span>
+              </div>
+            }
+          </div>
+          <button
+            type="button"
+            class="remove-selected-btn"
+            (click)="clearSelectedCustomer()"
+            title="Choose different customer"
+          >
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+      }
     </div>
 
-    <div>
-      <label
-        for="giveQuantity"
-        style="display: block; font-weight: 600; font-size: 0.875rem; margin-bottom: 0.5rem"
-      >
-        Number of Copies <span style="color: #ef4444">*</span>
-      </label>
-      <p-inputnumber
-        inputId="giveQuantity"
-        [(ngModel)]="giveQuantity"
-        [min]="1"
-        [max]="100"
-        [showButtons]="true"
-        [useGrouping]="false"
-        [style]="{ width: '100%' }"
-      />
-      <span style="font-size: 0.775rem; color: #6b7280; margin-top: 0.35rem; display: block">
-        The customer will receive this many separate, usable coupon instances.
+    <!-- Number of Copies / Quantity -->
+    <div class="quantity-section">
+      <div class="section-header-row">
+        <label for="giveQuantity" class="section-label">
+          Number of Copies <span class="required-star">*</span>
+        </label>
+        <span class="quantity-presets-group">
+          @for (preset of quantityPresets; track preset) {
+            <button
+              type="button"
+              class="preset-btn"
+              [class.active]="giveQuantity === preset"
+              (click)="setGiveQuantity(preset)"
+            >
+              {{ preset }}x
+            </button>
+          }
+        </span>
+      </div>
+
+      <div class="quantity-input-row">
+        <p-inputnumber
+          inputId="giveQuantity"
+          [(ngModel)]="giveQuantity"
+          [min]="1"
+          [max]="100"
+          [showButtons]="true"
+          [useGrouping]="false"
+          [fluid]="true"
+        />
+      </div>
+      <span class="quantity-help-text">
+        <i class="pi pi-info-circle"></i>
+        The customer will receive <strong>{{ giveQuantity || 1 }}</strong> separate, usable coupon instance(s).
       </span>
     </div>
+
+    <!-- Live Gift Summary -->
+    @if (selectedCustomer && giveQuantity) {
+      <div class="gift-summary-banner">
+        <i class="pi pi-gift summary-gift-icon"></i>
+        <div class="summary-text">
+          Ready to give <strong>{{ giveQuantity }} copy/copies</strong> of
+          <strong>{{ coupon?.code }}</strong> to
+          <strong>{{ selectedCustomer.label }}</strong>.
+        </div>
+      </div>
+    }
   </div>
 
   <ng-template #footer>
-    <p-button
-      label="Cancel"
-      severity="secondary"
-      [outlined]="true"
-      (onClick)="showGiveModal = false"
-      [disabled]="giving()"
-    />
-    <p-button
-      label="Give Coupon"
-      icon="pi pi-gift"
-      severity="primary"
-      (onClick)="giveCoupon()"
-      [loading]="giving()"
-      [disabled]="!selectedCustomer || !giveQuantity || giveQuantity < 1"
-    />
+    <div class="modal-footer-actions">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="showGiveModal = false"
+        [disabled]="giving()"
+      />
+      <p-button
+        label="Give Coupon"
+        icon="pi pi-gift"
+        severity="primary"
+        (onClick)="giveCoupon()"
+        [loading]="giving()"
+        [disabled]="!selectedCustomer || !giveQuantity || giveQuantity < 1"
+      />
+    </div>
   </ng-template>
 </p-dialog>

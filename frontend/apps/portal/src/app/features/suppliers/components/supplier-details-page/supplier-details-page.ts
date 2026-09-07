@@ -131,6 +131,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     this.titleService.setTitle(`Supplier Details | ${this.brandThemeService.companyName()}`);
+    this.checkToastMessage();
 
     this.supplierId =
       this.route.snapshot?.paramMap?.get('supplier_id') ??
@@ -149,6 +150,21 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
     this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
       this.productsCurrentPage = 0;
       this.loadProducts();
+    });
+  }
+
+  private checkToastMessage(): void {
+    this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const toast = params['toast'];
+      if (toast === 'updated') {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Supplier Updated',
+          detail: 'The supplier details have been updated successfully.',
+          life: 4000,
+        });
+        this.router.navigate([], { relativeTo: this.route, replaceUrl: true });
+      }
     });
   }
 

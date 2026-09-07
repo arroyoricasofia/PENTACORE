@@ -93,14 +93,21 @@ $md: 768px;
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  cursor: pointer;
   user-select: none;
   flex: 1;
   min-width: 0;
 
-  &:focus-visible {
-    outline: 2px solid var(--p-primary-400);
-    border-radius: 4px;
+  &.clickable {
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--p-primary-400);
+      border-radius: 4px;
+    }
+  }
+
+  &:not(.clickable) {
+    cursor: default;
   }
 }
 

@@ -49,17 +49,39 @@ export class GuestCustomersService {
     const emailToUse = payload.email && payload.email.trim() !== '' ? payload.email : undefined
     const userEmail = emailToUse || `guest_${randomUUID()}@noreply.com`
 
-    // Pre-check if email exists to provide a better error message
+    // Pre-check if email exists to provide a better error message or reuse existing guest
     if (emailToUse) {
       const existingUser = await User.query().where('email', emailToUse).first()
       if (existingUser) {
-        logger.warn('Attempted to create guest customer with existing email', { email: emailToUse })
+        if (existingUser.userType === UserType.GUEST_CUSTOMER) {
+          logger.info('Reusing existing guest customer record for email', {
+            email: emailToUse,
+            userId: existingUser.id,
+          })
+          if (existingUser.deletedAt) {
+            existingUser.deletedAt = null
+          }
+          existingUser.isActive = true
+          if (payload.contactNo && !existingUser.contactNo) {
+            existingUser.contactNo = payload.contactNo
+          }
+          if (payload.firstName) existingUser.firstName = payload.firstName
+          if (payload.lastName) existingUser.lastName = payload.lastName
+          await existingUser.save()
+          await existingUser.load('customerSocials')
+          await existingUser.load('customerProfile', (p) => p.preload('shippingAddress'))
+          return existingUser
+        }
+
+        logger.warn('Attempted to create guest customer with existing registered user email', {
+          email: emailToUse,
+        })
         const duplicateEmailError = new Error(
-          'A user with this email address already exists.'
+          'A registered customer already exists with this email address. Please select them directly instead of creating a guest.'
         ) as Error & {
           code?: string
         }
-        duplicateEmailError.code = 'E_DUPLICATE_EMAIL'
+        duplicateEmailError.code = 'E_REGISTERED_CUSTOMER_EXISTS'
         throw duplicateEmailError
       }
     }
@@ -156,7 +178,27 @@ export class GuestCustomersService {
 
       if (payload.firstName !== undefined) user.firstName = payload.firstName
       if (payload.lastName !== undefined) user.lastName = payload.lastName
-      if (payload.email !== undefined) user.email = payload.email || user.email
+      if (payload.email !== undefined && payload.email.trim() !== '') {
+        const newEmail = payload.email.trim()
+        if (newEmail !== user.email) {
+          const emailOwner = await User.query({ client: trx })
+            .where('email', newEmail)
+            .whereNot('id', user.id)
+            .first()
+
+          if (emailOwner) {
+            const isGuest = emailOwner.userType === UserType.GUEST_CUSTOMER
+            const err = new Error(
+              isGuest
+                ? 'Another guest customer is already using this email address.'
+                : 'A registered customer already exists with this email address.'
+            ) as Error & { code?: string }
+            err.code = 'E_DUPLICATE_EMAIL'
+            throw err
+          }
+          user.email = newEmail
+        }
+      }
       if (payload.contactNo !== undefined) user.contactNo = payload.contactNo || null
 
       await user.save()

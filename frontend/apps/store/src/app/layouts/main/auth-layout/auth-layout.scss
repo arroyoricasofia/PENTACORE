@@ -2,20 +2,31 @@
    1. GLOBAL & NAVBAR STYLES
    ========================================= */
 :host {
-  display: block;
-  padding-top: 60px;
-  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
 .navbar-fixed {
-  position: fixed;
-  top: 0;
-  left: 0;
+  flex: 0 0 60px;
+  height: 60px;
   width: 100%;
   z-index: 1000;
   background-color: var(--brand-primary-color, #3b82f6);
   transition: background-color 0.3s ease;
+}
+
+.auth-layout-body {
+  flex: 1 1 auto;
+  height: calc(100% - 60px);
+  overflow-y: auto;
+  overflow-x: hidden;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
 }
 
 :host ::ng-deep .p-menubar {

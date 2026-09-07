@@ -3,6 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { of } from 'rxjs';
 import { SupplierDetailsPage } from './supplier-details-page';
 import { SupplierApiService } from '../../services/supplier-api';
+import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { ConfirmationService } from 'primeng/api';
 import { PurchaseOrderType } from '@pentacore/models';
@@ -40,6 +41,11 @@ describe('SupplierDetailsPage', () => {
     delete: () => of(undefined),
   };
 
+  const categoriesApiMock = {
+    getAll: () => of([]),
+    getSubCategories: () => of([]),
+  };
+
   const authServiceMock = {
     currentUser: () => null,
     hasPermission: () => true,
@@ -57,9 +63,11 @@ describe('SupplierDetailsPage', () => {
               paramMap: convertToParamMap({ supplier_id: 'supp-1' }),
               queryParamMap: convertToParamMap({}),
             },
+            queryParams: of({}),
           },
         },
         { provide: SupplierApiService, useValue: supplierApiMock },
+        { provide: CategoriesApiService, useValue: categoriesApiMock },
         { provide: AuthService, useValue: authServiceMock },
         ConfirmationService,
       ],

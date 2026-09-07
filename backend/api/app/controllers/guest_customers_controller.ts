@@ -100,9 +100,37 @@ export default class GuestCustomersController {
       })
     }
 
-    const guestCustomer = await this.guestCustomers.update(validateId.data.id, validateRequest.data)
-    logger.trace('GuestCustomersController update succeeded', { guestCustomerId: guestCustomer.id })
-    return response.ok({ data: guestCustomer })
+    try {
+      const guestCustomer = await this.guestCustomers.update(
+        validateId.data.id,
+        validateRequest.data
+      )
+      logger.trace('GuestCustomersController update succeeded', {
+        guestCustomerId: guestCustomer.id,
+      })
+      return response.ok({ data: guestCustomer })
+    } catch (error: unknown) {
+      const parsedError = toError(error) as Error & { code?: string }
+
+      logger.error('GuestCustomersController update failed', {
+        message: parsedError.message,
+        code: parsedError.code,
+      })
+
+      if (parsedError.code === 'E_DUPLICATE_EMAIL' || parsedError.code === '23505') {
+        return response.conflict({
+          message:
+            parsedError.message ||
+            'A user with this email address already exists. Please use a different email.',
+          error: parsedError.message,
+        })
+      }
+
+      return response.internalServerError({
+        message: 'Failed to update guest customer.',
+        error: parsedError.message,
+      })
+    }
   }
 
   async destroy({ logger, bouncer, params, response }: HttpContext) {

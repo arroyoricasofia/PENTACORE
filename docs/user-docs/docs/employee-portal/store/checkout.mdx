@@ -30,6 +30,11 @@ Once payment is approved, the fulfillment engine allocates available inventory u
 | **In-Transit** | Items have been released and loaded onto delivery vehicles en route to customer. |
 | **Delivered / Completed** | Goods handed over to customer at pickup counter or confirmed delivered at address. |
 
+<figure>
+  <img src={require('../img/customer-orders-list.png').default} alt="Customer orders directory across fulfillment lifecycle stages" />
+  <figcaption align="center"><i>Figure 1: Customer orders directory across fulfillment lifecycle stages.</i></figcaption>
+</figure>
+
 ---
 
 ## 2. The Warehouse Releasing Queue
@@ -57,6 +62,11 @@ When a customer arrives at the pickup counter or a delivery truck is assigned:
 2. Click **Add to Release Queue**.
 3. The order immediately joins the queue as **Waiting** and appears in the **In Queue** section.
 
+<figure>
+  <img src={require('../img/releasing-page.png').default} alt="Warehouse releasing queue with Processing, In Queue, and For Release sections" />
+  <figcaption align="center"><i>Figure 2: Warehouse releasing queue with Processing, In Queue, and For Release sections.</i></figcaption>
+</figure>
+
 ---
 
 ## 3. Public TV Queue Display
@@ -72,6 +82,11 @@ The display splits into two live columns powered by Server-Sent Events (SSE) tha
 - **Processing:** Shows orders actively being prepared at the counter.
 
 Once an order is confirmed released, it is automatically cleared from the screen.
+
+<figure>
+  <img src={require('../img/releasing-queue-page.png').default} alt="Full-screen public TV queue display for waiting lounges and pickup bays" />
+  <figcaption align="center"><i>Figure 3: Full-screen public TV queue display for waiting lounges and pickup bays.</i></figcaption>
+</figure>
 
 ---
 
@@ -93,12 +108,22 @@ Clicking **Process Release** opens the **Release Details** page:
    - You can click **Select All** to release all currently available items.
    - The system prevents releasing more than what is physically allocated by the FIFO engine.
 
+<figure>
+  <img src={require('../img/releasing-confirm-page-1.png').default} alt="Inspecting and selecting allocated line items for order release" />
+  <figcaption align="center"><i>Figure 4: Inspecting and selecting allocated line items for order release.</i></figcaption>
+</figure>
+
 ### Step 3: Supervisor Verification & Proof Upload
 
 To ensure accountability and prevent shipping errors, the system enforces two mandatory prerequisites:
 
 1. **Warehouse Supervisor Checker:** Select the authorized supervisor or checker who physically verified the packed items from the staff dropdown.
 2. **Media Evidence Upload:** Upload at least one photo or video proof of the loaded parcel/cargo (images up to 5MB, MP4 videos up to 20MB).
+
+<figure>
+  <img src={require('../img/releasing-confirm-page-2.png').default} alt="Supervisor inspection verification and mandatory parcel cargo media evidence upload" />
+  <figcaption align="center"><i>Figure 5: Supervisor inspection verification and mandatory parcel cargo media evidence upload.</i></figcaption>
+</figure>
 
 ### Step 4: Confirm Release
 

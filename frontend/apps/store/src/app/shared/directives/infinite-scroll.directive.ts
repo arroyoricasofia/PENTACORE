@@ -37,8 +37,9 @@ export class InfiniteScrollDirective implements OnInit, OnDestroy {
   }
 
   private setupObserver() {
+    const scrollContainer = document.getElementById('store-scroll-container');
     const options = {
-      root: null, // use the viewport
+      root: scrollContainer ?? null,
       rootMargin: `0px 0px ${this.scrollThreshold} 0px`,
       threshold: 0.1,
     };
