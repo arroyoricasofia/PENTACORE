@@ -8,6 +8,11 @@ description: Creating and managing products, variations, warehouse pricing, and 
 
 The **Products** module manages the catalog of items sold through the storefront. Each product contains one or more **Variations** — the specific purchasable SKUs (e.g. different thicknesses, colors, or finishes).
 
+<figure>
+  <img src={require('../img/products-page.png').default} alt="Product catalog list displaying categories, movement types, and statuses" />
+  <figcaption align="center"><i>Figure 1: Product catalog list displaying categories, movement types, and statuses.</i></figcaption>
+</figure>
+
 ---
 
 ## 1. Creating a Product
@@ -21,6 +26,11 @@ The **Products** module manages the catalog of items sold through the storefront
      - **Fast Moving:** Standard inventory-tracked items restocked against thresholds.
      - **Slow Moving:** Made-to-order or on-demand items procured per order.
 4. Click **Save**.
+
+<figure>
+  <img src={require('../img/create-product-page.png').default} alt="Product creation form and movement type classification" />
+  <figcaption align="center"><i>Figure 2: Product creation form and movement type classification.</i></figcaption>
+</figure>
 
 ---
 
@@ -36,6 +46,11 @@ Each product requires at least one **Variation** (the specific SKU being sold).
    - **Attributes:** Dimension, thickness, finish, or other values inherited from the category.
 4. Click **Save Variation**.
 
+<figure>
+  <img src={require('../img/product-details-page.png').default} alt="Product details page and SKU variation configuration" />
+  <figcaption align="center"><i>Figure 3: Product details page and SKU variation configuration.</i></figcaption>
+</figure>
+
 ---
 
 ## 3. Warehouse Pricing
@@ -49,6 +64,11 @@ Prices are configured per variation **per warehouse branch**, allowing regional 
 > If a warehouse does not have a price set for a variation, the price will fall to the default warehouse's price for that variation.
 
 > Variations without a price in at least the default warehouse will not be available for sale for customers in the e-commerce application.
+
+<figure>
+  <img src={require('../img/product-listing-page.png').default} alt="Warehouse branch pricing matrix for product variations" />
+  <figcaption align="center"><i>Figure 4: Warehouse branch pricing matrix for product variations.</i></figcaption>
+</figure>
 
 ---
 

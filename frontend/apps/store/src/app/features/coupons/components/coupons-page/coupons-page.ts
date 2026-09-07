@@ -25,7 +25,6 @@ export class CouponsPage implements OnInit {
   protected brandThemeService = inject(BrandThemeService);
 
   activeCoupons: CustomerCouponWithDetails[] = [];
-  availableCoupons: CustomerCouponWithDetails[] = [];
 
   isLoading = false;
   error: string | null = null;
@@ -42,7 +41,7 @@ export class CouponsPage implements OnInit {
     this.couponsApi.getActiveCoupons().subscribe({
       next: coupons => {
         this.activeCoupons = coupons;
-        this.checkLoadingComplete();
+        this.isLoading = false;
         this.cdr.detectChanges();
       },
       error: err => {
@@ -54,50 +53,6 @@ export class CouponsPage implements OnInit {
           detail: err.error?.message || 'Unable to load your active coupons right now.',
         });
         this.cdr.detectChanges();
-      },
-    });
-
-    this.couponsApi.getAvailableCoupons().subscribe({
-      next: coupons => {
-        this.availableCoupons = coupons;
-        this.checkLoadingComplete();
-        this.cdr.detectChanges();
-      },
-      error: err => {
-        this.error = 'Failed to load available coupons.';
-        this.isLoading = false;
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Coupons Unavailable',
-          detail: err.error?.message || 'Unable to load the available coupons right now.',
-        });
-        this.cdr.detectChanges();
-      },
-    });
-  }
-
-  private checkLoadingComplete() {
-    if (this.activeCoupons !== undefined && this.availableCoupons !== undefined) {
-      this.isLoading = false;
-    }
-  }
-
-  onClaim(couponId: string) {
-    this.couponsApi.claimCoupon(couponId).subscribe({
-      next: () => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Coupon Claimed',
-          detail: 'Coupon claimed successfully!',
-        });
-        this.loadCoupons();
-      },
-      error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Claim Failed',
-          detail: 'Failed to claim coupon. It might already be claimed or expired.',
-        });
       },
     });
   }

@@ -22,6 +22,7 @@ describe('OrdersDetailsPage', () => {
 
   const mockRouter = {
     navigate: vi.fn(),
+    events: of(),
   };
 
   const mockOrdersApiService = {

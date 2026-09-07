@@ -141,7 +141,14 @@ export class CategoriesPage implements OnInit, OnDestroy {
   categoryMenuItems: MenuItem[] = [];
   subcategoryMenuItems: MenuItem[] = [];
 
+  hasSubcategories(category: AppCategory): boolean {
+    return !!(category.subCategories && category.subCategories.length > 0);
+  }
+
   toggleCategory(category: AppCategory): void {
+    if (!this.hasSubcategories(category)) {
+      return;
+    }
     category.expanded = !category.expanded;
   }
 

@@ -189,6 +189,12 @@ describe('CustomerDetailsPage', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should map customer details including walletBalance correctly', () => {
+    fixture.detectChanges();
+    expect(component.customer()?.walletBalance).toBe(0);
+    expect(component.customer()?.id).toBe('cust-123');
+  });
+
   it('should load customer orders with pagination parameters', () => {
     fixture.detectChanges();
     component.ordersCurrentPage = 0;

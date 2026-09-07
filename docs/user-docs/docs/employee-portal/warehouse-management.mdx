@@ -13,12 +13,23 @@ The **Warehouses** module allows administrators to establish branch locations, s
 ## 1. Creating a Warehouse Location
 
 1. Navigate to **Warehouses** in the sidebar navigation.
+
+<figure>
+  <img src={require('./img/warehouses-page.png').default} alt="Active warehouse facilities directory and default storefront designation" />
+  <figcaption align="center"><i>Figure 1: Active warehouse facilities directory and default storefront designation.</i></figcaption>
+</figure>
+
 2. Click **Create Warehouse** in the top-right toolbar.
 3. **Provide Facility Details:**
    - **Warehouse Name:** e.g., *"Cebu Central Distribution Hub"*, *"Dasmariñas Branch"*.
    - **Physical Address:** Address Line, City / Municipality, and Province.
 4. Click **Create Warehouse**.
 5. Once created, the system automatically initializes inventory tracking for all active product variations for this new facility.
+
+<figure>
+  <img src={require('./img/create-warehouse-page.png').default} alt="Creating a new warehouse branch and physical address" />
+  <figcaption align="center"><i>Figure 2: Creating a new warehouse branch and physical address.</i></figcaption>
+</figure>
 
 ---
 
@@ -43,3 +54,8 @@ Administrators can assign or revoke staff access to individual warehouse branche
    - **Time-Bound (e.g., 8h, 24h, 7d, or Custom Date):** Access is scoped to a fixed period and expires automatically. This grants facility-level access only — it is distinct from the **Temporary Role** feature in employee account management.
 4. Click **Grant Access**.
 5. The employee appears in the active staff list. To terminate access early, click **Revoke Access**.
+
+<figure>
+  <img src={require('./img/warehouse-assigment-page.png').default} alt="Assigning staff facility access permissions and duration" />
+  <figcaption align="center"><i>Figure 3: Assigning staff facility access permissions and duration.</i></figcaption>
+</figure>

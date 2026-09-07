@@ -27,6 +27,11 @@ description: Viewing warehouse stock balances, interpreting stock categories, an
 4. Use the **Movement Type** filter (`Fast Moving` / `Slow Moving`) and **Category** filter to narrow the list.
 5. Use the **Status** selector to isolate items by condition (`In Stock`, `Low Stock`, `Critical`, `Out of Stock`, `Backorder`).
 
+<figure>
+  <img src={require('../img/inventory-page.png').default} alt="Warehouse inventory balances categorized by stock condition and movement velocity" />
+  <figcaption align="center"><i>Figure 1: Warehouse inventory balances categorized by stock condition and movement velocity.</i></figcaption>
+</figure>
+
 ---
 
 ## 2. Stock Movement Audit Ledger
@@ -41,3 +46,8 @@ The **Movements** sub-tab provides a chronological, immutable record of every in
    - `ADJUSTMENT` — Manual stock corrections or physical count reconciliations.
    - `DISCREPANCY_SCRAP` — Deductions for damaged or scrapped goods.
 3. Each movement record displays the timestamp, performing employee, quantity change (+ / −), and resulting balance.
+
+<figure>
+  <img src={require('../img/inventory-movements-page.png').default} alt="Immutable stock movement ledger recording all inbound and outbound transactions" />
+  <figcaption align="center"><i>Figure 2: Immutable stock movement ledger recording all inbound and outbound transactions.</i></figcaption>
+</figure>

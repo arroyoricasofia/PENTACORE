@@ -12,14 +12,25 @@
 
 html,
 body {
+  width: 100%;
+  height: 100%;
   max-width: 100%;
-  min-height: 100%;
-  background: var(--store-page-surface);
   margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--store-page-surface);
 }
 
 body {
   color: var(--p-black-50);
+}
+
+app-root {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
 *,

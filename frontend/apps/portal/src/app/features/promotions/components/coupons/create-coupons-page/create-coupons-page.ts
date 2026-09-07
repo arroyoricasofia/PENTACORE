@@ -278,14 +278,100 @@ export class CreateCouponsPage implements OnInit {
     this.onCouponTypeChange(this.form.get('couponType')?.value);
   }
 
+  get previewCode(): string {
+    return this.form?.get('couponCode')?.value?.trim() || 'COUPONCODE';
+  }
+
+  get previewDiscountLabel(): string {
+    const type = this.form?.get('couponType')?.value;
+    const val = this.form?.get('discountValue')?.value;
+    if (val === null || val === undefined || val === '') return '0% OFF';
+    return type === 'value'
+      ? '₱' + Number(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' OFF'
+      : val + '% OFF';
+  }
+
+  get isPercentage(): boolean {
+    return this.form?.get('couponType')?.value === 'percentage';
+  }
+
+  get isFixedValue(): boolean {
+    return this.form?.get('couponType')?.value === 'value';
+  }
+
+  onCouponCodeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (input) {
+      const upper = input.value.toUpperCase();
+      if (input.value !== upper) {
+        input.value = upper;
+      }
+      this.form.get('couponCode')?.setValue(upper, { emitEvent: true });
+    }
+  }
+
+  generateRandomCode(): void {
+    const prefix = 'PENTA';
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let randomPart = '';
+    for (let i = 0; i < 5; i++) {
+      randomPart += chars.charAt(Math.floor(Math.random() * chars.length));
+    }
+    const generated = `${prefix}-${randomPart}`;
+    this.form.get('couponCode')?.setValue(generated);
+    this.form.get('couponCode')?.markAsDirty();
+  }
+
+  selectCouponType(type: 'percentage' | 'value'): void {
+    this.form.get('couponType')?.setValue(type);
+    this.form.get('couponType')?.markAsDirty();
+  }
+
+  selectApplicabilityType(type: 'all' | 'products' | 'categories'): void {
+    this.form.get('applicabilityType')?.setValue(type);
+    this.form.get('applicabilityType')?.markAsDirty();
+  }
+
+  applyQuickDuration(days: number): void {
+    const startVal = this.form.get('validityStart')?.value;
+    const start = startVal ? new Date(startVal) : new Date();
+    if (!startVal) {
+      this.form.get('validityStart')?.setValue(start);
+    }
+    const end = new Date(start);
+    end.setDate(end.getDate() + days);
+    this.form.get('validityEnd')?.setValue(end);
+    this.form.get('validityEnd')?.markAsDirty();
+    this.shortcutDurationDays = days;
+    this.useDurationShortcut = false;
+  }
+
+  clearAllProducts(): void {
+    this.linkedProducts = [];
+    this.selectedProductIds = [];
+    this.form.get('productIds')?.setValue([]);
+    this.form.get('productIds')?.markAsDirty();
+  }
+
+  clearAllCategories(): void {
+    this.linkedCategories = [];
+    this.selectedCategoryIds = [];
+    this.form.get('categoryIds')?.setValue([]);
+    this.form.get('categoryIds')?.markAsDirty();
+  }
+
   private onCouponTypeChange(type: string): void {
     const capCtrl = this.form.get('discountCap');
+    const valCtrl = this.form.get('discountValue');
     if (type === 'percentage') {
+      valCtrl?.setValidators([Validators.required, Validators.min(0.01), Validators.max(100)]);
       capCtrl?.setValidators([Validators.min(0.01)]);
     } else {
+      valCtrl?.setValidators([Validators.required, Validators.min(0.01)]);
       capCtrl?.clearValidators();
       capCtrl?.setValue(null);
     }
+    valCtrl?.updateValueAndValidity();
     capCtrl?.updateValueAndValidity();
   }
 
@@ -390,6 +476,7 @@ export class CreateCouponsPage implements OnInit {
     if (!c || !c.errors || !this.formSubmitted) return '';
     if (c.errors['required']) return 'This field is required.';
     if (c.errors['min']) return 'Must be greater than 0.';
+    if (c.errors['max']) return 'Percentage discount cannot exceed 100%.';
     return '';
   }
 

@@ -16,13 +16,29 @@ The **Shipping Zones** module enables administrators (`SETTINGS_READ` / `SETTING
 * Serves as the system fallback for any city or municipality not mapped to a custom zone.
 * Cannot be deleted, guaranteeing that checkout delivery calculations always resolve a valid rate.
 
+<figure>
+  <img src={require('../img/delivery-rates-page.png').default} alt="Regional shipping zones and active facility rate directory" />
+  <figcaption align="center"><i>Figure 1: Regional shipping zones and active facility rate directory.</i></figcaption>
+</figure>
+
 ### Custom Regional Zones
 1. Navigate to **Store → Shipping Zones**.
 2. Click **Create Shipping Zone**.
 3. **Configure Zone Details:**
    - **Zone Name:** e.g., *Metro Manila Hub*, *Cavite & Laguna Zone*, *Cebu Metropolitan*.
    - **Status:** Toggle active/inactive.
+
+<figure>
+  <img src={require('../img/create-shipping-zone-1.png').default} alt="Creating a custom shipping zone: zone naming and active status toggle" />
+  <figcaption align="center"><i>Figure 2: Creating a custom shipping zone: zone naming and active status toggle.</i></figcaption>
+</figure>
+
    - **Assigned Cities:** Select provinces and check member cities / municipalities (each city can belong to only one active zone).
+
+<figure>
+  <img src={require('../img/create-shipping-zone-3.png').default} alt="Selecting and assigning Philippine cities and municipalities to the shipping zone" />
+  <figcaption align="center"><i>Figure 3: Selecting and assigning Philippine cities and municipalities to the shipping zone.</i></figcaption>
+</figure>
 
 ---
 
@@ -40,6 +56,11 @@ Delivery rates are defined per **Dispatch Warehouse**, **Shipping Zone**, and **
 1. Open the target **Shipping Zone**.
 2. In the **Warehouse Rates** table, set the **Light Item Cost** and **Heavy Item Cost** for each active dispatch warehouse.
 3. Click **Save Rates**.
+
+<figure>
+  <img src={require('../img/create-shipping-zone-2.png').default} alt="Configuring Light and Heavy item delivery fee rates per dispatch warehouse facility" />
+  <figcaption align="center"><i>Figure 4: Configuring Light and Heavy item delivery fee rates per dispatch warehouse facility.</i></figcaption>
+</figure>
 
 ---
 

@@ -130,11 +130,11 @@
                 style="margin-top: 1.5rem; display: flex; gap: 10px; width: 100%"
               >
                 <p-button
+                  id="continue-btn"
                   label="Continue"
                   severity="primary"
                   [rounded]="true"
-                  type="button"
-                  (onClick)="goNextStep()"
+                  type="submit"
                   [loading]="loading()"
                   [disabled]="loading()"
                   styleClass="w-full"

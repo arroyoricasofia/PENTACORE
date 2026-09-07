@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
-title: Order Tracking & Payment Approvals
-description: Tracking order status, submitting manual payment receipts, payment approval lifecycle, and resubmitting payment proofs
+title: Order Tracking, Payments & Returns
+description: Tracking order status, submitting manual payment receipts, payment approval lifecycle, and filing return or refund requests
 ---
 
-# Order Tracking & Payment Approvals
+# Order Tracking, Payments & Returns
 
-Orders paid manually are subject to payment proof verification by finance staff prior to warehouse fulfillment.
+The storefront provides full visibility into order status progression, manual payment verification, fulfillment tracking, and return/refund management.
 
 ---
 
@@ -16,17 +16,33 @@ Orders paid manually are subject to payment proof verification by finance staff 
 2. Select an order to view its status progression:
    **Pending Payment** → **Processing** → **For Pickup / In-Transit** → **Completed**
 
+<figure>
+  <img src={require('./img/store/orders-list-page.png').default} alt="Order history list" />
+  <figcaption align="center"><i>Figure 1: Customer order history list displaying active order status badges.</i></figcaption>
+</figure>
+
 ---
 
 ## 2. Submitting Proof of Payment
 
 1. Transfer funds to Pentacore's designated corporate bank account.
 2. In **My Orders**, open the order and click **Upload Payment Proof**.
+
+<figure>
+  <img src={require('./img/store/order-details-awaiting-payment.png').default} alt="Order details awaiting payment" />
+  <figcaption align="center"><i>Figure 2: Order details awaiting payment with payment channel and destination bank selection.</i></figcaption>
+</figure>
+
 3. **Verification Details:**
    - **Payment Channel:** Select the payment channel used (Direct Bank Transfer / Instapay / PesoNET / Cheque).
    - **Payment Destination:** Select the payment destination (BPI / BDO).
    - **Attachment:** Attach a clear screenshot or photo of the deposit slip or transfer confirmation.
 4. Click **Submit Payment Proof**.
+
+<figure>
+  <img src={require('./img/store/order-details-submit-payment.png').default} alt="Uploading payment proof" />
+  <figcaption align="center"><i>Figure 3: Uploading receipt proof and submitting payment verification.</i></figcaption>
+</figure>
 
 ---
 
@@ -39,6 +55,11 @@ Orders paid manually are subject to payment proof verification by finance staff 
 | **Resubmission Requested** | Issue detected (e.g. blurry image, cut-off trace number, or amount mismatch). | Requires customer to review staff feedback and re-upload the receipt.       |
 | **Rejected** | Invalid or duplicate transaction proof. | Order is cancelled or escalated to customer support.            |
 
+<figure>
+  <img src={require('./img/store/order-details-awaiting-approval.png').default} alt="Order awaiting approval" />
+  <figcaption align="center"><i>Figure 4: Order details with "For Payment Approval" status banner awaiting finance verification.</i></figcaption>
+</figure>
+
 ---
 
 ## 4. Resubmitting Payment Proof
@@ -47,8 +68,65 @@ Orders paid manually are subject to payment proof verification by finance staff 
 2. Click **View Reason & Resubmit** to read the finance staff's note.
 3. Attach the corrected receipt image, verify the reference number, and click **Submit**.
 
+<figure>
+  <img src={require('./img/store/transactions-page.png').default} alt="Transaction history page" />
+  <figcaption align="center"><i>Figure 5: Transaction history page tracking payment submissions and verification statuses.</i></figcaption>
+</figure>
+
+<figure>
+  <img src={require('./img/store/transaction-details.png').default} alt="Transaction details" />
+  <figcaption align="center"><i>Figure 6: Transaction details view displaying payment information and uploaded deposit receipt.</i></figcaption>
+</figure>
+
 ## 5. Order Fulfillment
 
 1. If the payment is **Approved**, the order proceeds to warehouse fulfillment.
 2. Customers can track the order's shipping or pickup status in **My Orders**.
+
+<figure>
+  <img src={require('./img/store/notifications-panel.png').default} alt="Notifications panel" />
+  <figcaption align="center"><i>Figure 7: Notifications panel displaying payment approval and order readiness updates.</i></figcaption>
+</figure>
+
 3. Customers may proceed to the intended warehouse to retrieve their order once the order is ready **For Pickup** or will await delivery at the destined location.
+
+---
+
+## 6. Returns & Refund Requests
+
+Customers can request an order cancellation or return items for a refund if an issue arises with fulfillment, condition, or order accuracy.
+
+### Return Eligibility & Policies
+Pentacore applies specific return and refund rules based on the order's fulfillment state:
+* **Pre-Receipt Cancellation:** If an order has been paid but has not yet been delivered or picked up, customers can request an order cancellation. No physical goods need to be returned.
+* **Post-Receipt Return (7-Day Window):** For delivered or completed orders, return requests must be filed within **7 calendar days** from the receipt timestamp. Clear photo or video evidence of the defect, transit damage, or incorrect item is required.
+* **Single-Opportunity Policy:** Customers may submit **only one** refund request per order. All affected line items, desired return quantities, and supporting evidence must be included in that single submission.
+
+### Submitting a Return Request
+1. Navigate to **Account → My Orders** and open the relevant order.
+2. Click **Request Return** (or **Cancel Order** if the order is still awaiting shipment/pickup).
+3. Select the line items and adjust the return quantities.
+4. Provide a detailed return reason (e.g. *Defective Item*, *Damaged in Transit*, *Wrong Specification Received*).
+5. Attach supporting photo or video evidence.
+6. Submit the request. The order status updates to **For Return** (or **Cancel Requested**).
+
+### Tracking Return Status
+1. Navigate to **Account → Returns** from the account navigation menu.
+2. Review the list of all active and past return requests, including Request IDs, submission dates, current statuses, and linked orders.
+
+<figure>
+  <img src={require('./img/store/return-requests-page.png').default} alt="Return requests list" />
+  <figcaption align="center"><i>Figure 8: Customer return requests list displaying request status and tracking numbers.</i></figcaption>
+</figure>
+
+### Reviewing Return Details & Refund Breakdown
+Click on any return entry to view its comprehensive **Details** page:
+* **Request Information:** Displays the unique Request ID, status badge, submission date, linked Order ID, and assigned warehouse return location.
+* **Items to Refund:** Outlines each returned item with variant details, return quantity, and proportional calculated refund amount.
+* **Evidence & Staff Notes:** Displays uploaded photo/video attachments alongside any feedback notes from customer support or finance staff.
+* **Resolution & Payout:** Once reviewed and approved (and goods received at the warehouse dock if a physical return was required), the refund amount is settled directly to your **Pentacore E-Wallet** for immediate reuse, or via original payment method.
+
+<figure>
+  <img src={require('./img/store/return-request-details-page.png').default} alt="Return request details" />
+  <figcaption align="center"><i>Figure 9: Return and refund request details with refund amount breakdown and return warehouse info.</i></figcaption>
+</figure>

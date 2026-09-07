@@ -137,4 +137,13 @@
     </div>
   </div>
 </p-dialog>
-<router-outlet></router-outlet>
+
+<main
+  class="auth-layout-body"
+  #scrollContainer
+  id="store-scroll-container"
+  (scroll)="onContainerScroll($event)"
+>
+  <router-outlet></router-outlet>
+</main>
+

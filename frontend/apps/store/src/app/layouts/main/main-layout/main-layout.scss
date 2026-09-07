@@ -64,7 +64,7 @@
 
 .sticky-header-container {
   position: sticky;
-  top: 60px;
+  top: 0;
   z-index: 999;
   width: 100%;
   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s ease;

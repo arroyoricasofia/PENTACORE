@@ -9,6 +9,7 @@ import { OrdersApiService, CustomerOrderIndexRequestRaw } from '../../services/o
 import { CustomerOrder, CustomerOrderStatus } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { StoreScrollService } from '../../../../core/services/store-scroll.service';
 
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { SelectModule } from 'primeng/select';
@@ -38,6 +39,7 @@ export class OrdersPage implements OnInit {
   private ordersApi = inject(OrdersApiService);
   private authService = inject(AuthService);
   protected brandThemeService = inject(BrandThemeService);
+  private scrollService = inject(StoreScrollService);
   private cdr = inject(ChangeDetectorRef);
 
   orders: CustomerOrder[] = [];
@@ -125,7 +127,7 @@ export class OrdersPage implements OnInit {
   onPageChange(event: PaginatorState) {
     const page = (event.page ?? 0) + 1; // PrimeNG is 0-indexed, API is 1-indexed
     this.fetchOrders(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.scrollService.scrollToTop('smooth');
   }
 
   private isOrderPaymentConfirmed(order: CustomerOrder): boolean {

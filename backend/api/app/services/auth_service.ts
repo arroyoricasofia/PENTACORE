@@ -21,6 +21,7 @@ import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import db from '@adonisjs/lucid/services/db'
 import UserRole from '#models/user_role'
+import { normalize } from '@pentacore/utils'
 
 @inject()
 export class AuthService {
@@ -177,11 +178,47 @@ export class AuthService {
   }
 
   async registerCustomer(request: RegisterRequest, actor?: User, ctx?: HttpContext) {
-    const user = await User.findBy('email', request.email)
+    const existingUser = await User.findBy('email', request.email)
 
-    if (user) {
-      logger.error('User already exists', user)
-      throw new Exception('Email is already in use.', { status: 409 })
+    if (existingUser) {
+      if (existingUser.userType !== UserType.GUEST_CUSTOMER) {
+        logger.error('User already exists', existingUser)
+        throw new Exception('Email is already in use.', { status: 409 })
+      }
+
+      logger.info('Promoting guest customer to registered customer', {
+        userId: existingUser.id,
+        email: request.email,
+      })
+
+      existingUser.firstName = request.firstName
+      existingUser.lastName = request.lastName
+      existingUser.normalizedUsername = normalize(request.firstName, request.lastName)
+      existingUser.password = request.password
+      existingUser.userType = UserType.CUSTOMER
+      existingUser.lastLoginAt = DateTime.now()
+      existingUser.isActive = true
+      existingUser.deletedAt = null
+
+      await existingUser.save()
+
+      await this.ensureCustomerProfileWithXendit(existingUser)
+
+      logger.info('Guest customer successfully claimed and upgraded to customer', {
+        userId: existingUser.id,
+      })
+
+      if (actor || ctx) {
+        await this.audit.log(actor ?? existingUser, {
+          event: 'auth.guest_customer_claimed',
+          auditableType: 'User',
+          auditableId: existingUser.id,
+          newValues: existingUser.toJSON(),
+          ctx,
+        })
+      }
+
+      return existingUser
     }
 
     const registerUser = await User.create({
@@ -287,8 +324,8 @@ export class AuthService {
   async sendResetPasswordEmail(email: string, frontendUrl?: string) {
     const user = await User.findBy('email', email)
 
-    if (!user) {
-      logger.info('Password reset requested for non-existent email', { email })
+    if (!user || user.userType !== UserType.CUSTOMER) {
+      logger.info('Password reset requested for non-customer or non-existent email', { email })
       return // Silently succeed to prevent email enumeration
     }
 

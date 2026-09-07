@@ -71,20 +71,23 @@
         }
 
         @for (category of categories; track category.id) {
-          <div class="categoryCard" [class.expanded]="category.expanded">
+          <div class="categoryCard" [class.expanded]="category.expanded && hasSubcategories(category)">
             <div class="categoryRow mainCategoryRow">
               <div
                 class="categoryLeft"
+                [class.clickable]="hasSubcategories(category)"
                 (click)="toggleCategory(category)"
-                role="button"
-                tabindex="0"
+                [attr.role]="hasSubcategories(category) ? 'button' : null"
+                [attr.tabindex]="hasSubcategories(category) ? 0 : null"
                 (keydown.enter)="toggleCategory(category)"
               >
-                <i
-                  class="pi toggleIcon"
-                  [class.pi-chevron-down]="category.expanded"
-                  [class.pi-chevron-right]="!category.expanded"
-                ></i>
+                @if (hasSubcategories(category)) {
+                  <i
+                    class="pi toggleIcon"
+                    [class.pi-chevron-down]="category.expanded"
+                    [class.pi-chevron-right]="!category.expanded"
+                  ></i>
+                }
                 <span class="categoryName">{{ category.name }}</span>
               </div>
 
@@ -119,7 +122,7 @@
               </div>
             </div>
 
-            @if (category.expanded && category.subCategories && category.subCategories.length > 0) {
+            @if (category.expanded && hasSubcategories(category)) {
               <div class="subcategoriesList">
                 @for (sub of category.subCategories; track sub.id) {
                   <div class="categoryRow subcategoryRow">

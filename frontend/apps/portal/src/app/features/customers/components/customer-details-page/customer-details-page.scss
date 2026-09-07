@@ -104,6 +104,18 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: #111827;
+
+    &.wallet-balance-value {
+      color: #059669;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+
+      i {
+        font-size: 0.9rem;
+        color: #059669;
+      }
+    }
   }
 }
 

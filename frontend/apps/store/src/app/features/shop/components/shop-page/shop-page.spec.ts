@@ -43,6 +43,7 @@ describe('ShopPage', () => {
 
   const mockRouter = {
     navigate: vi.fn(),
+    events: of(),
   };
 
   const mockMessageService = {

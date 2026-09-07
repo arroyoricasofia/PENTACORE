@@ -1,48 +1,123 @@
 <p-toast />
 <p-confirmdialog />
 
-<div class="createSupplierPage">
-  @if (isLoading) {
-    <div class="loading-container" style="padding: 3rem; text-align: center">
-      <i class="pi pi-spin pi-spinner" style="font-size: 2rem; color: #1e3a5f" aria-label="Loading supplier details"></i>
-      <p style="margin-top: 1rem; color: #6b7280">Loading supplier details…</p>
+<div class="editSupplierPage">
+  <div class="pageHeader">
+    <p-button
+      variant="text"
+      [rounded]="true"
+      icon="pi pi-angle-left"
+      (onClick)="onCancel()"
+      aria-label="Back to Supplier"
+    />
+    <div class="headerTitleGroup">
+      <h1 class="pageTitle">
+        {{ supplierName ? 'Edit Supplier: ' + supplierName : 'Edit Supplier' }}
+      </h1>
     </div>
-  } @else {
-    <div class="pageHeader">
-      <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (onClick)="onCancel()" />
-      <h1 class="pageTitle">Edit Supplier</h1>
+  </div>
+
+  @if (apiError) {
+    <div class="errorStateCard">
+      <i class="pi pi-exclamation-circle errorIcon"></i>
+      <h3 class="errorTitle">Unable to Load Supplier</h3>
+      <p class="errorDetail">{{ apiError }}</p>
+      <p-button
+        label="Back to Supplier"
+        icon="pi pi-arrow-left"
+        severity="secondary"
+        (onClick)="onCancel()"
+      />
+    </div>
+  } @else if (isLoading) {
+    <div class="sectionCard">
+      <div class="headerContainer">
+        <p-skeleton width="12rem" height="1.5rem" />
+        <p-skeleton width="20rem" height="0.9rem" class="mt-1" />
+      </div>
+      <div class="formGrid">
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+      </div>
     </div>
 
-    <form [formGroup]="supplierForm">
+    <div class="sectionCard">
+      <div class="headerContainer">
+        <p-skeleton width="12rem" height="1.5rem" />
+        <p-skeleton width="24rem" height="0.9rem" class="mt-1" />
+      </div>
+      <div class="formGrid">
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="2.5rem" borderRadius="6px" />
+        </div>
+        <div class="fieldGroup streetField">
+          <p-skeleton width="6rem" height="0.9rem" />
+          <p-skeleton width="100%" height="4.5rem" borderRadius="6px" />
+        </div>
+      </div>
+    </div>
+  } @else {
+    <form [formGroup]="supplierForm" (ngSubmit)="onSubmit()">
+      <!-- Basic Information Card -->
       <div class="sectionCard">
         <div class="headerContainer">
           <h2 class="header">Basic Information</h2>
-          <p class="subheader">Update the contact details for this supplier.</p>
+          <p class="subheader">Update the contact details and purchase configuration for this supplier.</p>
         </div>
+
+        @if (hasContactError()) {
+          <div class="contactAlert">
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>At least one contact method (email address or phone number) is required.</span>
+          </div>
+        }
 
         <div class="formGrid">
           <div class="fieldGroup nameField">
-            <label class="fieldLabel" for="edit-name"
-              >Supplier Name <span class="required">*</span></label
-            >
+            <label class="fieldLabel" for="edit-name">
+              Supplier Name <span class="required">*</span>
+            </label>
             <input
               pInputText
               id="edit-name"
               type="text"
               formControlName="name"
               placeholder="Enter supplier name"
-              class="formInput"
-              [class.input-invalid]="supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched"
+              class="w-full"
+              [class.ng-invalid]="supplierForm.get('name')?.invalid && (supplierForm.get('name')?.touched || isSubmitting)"
             />
-            @if (supplierForm.get('name')?.invalid && supplierForm.get('name')?.touched) {
+            @if (supplierForm.get('name')?.invalid && (supplierForm.get('name')?.touched || isSubmitting)) {
               <span class="errorMsg">Supplier name is required</span>
             }
           </div>
 
           <div class="fieldGroup typeField">
-            <label class="fieldLabel" for="edit-type"
-              >Purchase Type <span class="required">*</span></label
-            >
+            <label class="fieldLabel" for="edit-type">
+              Purchase Type <span class="required">*</span>
+            </label>
             <p-select
               id="edit-type"
               formControlName="type"
@@ -51,7 +126,6 @@
               optionValue="value"
               placeholder="Select Purchase Type"
               [fluid]="true"
-              styleClass="p-inputtext-sm"
             />
           </div>
 
@@ -62,11 +136,11 @@
               id="edit-email"
               type="email"
               formControlName="email"
-              placeholder="Enter email address"
-              class="formInput"
-              [class.input-invalid]="supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched"
+              placeholder="e.g. supplier@example.com"
+              class="w-full"
+              [class.ng-invalid]="supplierForm.get('email')?.invalid && (supplierForm.get('email')?.touched || isSubmitting)"
             />
-            @if (supplierForm.get('email')?.invalid && supplierForm.get('email')?.touched) {
+            @if (supplierForm.get('email')?.invalid && (supplierForm.get('email')?.touched || isSubmitting)) {
               <span class="errorMsg">Please enter a valid email address</span>
             }
           </div>
@@ -78,40 +152,31 @@
               id="edit-phone"
               type="text"
               formControlName="phone"
-              placeholder="Enter phone number"
-              class="formInput"
+              placeholder="e.g. +63 912 345 6789"
+              class="w-full"
             />
           </div>
         </div>
       </div>
 
+      <!-- Address Information Card -->
       <div class="sectionCard" formGroupName="address">
         <div class="headerContainer">
           <h2 class="header">Address Information (Optional)</h2>
-          <p class="subheader">If you begin filling out the address, all address fields become required.</p>
+          <p class="subheader">If provided, city and street address are required.</p>
         </div>
 
         <div class="formGrid">
           <div class="fieldGroup countryField">
-            <label class="fieldLabel" for="edit-country">Country <span class="required">*</span></label>
+            <label class="fieldLabel" for="edit-country">Country</label>
             <input
               pInputText
               id="edit-country"
               type="text"
               formControlName="country"
               placeholder="Enter country"
-              class="formInput"
-              [class.input-invalid]="
-                supplierForm.get('address.country')?.invalid &&
-                supplierForm.get('address.country')?.touched
-              "
+              class="w-full"
             />
-            @if (
-              supplierForm.get('address.country')?.invalid &&
-              supplierForm.get('address.country')?.touched
-            ) {
-              <span class="errorMsg">Country is required</span>
-            }
           </div>
 
           <div class="fieldGroup provinceField">
@@ -122,48 +187,49 @@
               type="text"
               formControlName="province"
               placeholder="Enter province"
-              class="formInput"
+              class="w-full"
             />
           </div>
 
           <div class="fieldGroup cityField">
-            <label class="fieldLabel" for="edit-city">City <span class="required">*</span></label>
+            <label class="fieldLabel" for="edit-city">
+              City / Municipality
+              @if (supplierForm.get('address')?.hasError('cityRequired')) {
+                <span class="required">*</span>
+              }
+            </label>
             <input
               pInputText
               id="edit-city"
               type="text"
               formControlName="city"
               placeholder="Enter city"
-              class="formInput"
-              [class.input-invalid]="
-                supplierForm.get('address.city')?.invalid &&
-                supplierForm.get('address.city')?.touched
-              "
+              class="w-full"
+              [class.ng-invalid]="hasCityError()"
             />
-            @if (
-              supplierForm.get('address.city')?.invalid &&
-              supplierForm.get('address.city')?.touched
-            ) {
-              <span class="errorMsg">City is required</span>
+            @if (hasCityError()) {
+              <span class="errorMsg">City / Municipality is required when specifying an address</span>
             }
           </div>
 
           <div class="fieldGroup streetField">
-            <label class="fieldLabel" for="edit-addressLine">Street Address</label>
+            <label class="fieldLabel" for="edit-addressLine">
+              Street Address
+              @if (supplierForm.get('address')?.hasError('addressLineRequired')) {
+                <span class="required">*</span>
+              }
+            </label>
             <textarea
               pTextarea
               id="edit-addressLine"
               formControlName="addressLine"
-              placeholder="Enter street address"
-              class="formTextarea"
-              [class.textarea-invalid]="supplierForm.get('address.addressLine')?.invalid && supplierForm.get('address.addressLine')?.touched"
+              placeholder="Enter building number, street, barangay"
+              class="w-full"
+              [class.ng-invalid]="hasAddressLineError()"
               rows="3"
             ></textarea>
-            @if (
-              supplierForm.get('address.addressLine')?.invalid &&
-              supplierForm.get('address.addressLine')?.touched
-            ) {
-              <span class="errorMsg">Street address is required</span>
+            @if (hasAddressLineError()) {
+              <span class="errorMsg">Street address is required when specifying an address</span>
             }
           </div>
         </div>
@@ -177,7 +243,12 @@
           (onClick)="onCancel()"
           [disabled]="isSubmitting"
         />
-        <p-button label="Save Changes" severity="primary" (onClick)="onSubmit()" [loading]="isSubmitting" />
+        <p-button
+          label="Save Changes"
+          type="submit"
+          severity="primary"
+          [loading]="isSubmitting"
+        />
       </div>
     </form>
   }

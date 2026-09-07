@@ -81,7 +81,7 @@ export default class AuthController {
     }
 
     const user = await User.findBy('email', email)
-    if (user) {
+    if (user && user.userType !== UserType.GUEST_CUSTOMER) {
       return response.ok({ available: false })
     }
 
@@ -630,6 +630,12 @@ export default class AuthController {
       return response.badRequest({ message: 'Token has expired' })
     }
 
+    if (user.userType !== UserType.CUSTOMER) {
+      return response.forbidden({
+        message: 'Only customer accounts can reset password through this endpoint.',
+      })
+    }
+
     user.password = password
     user.passwordResetToken = null
     user.passwordResetTokenExpiresAt = null
@@ -647,7 +653,7 @@ export default class AuthController {
 
     const user = await User.findBy('passwordResetToken', token)
 
-    if (!user) {
+    if (!user || user.userType !== UserType.CUSTOMER) {
       return response.notFound({ message: 'Invalid token' })
     }
 

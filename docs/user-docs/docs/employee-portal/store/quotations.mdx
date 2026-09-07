@@ -10,13 +10,24 @@ The **Quotations** module in the Employee Portal allows sales representatives, m
 
 ---
 
-## 1. Creating a Quotation (Sales Employee)
+## 1. Creating a Quotation (Sales Manager)
 
 Navigate to **Orders → Create Quotation** or click **Create Quotation** from the Orders list.
 
 ### Step 1: Customer Selection
 - **Existing Guest Customers:** Use the search modal to select an existing customer. Contact numbers, email, delivery addresses, and social media handles (Facebook, Instagram, Viber, etc.) populate automatically.
+
+<figure>
+  <img src={require('../img/quotation-select-customer-modal.png').default} alt="Selecting an existing registered customer or guest profile" />
+  <figcaption align="center"><i>Figure 1: Selecting an existing registered customer or guest profile.</i></figcaption>
+</figure>
+
 - **New Guest Customers:** If quoting for a new prospect, enter their Name, Company Name, Contact Number (10–11 digits), Email, Address, and Social Media links. Submitting the quotation automatically creates a new `Guest Customer` profile in the system.
+
+<figure>
+  <img src={require('../img/create-quotation-page-1.png').default} alt="Customer Information card and profile entry" />
+  <figcaption align="center"><i>Figure 2: Customer Information card and profile entry.</i></figcaption>
+</figure>
 
 ### Step 2: Fulfillment Method & Warehouse
 - **Store Pickup:** Select the pickup warehouse location. Delivery charge is locked at `₱0.00`.
@@ -25,14 +36,30 @@ Navigate to **Orders → Create Quotation** or click **Create Quotation** from t
   - **Manual Entry:** Enter an agreed delivery charge.
   - **Auto-Calculate Shipping Fee:** Click **Calculate Shipping Fee** to query the system's shipping rate cards based on the fulfillment warehouse, destination city PSGC code, and selected item dimensions.
 
+<figure>
+  <img src={require('../img/create-quotation-page-2.png').default} alt="Destination address, customer social links, and fulfillment warehouse selection" />
+  <figcaption align="center"><i>Figure 3: Destination address, customer social links, and fulfillment warehouse selection.</i></figcaption>
+</figure>
+
 ### Step 3: Line Items & Negotiated Pricing
 Click **Add Item** to select product variations from inventory:
 - **Quantity:** Enter requested unit count.
 - **Negotiated Unit Price:** Defaults to active customer discount pricing or warehouse retail pricing. Sales representatives can override this with custom negotiated unit pricing.
+
+<figure>
+  <img src={require('../img/create-quotation-select-item-modal.png').default} alt="Add Items modal: selecting stock condition (Usable, Semi-Damaged, Damaged) and negotiated unit price" />
+  <figcaption align="center"><i>Figure 4: Add Items modal: selecting stock condition (Usable, Semi-Damaged, Damaged) and negotiated unit price.</i></figcaption>
+</figure>
+
 - **12% VAT Toggle:** Toggle VAT calculation on or off based on the customer's tax status.
 - **Subtotal & Grand Total:** Real-time summary displaying subtotal, discounts, VAT, delivery fee, and grand total.
 
 Click **Confirm Quotation** to submit. The quotation is created with initial status **Pending Payment**.
+
+<figure>
+  <img src={require('../img/create-quotation-page-3.png').default} alt="Itemized quotation table, warehouse pickup selection, 12% VAT toggle, and grand total calculation" />
+  <figcaption align="center"><i>Figure 5: Itemized quotation table, warehouse pickup selection, 12% VAT toggle, and grand total calculation.</i></figcaption>
+</figure>
 
 ---
 
@@ -43,6 +70,11 @@ From **Orders → Quotations**, staff can manage active quotations:
 - **Review Details:** Inspect customer profile, shipping method, itemized pricing breakdown, and assigned sales representative.
 - **Download PDF Quotation:** Click **Download PDF** to export an official branded quotation document containing quotation reference numbers, line item specifications, tax breakdown, and company signature lines.
 - **Cancel Quotation:** If terms are declined or requirements change before payment approval, click **Cancel Order** to mark the quotation as **Cancelled**.
+
+<figure>
+  <img src={require('../img/customer-quotation-details-for-payment-submission.png').default} alt="Quotation details view with PDF export, order cancellation, and payment submission actions" />
+  <figcaption align="center"><i>Figure 6: Quotation details view with PDF export, order cancellation, and payment submission actions.</i></figcaption>
+</figure>
 
 ---
 

@@ -8,12 +8,28 @@ description: Browsing catalog items, variant selection, warehouse-specific prici
 
 The storefront allows customers to browse items, configure variant specifications, review warehouse inventory availability, and view branch-specific pricing.
 
+<figure>
+  <img src={require('./img/store/store-page-1.png').default} alt="Storefront home page" />
+  <figcaption align="center"><i>Figure 1: Storefront home page and header navigation.</i></figcaption>
+</figure>
+
 ---
 
 ## 1. Catalog Browsing & Variant Configuration
 
 1. Navigate to **Store** in the header navigation.
 2. Filter items by category, sub-category, keywords, or SKU.
+
+<figure>
+  <img src={require('./img/store/store-page-2.png').default} alt="Product catalog browsing" />
+  <figcaption align="center"><i>Figure 2: Product catalog browsing by category with product cards.</i></figcaption>
+</figure>
+
+<figure>
+  <img src={require('./img/store/product-search-page.png').default} alt="Searching catalog items" />
+  <figcaption align="center"><i>Figure 3: Searching catalog items by keyword and category filters.</i></figcaption>
+</figure>
+
 3. Open any product card to access the **Product Details** page:
    - **Variant Attributes:** Select attributes such as thickness, size, etc.
    - **Order Quantity Multiples:** If a product enforces increments (e.g. multiples of 5 or 10), the quantity increments automatically.
@@ -26,6 +42,11 @@ Unit prices may vary across warehouse facilities based on regional logistics.
 
 ### Selecting a Warehouse
 Select a warehouse from the **Warehouse** dropdown on the product page. The unit price updates dynamically to reflect the selected location's rate.
+
+<figure>
+  <img src={require('./img/store/product-details-page.png').default} alt="Product details page" />
+  <figcaption align="center"><i>Figure 4: Product details page displaying warehouse branch selector, availability, and attributes.</i></figcaption>
+</figure>
 
 ### Pricing Resolution Hierarchy
 The storefront calculates the final unit price according to the following precedence:
@@ -52,3 +73,8 @@ Selecting a warehouse displays the physical inventory readiness for the selected
 
 * **Add to Cart:** Adds the selected variant and quantity to the active cart.
 * **Buy Now:** Proceeds directly to the Checkout page.
+
+<figure>
+  <img src={require('./img/store/add-to-cart-modal.png').default} alt="Add to Cart modal" />
+  <figcaption align="center"><i>Figure 5: Quick Add-to-Cart modal for variant specification and quantity selection.</i></figcaption>
+</figure>

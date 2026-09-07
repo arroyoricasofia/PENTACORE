@@ -43,14 +43,31 @@ Before starting any procurement activity, the correct **Purchase Order Type** de
 Navigate to **Procurement → Purchase Orders → Create Purchase Order**.
 
 1. Select the **Purchase Order Type** (`General Purchase` or `Backorder`).
+
+<figure>
+  <img src={require('../img/purchase-orders-page.png').default} alt="Purchase Requisitions and Orders tracking queue" />
+  <figcaption align="center"><i>Figure 1: Purchase Requisitions and Orders tracking queue.</i></figcaption>
+</figure>
+
 2. Select the **Supplier** — filtered automatically to vendors matching the selected PO type.
 3. Select the **Destination Warehouse** that will receive and store the incoming goods.
 4. Set the **Expected Delivery Date**.
 5. Add an optional internal **Note**.
+
+<figure>
+  <img src={require('../img/create-purchase-order-1.png').default} alt="Drafting a purchase order header with supplier and delivery terms" />
+  <figcaption align="center"><i>Figure 2: Drafting a purchase order header with supplier and delivery terms.</i></figcaption>
+</figure>
+
 6. Click **Add Items from Inventory / Supplier Stocks** to build the line items:
    - Specify the requested quantity and purchase price for each product variation.
    - **Backorder POs only:** Items with `0` committed supplier stock are disabled and cannot be ordered. Order amounts cannot exceed the vendor's committed quantity.
 7. Click **Submit** to create the Purchase Requisition with status **Pending**.
+
+<figure>
+  <img src={require('../img/create-purchase-order-2.png').default} alt="Specifying line item replenishment quantities and purchase pricing" />
+  <figcaption align="center"><i>Figure 3: Specifying line item replenishment quantities and purchase pricing.</i></figcaption>
+</figure>
 
 > **Note:** Backorder Supplier Commitments
 For Backorder orders, always verify that the supplier's committed quantities (`Supplier Stocks`) are current before submitting. Committed stocks can be updated from the **Supplier Details page** or directly from the **Inventory page** via the Supplier Stocks column.
@@ -90,11 +107,21 @@ Enter the following on the confirmation page:
 - **Attachment:** Upload the scanned vendor invoice or proforma document (optional).
 - **Actual Line Items:** Adjust quantities and prices to match what the vendor has formally confirmed for delivery. Items can be added, changed, or removed from what was originally requisitioned.
 
+<figure>
+  <img src={require('../img/confirm-purchase-order-1.png').default} alt="Reviewing requested and confirmed line item quantities and pricing" />
+  <figcaption align="center"><i>Figure 4: Reviewing requested and confirmed line item quantities and pricing.</i></figcaption>
+</figure>
+
 Click **Confirm Purchase Order** to finalize.
 
 What happens:
 - The Purchase Requisition status changes from **Pending** to **Completed**.
 - An official **Purchase Order** is generated and dispatched to the **Receiving** module automatically with status **Pending** (or **For Arrival** once shipped).
+
+<figure>
+  <img src={require('../img/confirm-purchase-order-2.png').default} alt="Entering vendor proforma invoice details, delivery parameters, and creating the purchase order" />
+  <figcaption align="center"><i>Figure 5: Entering vendor proforma invoice details, delivery parameters, and creating the purchase order.</i></figcaption>
+</figure>
 
 ---
 
@@ -104,12 +131,23 @@ When the freight arrives at the destination warehouse, navigate to **Receiving**
 
 Locate the incoming Purchase Order in the list and click **Review & Confirm** to open the receiving details page, then click **Confirm Receipt** to begin the physical intake process.
 
+<figure>
+  <img src={require('../img/receiving-page.png').default} alt="Inbound freight receiving queue" />
+  <figcaption align="center"><i>Figure 6: Inbound freight receiving queue.</i></figcaption>
+</figure>
+
 On the receiving confirmation page:
 
 1. **Assign Warehouse Supervisor:** Select the supervising staff member overseeing the unloading.
 2. **Log Received Pallets:** Count and record the actual pallets offloaded from the delivery.
 3. **Enter Actual Good Counts:** For each line item, enter the quantity of units physically counted as good stock.
    - Shortages and overages are calculated and highlighted in real time.
+
+<figure>
+  <img src={require('../img/receiving-confirm-1.png').default} alt="Offloading dock intake: supervisor assignment, pallet counts, and good quantities" />
+  <figcaption align="center"><i>Figure 7: Offloading dock intake: supervisor assignment, pallet counts, and good quantities.</i></figcaption>
+</figure>
+
 4. **Log Unexpected Items:** If the delivery includes items not on the original Purchase Order, add them using **Add Unexpected Items**.
 5. **Log Discrepancy Reports (if applicable):** If items arrived damaged, defective, or in compromised packaging:
    - Click **Add Discrepancy Report**.
@@ -119,6 +157,11 @@ On the receiving confirmation page:
    - Total discrepancy quantities cannot exceed the actual received good units for that item.
 
 Click **Submit** to record the intake.
+
+<figure>
+  <img src={require('../img/receiving-confirm-2.png').default} alt="Recording unexpected freight items and inbound transit discrepancies" />
+  <figcaption align="center"><i>Figure 8: Recording unexpected freight items and inbound transit discrepancies.</i></figcaption>
+</figure>
 
 **After Submission:**
 - The Purchase Order status changes to **Pending Confirmation** (`RECEIVED`).
@@ -145,15 +188,7 @@ What finalization does (atomically, in a single database transaction):
 
 Once finalized, the newly received stock is live and available across all inventory, sales, and reporting views.
 
----
-
-## Status Reference
-
-| Phase | Status | Meaning |
-| :--- | :--- | :--- |
-| Requisition — Draft | **Pending** | Purchase Requisition created. Awaiting vendor confirmation or internal action. |
-| Requisition — Aborted | **Cancelled** | Requisition cancelled before vendor confirmation. No order generated. |
-| Requisition — Converted | **Completed** | Vendor confirmed; official Purchase Order created and sent to Receiving. |
-| Receiving — In Transit | **Pending / For Arrival** | Purchase Order generated; goods not yet at warehouse dock. |
-| Receiving — Intake Done | **Pending Confirmation** | Physical count submitted; awaiting supervisory finalization. |
-| Receiving — Finalized | **Completed** | Supervisor signed off; stock updated; backorder allocations executed. |
+<figure>
+  <img src={require('../img/receiving-finalize.png').default} alt="Supervisory review panel for atomically committing received stock into live inventory" />
+  <figcaption align="center"><i>Figure 9: Supervisory review panel for atomically committing received stock into live inventory.</i></figcaption>
+</figure>

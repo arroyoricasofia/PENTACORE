@@ -81,6 +81,7 @@ export interface MappedCustomerDetail {
   noteUpdatedBy: string | null;
   noteUpdatedAt: string | null;
   noteAuthorName: string | null;
+  walletBalance: number;
   isTwoFactorEnabled?: boolean;
   orders?: MappedCustomerOrder[];
 }
@@ -289,6 +290,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
               ? `${profile.noteAuthor.firstName || ''} ${profile.noteAuthor.lastName || ''}`.trim() ||
                 profile.noteAuthor.email
               : null,
+            walletBalance: Number(profile?.walletBalance || 0),
             isTwoFactorEnabled: user.isTwoFactorEnabled ?? false,
           });
           this.loading.set(false);

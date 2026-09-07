@@ -1,4 +1,6 @@
-.createSupplierPage {
+$md: 768px;
+
+.editSupplierPage {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
@@ -7,43 +9,69 @@
 .pageHeader {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  margin-bottom: 0.5rem;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
 
-  .pageTitle {
-    font-size: 22px;
-    font-weight: 600;
-    margin: 0;
+  .headerTitleGroup {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+
+    .pageTitle {
+      font-size: 1.375rem;
+      font-weight: 700;
+      color: #111827;
+      margin: 0;
+    }
   }
 }
 
 .sectionCard {
-  border: 1px solid var(--p-grey-50);
-  border-radius: var(--p-border-radius-md);
-  margin-bottom: 1.25rem;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  overflow: hidden;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-  background: #fff;
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 1.25rem;
 }
 
 .headerContainer {
-  display: flex;
-  justify-content: space-between;
-  flex-direction: column;
-  padding: var(--p-margin-md);
-  border-bottom: 1px solid var(--p-grey-50);
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid #f3f4f6;
+  background: #fafafa;
 }
 
 .header {
-  font-size: 18px;
+  font-size: 1rem;
   font-weight: 600;
-  margin: var(--p-margin-md);
+  color: #1f2937;
+  margin: 0;
 }
 
 .subheader {
-  font-size: 13px;
-  font-weight: 400;
-  margin: var(--p-margin-md);
+  font-size: 0.8rem;
   color: #6b7280;
+  margin: 0.2rem 0 0;
+}
+
+.contactAlert {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  margin: 1rem 1.25rem 0;
+  padding: 0.75rem 1rem;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  color: #b91c1c;
+  font-size: 0.85rem;
+
+  i {
+    font-size: 1rem;
+    color: #ef4444;
+  }
 }
 
 .formGrid {
@@ -61,7 +89,7 @@
   }
 
   .emailField {
-    grid-column: 0;
+    grid-column: 1;
   }
 
   .phoneField {
@@ -84,7 +112,7 @@
     grid-column: 1 / span 2;
   }
 
-  @media (max-width: 768px) {
+  @media (max-width: $md) {
     grid-template-columns: 1fr;
 
     .nameField,
@@ -109,68 +137,17 @@
 .fieldLabel {
   font-size: 0.82rem;
   font-weight: 600;
+  color: #374151;
 
   .required {
-    color: var(--p-red-300);
+    color: #dc2626;
     margin-left: 2px;
-  }
-}
-
-.formInput {
-  height: 2.25rem;
-  border: 1px solid #d1d5db;
-  border-radius: 6px;
-  font-size: 0.875rem;
-  padding: 0 0.75rem;
-  width: 100%;
-  box-sizing: border-box;
-  transition: border-color 0.15s;
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
-  }
-
-  &.input-invalid {
-    border-color: var(--p-red-300);
-  }
-}
-
-.formTextarea {
-  border: 1px solid var(--p-grey-50);
-  border-radius: 6px;
-  font-size: 0.875rem;
-  padding: 0.5rem 0.75rem;
-  width: 100%;
-  box-sizing: border-box;
-  resize: none;
-  font-family: inherit;
-  transition: border-color 0.15s;
-  height: 100%;
-  min-height: 90px;
-
-  &:focus {
-    outline: none;
-    box-shadow: 0 0 0 2px rgba(30, 58, 95, 0.1);
-  }
-
-  &.textarea-invalid {
-    border-color: var(--p-red-300);
-  }
-}
-
-::ng-deep .formSelect {
-  width: 100%;
-  height: 2.25rem;
-
-  .p-select-label {
-    font-size: 0.875rem;
   }
 }
 
 .errorMsg {
   font-size: 0.75rem;
-  color: var(--p-red-300);
+  color: #dc2626;
 }
 
 .footerBar {
@@ -178,4 +155,37 @@
   justify-content: flex-end;
   gap: 0.75rem;
   padding-top: 0.5rem;
+  padding-bottom: 2rem;
+}
+
+.errorStateCard {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 3rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.75rem;
+
+  .errorIcon {
+    font-size: 2.5rem;
+    color: #ef4444;
+  }
+
+  .errorTitle {
+    font-size: 1.15rem;
+    font-weight: 600;
+    color: #1f2937;
+    margin: 0;
+  }
+
+  .errorDetail {
+    color: #6b7280;
+    font-size: 0.875rem;
+    margin: 0 0 0.5rem;
+    max-width: 450px;
+  }
 }

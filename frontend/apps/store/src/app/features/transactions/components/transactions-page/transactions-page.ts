@@ -16,6 +16,7 @@ import {
 import { TransactionsApiService } from '../../services/transactions-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { StoreScrollService } from '../../../../core/services/store-scroll.service';
 
 @Component({
   selector: 'app-transactions-page',
@@ -40,6 +41,7 @@ export class TransactionsPage implements OnInit {
   private authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   protected brandTheme = inject(BrandThemeService);
+  private scrollService = inject(StoreScrollService);
 
   transactions: PaymentApproval[] = [];
   loading = true;
@@ -158,7 +160,7 @@ export class TransactionsPage implements OnInit {
   onPageChange(event: PaginatorState) {
     const page = (event.page ?? 0) + 1;
     this.fetchTransactions(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    this.scrollService.scrollToTop('smooth');
   }
 
   onFilterChange() {
