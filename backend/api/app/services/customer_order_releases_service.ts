@@ -322,6 +322,111 @@ export class CustomerOrderReleasesService {
         formItem.useTransaction(trx)
         await formItem.save()
 
+        // Persist allocation(s) from inventory receipts to this release item.
+        // We select candidate receipt lines (inventory_order_items) for the same
+        // variation and warehouse, lock them FOR UPDATE to avoid concurrent allocation
+        // races, then consume available received quantities.
+        try {
+          const receiptRowsResult = await trx.rawQuery(
+            `SELECT ioi.id, COALESCE(ioi.received, ioi.expected_amount, 0) as received, ioi.variation_id
+             FROM inventory_order_items as ioi
+             JOIN inventory_orders as io ON io.id = ioi.inventory_order_id
+             WHERE io.warehouse_id = ?
+               AND io.type = 'purchase'
+               AND ioi.variation_id = ?
+             ORDER BY ioi.created_at ASC
+             FOR UPDATE`,
+            [request.warehouseId, orderItem.variationId]
+          )
+
+          const receipts = receiptRowsResult.rows ?? []
+
+          let remaining = releaseQty
+          for (const r of receipts) {
+            if (remaining <= 0) break
+            // compute already allocated quantity for this receipt
+            const allocSumRes = await trx.rawQuery(
+              'SELECT COALESCE(SUM(quantity), 0) as allocated FROM release_allocations WHERE inventory_order_item_id = ? FOR SHARE',
+              [r.id]
+            )
+            const allocated = Number(allocSumRes.rows?.[0]?.allocated ?? 0)
+            const available = Math.max(0, Number(r.received ?? 0) - allocated)
+            if (available <= 0) continue
+            const take = Math.min(available, remaining)
+
+            await trx.rawQuery(
+              'INSERT INTO release_allocations (release_item_id, order_item_id, inventory_order_item_id, quantity, created_at) VALUES (?, ?, ?, ?, ?)',
+              [formItem.id, orderItem.id, r.id, take, new Date()]
+            )
+
+            remaining -= take
+          }
+
+          // If remaining > 0 after attempting allocations, we leave it unallocated.
+          // We still record the release and will rely on unit_cost fallback when computing COGS.
+
+          // Ensure customer_order_items.unit_cost is set if not present: use weighted
+          // allocations' receipt prices when available, else fallback to variation.buying_price.
+          const existingUnitCostRes = await trx.rawQuery(
+            'SELECT unit_cost FROM customer_order_items WHERE id = ?',
+            [orderItem.id]
+          )
+          const existingUnitCost = existingUnitCostRes.rows?.[0]?.unit_cost
+          if (existingUnitCost === null || existingUnitCost === undefined) {
+            // try to compute weighted cost from allocations joined to any known source price
+            const allocCostRes = await trx.rawQuery(
+              `SELECT ra.quantity, ioi.id as receipt_id, ioi.expected_amount, ioi.received
+               FROM release_allocations ra
+               JOIN inventory_order_items ioi ON ioi.id = ra.inventory_order_item_id
+               WHERE ra.order_item_id = ?`,
+              [orderItem.id]
+            )
+            const allocRows = allocCostRes.rows ?? []
+            // In current schema inventory_order_items do not store unit price; fall back to variation.buying_price
+            let totalQty = 0
+            let sumCostTimesQty = 0
+            if (allocRows.length > 0) {
+              const variationRes = await trx.rawQuery(
+                'SELECT buying_price FROM variations WHERE id = ?',
+                [orderItem.variationId]
+              )
+              const variationBuyingPrice = Number(variationRes.rows?.[0]?.buying_price ?? 0)
+              for (const ar of allocRows) {
+                const q = Number(ar.quantity ?? 0)
+                totalQty += q
+                // Use variation buying_price as proxy for per-receipt price when none exists
+                sumCostTimesQty += variationBuyingPrice * q
+              }
+            }
+
+            if (totalQty > 0) {
+              const weighted = sumCostTimesQty / totalQty
+              await trx.rawQuery(
+                'UPDATE customer_order_items SET unit_cost = ?, cost_source = ? WHERE id = ?',
+                [Number(weighted.toFixed(2)), 'inventory_receipt', orderItem.id]
+              )
+            } else {
+              // fallback to variation buying_price
+              const variationRes2 = await trx.rawQuery(
+                'SELECT buying_price FROM variations WHERE id = ?',
+                [orderItem.variationId]
+              )
+              const buyingPrice = Number(variationRes2.rows?.[0]?.buying_price ?? 0)
+              if (buyingPrice > 0) {
+                await trx.rawQuery(
+                  'UPDATE customer_order_items SET unit_cost = ?, cost_source = ? WHERE id = ?',
+                  [Number(buyingPrice.toFixed(2)), 'variation_avg', orderItem.id]
+                )
+              }
+            }
+          }
+        } catch (err) {
+          logger.warn(
+            { err },
+            'Allocation attempt failed while creating release form; continuing without allocations'
+          )
+        }
+
         logger.info(
           'Added %d quantity of item %d to release form %s',
           releaseQty,

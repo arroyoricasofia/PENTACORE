@@ -4,7 +4,7 @@ import { PurchaseOrderType, SupplyType } from '@pentacore/models'
 export const PurchaseRequisitionItemRequestSchema = z.object({
   variationId: z.coerce.number().int().positive(),
   amount: z.coerce.number().int().positive(),
-  price: z.coerce.number().nonnegative().default(0),
+  price: z.coerce.number().positive('Price must be greater than 0'),
   supply: z.enum(SupplyType).default(SupplyType.GOOD),
 })
 

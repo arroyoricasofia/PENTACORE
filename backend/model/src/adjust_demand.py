@@ -86,7 +86,7 @@ def correct_demand_average(data: pd.DataFrame) -> pd.DataFrame:
     category_store_avg = known.groupby(["category", "store_id", "week_start"])["adjusted_demand"].mean()
     category_avg = known.groupby("category")["adjusted_demand"].mean()
 
-    # Map granular (category × store × week) average first, fall back to category-wide
+
     data["_cs_avg"] = data.set_index(["category", "store_id", "week_start"]).index.map(category_store_avg)
     data["_c_avg"] = data["category"].map(category_avg)
     demand_fill = data["_cs_avg"].fillna(data["_c_avg"])
@@ -94,4 +94,4 @@ def correct_demand_average(data: pd.DataFrame) -> pd.DataFrame:
     fill_mask = missing_mask & demand_fill.notna()
     data.loc[fill_mask, "adjusted_demand"] = demand_fill[fill_mask]
 
-    return data.drop(columns=["_cs_avg", "_c_avg"])
+    return data.drop(columns=["_cs_avg", "_c_avg"])

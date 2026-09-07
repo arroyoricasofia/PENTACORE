@@ -94,8 +94,9 @@ export default class StocksService {
         await this.batches.createBatch(stock, supply, quantity, source, trx)
       }
 
+      let consumedBatches = [] as any[]
       if (quantity < 0) {
-        await this.batches.consumeFromBatches(
+        consumedBatches = await this.batches.consumeFromBatches(
           stock,
           supply,
           Math.abs(quantity),
@@ -108,8 +109,9 @@ export default class StocksService {
         await trx.commit()
       }
 
+      // Audit the stock update (do this after commit to avoid locking issues)
       if (actor) {
-        await this.audit.log(actor, {
+        await this.audit.log(actor ?? null, {
           event: 'inventory.stock_updated',
           auditableType: 'WarehouseStock',
           auditableId: stock.id.toString(),
@@ -118,6 +120,9 @@ export default class StocksService {
           ctx,
         })
       }
+
+      // return consumed batch details to caller when present
+      return consumedBatches
     } catch (error) {
       logger.error('Error updating stock', {
         warehouseId,

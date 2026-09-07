@@ -10,6 +10,7 @@ import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
+import { DatePickerModule } from 'primeng/datepicker';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts';
 import { SalesApiService } from '../../services/sales-api';
@@ -19,7 +20,6 @@ import {
   ProductPerformanceItem,
   ProductChartData,
   OperationalKpiSummary,
-  TopStockoutRiskItem,
 } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
@@ -59,6 +59,7 @@ type RiskStatusFilter =
     InputTextModule,
     ButtonModule,
     PopoverModule,
+    DatePickerModule,
     NgxEchartsDirective,
   ],
   templateUrl: './sales-page.html',
@@ -76,6 +77,31 @@ export class SalesPage implements OnInit {
 
   isLoading = signal(false);
 
+  // ── Export Report state ──────────────────────────────────────────────
+  isExportDownloading = signal(false);
+  exportSelectedWarehouseId = signal<string | undefined>(undefined);
+  exportSelectedQuarter = signal<{ quarter: number; year: number } | undefined>(undefined);
+
+  get exportQuarterOptions(): { label: string; value: { quarter: number; year: number } }[] {
+    const options: { label: string; value: { quarter: number; year: number } }[] = [];
+    const now = new Date();
+    const currentQuarter = Math.ceil((now.getMonth() + 1) / 3);
+    const currentYear = now.getFullYear();
+    // Offer the last 4 completed quarters, sorted from oldest to newest
+    for (let i = 4; i >= 1; i--) {
+      let q = currentQuarter - i;
+      let y = currentYear;
+      if (q <= 0) { q += 4; y -= 1; }
+      const starts = [null, 'Jan 1', 'Apr 1', 'Jul 1', 'Oct 1'];
+      const ends = [null, 'Mar 31', 'Jun 30', 'Sep 30', 'Dec 31'];
+      options.push({
+        label: `Q${q} ${y}  (${starts[q]}, ${y} – ${ends[q]}, ${y})`,
+        value: { quarter: q, year: y },
+      });
+    }
+    return options;
+  }
+
   warehouses = signal<{ label: string; value: string }[]>([]);
   selectedWarehouseId: string | undefined = undefined;
   private _selectedWarehouseId = signal<string | undefined>(undefined);
@@ -87,12 +113,10 @@ export class SalesPage implements OnInit {
     return found?.label ?? 'All Warehouses';
   }
 
-  // Operational KPI signals
-  kpis = signal<OperationalKpiSummary | null>(null);
-  topStockoutRisks = signal<TopStockoutRiskItem[]>([]);
-  topStockoutChartOption = signal<EChartsOption | null>(null);
 
-  // Products Table and Forecast Chart signals
+  kpis = signal<OperationalKpiSummary | null>(null);
+
+
   products = signal<ProductPerformanceWithTrend[]>([]);
   allProducts: ProductPerformanceWithTrend[] = [];
   selectedProduct = signal<ProductPerformanceWithTrend | null>(null);
@@ -101,16 +125,73 @@ export class SalesPage implements OnInit {
   isLoadingForecast = signal(false);
   lastUpdatedLabel = signal<string | null>(null);
 
-  // Timeframe filter for the demand forecast chart
-  timeframeOptions = [
-    { label: '4 Weeks', value: 4 },
-    { label: '4 Months', value: 17 },
-    { label: '1 Year', value: 52 },
-    { label: '2 Years', value: 104 },
-    { label: '5 Years', value: 260 },
-    { label: '10 Years', value: 520 },
+  timelineHorizonOptions = [
+    { label: 'Past 4 Weeks', value: 4 },
+    { label: 'Past 8 Weeks', value: 8 },
+    { label: 'Past 12 Weeks', value: 12 },
+    { label: 'Past 26 Weeks', value: 26 },
+    { label: 'Past 52 Weeks', value: 52 },
   ];
-  selectedTimeframeWeeks = 4;
+  selectedTimelineWeeks = signal<number>(4);
+  selectedStartMonday = signal<Date | null>(null);
+
+  readonly maxSelectableMonday: Date = this.computeCurrentWeekMonday();
+
+  private computeCurrentWeekMonday(): Date {
+    const d = new Date();
+    const day = d.getDay();
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    d.setDate(d.getDate() + diffToMonday);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }
+
+  chartDateError = signal<string | null>(null);
+  readonly today = new Date();
+
+  onTimelinePresetChange(weeks: number): void {
+    this.selectedTimelineWeeks.set(weeks);
+    this.selectedStartMonday.set(null);
+    const product = this.selectedProduct();
+    if (product) {
+      this.loadChartData(product);
+    }
+  }
+
+  onMondaySelected(selectedDate: Date | null, popover?: { hide: () => void }): void {
+    if (!selectedDate) return;
+    const chosen = new Date(selectedDate);
+    const day = chosen.getDay();
+    // Snap to Monday if not Monday
+    const diffToMonday = (day === 0 ? -6 : 1) - day;
+    chosen.setDate(chosen.getDate() + diffToMonday);
+    chosen.setHours(0, 0, 0, 0);
+
+    const nowMonday = this.maxSelectableMonday;
+    const diffMs = nowMonday.getTime() - chosen.getTime();
+    const diffWeeks = Math.max(1, Math.round(diffMs / (7 * 24 * 60 * 60 * 1000)));
+
+    this.selectedStartMonday.set(chosen);
+    this.selectedTimelineWeeks.set(diffWeeks);
+
+    const exists = this.timelineHorizonOptions.some(o => o.value === diffWeeks);
+    if (!exists) {
+      const customLabel = `Custom (${diffWeeks} Wks)`;
+      this.timelineHorizonOptions = [
+        ...this.timelineHorizonOptions.filter(o => !o.label.startsWith('Custom')),
+        { label: customLabel, value: diffWeeks },
+      ];
+    }
+
+    if (popover) {
+      popover.hide();
+    }
+
+    const product = this.selectedProduct();
+    if (product) {
+      this.loadChartData(product);
+    }
+  }
 
   formatCurrency(val: number | null | undefined): string {
     if (val === null || val === undefined || isNaN(val)) return '₱ 0.00';
@@ -128,7 +209,13 @@ export class SalesPage implements OnInit {
     return `₱ ${val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
   }
 
-  // Filters for table
+  formatInventoryValue(): string {
+    const summary = this.kpis();
+    const value = summary?.totalInventoryValueAtCost;
+    if (summary?.isCostComplete === false && !(value && value > 0)) return 'N/A';
+    return this.formatCurrency(value);
+  }
+
   riskStatusOptions: { label: string; value: RiskStatusFilter }[] = [
     { label: 'All Risk Status', value: 'All Risk Status' },
     { label: 'Critical', value: 'Critical' },
@@ -139,12 +226,16 @@ export class SalesPage implements OnInit {
   ];
   selectedRiskFilter = signal<RiskStatusFilter>('All Risk Status');
 
-  movementTypeOptions = [
-    { label: 'All Movement Types', value: 'All', icon: 'pi pi-tag' },
-    { label: 'Fast Moving', value: 'fast moving', icon: 'pi pi-bolt' },
-    { label: 'Slow Moving', value: 'slow moving', icon: 'pi pi-clock' },
+  abcxyzOptions = [
+    { label: 'All ABC/XYZ Classes', value: 'All' },
+    { label: 'A Class', value: 'A' },
+    { label: 'B Class', value: 'B' },
+    { label: 'C Class', value: 'C' },
+    { label: 'X Class', value: 'X' },
+    { label: 'Y Class', value: 'Y' },
+    { label: 'Z Class', value: 'Z' },
   ];
-  selectedMovementFilter = signal<string>('All');
+  selectedAbcxyzFilter = signal<string>('All');
 
   currentPage = signal(0);
   rowsPerPage = 8;
@@ -153,7 +244,7 @@ export class SalesPage implements OnInit {
   filteredProducts = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
     const risk = this.selectedRiskFilter();
-    const movement = this.selectedMovementFilter();
+    const abcxyz = this.selectedAbcxyzFilter();
     return this.products().filter(p => {
       const matchesSearch =
         !query ||
@@ -161,16 +252,19 @@ export class SalesPage implements OnInit {
         (p.productName && p.productName.toLowerCase().includes(query)) ||
         (p.variantName && p.variantName.toLowerCase().includes(query));
       const matchesRisk = risk === 'All Risk Status' || p.riskStatus === risk;
-      const matchesMovement =
-        movement === 'All' ||
-        (p.movementType && p.movementType.toLowerCase() === movement.toLowerCase());
-      return matchesSearch && matchesRisk && matchesMovement;
+      const matchesAbcxyz =
+        abcxyz === 'All' ||
+        (p.abcxyz &&
+          (abcxyz === 'A' || abcxyz === 'B' || abcxyz === 'C'
+            ? p.abcxyz.startsWith(abcxyz)
+            : p.abcxyz.endsWith(abcxyz)));
+      return matchesSearch && matchesRisk && matchesAbcxyz;
     });
   });
 
   activeFilterCount = computed(() => {
     let count = 0;
-    if (this.selectedMovementFilter() !== 'All') count++;
+    if (this.selectedAbcxyzFilter() !== 'All') count++;
     if (this.selectedRiskFilter() !== 'All Risk Status') count++;
     return count;
   });
@@ -214,26 +308,28 @@ export class SalesPage implements OnInit {
 
   refreshAllData(): void {
     this.loadOperationalKpis();
-    this.loadTopStockoutRisks();
     this.loadPerformance();
-    this.updateTimestamp();
   }
 
   loadData(): void {
     this.refreshAllData();
   }
 
-  private updateTimestamp(): void {
-    const dt = new Date();
-    this.lastUpdatedLabel.set(
-      dt.toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    );
+  private updateTimestamp(computedAt?: string | null): void {
+    if (computedAt) {
+      const dt = new Date(computedAt);
+      this.lastUpdatedLabel.set(
+        dt.toLocaleString('en-US', {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit',
+        })
+      );
+    } else {
+      this.lastUpdatedLabel.set(null);
+    }
   }
 
   loadOperationalKpis(): void {
@@ -241,17 +337,6 @@ export class SalesPage implements OnInit {
     this.salesApi.getOperationalKpis(storeId ? { warehouseId: storeId } : undefined).subscribe({
       next: kpis => this.kpis.set(kpis),
       error: err => console.error('Failed to load operational KPIs', err),
-    });
-  }
-
-  loadTopStockoutRisks(): void {
-    const storeId = this._selectedWarehouseId();
-    this.salesApi.getTopStockoutRisks(storeId ? { warehouseId: storeId, limit: 5 } : { limit: 5 }).subscribe({
-      next: items => {
-        this.topStockoutRisks.set(items);
-        this.buildTopStockoutChart(items);
-      },
-      error: err => console.error('Failed to load top stockout risks', err),
     });
   }
 
@@ -269,7 +354,9 @@ export class SalesPage implements OnInit {
         this.products.set(withTrend);
         this.isLoading.set(false);
 
-        // Auto-select first item if none selected
+        const latestComputedAt = items.find(i => i.lastComputedAt)?.lastComputedAt;
+        this.updateTimestamp(latestComputedAt);
+
         if (withTrend.length > 0 && !this.selectedProduct()) {
           this.selectedProduct.set(withTrend[0]);
           this.loadChartData(withTrend[0]);
@@ -282,168 +369,18 @@ export class SalesPage implements OnInit {
     });
   }
 
-  buildTopStockoutChart(items: TopStockoutRiskItem[]): void {
-    // Strictly filter for items that actually contribute to stockout cost
-    const contributing = (items || []).filter(
-      i => (i.stockoutCostAtRisk || 0) > 0 && (i.projectedDeficit || 0) > 0
-    );
-
-    if (contributing.length === 0) {
-      this.topStockoutChartOption.set(null);
-      return;
-    }
-
-    // Reverse so highest cost item is at the top of the horizontal bar chart
-    const reversed = [...contributing].reverse();
-    const productLabels = reversed.map(i => i.productLabel);
-    const costValues = reversed.map(i => i.stockoutCostAtRisk);
-    const deficits = reversed.map(i => i.projectedDeficit);
-
-    const option: EChartsOption = {
-      tooltip: {
-        trigger: 'axis',
-        axisPointer: { type: 'shadow' },
-        backgroundColor: '#ffffff',
-        borderColor: '#e2e8f0',
-        borderWidth: 1,
-        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
-        textStyle: { color: '#0f172a', fontSize: 12 },
-        formatter: (params: unknown) => {
-          const p = Array.isArray(params) ? (params[0] as EChartsTooltipParam) : (params as EChartsTooltipParam);
-          const index = reversed.findIndex(
-            (_, idx) => productLabels[idx] === p.axisValue || idx === p.dataIndex
-          );
-          const item = reversed[index >= 0 ? index : 0];
-          if (!item) return '';
-
-          return `
-            <div style="font-family: inherit; font-size: 0.85rem; padding: 4px;">
-              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
-                <span style="color: #ef4444; font-weight: 600;">Stockout Cost at Risk:</span>
-                <strong style="color: #0f172a;">₱ ${item.stockoutCostAtRisk.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
-                <span style="color: #64748b;">Projected Deficit:</span>
-                <strong style="color: #dc2626;">${Math.round(item.projectedDeficit)} units</strong>
-              </div>
-              <div style="display: flex; justify-content: space-between; gap: 1.5rem; margin-bottom: 3px;">
-                <span style="color: #64748b;">4-Week P50 Demand:</span>
-                <span style="color: #0f172a;">${Math.round(item.projectedDemand4w)} units</span>
-              </div>
-              <div style="display: flex; justify-content: space-between; gap: 1.5rem;">
-                <span style="color: #64748b;">Inventory Position:</span>
-                <span style="color: #0f172a;">${Math.round(item.inventoryPosition)} units</span>
-              </div>
-            </div>
-          `;
-        },
-      },
-      grid: {
-        left: '3%',
-        right: '25%',
-        bottom: '8%',
-        top: '6%',
-        containLabel: true,
-      },
-      xAxis: {
-        type: 'value',
-        name: 'Cost at Risk (₱)',
-        nameLocation: 'middle',
-        nameGap: 28,
-        nameTextStyle: {
-          color: 'var(--surface-600)',
-          fontWeight: 600,
-          fontSize: 11,
-        },
-        axisLabel: {
-          formatter: (val: number) => `₱${val >= 1000 ? (val / 1000).toFixed(0) + 'k' : val}`,
-          color: 'var(--surface-500)',
-          fontSize: 11,
-        },
-        splitLine: {
-          lineStyle: {
-            color: 'var(--surface-100)',
-            type: 'dashed',
-          },
-        },
-      },
-      yAxis: {
-        type: 'category',
-        name: 'Product / Variant',
-        nameLocation: 'end',
-        nameTextStyle: {
-          color: 'var(--surface-600)',
-          fontWeight: 600,
-          fontSize: 11,
-        },
-        data: productLabels,
-        axisLabel: {
-          color: 'var(--surface-700)',
-          fontWeight: 500,
-          fontSize: 12,
-          width: 120,
-          overflow: 'break',
-        },
-        axisTick: { show: false },
-        axisLine: { lineStyle: { color: 'var(--surface-200)' } },
-      },
-      series: [
-        {
-          name: 'Stockout Cost at Risk',
-          type: 'bar',
-          barWidth: '45%',
-          data: costValues,
-          itemStyle: {
-            color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
-              { offset: 0, color: '#f87171' },
-              { offset: 1, color: '#ef4444' },
-            ]),
-            borderRadius: [0, 4, 4, 0],
-          },
-          label: {
-            show: true,
-            position: 'right',
-            formatter: (params: unknown) => {
-              const p = params as EChartsTooltipParam;
-              const deficit = deficits[p.dataIndex ?? 0];
-              const cost = costValues[p.dataIndex ?? 0];
-              const costFormatted = `₱ ${(cost || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-              const deficitBadge = deficit > 0 ? `   [${Math.round(deficit)} units to reorder]` : '';
-              return `${costFormatted}${deficitBadge}`;
-            },
-            color: '#0f172a',
-            fontWeight: 600,
-            fontSize: 11,
-          },
-        },
-      ],
-    };
-
-    this.topStockoutChartOption.set(option);
-  }
-
   onSearchChange(): void {
     this.currentPage.set(0);
   }
 
   resetFilters(): void {
     this.selectedRiskFilter.set('All Risk Status');
-    this.selectedMovementFilter.set('All');
+    this.selectedAbcxyzFilter.set('All');
     this.currentPage.set(0);
   }
 
-  getMovementIcon(type?: string | null): string {
-    if (type && type.toLowerCase() === 'slow moving') {
-      return 'pi pi-clock';
-    }
-    return 'pi pi-bolt';
-  }
-
-  getMovementTooltip(type?: string | null): string {
-    if (type && type.toLowerCase() === 'slow moving') {
-      return 'Slow Moving';
-    }
-    return 'Fast Moving';
+  getAbcxyzClass(abcxyz?: string): string {
+    return abcxyz ? `abcxyz-${abcxyz.toLowerCase()}` : 'abcxyz-unknown';
   }
 
   onProductSelect(event: { data?: unknown }): void {
@@ -454,19 +391,17 @@ export class SalesPage implements OnInit {
     }
   }
 
-  onTimeframeChange(): void {
-    const product = this.selectedProduct();
-    if (product) {
-      this.loadChartData(product);
-    }
-  }
-
   loadChartData(product: ProductPerformanceWithTrend): void {
     this.isLoadingForecast.set(true);
     const storeId = this._selectedWarehouseId();
+    const params: Parameters<typeof this.salesApi.getChartData>[0] = {
+      skuId: product.skuId,
+      storeId,
+      historicalWeeks: this.selectedTimelineWeeks(),
+    };
 
     this.salesApi
-      .getChartData({ skuId: product.skuId, storeId, historicalWeeks: this.selectedTimeframeWeeks })
+      .getChartData(params)
       .subscribe({
         next: data => {
           this.chartData.set(data);
@@ -478,6 +413,10 @@ export class SalesPage implements OnInit {
           this.isLoadingForecast.set(false);
         },
       });
+  }
+
+  getIntervalLabel(): string {
+    return 'Weeks';
   }
 
   buildEChartsOptions(product: ProductPerformanceWithTrend, data: ProductChartData): void {
@@ -499,31 +438,22 @@ export class SalesPage implements OnInit {
 
     const historicalData: (number | null)[] = [
       ...data.historicalDemand.map(h => h.actualDemand),
-      ...Array(foreLen).fill(null),
+      ...data.forecastDemand.map(() => null),
     ];
-
-    const lastHistVal = histLen > 0 ? data.historicalDemand[histLen - 1].actualDemand : null;
+    const lastHistActual = histLen > 0 ? data.historicalDemand[histLen - 1].actualDemand : null;
 
     const p50Data: (number | null)[] = [
-      ...data.historicalDemand.map((h, i) => {
-        if (h.p50 != null) return h.p50;
-        return i === histLen - 1 ? lastHistVal : null;
-      }),
+      ...data.historicalDemand.map((_, idx) => (idx === histLen - 1 ? lastHistActual : null)),
       ...data.forecastDemand.map(f => f.p50),
     ];
-
     const p10Data: (number | null)[] = [
-      ...data.historicalDemand.map(h => (h.p10 != null ? h.p10 : null)),
+      ...data.historicalDemand.map((_, idx) => (idx === histLen - 1 ? lastHistActual : null)),
       ...data.forecastDemand.map(f => f.p10),
     ];
-
     const p90DeltaData: (number | null)[] = [
-      ...data.historicalDemand.map(h =>
-        h.p10 != null && h.p90 != null ? Math.max(0, h.p90 - h.p10) : null
-      ),
+      ...data.historicalDemand.map((_, idx) => (idx === histLen - 1 ? 0 : null)),
       ...data.forecastDemand.map(f => Math.max(0, f.p90 - f.p10)),
     ];
-
     const rawP10: (number | null)[] = [
       ...data.historicalDemand.map(h => h.p10 ?? null),
       ...data.forecastDemand.map(f => f.p10),
@@ -550,13 +480,13 @@ export class SalesPage implements OnInit {
 
           for (const item of items) {
             if (!item.seriesName) continue;
-            if (['P10 Base', 'P90 Delta Band'].includes(item.seriesName)) continue;
+            if (['Low Demand Base', 'Demand Range [Low–High]'].includes(item.seriesName)) continue;
             if (item.value === null || item.value === undefined) continue;
 
             if (item.seriesName === 'Actual Sales') {
               const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
               res += `<div style="margin-bottom:3px;"><span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#4f46e5'};"></span>${item.seriesName}: <strong style="color:#0f172a;">${val} units</strong></div>`;
-            } else if (item.seriesName === 'P50 Median Forecast') {
+            } else if (item.seriesName === 'Expected Demand' && axisIndex >= histLen) {
               const val = typeof item.value === 'number' ? Math.round(item.value).toLocaleString() : item.value;
               const p10Val = axisIndex >= 0 && rawP10[axisIndex] != null ? Math.round(rawP10[axisIndex]!).toLocaleString() : null;
               const p90Val = axisIndex >= 0 && rawP90[axisIndex] != null ? Math.round(rawP90[axisIndex]!).toLocaleString() : null;
@@ -565,10 +495,10 @@ export class SalesPage implements OnInit {
                 `<span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:${item.color ?? '#8b5cf6'};"></span>` +
                 `Expected Demand: <span style="font-size:1.05em;font-weight:700;color:#0f172a;">${val} units</span></div>`;
               if (p10Val !== null) {
-                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">Conservative Bound (P10): <span style="color:#334155;">${p10Val} units</span></div>`;
+                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">Low Demand (P10): <span style="color:#334155;">${p10Val} units</span></div>`;
               }
               if (p90Val !== null) {
-                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">Optimistic Bound (P90): <span style="color:#334155;">${p90Val} units</span></div>`;
+                res += `<div style="padding-left:16px;color:#64748b;font-size:0.85em;">High Demand (P90): <span style="color:#334155;">${p90Val} units</span></div>`;
               }
             }
           }
@@ -578,9 +508,9 @@ export class SalesPage implements OnInit {
       legend: {
         data: [
           { name: 'Actual Sales' },
-          { name: 'P50 Median Forecast' },
+          { name: 'Expected Demand' },
           {
-            name: 'Confidence Interval [P10–P90]',
+            name: 'Demand Range [Low–High]',
             itemStyle: { color: 'rgba(139, 92, 246, 0.3)' },
           },
         ],
@@ -598,7 +528,7 @@ export class SalesPage implements OnInit {
         type: 'category',
         boundaryGap: false,
         data: xLabels,
-        name: 'Timeline (Weeks)',
+        name: `Timeline (${this.getIntervalLabel()})`,
         nameLocation: 'middle',
         nameGap: 34,
         nameTextStyle: { color: 'var(--surface-600)', fontSize: 12, fontWeight: 600 },
@@ -639,7 +569,7 @@ export class SalesPage implements OnInit {
           z: 3,
         },
         {
-          name: 'P50 Median Forecast',
+          name: 'Expected Demand',
           type: 'line',
           data: p50Data,
           smooth: true,
@@ -651,7 +581,7 @@ export class SalesPage implements OnInit {
           z: 3,
         },
         {
-          name: 'P10 Base',
+          name: 'Low Demand Base',
           type: 'line',
           data: p10Data,
           lineStyle: { opacity: 0, width: 0 },
@@ -662,7 +592,7 @@ export class SalesPage implements OnInit {
           z: 1,
         },
         {
-          name: 'Confidence Interval [P10–P90]',
+          name: 'Demand Range [Low–High]',
           type: 'line',
           data: p90DeltaData,
           lineStyle: { opacity: 0, width: 0 },
@@ -749,5 +679,45 @@ export class SalesPage implements OnInit {
 
   onPageChange(event: PaginatorState): void {
     this.currentPage.set(event.page ?? 0);
+  }
+
+  onExportPopoverOpen(): void {
+    // Pre-select warehouse to the currently selected one
+    this.exportSelectedWarehouseId.set(this._selectedWarehouseId());
+    // Do not set a default quarter selection; require explicit user choice
+    this.exportSelectedQuarter.set(undefined);
+  }
+
+  downloadReport(exportPopover: { hide: () => void }): void {
+    const warehouseId = this.exportSelectedWarehouseId();
+    const qv = this.exportSelectedQuarter();
+    if (!warehouseId || !qv) return;
+
+    this.isExportDownloading.set(true);
+    this.salesApi
+      .downloadQuarterlyReport({ warehouseId, quarter: qv.quarter, year: qv.year })
+      .subscribe({
+        next: (blob) => {
+          const warehouseLabel =
+            this.warehouses().find(w => w.value === warehouseId)?.label ?? 'warehouse';
+          const slug = warehouseLabel
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '_')
+            .replace(/^_|_$/, '');
+          const filename = `quarterly_sales_profitability_${slug}_${qv.year}_Q${qv.quarter}.csv`;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          this.isExportDownloading.set(false);
+          exportPopover.hide();
+        },
+        error: (err) => {
+          console.error('Failed to download quarterly report', err);
+          this.isExportDownloading.set(false);
+        },
+      });
   }
 }

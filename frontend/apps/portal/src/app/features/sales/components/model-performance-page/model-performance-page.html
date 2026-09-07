@@ -1,7 +1,5 @@
 <div class="model-page">
-  <!-- ═══════════════════════════════════════════════════════════════
-       Page Header
-  ═══════════════════════════════════════════════════════════════ -->
+
   <div class="page-header">
     <div class="page-header__text">
       <h1 class="page-header__title">
@@ -17,28 +15,17 @@
         <span class="meta-item">
           <i class="pi pi-clock"></i>
           Last Updated:
-          @if (championMetrics()?.lastUpdated) {
-            {{ formatRunDate(championMetrics()!.lastUpdated!) }}
+          @if (latestRunDate()) {
+            {{ formatRunDate(latestRunDate()!) }}
           } @else {
             —
           }
         </span>
       </div>
     </div>
-    <p-button
-            [outlined]="true"
-            severity="secondary"
-            class="refresh-btn"
-            icon="pi pi-refresh"
-            label="Refresh"
-            [loading]="isLoading()"
-            (click)="loadAnalytics()"
-    />
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       Model Reliability Metrics — 3 Stat Cards Row
-  ═══════════════════════════════════════════════════════════════ -->
+
   @if (isLoading()) {
     <div class="skeleton-cards">
       @for (i of [1, 2, 3]; track i) {
@@ -47,11 +34,8 @@
     </div>
   } @else {
     <div class="stats-row">
-      <!-- wMAPE -->
+
       <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--indigo">
-          <i class="pi pi-chart-bar"></i>
-        </div>
         <div class="stat-card__body">
           <span class="stat-card__label">
             wMAPE
@@ -70,11 +54,8 @@
         </div>
       </div>
 
-      <!-- Coverage Rate -->
+
       <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--green">
-          <i class="pi pi-shield"></i>
-        </div>
         <div class="stat-card__body">
           <span class="stat-card__label">
             Coverage Rate (PICP)
@@ -93,11 +74,8 @@
         </div>
       </div>
 
-      <!-- Pinball Loss -->
+
       <div class="stat-card">
-        <div class="stat-card__icon stat-card__icon--amber">
-          <i class="pi pi-bolt"></i>
-        </div>
         <div class="stat-card__body">
           <span class="stat-card__label">
             Pinball Loss
@@ -118,9 +96,7 @@
     </div>
   }
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       Section 1: 4-Step Forecast Horizon Coverage (Full Width)
-  ═══════════════════════════════════════════════════════════════ -->
+
   <div class="chart-card">
     <div class="chart-card__header">
       <div>
@@ -141,9 +117,7 @@
     }
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       Section 2: Production Champion Accuracy Progression (Full Width)
-  ═══════════════════════════════════════════════════════════════ -->
+
   <div class="chart-card">
     <div class="chart-card__header">
       <div>
@@ -169,9 +143,7 @@
     }
   </div>
 
-  <!-- ═══════════════════════════════════════════════════════════════
-       Section 3: Pipeline Run Log Table
-  ═══════════════════════════════════════════════════════════════ -->
+
   <div class="log-card">
     <div class="log-card__header">
       <div class="log-card__header-left">
@@ -191,7 +163,7 @@
         ></p-button>
       </div>
 
-      <!-- Unified Table Filter Popover -->
+
       <p-popover #filterOp>
         <div class="filter-popover-content">
           <div class="filter-popover-header">
@@ -275,13 +247,14 @@
           <th class="col-pinball">Pinball</th>
           <th class="col-mode">Mode</th>
           <th class="col-status">Status</th>
+          <th class="col-download">Download</th>
         </tr>
       </ng-template>
       <ng-template pTemplate="body" let-run>
         <tr class="log-row">
           <td class="col-date text-muted text-sm">{{ formatRunDate(run.startedAt) }}</td>
           <td class="col-wmape">
-            @if (run.validationWmape !== null) {
+            @if (run.trainingType !== 'live_inference_only' && run.validationWmape !== null) {
               <span class="metric-value">
                 {{ run.validationWmape.toFixed(2) }}%
               </span>
@@ -290,7 +263,7 @@
             }
           </td>
           <td class="col-coverage">
-            @if (run.validationCoverageRate !== null) {
+            @if (run.trainingType !== 'live_inference_only' && run.validationCoverageRate !== null) {
               <span class="metric-value">
                 {{ run.validationCoverageRate.toFixed(1) }}%
               </span>
@@ -299,7 +272,7 @@
             }
           </td>
           <td class="col-pinball">
-            @if (run.validationPinballLoss !== null) {
+            @if (run.trainingType !== 'live_inference_only' && run.validationPinballLoss !== null) {
               <span class="metric-value">
                 {{ run.validationPinballLoss.toFixed(4) }}
               </span>
@@ -321,11 +294,26 @@
               {{ run.status | titlecase }}
             </span>
           </td>
+          <td class="col-download">
+            @if (run.status === 'success') {
+              <p-button
+                icon="pi pi-download"
+                label="Preprocessed Dataset (CSV)"
+                [outlined]="true"
+                size="small"
+                severity="secondary"
+                (click)="downloadRunDataset(run.id)"
+                [loading]="downloadingRunId() === run.id"
+              />
+            } @else {
+              <span class="text-muted">—</span>
+            }
+          </td>
         </tr>
       </ng-template>
       <ng-template pTemplate="emptymessage">
         <tr>
-          <td colspan="6" class="empty-state">
+          <td colspan="7" class="empty-state">
             <i class="pi pi-database"></i>
             <p>No pipeline runs found for the selected filters.</p>
           </td>

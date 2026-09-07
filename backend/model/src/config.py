@@ -10,11 +10,11 @@ main.py, and any future modules without repetition.
 
 from pathlib import Path
 
-# ---------------------------------------------------------------------------
-# Directory Paths
-# ---------------------------------------------------------------------------
 
-BASE_DIR: Path = Path(__file__).resolve().parent.parent   # backend/model/
+
+
+
+BASE_DIR: Path = Path(__file__).resolve().parent.parent
 RAW_DIR: Path = BASE_DIR / "data" / "raw"
 PROCESSED_DIR: Path = BASE_DIR / "data" / "processed"
 MODELS_DIR: Path = BASE_DIR / "models"
@@ -22,23 +22,33 @@ MODELS_DIR: Path = BASE_DIR / "models"
 PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
 MODELS_DIR.mkdir(parents=True, exist_ok=True)
 
-# ---------------------------------------------------------------------------
-# Forecasting Constants
-# ---------------------------------------------------------------------------
+# ── Dataset export filenames ──────────────────────────────────────────────────
+# Rolling current snapshot — always overwritten with the latest live state.
+ROLLING_DATASET_FILENAME: str = "latest_weekly_demand.csv"
 
-FORECAST_HORIZON: int = 4   # number of weeks ahead to predict
+# Versioned immutable snapshot — tied to the pipeline_runs.id of the producing run.
+# Format: latest_weekly_demand_run_{run_id}.csv
+VERSIONED_DATASET_TEMPLATE: str = "latest_weekly_demand_run_{run_id}.csv"
 
-# Quantile levels for the three-booster ensemble.
-# P10 = conservative (low) estimate, P50 = median, P90 = safety-stock ceiling.
+
+
+
+
+FORECAST_HORIZON: int = 4
+
+
+
 QUANTILES: list[float] = [0.10, 0.50, 0.90]
 
-# ---------------------------------------------------------------------------
-# Feature & Target Columns
-# ---------------------------------------------------------------------------
+
+
+
 
 FEATURE_COLS: list[str] = [
     "month", "quarter", "week_of_year", "is_holiday_week",
     "category_code", "store_code",
+    # Point-in-time historical ABC/XYZ features (computed per week, no future leakage)
+    "abc_code", "xyz_code", "cv_demand_12w", "cogs_share_percent", "is_class_transition",
     "demand_lag_1", "demand_lag_2", "demand_lag_3", "demand_lag_4",
     "demand_lag_8", "demand_lag_12",
     "lag_1_stockout_rate", "lag_1_is_promo",
@@ -52,12 +62,12 @@ FEATURE_COLS: list[str] = [
 
 TARGET_COL: str = "adjusted_demand"
 
-# ---------------------------------------------------------------------------
-# LightGBM Hyperparameters
-# ---------------------------------------------------------------------------
 
-# Base LightGBM params shared across all quantile models.
-# `alpha` is intentionally absent — train_model() injects it per quantile.
+
+
+
+
+
 LGBM_PARAMS: dict = {
     "objective": "quantile",
     "metric": "quantile",
@@ -76,17 +86,17 @@ LGBM_PARAMS: dict = {
 LGBM_NUM_BOOST_ROUND: int = 1000
 LGBM_EARLY_STOPPING_ROUNDS: int = 50
 
-# ---------------------------------------------------------------------------
-# Champion-Challenger Model Promotion Thresholds
-# ---------------------------------------------------------------------------
 
-# Challenger is promoted if its wMAPE is lower than or within this margin of Champion's
+
+
+
+
 SWAP_WMAPE_TOLERANCE_PCT: float = 0.5
 
-# PICP coverage rate acceptable window (target: 80-90%, tolerance 75-92%)
+
 TARGET_COVERAGE_MIN: float = 75.0
 TARGET_COVERAGE_MAX: float = 92.0
 
-# Max allowable pinball loss drift before rejecting Challenger (2%)
+
 PINBALL_LOSS_MAX_DRIFT: float = 0.02
 

@@ -19,9 +19,9 @@ export default class SupplierStock extends BaseModel {
   declare status: string
 
   @column({
-    consume: (value) => Number.parseFloat(value),
+    consume: (value) => (value === null || value === undefined ? null : Number.parseFloat(value)),
   })
-  declare price: number
+  declare price: number | null
 
   @column()
   declare quantityPromised: number | null

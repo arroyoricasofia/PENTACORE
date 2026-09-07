@@ -58,12 +58,11 @@ describe('SalesPage', () => {
     getOperationalKpis: vi.fn().mockReturnValue(
       of({
         totalInventoryValueAtCost: 0,
-        stockoutCostAtRisk: 0,
-        stockoutRatePct: 0,
-        orderFillRatePct: 0,
+        isCostComplete: true,
+        missingCostVariationCount: 0,
+        missingCostUnits: 0,
       })
     ),
-    getTopStockoutRisks: vi.fn().mockReturnValue(of([])),
   };
 
   const productApiMock = {
@@ -100,4 +99,26 @@ describe('SalesPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   }, 30000);
+
+  it('formats a complete inventory cost value', () => {
+    component.kpis.set({
+      totalInventoryValueAtCost: 54500,
+      isCostComplete: true,
+      missingCostVariationCount: 0,
+      missingCostUnits: 0,
+    });
+
+    expect(component.formatInventoryValue()).toBe('₱ 54,500.00');
+  });
+
+  it('shows N/A when no covered inventory cost exists', () => {
+    component.kpis.set({
+      totalInventoryValueAtCost: 0,
+      isCostComplete: false,
+      missingCostVariationCount: 1,
+      missingCostUnits: 10,
+    });
+
+    expect(component.formatInventoryValue()).toBe('N/A');
+  });
 });

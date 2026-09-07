@@ -12,7 +12,6 @@ import {
   ModelReliabilityAnalyticsResponse,
   PipelineRunLogQuery,
   OperationalKpiSummary,
-  TopStockoutRiskItem,
 } from '@pentacore/models';
 import type { UpdateStockLevelsRequest } from '@pentacore/validators';
 
@@ -28,7 +27,7 @@ export class SalesApiService {
     return this.http.get<ProductPerformanceItem[]>(`${this.base}/performance`, { params: httpParams });
   }
 
-  getChartData(params: { skuId: string; storeId?: string; historicalWeeks?: number }): Observable<ProductChartData> {
+  getChartData(params: { skuId: string; storeId?: string; historicalWeeks?: number; startDate?: string; endDate?: string; interval?: 'daily' | 'weekly' | 'monthly' }): Observable<ProductChartData> {
     const httpParams = createParams(params);
     return this.http.get<ProductChartData>(`${this.base}/chart-data`, { params: httpParams });
   }
@@ -77,9 +76,24 @@ export class SalesApiService {
     return this.http.get<OperationalKpiSummary>(`${this.base}/operational-kpis`, { params: httpParams });
   }
 
-  getTopStockoutRisks(params?: { warehouseId?: string; limit?: number }): Observable<TopStockoutRiskItem[]> {
+  downloadPreprocessedDataset(runId?: number): Observable<Blob> {
+    const httpParams = createParams(runId !== undefined ? { runId } : undefined);
+    return this.http.get(`${this.base}/dataset/download`, {
+      params: httpParams,
+      responseType: 'blob',
+    });
+  }
+
+  downloadQuarterlyReport(params: {
+    warehouseId: string;
+    quarter?: number;
+    year?: number;
+  }): Observable<Blob> {
     const httpParams = createParams(params);
-    return this.http.get<TopStockoutRiskItem[]>(`${this.base}/top-stockout-risks`, { params: httpParams });
+    return this.http.get(`${this.base}/reports/quarterly-sales`, {
+      params: httpParams,
+      responseType: 'blob',
+    });
   }
 }
 

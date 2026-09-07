@@ -1,14 +1,30 @@
 export interface ProductPerformanceItem {
+    variationId?: number;
     skuId: string;
     variantName: string | null;
     productName: string | null;
     movementType?: string | null;
+    abcxyz?: string;
+    totalNext4WkDemand: number;
     storeId: string;
     storeName: string | null;
     inventoryPosition: number;
     onHandStock: number;
     onOrderStock: number;
     riskStatus: 'Critical' | 'High Risk' | 'Moderate Risk' | 'Stable' | 'Overstock';
+    riskBaseStatus?: 'Critical' | 'High Risk' | 'Moderate Risk' | 'Stable' | 'Overstock';
+    riskDirection?: 'under' | 'over' | 'neutral';
+    turnoverAdjustment?: number;
+    abcxyzDelta?: number;
+    rawRisk?: number;
+    finalRisk?: number;
+    baseRisk?: number;
+    skuTurnover90d?: number | null;
+    isCostComplete?: boolean;
+    categoryName?: string | null;
+    supplierName?: string | null;
+    reservedStock?: number;
+    lastComputedAt?: string | null;
     skuMae: number | null;
     skuRmse: number | null;
 
@@ -26,7 +42,6 @@ export interface ProductPerformanceItem {
     daysOfSupply: number | null;
     safetyStockDays: number | null;
     safetyStockStatus: 'optimal' | 'critical' | 'lean' | 'excess' | null;
-    stockoutCostAtRisk: number;
     leadTimeDays: number;
     forecastSumP10: number;
     forecastSumP50: number;
@@ -39,23 +54,20 @@ export interface ProductPerformanceItem {
 
 export interface OperationalKpiSummary {
     totalInventoryValueAtCost: number;
-    stockoutCostAtRisk: number;
-    stockoutRatePct: number;
-    orderFillRatePct: number;
-}
-
-export interface TopStockoutRiskItem {
-    skuId: string;
-    variantName: string;
-    productName: string;
-    productLabel: string;
-    storeId: string;
-    storeName: string;
-    projectedDemand4w: number;
-    inventoryPosition: number;
-    projectedDeficit: number;
-    stockoutCostAtRisk: number;
-    warehousePrice: number;
+    isCostComplete: boolean;
+    missingCostVariationCount: number;
+    missingCostUnits: number;
+    quarterlyInventoryTurnover?: {
+        periodLabel: string;
+        periodStart: string;
+        periodEnd: string;
+        turnover: number | null;
+        cogs: number;
+        avgInventory: number;
+        isComplete: boolean;
+        missingCostVariationCount: number;
+        missingCostUnits: number;
+    };
 }
 
 

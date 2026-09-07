@@ -45,4 +45,4 @@ def get_extreme(series: pd.Series) -> float:
     Returns:
         Extreme upper fence value as a float.
     """
-    return compute_iqr_fence(series, multiplier=3.0)
+    return compute_iqr_fence(series, multiplier=3.0)

@@ -7,6 +7,8 @@ import {
 } from '@pentacore/validators'
 import { PurchaseRequisitionStatus, FileResourceType, FileType } from '@pentacore/models'
 import PurchaseRequisition from '#models/purchase_requisition'
+import Variation from '#models/variation'
+import SupplierStock from '#models/supplier_stock'
 import db from '@adonisjs/lucid/services/db'
 import logger from '@adonisjs/core/services/logger'
 import { FilesService } from '#services/files_service'
@@ -18,12 +20,14 @@ import AuditService from '#services/audit_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
+import SupplierStockService from '#services/supplier_stock_service'
 
 @inject()
 export default class PurchaseRequisitionsService {
   constructor(
     protected audit: AuditService,
-    protected filesService: FilesService
+    protected filesService: FilesService,
+    protected supplierStockService: SupplierStockService
   ) {}
   async index(request: PurchaseRequisitionIndexRequest) {
     const startedAt = Date.now()
@@ -161,6 +165,34 @@ export default class PurchaseRequisitionsService {
     })
 
     try {
+      // A PO line may provide the first supplier quote for a new variation.
+      // The supplier service updates only price/updater on existing commitments,
+      // preserving status and promised quantity from other workflows.
+      if (data.supplierId) {
+        const variationIds = [...new Set(data.items.map((item) => item.variationId))]
+        const variations = await Variation.query({ client: trx })
+          .whereIn('id', variationIds)
+          .select('id', 'buyingPrice')
+        const buyingPrices = new Map(
+          variations.map((variation) => [variation.id, Number(variation.buyingPrice)])
+        )
+
+        for (const item of data.items) {
+          const price = Number(item.price)
+          if (price > 0 && !(buyingPrices.get(item.variationId)! > 0)) {
+            await this.supplierStockService.upsertSupplierStockFromPo(
+              item.variationId,
+              data.supplierId,
+              price,
+              userId,
+              trx
+            )
+          }
+        }
+      }
+
+      await this.ensureItemsHaveBuyingPrices(data.items, data.supplierId ?? null, trx)
+
       const requisition = await PurchaseRequisition.create(
         {
           name: generatedName,
@@ -240,6 +272,44 @@ export default class PurchaseRequisitionsService {
     }
   }
 
+  private async ensureItemsHaveBuyingPrices(
+    items: PurchaseRequisitionCreateRequest['items'],
+    supplierId: string | null,
+    trx: import('@adonisjs/lucid/types/database').TransactionClientContract
+  ): Promise<void> {
+    const variationIds = [...new Set(items.map((item) => item.variationId))]
+    const variations = await Variation.query({ client: trx })
+      .whereIn('id', variationIds)
+      .select('id', 'buyingPrice')
+    const variationsById = new Map(variations.map((variation) => [variation.id, variation]))
+
+    for (const item of items) {
+      const variation = variationsById.get(item.variationId)
+      if (!variation || !(Number(variation.buyingPrice) > 0)) {
+        throw new Exception(
+          `A valid supplier buying price is required before ordering variation ID ${item.variationId}.`,
+          { status: 400 }
+        )
+      }
+
+      if (supplierId) {
+        const supplierQuote = await SupplierStock.query({ client: trx })
+          .where('variation_id', item.variationId)
+          .where('supplier_id', supplierId)
+          .whereNotNull('price')
+          .where('price', '>', 0)
+          .first()
+
+        if (!supplierQuote) {
+          throw new Exception(
+            `No valid supplier price was recorded for variation ID ${item.variationId} and the selected supplier.`,
+            { status: 400 }
+          )
+        }
+      }
+    }
+  }
+
   async updateRequisition(
     id: string,
     data: PurchaseRequisitionUpdateRequest,
@@ -277,6 +347,12 @@ export default class PurchaseRequisitionsService {
     })
 
     try {
+      await this.ensureItemsHaveBuyingPrices(
+        data.items,
+        data.supplierId ?? requisition.supplierId ?? null,
+        trx
+      )
+
       requisition.totalAmount = totalAmount.toString()
       if (data.warehouseId !== undefined) {
         requisition.warehouseId = data.warehouseId ?? null
