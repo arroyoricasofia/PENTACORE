@@ -433,3 +433,10 @@ $md: 768px;
     text-align: center;
   }
 }
+
+.contentLoading {
+  opacity: 0.6;
+  pointer-events: none;
+  transition: opacity 0.15s ease-in-out;
+}
+
