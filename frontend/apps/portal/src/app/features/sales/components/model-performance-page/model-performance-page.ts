@@ -49,16 +49,17 @@ export class ModelPerformancePage implements OnInit {
   protected brandTheme = inject(BrandThemeService);
   private titleService = inject(Title);
 
-  // ─── Loading state ───────────────────────────────────────────────────────
-  isLoading = signal(true);
 
-  // ─── Data signals ─────────────────────────────────────────────────────────
+  isLoading = signal(true);
+  downloadingRunId = signal<number | null>(null);
+
+
   championMetrics = signal<ActiveChampionMetrics | null>(null);
   stepCoverage = signal<StepCoverageItem[]>([]);
   championWmapeTrend = signal<ChampionWmapeTrendItem[]>([]);
   pipelineRuns = signal<PipelineRunLogItem[]>([]);
 
-  // ─── Filter state (plain properties for two-way binding compatibility) ──────
+
   filterStatus = '';
   filterTrainingType = '';
   filterStartDate = '';
@@ -73,7 +74,7 @@ export class ModelPerformancePage implements OnInit {
     return count;
   }
 
-  // ─── Paginator state ──────────────────────────────────────────────────────
+
   currentPage = signal(0);
   pageSize = signal(15);
   paginatedRuns = computed(() => {
@@ -81,7 +82,15 @@ export class ModelPerformancePage implements OnInit {
     return this.pipelineRuns().slice(start, start + this.pageSize());
   });
 
-  // ─── Status filter options ────────────────────────────────────────────────
+  latestRunDate = computed(() => {
+    const runs = this.pipelineRuns();
+    if (runs.length > 0 && runs[0].startedAt) {
+      return runs[0].startedAt;
+    }
+    return this.championMetrics()?.lastUpdated ?? null;
+  });
+
+
   statusOptions = [
     { label: 'All Status', value: '' },
     { label: 'Success', value: 'success' },
@@ -91,11 +100,12 @@ export class ModelPerformancePage implements OnInit {
 
   modeOptions = [
     { label: 'All Modes', value: '' },
+    { label: 'Inference', value: 'live_inference_only' },
     { label: 'Scratch Training', value: 'full_train_scratch' },
     { label: 'Tree Refit', value: 'refitted_tree_structure' },
   ];
 
-  // ─── ECharts: 4-Step Coverage Bar Chart ───────────────────────────────────
+
   stepCoverageChartOptions = computed<EChartsOption>(() => {
     const steps = this.stepCoverage();
     const labels = steps.map(s => s.stepLabel);
@@ -168,7 +178,7 @@ export class ModelPerformancePage implements OnInit {
     };
   });
 
-  // ─── ECharts: Champion wMAPE Trend Line Chart ─────────────────────────────
+
   championWmapeChartOptions = computed<EChartsOption>(() => {
     const trend = this.championWmapeTrend();
 
@@ -230,7 +240,7 @@ export class ModelPerformancePage implements OnInit {
     };
   });
 
-  // ─── Helpers ─────────────────────────────────────────────────────────────
+
   formatRunDate(iso: string): string {
     const d = new Date(iso);
     return d.toLocaleString('en-US', {
@@ -241,6 +251,7 @@ export class ModelPerformancePage implements OnInit {
 
   formatMode(trainingType: string | null): string {
     if (!trainingType) return '—';
+    if (trainingType === 'live_inference_only') return 'Inference';
     if (trainingType === 'full_train_scratch') return 'Scratch';
     if (trainingType === 'refitted_tree_structure') return 'Refit';
     return trainingType;
@@ -250,7 +261,7 @@ export class ModelPerformancePage implements OnInit {
   picpTooltip = `Prediction Interval Coverage Probability — the percentage of actual outcomes that fall within the P10–P90 forecast band. Calibrated target: 80–90%.`;
   pinballTooltip = `Quantile Pinball Loss — measures how tight the P10/P50/P90 bounds are while remaining honest. Lower is better.`;
 
-  // ─── Lifecycle ────────────────────────────────────────────────────────────
+
   ngOnInit(): void {
     this.titleService.setTitle('AI Model Reliability & Performance – Pentacore');
     this.loadAnalytics();
@@ -324,5 +335,24 @@ export class ModelPerformancePage implements OnInit {
     if (pinball < 1.5) return 'metric-good';
     if (pinball < 2.0) return 'metric-warn';
     return 'metric-bad';
+  }
+
+  downloadRunDataset(runId: number): void {
+    if (this.downloadingRunId() === runId) return;
+    this.downloadingRunId.set(runId);
+    this.salesApi.downloadPreprocessedDataset(runId).subscribe({
+      next: (blob: Blob) => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = `preprocessed_weekly_demand_run_${runId}.csv`;
+        anchor.click();
+        URL.revokeObjectURL(url);
+        this.downloadingRunId.set(null);
+      },
+      error: () => {
+        this.downloadingRunId.set(null);
+      },
+    });
   }
 }

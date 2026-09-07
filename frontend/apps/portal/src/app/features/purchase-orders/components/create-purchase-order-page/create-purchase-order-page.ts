@@ -263,7 +263,7 @@ export class CreatePurchaseOrderPage implements OnInit {
             amount: recommendedQty,
             price: unitPrice != null
               ? unitPrice
-              : Number(invObj['price'] || variationObj?.['price'] || variationObj?.['buyingPrice'] || 0),
+              : Number(invObj['buyingPrice'] ?? variationObj?.['buyingPrice'] ?? 0),
             unit: String(invObj['unit'] || productObj?.['unit'] || 'pcs'),
             destinationStock: this.toBreakdown(inv),
             supplierStocks: inv.supplierStocks ?? null,
@@ -402,7 +402,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         variant: item.variant,
         sku: item.sku,
         amount: item.orderAmount ?? 0,
-        price: Number(raw['price'] || raw['buyingPrice'] || 0),
+        price: Number(raw['buyingPrice'] ?? 0),
         unit: item.unit,
         destinationStock: {
           good: item.stockGood ?? item.currentStock ?? 0,
@@ -482,7 +482,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   isPriceInvalid(item: RequisitionItem): boolean {
-    return this.submitted && (item.price === null || item.price === undefined || item.price < 0);
+    return this.submitted && (item.price === null || item.price === undefined || item.price <= 0);
   }
 
   get isFormValid(): boolean {
@@ -495,7 +495,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         if (isBackorder && this.isItemDisabled(i)) return false;
         if (!i.amount || i.amount <= 0) return false;
         if (isBackorder && i.amount > (i.supplierStocks ?? 0)) return false;
-        if (i.price === null || i.price === undefined || i.price < 0) return false;
+        if (i.price === null || i.price === undefined || i.price <= 0) return false;
         return true;
       })
     );

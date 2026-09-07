@@ -125,7 +125,7 @@ export default class InventoriesService {
       .preload('batches')
       .preload('variation', (variationQuery) => {
         variationQuery
-          .select('id', 'name', 'sku', 'productId')
+          .select('id', 'name', 'sku', 'productId', 'buyingPrice')
           .preload('prices')
           .preload('product', (productQuery) => {
             productQuery.select('id', 'name', 'type', 'categoryId').preload('category')
@@ -139,6 +139,31 @@ export default class InventoriesService {
         })
       })
     }
+
+    const poSubquerySql = `
+      SELECT ioi.variation_id, SUM(GREATEST(0, COALESCE(ioi.expected_amount, 0) - COALESCE(ioi.received, 0))) as on_order_confirmed
+      FROM inventory_order_items as ioi
+      JOIN inventory_orders as io ON io.id = ioi.inventory_order_id
+      WHERE io.type = 'purchase'
+        AND io.status NOT IN ('draft', 'quote')
+        AND io.warehouse_id = ?
+      GROUP BY ioi.variation_id
+    `
+
+    query
+      .select(
+        db.raw(
+          'GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) as on_hand_available'
+        ),
+        db.raw('COALESCE(po.on_order_confirmed, 0) as on_order_confirmed'),
+        db.raw(
+          'GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) + COALESCE(po.on_order_confirmed, 0) as inventory_position'
+        )
+      )
+      .joinRaw(
+        `LEFT JOIN (${poSubquerySql}) as po ON po.variation_id = warehouse_stocks.variation_id`,
+        [requestedWarehouseId]
+      )
 
     let summary: {
       inStock: number
@@ -154,6 +179,10 @@ export default class InventoriesService {
       .where('warehouse_stocks.warehouse_id', requestedWarehouseId)
       .join('variations', 'variations.id', 'warehouse_stocks.variation_id')
       .join('products', 'products.id', 'variations.product_id')
+      .joinRaw(
+        `LEFT JOIN (${poSubquerySql}) as po ON po.variation_id = warehouse_stocks.variation_id`,
+        [requestedWarehouseId]
+      )
 
     if (isBackorderSupplier && request.supplierId) {
       summaryQueryBuilder.whereExists((sub) => {
@@ -180,13 +209,13 @@ export default class InventoriesService {
     }
 
     const avail =
-      '(warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved)'
+      '(GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) + COALESCE(po.on_order_confirmed, 0))'
     const isSlow = `products.type = '${ProductType.SLOW}'`
 
     const summaryQuery = await summaryQueryBuilder
       .select([
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} < 0 then 1 end) as backorder`
+          `count(case when warehouse_stocks.is_active = true and (warehouse_stocks.good - warehouse_stocks.reserved) < 0 then 1 end) as backorder`
         ),
         db.raw(
           `count(case when warehouse_stocks.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
@@ -241,7 +270,7 @@ export default class InventoriesService {
         builder
           .where('warehouse_stocks.is_active', true)
           .orWhereRaw(
-            '(warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged) > 0'
+            'GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) + COALESCE(po.on_order_confirmed, 0) > 0'
           )
       })
     }
@@ -279,10 +308,10 @@ export default class InventoriesService {
         CASE
           WHEN sort_p.type = '${ProductType.SLOW}' THEN 7
           WHEN warehouse_stocks.is_active = false THEN 6
-          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) < 0 THEN 1
-          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) = 0 THEN 2
-          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.critical_level THEN 3
-          WHEN (warehouse_stocks.good + warehouse_stocks.semi_damaged + warehouse_stocks.damaged - warehouse_stocks.reserved) <= warehouse_stocks.low_stock_level THEN 4
+          WHEN (warehouse_stocks.good - warehouse_stocks.reserved) < 0 THEN 1
+          WHEN ${avail} = 0 THEN 2
+          WHEN ${avail} <= warehouse_stocks.critical_level THEN 3
+          WHEN ${avail} <= warehouse_stocks.low_stock_level THEN 4
           ELSE 5
         END ASC
       `)
@@ -325,7 +354,7 @@ export default class InventoriesService {
   ) {
     const query = WarehouseStock.query().preload('variation', (variationQuery) => {
       variationQuery
-        .select('id', 'name', 'sku', 'productId')
+        .select('id', 'name', 'sku', 'productId', 'buyingPrice')
         .preload('prices')
         .preload('product', (productQuery) => {
           productQuery
@@ -548,7 +577,7 @@ export default class InventoriesService {
         .where('variation_id', variationId)
         .preload('batches')
         .preload('variation', (q) => {
-          q.select('id', 'name', 'sku', 'productId').preload('product', (pq) => {
+          q.select('id', 'name', 'sku', 'productId', 'buyingPrice').preload('product', (pq) => {
             pq.select('id', 'name', 'type', 'categoryId')
           })
         })
@@ -564,7 +593,7 @@ export default class InventoriesService {
     const stocks = await WarehouseStock.query()
       .where('variation_id', variationId)
       .preload('variation', (q) => {
-        q.select('id', 'name', 'sku', 'productId').preload('product', (pq) => {
+        q.select('id', 'name', 'sku', 'productId', 'buyingPrice').preload('product', (pq) => {
           pq.select('id', 'name', 'type', 'categoryId')
         })
       })

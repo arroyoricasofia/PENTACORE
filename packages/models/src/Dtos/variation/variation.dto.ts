@@ -13,6 +13,7 @@ export interface Variation {
     sku: string
     isAvailable: boolean | null
     srp: number | null
+    buyingPrice: number | null
     imageId: string | null
     forReview: boolean | null
     totalStock?: number

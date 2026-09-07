@@ -7,6 +7,7 @@ import Variation from '#models/variation'
 import type User from '#models/user'
 import { PurchaseOrderType } from '@pentacore/models'
 import type { SupplierStocksIndexRequest, UpdateSupplierStocksRequest } from '@pentacore/validators'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 @inject()
 export default class SupplierStockService {
@@ -162,13 +163,16 @@ export default class SupplierStockService {
           {
             status: c.status || 'NOT_CONTACTED',
             quantityPromised: c.quantityPromised !== undefined ? c.quantityPromised : null,
-            price: c.price !== null && c.price !== undefined ? c.price : 0,
+            // NULL means that the supplier has not provided a usable quote yet.
+            // Never convert an absent price into a valid-looking zero cost.
+            price: c.price !== null && c.price !== undefined ? c.price : null,
             updatedByUserId: user?.id ?? null,
           },
           { client: trx }
         )
       }
 
+      await this.syncVariationBuyingPrice(variationId, trx)
       await trx.commit()
       logger.info('Successfully updated supplier commitments for variation ID: %d', variationId)
 
@@ -182,5 +186,63 @@ export default class SupplierStockService {
       logger.error('Failed to update supplier commitments for variation ID: %d', variationId, error)
       throw error
     }
+  }
+
+  /**
+   * Keep the variation's fast lookup cost aligned with the usable supplier quotes.
+   * Zero, negative, and NULL quotes are intentionally excluded.
+   */
+  async syncVariationBuyingPrice(
+    variationId: number,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    const [averageRow] = await SupplierStock.query({ client: trx })
+      .where('variation_id', variationId)
+      .whereNotNull('price')
+      .where('price', '>', 0)
+      .avg('price as average_price')
+
+    const averagePrice = Number(averageRow?.$extras.average_price ?? 0)
+    const variation = await Variation.findOrFail(variationId, { client: trx })
+    variation.useTransaction(trx).buyingPrice =
+      averagePrice > 0 ? Number(averagePrice.toFixed(2)) : null
+    await variation.save()
+  }
+
+  /**
+   * Records the price supplied during PO creation without resetting an
+   * existing supplier commitment's status or promised quantity.
+   */
+  async upsertSupplierStockFromPo(
+    variationId: number,
+    supplierId: string,
+    price: number,
+    userId: string,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    const existing = await SupplierStock.query({ client: trx })
+      .where('variation_id', variationId)
+      .where('supplier_id', supplierId)
+      .first()
+
+    if (existing) {
+      await SupplierStock.query({ client: trx })
+        .where('id', existing.id)
+        .update({ price, updatedByUserId: userId })
+    } else {
+      await SupplierStock.create(
+        {
+          variationId,
+          supplierId,
+          status: 'NOT_CONTACTED',
+          quantityPromised: null,
+          price,
+          updatedByUserId: userId,
+        },
+        { client: trx }
+      )
+    }
+
+    await this.syncVariationBuyingPrice(variationId, trx)
   }
 }

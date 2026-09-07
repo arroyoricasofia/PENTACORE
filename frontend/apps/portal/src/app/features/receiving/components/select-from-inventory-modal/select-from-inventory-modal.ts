@@ -53,6 +53,7 @@ export interface InventoryItem {
   supply?: SupplyType;
   bufferStock: number;
   supplierStock?: number | null;
+  buyingPrice: number | null;
 }
 
 interface StatusTab {
@@ -514,6 +515,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
       unit: (inv.variation?.product as { measurement?: string })?.measurement || 'pcs',
       selected: this.existingVariationIds.includes(varId),
       supplierStock: inv.supplierStocks ?? null,
+      buyingPrice: inv.variation?.buyingPrice ?? null,
     };
   }
 

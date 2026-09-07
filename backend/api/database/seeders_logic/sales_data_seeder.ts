@@ -87,19 +87,36 @@ function samplePoisson(lambda: number): number {
   return k - 1
 }
 
-/** Negative Binomial variate via Gamma-Poisson mixture. */
+/**
+ * Gamma(shape, 1) variate using the Marsaglia-Tsang (2000) method.
+ * Exact for all shape > 0 (not just integers).
+ */
+function sampleGamma(shape: number): number {
+  if (shape < 1) {
+    // Reduction: Gamma(shape) = Gamma(shape+1) * U^(1/shape)
+    return sampleGamma(shape + 1) * Math.pow(Math.random() + 1e-300, 1 / shape)
+  }
+  const d = shape - 1 / 3
+  const c = 1 / Math.sqrt(9 * d)
+  while (true) {
+    // Draw a standard normal via Box-Muller
+    const u1 = Math.random() + 1e-300
+    const u2 = Math.random()
+    const z = Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2)
+    const v = Math.pow(1 + c * z, 3)
+    if (v <= 0) continue
+    const u = Math.random()
+    // Squeeze acceptance test (Marsaglia-Tsang eq. 4)
+    if (u < 1 - 0.0331 * z * z * z * z) return d * v
+    if (Math.log(u) < 0.5 * z * z + d * (1 - v + Math.log(v))) return d * v
+  }
+}
+
+/** Negative Binomial variate via exact Gamma-Poisson mixture (works for any r > 0). */
 function sampleNegBinom(mu: number, r: number): number {
   if (mu <= 0) return 0
-  // Draw gamma-distributed lambda, then Poisson(lambda)
-  const p = r / (r + mu)
-  // Use Box-Muller Gamma approximation for r shape
-  // Gamma(r, scale=(1-p)/p) via log-sum of r exponentials (exact for integer r, approx otherwise)
-  let gammaVal = 0
-  const steps = Math.max(1, Math.round(r))
-  for (let i = 0; i < steps; i++) {
-    gammaVal += -Math.log(Math.random() + 1e-10)
-  }
-  const lambda = gammaVal * ((1 - p) / p) * (r / steps)
+  // lambda ~ Gamma(r, mu/r), then demand ~ Poisson(lambda)
+  const lambda = sampleGamma(r) * (mu / r)
   return samplePoisson(lambda)
 }
 
@@ -133,7 +150,7 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     const customers = await User.query().where('user_type', 'customer')
     const variations = await Variation.query().whereNull('deleted_at').where('for_review', false)
-    const warehouses = await Warehouse.query().where('is_active', true)
+    const warehouses = await Warehouse.query().where('is_active', true).orderBy('id', 'asc')
     let suppliers = await Supplier.query().whereNull('deleted_at')
 
     // Bootstrap mock suppliers if none exist — needed for PO replenishment simulation
@@ -217,7 +234,7 @@ export default class SalesDataSeeder extends BaseSeeder {
             status: 'ACTIVE',
             price: supplierPrice,
             quantity_promised: null,
-            updated_by_user_id: null,
+            updated_by_user_id: systemUser.id,
             created_at: new Date(),
             updated_at: new Date(),
           })
@@ -226,6 +243,30 @@ export default class SalesDataSeeder extends BaseSeeder {
       }
       await bulkInsert('supplier_stocks', supplierStockRows)
       console.log(`SalesDataSeeder: Inserted ${supplierStockRows.length} supplier_stocks.`)
+
+      // Keep the canonical variation cost in sync with the positive supplier quotes.
+      // This runs after supplier_stocks are inserted so seeded inventory can be valued at cost.
+      const averagePriceRows = await db
+        .from('supplier_stocks')
+        .whereNotNull('price')
+        .where('price', '>', 0)
+        .select('variation_id')
+        .avg('price as average_price')
+        .groupBy('variation_id')
+
+      for (const row of averagePriceRows) {
+        const averagePrice = Number(row.average_price ?? 0)
+        if (averagePrice > 0) {
+          await db
+            .from('variations')
+            .where('id', row.variation_id)
+            .update({ buying_price: Number(averagePrice.toFixed(2)) })
+        }
+      }
+
+      console.log(
+        `SalesDataSeeder: Synchronized buying_price for ${averagePriceRows.length} variations.`
+      )
     }
 
     // ── 4. Seed customer_product_discounts (~20% of customer-variation pairs) ─
@@ -304,6 +345,21 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     // ── 7. Simulation loop buffers ────────────────────────────────────────────
 
+    // Snapshot the canonical acquisition cost for seeded fulfilled orders.
+    const buyingPriceRows = await db
+      .from('variations')
+      .whereIn(
+        'id',
+        skuParams.map((sku) => sku.variationId)
+      )
+      .select('id', 'buying_price')
+    const buyingPriceByVariation = new Map<number, number | null>(
+      buyingPriceRows.map((row) => [
+        row.id,
+        row.buying_price === null ? null : Number(row.buying_price),
+      ])
+    )
+
     // customer orders
     const customerOrderRows: object[] = []
     const customerOrderItemRows: object[] = []
@@ -311,6 +367,7 @@ export default class SalesDataSeeder extends BaseSeeder {
     const paymentApprovalRows: object[] = []
     const paymentApprovalHistoryRows: object[] = []
     const releaseFormRows: object[] = []
+    const releaseAllocationRows: object[] = []
     // release_items are built post-insert from inserted order_item ids (see step 9)
     const warehouseReleaseQueueRows: object[] = []
 
@@ -339,8 +396,11 @@ export default class SalesDataSeeder extends BaseSeeder {
     )
 
     // Track warehouse_stocks for final upsert
-    // warehouseStockState["variationId|warehouseId"] -> { good, warehouseStockId }
-    const warehouseStockState = new Map<string, { good: number; wsId: number }>()
+    // warehouseStockState["variationId|warehouseId"] -> { good, warehouseStockId, criticalLevel, lowStockLevel }
+    const warehouseStockState = new Map<
+      string,
+      { good: number; wsId: number; criticalLevel: number; lowStockLevel: number }
+    >()
 
     // Pre-load current warehouse_stocks ids
     const existingWS = await WarehouseStock.all()
@@ -348,10 +408,12 @@ export default class SalesDataSeeder extends BaseSeeder {
       warehouseStockState.set(`${ws.variationId}|${ws.warehouseId}`, {
         good: onHand.get(`${ws.variationId}|${ws.warehouseId}`) ?? 0,
         wsId: ws.id,
+        criticalLevel: Number(ws.criticalLevel ?? 10),
+        lowStockLevel: Number(ws.lowStockLevel ?? 25),
       })
     }
 
-    for (let d = 0; d <= totalDays; d++) {
+    for (let d = 0; d < totalDays; d++) {
       const currentDate = simStart.plus({ days: d })
       const isoDate = currentDate.toISODate()!
       const weekOfYear = currentDate.weekNumber
@@ -440,11 +502,13 @@ export default class SalesDataSeeder extends BaseSeeder {
           .toJSDate()
 
         let orderSubtotal = 0
+        let orderDiscountTotal = 0
         const orderItemsForThisOrder: {
           variationId: number
           quantity: number
           unitPrice: number
           totalAmount: number
+          discountTotal: number
         }[] = []
 
         for (const sku of lineItems) {
@@ -485,8 +549,10 @@ export default class SalesDataSeeder extends BaseSeeder {
           const basePrice = customPrice ?? sku.srp
           const unitPrice = Number.parseFloat((basePrice * (1 - discount)).toFixed(2))
           const itemSubtotal = Number.parseFloat((unitPrice * sales).toFixed(2))
+          const itemDiscountTotal = Number.parseFloat(((sku.srp - unitPrice) * sales).toFixed(2))
 
           orderSubtotal += itemSubtotal
+          orderDiscountTotal += itemDiscountTotal
 
           // Collect for bulk insert later (id will be assigned by DB auto-increment)
           orderItemsForThisOrder.push({
@@ -494,6 +560,7 @@ export default class SalesDataSeeder extends BaseSeeder {
             quantity: sales,
             unitPrice,
             totalAmount: itemSubtotal,
+            discountTotal: itemDiscountTotal,
           })
 
           // Stock movement (outbound)
@@ -528,12 +595,13 @@ export default class SalesDataSeeder extends BaseSeeder {
           warehouse_id: wh.id,
           total_amount: totalAmount,
           subtotal: orderSubtotal.toFixed(2),
-          discount_total: 0,
+          discount_total: orderDiscountTotal.toFixed(2),
           shipping_amount: shippingAmount,
           vat_amount: 0,
           is_payment_approved: true,
           is_direct_checkout: false,
           shipping_method: DeliveryMethod.PICKUP,
+          latest_status: CustomerOrderStatus.COMPLETED,
           agent_id: null,
           customer_coupon_id: null,
           coupon_code: null,
@@ -552,8 +620,12 @@ export default class SalesDataSeeder extends BaseSeeder {
             allocated_quantity: item.quantity,
             unit_price: item.unitPrice.toFixed(2),
             subtotal: item.totalAmount.toFixed(2),
-            discount_total: 0,
+            discount_total: item.discountTotal.toFixed(2),
             total_amount: item.totalAmount.toFixed(2),
+            unit_cost: buyingPriceByVariation.get(item.variationId) ?? null,
+            cost_source:
+              buyingPriceByVariation.get(item.variationId) !== null ? 'variation_avg' : null,
+            cost_source_id: null,
             created_at: orderCreatedAt,
             updated_at: orderCreatedAt,
           })
@@ -668,8 +740,8 @@ export default class SalesDataSeeder extends BaseSeeder {
             semi_damaged: 0,
             damaged: 0,
             reserved: 0,
-            critical_level: wsEntry ? 5 : 5,
-            low_stock_level: wsEntry ? 10 : 10,
+            critical_level: wsEntry?.criticalLevel ?? 10,
+            low_stock_level: wsEntry?.lowStockLevel ?? 25,
             is_active: true,
             created_at: snapshotTime.toJSDate(),
           })
@@ -692,7 +764,7 @@ export default class SalesDataSeeder extends BaseSeeder {
             const reorderPoint = Math.ceil(muBase * 7 * (leadTimeMax + safetyStockWeeks))
             const orderUpTo = Math.ceil(muBase * 7 * (leadTimeMax + 2 * safetyStockWeeks))
 
-            if (ip >= reorderPoint || orderUpTo <= ip) continue
+            if (ip >= reorderPoint) continue
 
             const orderQty = orderUpTo - ip
             if (orderQty <= 0) continue
@@ -712,58 +784,109 @@ export default class SalesDataSeeder extends BaseSeeder {
 
             const deliveryWeeks = randInt(2, 4)
             const deliveryDate = currentDate.plus({ weeks: deliveryWeeks })
-            // Do not schedule beyond simulation end
-            if (deliveryDate > simEnd.plus({ days: 1 })) continue
+            const isArrivingAfterSimEnd = deliveryDate > simEnd.plus({ days: 1 })
 
             const inventoryOrderId = randomUUID()
 
-            inventoryOrderRows.push({
-              id: inventoryOrderId,
-              name: `PO-${inventoryOrderId.slice(0, 8).toUpperCase()}`,
-              type: InventoryOrderType.PURCHASE,
-              status: InventoryOrderStatus.COMPLETED,
-              expected_delivery_date: deliveryDate.toJSDate(),
-              completed_at: deliveryDate.set({ hour: 10 }).toJSDate(),
-              warehouse_id: wh.id,
-              note: null,
-              created_by: systemUser.id,
-              verified_by: systemUser.id,
-              receiving_status: ReceivingStatus.FULL,
-              expected_pallets: null,
-              expected_containers: null,
-              received_pallets: null,
-              created_at: currentDate.set({ hour: 8 }).toJSDate(),
-              updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
-            })
+            if (!isArrivingAfterSimEnd) {
+              // Historical completed PO
+              inventoryOrderRows.push({
+                id: inventoryOrderId,
+                name: `PO-${inventoryOrderId.slice(0, 8).toUpperCase()}`,
+                type: InventoryOrderType.PURCHASE,
+                status: InventoryOrderStatus.COMPLETED,
+                expected_delivery_date: deliveryDate.toJSDate(),
+                completed_at: deliveryDate.set({ hour: 10 }).toJSDate(),
+                warehouse_id: wh.id,
+                note: null,
+                created_by: systemUser.id,
+                verified_by: systemUser.id,
+                receiving_status: ReceivingStatus.FULL,
+                expected_pallets: null,
+                expected_containers: null,
+                received_pallets: null,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
+              })
 
-            inventoryOrderItemRows.push({
-              inventory_order_id: inventoryOrderId,
-              variation_id: sku.variationId,
-              supply: SupplyType.GOOD,
-              expected_amount: orderQty,
-              received: orderQty,
-              received_damaged: 0,
-              received_semi_damaged: 0,
-              created_at: currentDate.set({ hour: 8 }).toJSDate(),
-              updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
-            })
+              inventoryOrderItemRows.push({
+                inventory_order_id: inventoryOrderId,
+                variation_id: sku.variationId,
+                supply: SupplyType.GOOD,
+                expected_amount: orderQty,
+                received: orderQty,
+                received_damaged: 0,
+                received_semi_damaged: 0,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
+              })
 
-            inventoryOrderStaffRows.push({
-              inventory_order_id: inventoryOrderId,
-              user_id: systemUser.id,
-              created_at: currentDate.set({ hour: 8 }).toJSDate(),
-            })
+              inventoryOrderStaffRows.push({
+                inventory_order_id: inventoryOrderId,
+                user_id: systemUser.id,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
 
-            // Register pending PO so it lands on delivery day
-            pendingPOs.push({
-              inventoryOrderId,
-              deliveryDate: deliveryDate.toISODate()!,
-              variationId: sku.variationId,
-              warehouseId: wh.id,
-              supplierId: chosenSupplier.supplierId,
-              quantity: orderQty,
-              unitPrice: chosenSupplier.price,
-            })
+              // Register pending PO so it lands on delivery day
+              pendingPOs.push({
+                inventoryOrderId,
+                deliveryDate: deliveryDate.toISODate()!,
+                variationId: sku.variationId,
+                warehouseId: wh.id,
+                supplierId: chosenSupplier.supplierId,
+                quantity: orderQty,
+                unitPrice: chosenSupplier.price,
+              })
+            } else {
+              // In-flight pending PO at simulation cutoff (creates active onOrderStock)
+              inventoryOrderRows.push({
+                id: inventoryOrderId,
+                name: `PO-${inventoryOrderId.slice(0, 8).toUpperCase()}`,
+                type: InventoryOrderType.PURCHASE,
+                status: InventoryOrderStatus.PENDING,
+                expected_delivery_date: deliveryDate.toJSDate(),
+                completed_at: null,
+                warehouse_id: wh.id,
+                note: null,
+                created_by: systemUser.id,
+                verified_by: null,
+                receiving_status: null,
+                expected_pallets: null,
+                expected_containers: null,
+                received_pallets: null,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              inventoryOrderItemRows.push({
+                inventory_order_id: inventoryOrderId,
+                variation_id: sku.variationId,
+                supply: SupplyType.GOOD,
+                expected_amount: orderQty,
+                received: 0,
+                received_damaged: 0,
+                received_semi_damaged: 0,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              inventoryOrderStaffRows.push({
+                inventory_order_id: inventoryOrderId,
+                user_id: systemUser.id,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              // Register in pendingPOs so inventory position (IP) calculation remains accurate
+              pendingPOs.push({
+                inventoryOrderId,
+                deliveryDate: deliveryDate.toISODate()!,
+                variationId: sku.variationId,
+                warehouseId: wh.id,
+                supplierId: chosenSupplier.supplierId,
+                quantity: orderQty,
+                unitPrice: chosenSupplier.price,
+              })
+            }
           }
         }
       }
@@ -854,6 +977,79 @@ export default class SalesDataSeeder extends BaseSeeder {
     await bulkInsert('inventory_order_items', inventoryOrderItemRows)
     console.log('  ✓ inventory_order_items')
 
+    // Persist the seeded order-item -> receipt allocation used by each fulfilled sale.
+    // The seeded simulation already reduces stock deterministically; this records the
+    // corresponding FIFO-like trace without changing the existing stock quantities.
+    // Select receipts including completed ones and prefer the actual received quantity
+    const receiptRows = await db
+      .from('inventory_order_items as ioi')
+      .join('inventory_orders as io', 'io.id', 'ioi.inventory_order_id')
+      .where('io.type', 'purchase')
+      .whereIn('io.status', ['pending', 'shipped', 'received', 'completed'])
+      .select(
+        'ioi.id',
+        'ioi.variation_id',
+        'io.warehouse_id',
+        db.raw('COALESCE(ioi.received, ioi.expected_amount, 0) as available_amount')
+      )
+
+    const availableReceipts = new Map<number, number>()
+    for (const receipt of receiptRows) {
+      availableReceipts.set(receipt.id, Number(receipt.available_amount ?? 0))
+    }
+
+    const releaseItemRows = await db
+      .from('release_items')
+      .whereIn(
+        'order_item_id',
+        insertedOrderItems.map((item: any) => item.id)
+      )
+      .select('id', 'order_item_id', 'quantity')
+    const releaseItemByOrderItem = new Map<number, any>(
+      releaseItemRows.map((item: any) => [item.order_item_id, item])
+    )
+
+    for (const orderItem of insertedOrderItems as any[]) {
+      const source = customerOrderItemRows.find(
+        (row: any) =>
+          row.order_id === orderItem.order_id && row.variation_id === orderItem.variation_id
+      ) as any
+      const releaseItem = releaseItemByOrderItem.get(orderItem.id)
+      if (!source || !releaseItem) continue
+      let remaining = Number(source.quantity)
+      const orderRow = await db
+        .from('customer_orders')
+        .where('id', orderItem.order_id)
+        .select('warehouse_id')
+        .first()
+      const orderWarehouseId = orderRow ? orderRow.warehouse_id : null
+      const matchingReceipts = receiptRows.filter(
+        (receipt: any) =>
+          receipt.variation_id === orderItem.variation_id &&
+          receipt.warehouse_id === orderWarehouseId
+      )
+      for (const receipt of matchingReceipts) {
+        const available = availableReceipts.get(receipt.id) ?? 0
+        const quantity = Math.min(remaining, available)
+        if (quantity <= 0) continue
+        releaseAllocationRows.push({
+          release_item_id: releaseItem.id,
+          order_item_id: orderItem.id,
+          inventory_order_item_id: receipt.id,
+          quantity,
+          created_at: source.created_at,
+        })
+        availableReceipts.set(receipt.id, available - quantity)
+        remaining -= quantity
+        if (remaining === 0) break
+      }
+    }
+
+    if (releaseAllocationRows.length > 0) {
+      await bulkInsert('release_allocations', releaseAllocationRows)
+      console.log(`  ✓ release_allocations (${releaseAllocationRows.length})`)
+    }
+
     if (inventoryOrderStaffRows.length > 0) {
       await bulkInsert('inventory_order_staff', inventoryOrderStaffRows)
       console.log('  ✓ inventory_order_staff')
@@ -913,6 +1109,29 @@ export default class SalesDataSeeder extends BaseSeeder {
         .update({ good: finalGood, updated_at: new Date() })
     }
     console.log('  ✓ warehouse_stocks updated.')
+
+    const missingCostSummary = await db
+      .from('warehouse_stocks as ws')
+      .join('variations as v', 'v.id', 'ws.variation_id')
+      .where('ws.good', '>', 0)
+      .where((query) => {
+        query.whereNull('v.buying_price').orWhere('v.buying_price', '<=', 0)
+      })
+      .select(
+        db.raw('COUNT(*)::int as missing_variation_count'),
+        db.raw('COALESCE(SUM(ws.good), 0)::int as missing_units')
+      )
+      .first()
+
+    const missingVariationCount = Number(missingCostSummary?.missing_variation_count ?? 0)
+    const missingUnits = Number(missingCostSummary?.missing_units ?? 0)
+    if (missingVariationCount > 0) {
+      console.warn(
+        `SalesDataSeeder: ${missingVariationCount} stocked variations (${missingUnits} units) have no usable buying_price.`
+      )
+    } else {
+      console.log('SalesDataSeeder: Cost coverage check passed for positive warehouse stock.')
+    }
 
     console.log(
       `\nSalesDataSeeder: ✅ 2-year stateful simulation complete. ${totalDays} days simulated.`

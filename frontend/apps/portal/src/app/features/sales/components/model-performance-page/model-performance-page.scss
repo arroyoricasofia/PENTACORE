@@ -1,4 +1,4 @@
-// ─── Page wrapper ───────────────────────────────────────────────────────────
+
 .model-page {
   padding: 1.75rem 2rem;
   display: flex;
@@ -7,7 +7,7 @@
   min-height: 100%;
 }
 
-// ─── Page Header ────────────────────────────────────────────────────────────
+
 .page-header {
   display: flex;
   align-items: flex-start;
@@ -72,7 +72,7 @@
   align-self: center;
 }
 
-// ─── Skeleton Cards (3-col) ──────────────────────────────────────────────────
+
 .skeleton-cards {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -93,7 +93,7 @@
   100% { background-position: -200% 0; }
 }
 
-// ─── Stat Cards Row (3-col) ──────────────────────────────────────────────────
+
 .stats-row {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -169,12 +169,12 @@
   }
 }
 
-// Metric color classes
+
 .metric-good { color: #16a34a !important; }
 .metric-warn { color: #d97706 !important; }
 .metric-bad  { color: #dc2626 !important; }
 
-// ─── Chart Section Cards (Full Width) ─────────────────────────────────────────
+
 .chart-card {
   background: var(--surface-0);
   border: 1px solid var(--surface-200);
@@ -248,7 +248,7 @@
   p { margin: 0; font-size: 0.9rem; }
 }
 
-// ─── Pipeline Run Log Card (Full Width + Top-Right Actions) ───────────────────
+
 .log-card {
   background: var(--surface-0);
   border: 1px solid var(--surface-200);
@@ -283,7 +283,7 @@
   margin-left: auto;
 }
 
-// ─── Unified Filter Popover ──────────────────────────────────────────────────
+
 .filter-popover-content {
   width: 270px;
   padding: 0.5rem 0.25rem;
@@ -333,7 +333,7 @@
   border-top: 1px solid var(--surface-200);
 }
 
-// ─── Table styles (Exact 6 Columns) ──────────────────────────────────────────
+
 .log-table {
   border-radius: 8px;
   border: 1px solid var(--surface-200);
@@ -365,7 +365,7 @@
 
 .log-row {}
 
-// Exact 6 Column Widths
+
 .col-date     { width: 220px; }
 .col-status   { width: 120px; }
 .col-wmape    { width: 120px; }
@@ -432,7 +432,7 @@
   p { margin: 0; font-size: 0.875rem; }
 }
 
-// ─── Paginator ────────────────────────────────────────────────────────────────
+
 .log-paginator {
   border-top: 1px solid var(--surface-100);
   padding-top: 0.5rem;
@@ -443,7 +443,7 @@
   }
 }
 
-// ─── Responsive ───────────────────────────────────────────────────────────────
+
 @media (max-width: 1200px) {
   .stats-row { grid-template-columns: repeat(3, 1fr); }
 }

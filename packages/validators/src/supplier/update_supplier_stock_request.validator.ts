@@ -9,21 +9,29 @@ export const SupplierStockVariationParamSchema = z.object({
 
 export type SupplierStockVariationParam = z.infer<typeof SupplierStockVariationParamSchema>
 
-export const SupplierStockCommitmentItemSchemaRaw = z.object({
-  supplier_id: z.string().uuid('Invalid supplier ID'),
-  status: z.string().optional().default('NOT_CONTACTED'),
-  quantity_promised: z.coerce
-    .number()
-    .int('Quantity must be an integer')
-    .min(0, 'Quantity promised cannot be negative')
-    .nullable()
-    .optional(),
-  price: z.coerce
-    .number()
-    .min(0, 'Price cannot be negative')
-    .nullable()
-    .optional(),
-})
+export const SupplierStockCommitmentItemSchemaRaw = z
+  .object({
+    supplier_id: z.string().uuid('Invalid supplier ID'),
+    status: z.string().optional().default('NOT_CONTACTED'),
+    quantity_promised: z.coerce
+      .number()
+      .int('Quantity must be an integer')
+      .min(0, 'Quantity promised cannot be negative')
+      .nullable()
+      .optional(),
+    price: z.coerce
+      .number()
+      .positive('Price must be greater than 0')
+      .nullable()
+      .optional(),
+  })
+  .refine(
+    (data) => data.status !== 'RESPONDED' || (data.price !== null && data.price !== undefined),
+    {
+      path: ['price'],
+      message: 'A positive price is required when a supplier has responded',
+    }
+  )
 
 export const SupplierStockCommitmentItemSchema = SupplierStockCommitmentItemSchemaRaw.transform(
   (data) => ({

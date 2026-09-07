@@ -1,8 +1,6 @@
 @if (authService.hasPermission(PermissionAction.SALES_READ)) {
   <div class="sales-page">
-    <!-- ═══════════════════════════════════════════════════════════════
-         Page Header
-    ═══════════════════════════════════════════════════════════════ -->
+
     <div class="page-header">
       <div class="page-header__text">
         <h1 class="page-header__title">
@@ -35,21 +33,91 @@
             </ng-template>
           </p-select>
         }
+
         <p-button
-          [outlined]="true"
+          id="export-report-btn"
+          icon="pi pi-download"
+          label="Export Report"
           severity="secondary"
-          class="refresh-btn"
-          icon="pi pi-refresh"
-          label="Refresh"
-          [loading]="isLoading()"
-          (click)="loadData()"
-        />
+          [outlined]="true"
+          size="small"
+          pTooltip="Download quarterly sales & profitability CSV report"
+          tooltipPosition="top"
+          (click)="onExportPopoverOpen(); exportPopover.toggle($event)"
+        ></p-button>
+
+        <p-popover #exportPopover [dismissable]="true">
+          <ng-template #content>
+            <div class="export-popover-content">
+              <div class="export-popover-header">
+                <i class="pi pi-download"></i>
+                <span>Export Quarterly Sales &amp; Profitability Report</span>
+              </div>
+
+              <div class="filter-field-group">
+                <label class="filter-field-label" for="exportWarehouseSelect">Warehouse</label>
+                <p-select
+                  id="exportWarehouseSelect"
+                  [options]="warehouses()"
+                  [ngModel]="exportSelectedWarehouseId()"
+                  (ngModelChange)="exportSelectedWarehouseId.set($event)"
+                  optionLabel="label"
+                  optionValue="value"
+                  [style]="{ width: '100%' }"
+                >
+                  <ng-template #selectedItem let-item>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                      <i class="pi pi-building"></i>
+                      <span>{{ item?.label }}</span>
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+
+              <div class="filter-field-group">
+                <label class="filter-field-label" for="exportQuarterSelect">Select Quarter</label>
+                <p-select
+                  id="exportQuarterSelect"
+                  [options]="exportQuarterOptions"
+                  [ngModel]="exportSelectedQuarter()"
+                  (ngModelChange)="exportSelectedQuarter.set($event)"
+                  optionLabel="label"
+                  placeholder="Select a quarter"
+                  [style]="{ width: '100%' }"
+                >
+                </p-select>
+              </div>
+
+              <div class="export-popover-meta">
+                <i class="pi pi-info-circle"></i>
+                File format: CSV (UTF-8 with Excel BOM)
+              </div>
+
+              <div class="export-popover-actions">
+                <p-button
+                  label="Cancel"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="exportPopover.hide()"
+                ></p-button>
+                <p-button
+                  id="download-report-btn"
+                  icon="pi pi-download"
+                  label="Download CSV"
+                  size="small"
+                  [loading]="isExportDownloading()"
+                  [disabled]="!exportSelectedWarehouseId() || !exportSelectedQuarter() || isExportDownloading()"
+                  (click)="downloadReport(exportPopover)"
+                ></p-button>
+              </div>
+            </div>
+          </ng-template>
+        </p-popover>
       </div>
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         1. Financial & Supply Chain Operational KPIs (4 Stat Cards Row)
-    ═══════════════════════════════════════════════════════════════ -->
+
     @if (isLoading()) {
       <div class="skeleton-cards">
         @for (i of [1, 2, 3, 4]; track i) {
@@ -58,17 +126,14 @@
       </div>
     } @else {
       <div class="stats-row">
-        <!-- Card 1: Total Inventory Value -->
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--indigo">
-            <i class="pi pi-wallet"></i>
-          </div>
+
+        <div class="stat-card stat-card--inventory-value">
           <div class="stat-card__body">
             <span class="stat-card__label">
-              Total Inventory Value
+              Inventory Value (at Cost)
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Total monetary valuation of good on-hand inventory calculated from warehouse selling prices."
+                pTooltip="Total inventory value at cost = Σ(on-hand units × supplier unit cost). Use it to see cash tied in stock and inform purchasing decisions."
                 tooltipPosition="top"
               ></i>
             </span>
@@ -77,110 +142,49 @@
               [pTooltip]="formatExactCurrency(kpis()?.totalInventoryValueAtCost)"
               tooltipPosition="top"
             >
-              {{ formatCurrency(kpis()?.totalInventoryValueAtCost) }}
+              {{ formatInventoryValue() }}
             </span>
+            @if (kpis()?.isCostComplete === false) {
+              <span
+                class="stat-card__warning"
+                [pTooltip]="'Cost data is incomplete for ' + (kpis()?.missingCostUnits ?? 0) + ' stocked units across ' + (kpis()?.missingCostVariationCount ?? 0) + ' variations.'"
+                tooltipPosition="top"
+                role="status"
+              >
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                Cost data incomplete
+              </span>
+            }
           </div>
         </div>
 
-        <!-- Card 2: Stockout Cost at Risk -->
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--red">
-            <i class="pi pi-exclamation-triangle"></i>
-          </div>
-          <div class="stat-card__body">
-            <span class="stat-card__label">
-              Stockout Cost at Risk
-              <i
-                class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Projected lost revenue from unmet 4-week demand deficits based on active warehouse prices."
-                tooltipPosition="top"
-              ></i>
-            </span>
-            <span
-              class="stat-card__value metric-bad"
-              [pTooltip]="formatExactCurrency(kpis()?.stockoutCostAtRisk)"
-              tooltipPosition="top"
-            >
-              {{ formatCurrency(kpis()?.stockoutCostAtRisk) }}
-            </span>
-          </div>
-        </div>
 
-        <!-- Card 3: Real-Time Stockout Rate -->
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--amber">
-            <i class="pi pi-percentage"></i>
-          </div>
+        <div class="stat-card stat-card--turnover">
           <div class="stat-card__body">
             <span class="stat-card__label">
-              Stockout Rate %
+              Quarterly Inventory Turnover
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Percentage of catalog items currently at zero stock or below critical threshold."
+                pTooltip="How many times inventory turned into sales this quarter (COGS / average inventory at cost). Higher means faster turnover."
                 tooltipPosition="top"
               ></i>
             </span>
-            <span class="stat-card__value" [class.metric-warn]="(kpis()?.stockoutRatePct ?? 0) > 0">
-              {{ (kpis()?.stockoutRatePct ?? 0) | number: '1.2-2' }}%
+            <span class="stat-card__value">
+              {{ kpis()?.quarterlyInventoryTurnover?.turnover === null ? 'N/A' : (kpis()?.quarterlyInventoryTurnover?.turnover | number: '1.2-2') + 'x' }}
             </span>
-          </div>
-        </div>
-
-        <!-- Card 4: 30-Day Order Fill Rate -->
-        <div class="stat-card">
-          <div class="stat-card__icon stat-card__icon--green">
-            <i class="pi pi-check-circle"></i>
-          </div>
-          <div class="stat-card__body">
-            <span class="stat-card__label">
-              30-Day Order Fill Rate
-              <i
-                class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Proportion of ordered item units successfully completed and delivered over the past 30 days."
-                tooltipPosition="top"
-              ></i>
-            </span>
-            <span class="stat-card__value metric-good">
-              {{ (kpis()?.orderFillRatePct ?? 0) | number: '1.2-2' }}%
-            </span>
+            <span class="stat-card__subtitle">{{ kpis()?.quarterlyInventoryTurnover?.periodLabel }}</span>
+            @if (kpis()?.quarterlyInventoryTurnover?.isComplete === false) {
+              <span class="stat-card__warning" role="status">
+                <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+                Cost data incomplete
+              </span>
+            }
           </div>
         </div>
       </div>
     }
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         2. Top Products by Projected Stockout Cost (Horizontal Bar Chart)
-    ═══════════════════════════════════════════════════════════════ -->
-    <div class="chart-card">
-      <div class="chart-card__header">
-        <div>
-          <h2 class="chart-card__title">
-            <i class="pi pi-exclamation-triangle"></i> Top Products by Projected Stockout Cost
-          </h2>
-        </div>
-      </div>
 
-      @if (topStockoutRisks().length > 0 && topStockoutChartOption()) {
-        <div class="chart-canvas" style="height: 280px; width: 100%;">
-          <div
-            echarts
-            [options]="topStockoutChartOption()!"
-            [autoResize]="true"
-            style="height: 100%; width: 100%;"
-          ></div>
-        </div>
-      } @else {
-        <div class="chart-empty">
-          <i class="pi pi-check-circle" style="font-size: 2.2rem; color: #16a34a;"></i>
-          <p style="font-weight: 600; color: var(--surface-800);">No Immediate Stockout Cost Risks</p>
-          <span style="font-size: 0.82rem; color: var(--surface-400);">All active inventory positions adequately cover projected 4-week demand.</span>
-        </div>
-      }
-    </div>
-
-    <!-- ═══════════════════════════════════════════════════════════════
-         3. Product Demand Forecast Canvas (Apache ECharts)
-    ═══════════════════════════════════════════════════════════════ -->
     <div class="chart-card">
       <div class="chart-card__header">
         <div>
@@ -188,45 +192,57 @@
             <i class="pi pi-chart-line"></i> Product Demand Forecast
           </h2>
         </div>
-        <p-select
-          id="timeframe-select"
-          [options]="timeframeOptions"
-          [(ngModel)]="selectedTimeframeWeeks"
-          optionLabel="label"
-          optionValue="value"
-          (onChange)="onTimeframeChange()"
-          [style]="{ 'min-width': '170px' }"
-        >
-          <ng-template #selectedItem let-item>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <i class="pi pi-history"></i>
-              <span>{{ item?.label }}</span>
-            </div>
-          </ng-template>
-          <ng-template #item let-item>
-            <div style="display: flex; align-items: center; gap: 0.5rem;">
-              <i class="pi pi-history"></i>
-              <span>{{ item?.label }}</span>
-            </div>
-          </ng-template>
-        </p-select>
+
+        <div class="chart-card__actions">
+          <p-select
+            [options]="timelineHorizonOptions"
+            [ngModel]="selectedTimelineWeeks()"
+            (ngModelChange)="onTimelinePresetChange($event)"
+            optionLabel="label"
+            optionValue="value"
+            size="small"
+            styleClass="timeline-horizon-select"
+          ></p-select>
+
+          <p-button
+            icon="pi pi-calendar"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            pTooltip="Pick custom start week (Mondays only)"
+            tooltipPosition="top"
+            (click)="weekPopover.toggle($event)"
+          ></p-button>
+
+          <p-popover #weekPopover [dismissable]="true">
+            <ng-template #content>
+              <div class="week-picker-container">
+                <div class="week-picker-header">
+                  <span class="week-picker-title">Select Start Week</span>
+                  <span class="week-picker-sub">Only Mondays are selectable</span>
+                </div>
+                <p-datepicker
+                  [inline]="true"
+                  [ngModel]="selectedStartMonday()"
+                  (ngModelChange)="onMondaySelected($event, weekPopover)"
+                  [disabledDays]="[0, 2, 3, 4, 5, 6]"
+                  [maxDate]="maxSelectableMonday"
+                ></p-datepicker>
+              </div>
+            </ng-template>
+          </p-popover>
+        </div>
       </div>
 
       @if (selectedProduct(); as product) {
         <div class="forecast-body">
-          <!-- Clean 3-line Item hierarchy header with Movement Badge & Risk Status Badge -->
+
           <div class="forecast-item-header">
             <div class="forecast-item-info">
               <div class="forecast-variant-row">
                 <span class="forecast-variant-name">{{ product.variantName || '—' }}</span>
-                @if (product.movementType) {
-                  <span
-                    class="movement-badge"
-                    [class.fast-moving]="product.movementType.toLowerCase() === 'fast moving'"
-                    [class.slow-moving]="product.movementType.toLowerCase() === 'slow moving'"
-                  >
-                    {{ getMovementTooltip(product.movementType) }}
-                  </span>
+                @if (product.abcxyz) {
+                  <span class="abcxyz-badge" [ngClass]="getAbcxyzClass(product.abcxyz)">{{ product.abcxyz }}</span>
                 }
                 <span
                   class="risk-badge"
@@ -239,12 +255,14 @@
                   {{ product.riskStatus }}
                 </span>
               </div>
-              <span class="forecast-product-name">{{ product.productName || '—' }}</span>
+              <span class="forecast-category-name">{{ product.categoryName || 'General' }}</span>
               <span class="forecast-sku-code">{{ product.sku }}</span>
             </div>
           </div>
 
-          @if (isLoadingForecast()) {
+          @if (chartDateError()) {
+            <div class="chart-empty"><p>{{ chartDateError() }}</p></div>
+          } @else if (isLoadingForecast()) {
             <div class="chart-skeleton"></div>
           } @else if (echartsOption()) {
             <div class="chart-canvas" style="height: 350px; width: 100%;">
@@ -268,9 +286,7 @@
       }
     </div>
 
-    <!-- ═══════════════════════════════════════════════════════════════
-         4. Product Performance & Replenishment Table
-    ═══════════════════════════════════════════════════════════════ -->
+
     <div class="table-card">
       <div class="table-card__header">
         <div class="table-card__header-left">
@@ -303,19 +319,19 @@
         </div>
       </div>
 
-      <!-- Unified Table Filter Popover -->
+
       <p-popover #filterOp>
         <div class="filter-popover-content">
           <div class="filter-popover-header">
             <span>Filter Table Items</span>
           </div>
           <div class="filter-field-group">
-            <label class="filter-field-label" for="movementFilterSelect">Movement Type</label>
+            <label class="filter-field-label" for="abcxyzFilterSelect">ABC/XYZ Class</label>
             <p-select
-              id="movementFilterSelect"
-              [options]="movementTypeOptions"
-              [ngModel]="selectedMovementFilter()"
-              (ngModelChange)="selectedMovementFilter.set($event); currentPage.set(0)"
+              id="abcxyzFilterSelect"
+              [options]="abcxyzOptions"
+              [ngModel]="selectedAbcxyzFilter()"
+              (ngModelChange)="selectedAbcxyzFilter.set($event); currentPage.set(0)"
               optionLabel="label"
               optionValue="value"
               [style]="{ width: '100%' }"
@@ -388,31 +404,31 @@
               Inventory Position
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Net Available On-Hand stock plus incoming Purchase Orders."
+                pTooltip="Total inventory position = Net Available On-Hand stock plus incoming Purchase Orders."
                 tooltipPosition="top"
               ></i>
             </th>
-            <th style="width: 17%;">
-              Days of Supply
+            <th style="width: 18%;">
+              Total Next 4Wk Demand
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Projected runway days until complete inventory exhaustion based on 4-week P50 demand velocity."
+                pTooltip="Cumulative 4-week AI forecast (P50 median predicted demand) for this SKU in the selected warehouse."
                 tooltipPosition="top"
               ></i>
             </th>
-            <th style="width: 17%;">
-              Safety Stock Days
+            <th style="width: 14%;">
+              Turnover (90d)
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Buffer inventory protection days derived from active buffer threshold and replenishment lead time."
+                pTooltip="90-day inventory velocity = (COGS of completed sales in last 90 days) ÷ (Current On-Hand Value at cost). Measures how rapidly this SKU moves off the shelves."
                 tooltipPosition="top"
               ></i>
             </th>
-            <th style="width: 16%;">
+            <th style="width: 18%;">
               Risk Status
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="5-tier stockout risk classification based on inventory position vs 4-week quantile forecasts."
+                pTooltip="5-tier stockout risk classification (Critical, High Risk, Moderate Risk, Stable, Overstock) based on inventory position vs 4-week quantile demand forecasts."
                 tooltipPosition="top"
               ></i>
             </th>
@@ -423,60 +439,81 @@
             [pSelectableRow]="product"
             [class.selected-row]="selectedProduct()?.skuId === product.skuId"
           >
-            <!-- 1. Item Column: Stacked Visual Hierarchy -->
+
             <td class="item-cell">
-              <div class="item-hierarchy">
-                <div class="item-variant-header">
-                  <span class="item-variant-name">{{ product.variantName || '—' }}</span>
-                  <i
-                    [class]="getMovementIcon(product.movementType) + ' movement-type-icon'"
-                    [pTooltip]="getMovementTooltip(product.movementType)"
-                    tooltipPosition="top"
-                  ></i>
+              <div class="item-info-cell">
+                <div class="item-title-row">
+                  <span class="variation-name">{{ product.variantName || product.productName || '—' }}</span>
+                  @if (product.abcxyz) {
+                    <span
+                      class="abcxyz-badge"
+                      [ngClass]="getAbcxyzClass(product.abcxyz)"
+                      pTooltip="ABC/XYZ: A/B/C = value class (A = top 80% consumption value); X/Y/Z = variability (Z = CV > 25%)."
+                      tooltipPosition="top"
+                      [attr.aria-label]="'ABC/XYZ classification ' + (product.abcxyz || 'unavailable')"
+                    >
+                      {{ product.abcxyz }}
+                    </span>
+                  }
                 </div>
-                <span class="item-product-name">{{ product.productName || '—' }}</span>
-                <span class="item-sku sku-badge">{{ product.skuId }}</span>
+                <div class="category-name">{{ product.categoryName || 'General' }}</div>
+                <div class="sku-badge">{{ product.skuId }}</div>
               </div>
             </td>
 
-            <!-- 2. Inventory Position Column (Rounded to Integer Units) -->
+
             <td class="inv-cell">
               <div class="inv-hierarchy">
-                <span class="inv-total">{{ product.inventoryPosition | number: '1.0-0' }} units</span>
-                <span class="inv-sub">On-Hand: {{ product.onHandStock | number: '1.0-0' }} u</span>
-                <span class="inv-sub">On-Order: {{ product.onOrderStock | number: '1.0-0' }} u</span>
+                <div class="inv-primary-row">
+                  <span class="inv-total">{{ product.inventoryPosition | number: '1.0-0' }} units</span>
+                  @if (product.onHandStock === 0 && product.onOrderStock > 0) {
+                    <span class="badge-on-order-only" pTooltip="Item has 0 on-hand stock and is completely awaiting purchase order arrival." tooltipPosition="top">on-order only</span>
+                  }
+                  @if (product.isCostComplete === false) {
+                    <span class="badge-cost-incomplete" pTooltip="Cost data is incomplete for this SKU. Check supplier quote coverage." tooltipPosition="top">
+                      <i class="pi pi-exclamation-triangle"></i> Cost data incomplete
+                    </span>
+                  }
+                </div>
+                <span class="inv-sub-item">on-hand: {{ product.onHandStock | number: '1.0-0' }}</span>
+                <span class="inv-sub-item">reserved: {{ (product.reservedStock || 0) | number: '1.0-0' }}</span>
+                <span class="inv-sub-item">on-order: {{ product.onOrderStock | number: '1.0-0' }}</span>
               </div>
             </td>
 
-            <!-- 3. Days of Supply Column (Clean Integer Days, No Sub-Labels) -->
-            <td class="dos-cell">
-              <span class="metric-value">
-                {{ product.daysOfSupply !== null ? (product.daysOfSupply | number: '1.0-0') + ' days' : '—' }}
-              </span>
+
+            <td class="demand-cell">
+              <span class="metric-value" pTooltip="Forecast P50 for next 4 weeks (warehouse-scoped)" tooltipPosition="top">{{ product.totalNext4WkDemand | number: '1.0-0' }} units</span>
             </td>
 
-            <!-- 4. Safety Stock Days Column (Clean Integer Days & Buffer, No Sub-Labels) -->
-            <td class="safety-cell">
-              <div class="safety-hierarchy">
-                <span class="metric-value">
-                  {{ product.safetyStockDays !== null ? (product.safetyStockDays | number: '1.0-0') + ' days' : '—' }}
-                </span>
-                <span class="buffer-subtext">Buffer: {{ product.activeBufferStock | number: '1.0-0' }} u</span>
-              </div>
+
+            <td class="turnover-cell">
+              @if (product.skuTurnover90d !== null) {
+                <span class="metric-value">{{ product.skuTurnover90d | number: '1.2-2' }}x</span>
+              } @else {
+                <span
+                  class="turnover-na"
+                  [pTooltip]="product.onHandStock === 0 ? 'No on-hand stock currently held' : 'Cost data incomplete'"
+                  tooltipPosition="top"
+                >N/A</span>
+              }
             </td>
 
-            <!-- 5. Risk Status Badge Column -->
+
             <td class="status-cell">
-              <span
-                class="risk-badge"
-                [class.risk-critical]="product.riskStatus === 'Critical'"
-                [class.risk-high]="product.riskStatus === 'High Risk'"
-                [class.risk-moderate]="product.riskStatus === 'Moderate Risk'"
-                [class.risk-stable]="product.riskStatus === 'Stable'"
-                [class.risk-overstock]="product.riskStatus === 'Overstock'"
-              >
-                {{ product.riskStatus }}
-              </span>
+              <div class="risk-badge-group">
+                <span
+                  class="risk-badge"
+                  [class.risk-critical]="product.riskStatus === 'Critical'"
+                  [class.risk-high]="product.riskStatus === 'High Risk'"
+                  [class.risk-moderate]="product.riskStatus === 'Moderate Risk'"
+                  [class.risk-stable]="product.riskStatus === 'Stable'"
+                  [class.risk-overstock]="product.riskStatus === 'Overstock'"
+                  [attr.aria-label]="'Risk status: ' + product.riskStatus"
+                >
+                  {{ product.riskStatus }}
+                </span>
+              </div>
             </td>
           </tr>
         </ng-template>
@@ -522,5 +559,3 @@
     <p style="color: #6b7280">You do not have permission to view sales analytics.</p>
   </div>
 }
-
-

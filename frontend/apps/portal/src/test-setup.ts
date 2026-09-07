@@ -1,3 +1,26 @@
+// Mock window.matchMedia (PrimeNG Menubar needs this)
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: (query: string) => ({
+    matches: false,
+    media: query,
+    onchange: null,
+    addListener: () => {
+      /* noop */
+    },
+    removeListener: () => {
+      /* noop */
+    },
+    addEventListener: () => {
+      /* noop */
+    },
+    removeEventListener: () => {
+      /* noop */
+    },
+    dispatchEvent: () => false,
+  }),
+});
+
 // Mock ResizeObserver (PrimeNG components need this)
 globalThis.ResizeObserver = class ResizeObserver {
   observe() {
@@ -10,6 +33,34 @@ globalThis.ResizeObserver = class ResizeObserver {
     /* noop */
   }
 };
+
+// Mock IntersectionObserver
+class MockIntersectionObserver implements IntersectionObserver {
+  readonly root: Element | Document | null = null;
+  readonly rootMargin = '0px';
+  readonly scrollMargin = '0px';
+  readonly thresholds: number[] = [];
+
+  constructor(
+    private readonly _callback: IntersectionObserverCallback,
+    private readonly _options?: IntersectionObserverInit
+  ) {}
+
+  observe() {
+    /* noop */
+  }
+  unobserve() {
+    /* noop */
+  }
+  disconnect() {
+    /* noop */
+  }
+  takeRecords(): IntersectionObserverEntry[] {
+    return [];
+  }
+}
+
+globalThis.IntersectionObserver = MockIntersectionObserver;
 
 // Mock EventSource (@adonisjs/transmit-client needs this in test env)
 if (!('EventSource' in globalThis)) {

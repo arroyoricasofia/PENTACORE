@@ -103,7 +103,8 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "tsConfig": "apps/portal/tsconfig.spec.json",
-            "setupFiles": ["apps/portal/src/test-setup.ts"]
+            "setupFiles": ["apps/portal/src/test-setup.ts"],
+            "runnerConfig": true
           }
         }
       }

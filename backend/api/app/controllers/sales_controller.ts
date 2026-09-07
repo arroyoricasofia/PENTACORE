@@ -1,6 +1,8 @@
 import type { HttpContext } from '@adonisjs/core/http'
 import { SalesService } from '#services/sales_service'
 import { inject } from '@adonisjs/core'
+import env from '#start/env'
+import db from '@adonisjs/lucid/services/db'
 import {
   SalesPredictionsRequestSchema,
   SalesChartDataRequestSchema,
@@ -211,8 +213,51 @@ export default class SalesController {
     }
   }
 
-  async topStockoutRisks({ logger, request, response, auth, bouncer }: HttpContext) {
-    logger.trace('Fetching top stockout risks', request.qs())
+  async downloadDataset({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
+
+    const runId = request.qs().runId as string | undefined
+    const modelApiUrl = env.get('MODEL_API_URL', 'http://localhost:8000')
+
+    const upstreamUrl = runId
+      ? `${modelApiUrl}/pipeline/dataset/download?run_id=${encodeURIComponent(runId)}`
+      : `${modelApiUrl}/pipeline/dataset/download`
+
+    try {
+      const upstream = await fetch(upstreamUrl)
+
+      if (upstream.status === 404) {
+        return response.notFound({
+          message: 'Preprocessed dataset not found. Run the pipeline first.',
+        })
+      }
+
+      if (!upstream.ok) {
+        logger.error('Model service returned non-OK status for dataset download', {
+          status: upstream.status,
+        })
+        return response.internalServerError({
+          message: 'Unable to fetch preprocessed dataset from model service.',
+        })
+      }
+
+      const contentDisposition =
+        upstream.headers.get('content-disposition') ??
+        `attachment; filename="preprocessed_weekly_demand.csv"`
+      const contentType = upstream.headers.get('content-type') ?? 'text/csv'
+
+      response.header('Content-Disposition', contentDisposition)
+      response.header('Content-Type', contentType)
+
+      const buffer = await upstream.arrayBuffer()
+      return response.send(Buffer.from(buffer))
+    } catch (error) {
+      logger.error('Unable to proxy dataset download from model service', error)
+      return response.internalServerError({ message: 'Unable to fetch preprocessed dataset.' })
+    }
+  }
+
+  async downloadQuarterlyReport({ logger, request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
 
     try {
@@ -222,27 +267,48 @@ export default class SalesController {
       const allowedWarehouses = user.warehouseAccess ?? null
       const isRestricted = user.warehouseScope === WarehouseScope.SPECIFIC
 
-      let activeWarehouseIds: string[] | null = null
-      const warehouseId = request.qs().warehouseId as string | undefined
+      const qs = request.qs()
+      const warehouseId = qs.warehouseId as string | undefined
+      const quarter = qs.quarter ? Number(qs.quarter) : undefined
+      const year = qs.year ? Number(qs.year) : undefined
 
-      if (warehouseId) {
-        if (isRestricted && allowedWarehouses) {
-          activeWarehouseIds = allowedWarehouses.includes(warehouseId)
-            ? [warehouseId]
-            : allowedWarehouses
-        } else {
-          activeWarehouseIds = [warehouseId]
-        }
-      } else {
-        activeWarehouseIds = isRestricted ? allowedWarehouses : null
+      if (!warehouseId) {
+        return response.badRequest({ message: 'warehouseId is required' })
       }
 
-      const limit = Number(request.qs().limit ?? 5)
-      const data = await this.sales.getTopStockoutRisks(activeWarehouseIds, limit)
-      return response.ok(data)
+      // Enforce warehouse-level access control
+      if (isRestricted && allowedWarehouses && !allowedWarehouses.includes(warehouseId)) {
+        return response.forbidden({ message: 'You do not have access to this warehouse.' })
+      }
+
+      if (quarter !== undefined && (quarter < 1 || quarter > 4 || !Number.isInteger(quarter))) {
+        return response.badRequest({ message: 'quarter must be an integer between 1 and 4' })
+      }
+
+      // Resolve warehouse name for use in the CSV and filename
+      const warehouseRow = await db
+        .from('warehouses')
+        .where('id', warehouseId)
+        .select('name')
+        .first()
+      if (!warehouseRow) {
+        return response.notFound({ message: 'Warehouse not found.' })
+      }
+      const warehouseName: string = warehouseRow.name ?? 'Unknown Warehouse'
+
+      const { buffer, filename } = await this.sales.generateQuarterlySalesCsv(
+        warehouseId,
+        warehouseName,
+        quarter,
+        year
+      )
+
+      response.header('Content-Type', 'text/csv; charset=utf-8')
+      response.header('Content-Disposition', `attachment; filename="${filename}"`)
+      return response.send(buffer)
     } catch (error) {
-      logger.error('Unable to fetch top stockout risks', error)
-      return response.internalServerError({ message: 'Unable to fetch top stockout risks' })
+      logger.error('Unable to generate quarterly sales report', error)
+      return response.internalServerError({ message: 'Unable to generate quarterly sales report.' })
     }
   }
 }

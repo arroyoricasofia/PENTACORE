@@ -186,7 +186,8 @@ export class ProductSeederHelper {
             name: varItem.name,
             sku: varItem.sku,
             srp: varItem.srp || varItem.price,
-            buyingPrice: varItem.buyingPrice || 0,
+            // Unknown acquisition cost remains NULL until a supplier quote is recorded.
+            buyingPrice: Number(varItem.buyingPrice) > 0 ? Number(varItem.buyingPrice) : null,
             imageId: varItem.imageKey
               ? (imageByKey.get(varItem.imageKey)?.id ?? null)
               : product.thumbnailFileId,
@@ -233,6 +234,7 @@ export class ProductSeederHelper {
               reserved: 0,
               criticalLevel: 10,
               lowStockLevel: 25,
+              bufferStock: 15,
             }
           )
 

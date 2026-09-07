@@ -3,24 +3,31 @@ import logging
 import os
 import pickle
 import glob
-from typing import List, Dict, Any
+from pathlib import Path
+from typing import List, Dict, Any, Optional
 
 import lightgbm as lgb
 import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException, BackgroundTasks
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from contextlib import asynccontextmanager
 from sqlalchemy import text
 
 from database import SessionLocal
-from src.pipeline import run_weekly_pipeline
+from src.pipeline import (
+    run_weekly_pipeline,
+    run_live_inference_pipeline,
+    run_manual_training_pipeline,
+)
+from src.config import PROCESSED_DIR, ROLLING_DATASET_FILENAME, VERSIONED_DATASET_TEMPLATE
 
 logger = logging.getLogger(__name__)
 
-# ---------------------------------------------------------------------------
-# Model State Manager
-# ---------------------------------------------------------------------------
+
+
+
 
 class ModelManager:
     """
@@ -97,7 +104,7 @@ class ModelManager:
             with open(feature_path, "rb") as f:
                 new_feature_cols = pickle.load(f)
 
-            # Atomic replacement — all four attributes update together
+
             self.booster_p10 = new_p10
             self.booster_p50 = new_p50
             self.booster_p90 = new_p90
@@ -116,31 +123,45 @@ is_pipeline_running = False
 pipeline_lock = asyncio.Lock()
 
 
-# ---------------------------------------------------------------------------
-# Background pipeline runner
-# ---------------------------------------------------------------------------
+
+
+
 
 async def run_pipeline_in_background() -> None:
-    """Executes the weekly ETL + training pipeline and hot-swaps the model afterward."""
+    """Executes the weekly live inference pipeline and hot-swaps the model afterward."""
     global is_pipeline_running
     try:
-        run_weekly_pipeline()
+        run_live_inference_pipeline()
         await asyncio.to_thread(_model_manager.load_latest)
-        logger.info("Background pipeline completed successfully.")
+        logger.info("Background inference pipeline completed successfully.")
     except Exception:
-        logger.exception("Background pipeline execution failed.")
+        logger.exception("Background inference pipeline execution failed.")
     finally:
         async with pipeline_lock:
             is_pipeline_running = False
 
 
-# ---------------------------------------------------------------------------
-# FastAPI application
-# ---------------------------------------------------------------------------
+async def run_training_in_background() -> None:
+    """Executes the manual retraining pipeline and hot-swaps the model if promoted."""
+    global is_pipeline_running
+    try:
+        run_manual_training_pipeline()
+        await asyncio.to_thread(_model_manager.load_latest)
+        logger.info("Background training pipeline completed successfully.")
+    except Exception:
+        logger.exception("Background training pipeline execution failed.")
+    finally:
+        async with pipeline_lock:
+            is_pipeline_running = False
+
+
+
+
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Load the latest model artifact on service startup
+
     await asyncio.to_thread(_model_manager.load_latest)
     yield
 
@@ -148,9 +169,9 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan)
 
 
-# ---------------------------------------------------------------------------
-# Prediction endpoint (called by the AdonisJS API)
-# ---------------------------------------------------------------------------
+
+
+
 
 class PredictRequest(BaseModel):
     features: List[Dict[str, Any]]
@@ -177,7 +198,7 @@ async def predict(request: PredictRequest):
             raw_p50 = _model_manager.booster_p50.predict(df)
             raw_p90 = _model_manager.booster_p90.predict(df)
 
-            # Enforce monotonicity: P10 ≤ P50 ≤ P90, all non-negative
+
             p10 = np.maximum(0.0, raw_p10)
             p50 = np.maximum(p10, raw_p50)
             p90 = np.maximum(p50, raw_p90)
@@ -188,7 +209,7 @@ async def predict(request: PredictRequest):
                 "p90": p90.tolist(),
             })
 
-            # Roll lags forward using P50 as the authoritative next-step demand
+
             df["demand_lag_4"] = df["demand_lag_3"]
             df["demand_lag_3"] = df["demand_lag_2"]
             df["demand_lag_2"] = df["demand_lag_1"]
@@ -208,16 +229,23 @@ async def predict(request: PredictRequest):
         raise HTTPException(status_code=400, detail=str(e))
 
 
-# ---------------------------------------------------------------------------
-# Pipeline management endpoints (triggered by AdonisJS scheduler task)
-# ---------------------------------------------------------------------------
+
+
+
 
 @app.post("/pipeline/run", status_code=202)
 async def trigger_pipeline(background_tasks: BackgroundTasks):
     """
-    Trigger the weekly ETL + training pipeline in the background.
-    Returns 202 Accepted immediately, or 409 Conflict if already running.
-    Called automatically by the AdonisJS RunModelPipelineTask cron job.
+    Trigger the automated weekly live inference pipeline in the background.
+
+    Extracts fresh data from the live database, refreshes
+    ``latest_weekly_demand.csv``, generates 4-week forecasts from the
+    current Champion model, and writes them to ``model_predictions``.
+    Model weights are **not** modified.  Returns 202 Accepted immediately,
+    or 409 Conflict if a run is already in progress.
+
+    Called automatically by the AdonisJS RunModelPipelineTask cron job
+    every Monday at 2:00 AM.
     """
     global is_pipeline_running
     async with pipeline_lock:
@@ -229,7 +257,34 @@ async def trigger_pipeline(background_tasks: BackgroundTasks):
         is_pipeline_running = True
 
     background_tasks.add_task(run_pipeline_in_background)
-    return {"status": "accepted", "message": "Pipeline triggered in background."}
+    return {"status": "accepted", "message": "Inference pipeline triggered in background."}
+
+
+@app.post("/pipeline/train", status_code=202)
+async def trigger_training(background_tasks: BackgroundTasks):
+    """
+    Trigger the manual model retraining pipeline in the background.
+
+    Extracts fresh data from the live database, refits or trains LightGBM
+    quantile boosters, and applies the 3-rule algorithmic promotion decision
+    matrix to decide whether the Challenger replaces the current Champion.
+    Predictions are **not** written during this run.  Returns 202 Accepted
+    immediately, or 409 Conflict if a pipeline run is already in progress.
+
+    This endpoint must be triggered deliberately by an administrator or
+    data scientist — it is never called by the automated weekly cron.
+    """
+    global is_pipeline_running
+    async with pipeline_lock:
+        if is_pipeline_running:
+            raise HTTPException(
+                status_code=409,
+                detail="Pipeline execution is already in progress. Try again after the current run finishes."
+            )
+        is_pipeline_running = True
+
+    background_tasks.add_task(run_training_in_background)
+    return {"status": "accepted", "message": "Manual training pipeline triggered in background."}
 
 
 @app.get("/pipeline/status")
@@ -262,9 +317,48 @@ def get_pipeline_status():
 
 
 
-# ---------------------------------------------------------------------------
-# Health check
-# ---------------------------------------------------------------------------
+
+
+
+
+@app.get("/pipeline/dataset/download")
+def download_dataset(run_id: Optional[int] = None):
+    """
+    Stream the preprocessed weekly demand CSV to the caller.
+
+    Optional query param:
+      ?run_id=<int>  — return the exact versioned snapshot for that pipeline run
+                       (``latest_weekly_demand_run_{run_id}.csv``).
+
+    If run_id is omitted, the current rolling dataset
+    (``latest_weekly_demand.csv``) is returned.  Returns 404 when no
+    dataset file exists yet.
+    """
+    if run_id is not None:
+        csv_path = PROCESSED_DIR / VERSIONED_DATASET_TEMPLATE.format(run_id=run_id)
+        filename = VERSIONED_DATASET_TEMPLATE.format(run_id=run_id)
+    else:
+        csv_path = PROCESSED_DIR / ROLLING_DATASET_FILENAME
+        filename = ROLLING_DATASET_FILENAME
+
+    if not csv_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"Preprocessed dataset for run_id={run_id} not found. "
+                "Run the pipeline at least once to generate the dataset."
+                if run_id is not None
+                else "No preprocessed dataset available yet. Run the pipeline first."
+            ),
+        )
+
+    return FileResponse(
+        path=str(csv_path),
+        media_type="text/csv",
+        filename=filename,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
 
 @app.get("/")
 async def root():

@@ -27,6 +27,7 @@ import User from '#models/user'
 import File from '#models/file'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
+import Variation from '#models/variation'
 import DiscrepancyReport from '#models/discrepancy_report'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
 import { BatchSource } from '#services/warehouse_stock_batch_service'
@@ -446,6 +447,28 @@ export default class InventoryOrdersService {
         if (supplyType === SupplyType.GOOD) {
           const curr = goodReceivedByVariation.get(varId) ?? 0
           goodReceivedByVariation.set(varId, curr + (item.receivedGood ?? 0))
+        }
+      }
+
+      // Receiving positive good stock requires a synchronized supplier-based cost.
+      // This is the final safeguard before warehouse stock is increased.
+      if (order.type === InventoryOrderType.PURCHASE && goodReceivedByVariation.size > 0) {
+        const variationIds = [...goodReceivedByVariation.keys()].filter((id) => id > 0)
+        const variations = await Variation.query({ client: trx })
+          .whereIn('id', variationIds)
+          .select('id', 'buyingPrice')
+        const variationsById = new Map(variations.map((variation) => [variation.id, variation]))
+
+        for (const [variationId, receivedGood] of goodReceivedByVariation) {
+          if (receivedGood <= 0) continue
+
+          const variation = variationsById.get(variationId)
+          if (!variation || !(Number(variation.buyingPrice) > 0)) {
+            throw new Exception(
+              `A valid supplier buying price is required before receiving good stock for variation ID ${variationId}.`,
+              { status: 400 }
+            )
+          }
         }
       }
 
