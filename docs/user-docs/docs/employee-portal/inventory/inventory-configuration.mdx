@@ -1,7 +1,7 @@
 ---
 sidebar_position: 3
 title: Warehouse Inventory Configuration
-description: Configuring safety buffers, low stock levels, critical stock thresholds, and handling fast vs slow moving items
+description: Configuring safety buffers, low stock levels, critical stock thresholds, and handling regular stock vs for order moving items
 ---
 
 # Warehouse Inventory Configuration
@@ -14,16 +14,16 @@ The **Warehouse Configuration** module allows inventory supervisors to configure
 
 The configuration table clearly distinguishes between **Fast-Moving** and **Slow-Moving** products:
 
-* **Fast-Moving Items (Prioritized by Default):**
+* **Regular Stock** / **Fast-Moving Items (Prioritized by Default):**
   - High-velocity items requiring minimum inventory threshold monitoring.
   - Prioritized at the top of the configuration table so supervisors can immediately manage replenishment triggers.
   - **Buffer Stock:** Safety stock held to absorb demand spikes.
   - **Low Stock Level:** Warning threshold triggering reorder recommendations.
   - **Critical Level:** High-priority alert threshold indicating imminent stockout.
 
-* **Slow-Moving Items (On-Demand / Made-to-Order):**
+* **For Order** / **Slow-Moving Items (On-Demand / Made-to-Order):**
   - Made-to-order, specialized panels, or on-demand materials procured against specific customer orders.
-  - Badged with a **`Slow Moving`** tag
+  - Badged with a **`For Order`** tag
   - **Blanked Thresholds (`—`):** Low Stock and Critical Stock levels are intentionally blanked out with `—` because threshold-based replenishment does not apply to on-demand inventory.
 
 ---
@@ -32,7 +32,7 @@ The configuration table clearly distinguishes between **Fast-Moving** and **Slow
 
 1. Navigate to **Inventory → Warehouse Configuration**.
 2. Select the target **Warehouse**.
-3. **Filter by Movement Type:** Use the toolbar filter to view **All Items**, **Fast Moving**, or **Slow Moving**.
+3. **Filter by Movement Type:** Use the toolbar filter to view **All Items**, **Regular Stock**, or **For Order**.
 4. **Edit Configurations:**
    - Click the action menu (`⋮`) on any item and select **Edit stock levels** (or **Edit buffer stock** for slow-moving items).
    - Enter updated buffer quantities or threshold numbers and click **Save (✓)**.

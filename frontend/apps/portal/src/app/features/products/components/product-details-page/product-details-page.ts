@@ -140,8 +140,8 @@ export class ProductDetailsPage implements OnInit {
   productEditSaving = false;
 
   readonly productTypeOptions = [
-    { label: 'Fast Moving', value: ProductType.FAST },
-    { label: 'Slow Moving', value: ProductType.SLOW },
+    { label: 'Regular Stock', value: ProductType.FAST },
+    { label: 'For Order', value: ProductType.SLOW },
   ];
 
   // ── Edit existing variation ──────────────────────────────────────────────

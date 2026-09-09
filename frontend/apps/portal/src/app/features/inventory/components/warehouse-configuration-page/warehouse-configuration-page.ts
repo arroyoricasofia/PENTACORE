@@ -98,8 +98,8 @@ export class WarehouseConfigurationPage implements OnInit, OnDestroy {
 
   readonly movementTypeOptions = [
     { label: 'All Movement Types', value: null },
-    { label: 'Fast Moving', value: ProductType.FAST },
-    { label: 'Slow Moving', value: ProductType.SLOW },
+    { label: 'Regular Stock', value: ProductType.FAST },
+    { label: 'For Order', value: ProductType.SLOW },
   ];
 
   selectedMovementType: ProductType | null = null;

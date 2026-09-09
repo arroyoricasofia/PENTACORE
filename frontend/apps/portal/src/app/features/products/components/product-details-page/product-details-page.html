@@ -16,7 +16,7 @@
         <div class="flex gap-2 align-items-center mb-2">
           <h2 class="productName m-0">{{ product.name }}</h2>
           <p-tag
-            [value]="product.type === 'fast moving' ? 'Fast Moving' : 'Slow Moving'"
+            [value]="product.type === 'fast moving' ? 'Regular Stock' : 'For Order'"
             [style]="getTypeStyle(product.type)"
           />
           @if (needsAttention(product)) {

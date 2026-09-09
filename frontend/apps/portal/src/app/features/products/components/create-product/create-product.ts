@@ -84,8 +84,8 @@ export class CreateProduct implements OnInit {
   categoryAttributes: Attribute[] = [];
 
   readonly productTypeOptions = [
-    { label: 'Fast Moving', value: ProductType.FAST },
-    { label: 'Slow Moving', value: ProductType.SLOW },
+    { label: 'Regular Stock', value: ProductType.FAST },
+    { label: 'For Order', value: ProductType.SLOW },
   ];
 
   // Options map for attribute selects: attributeId -> { label, value }[]

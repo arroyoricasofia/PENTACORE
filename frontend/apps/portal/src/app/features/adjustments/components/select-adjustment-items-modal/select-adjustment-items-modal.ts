@@ -392,7 +392,7 @@ export class SelectAdjustmentItemsModal implements OnChanges {
       case InventoryStatus.LOW_STOCK:
         return 'Low Stock';
       case InventoryStatus.SLOW_MOVING:
-        return 'Slow Moving';
+        return 'For Order';
       case InventoryStatus.UNAVAILABLE:
         return 'Unavailable';
       case InventoryStatus.IN_STOCK:
