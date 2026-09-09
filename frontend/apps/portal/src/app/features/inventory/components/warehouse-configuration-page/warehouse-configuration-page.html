@@ -81,14 +81,14 @@
                 @if (isSlowMoving(cfg)) {
                   <p-tag
                     severity="warn"
-                    value="Slow Moving"
+                    value="For Order"
                     icon="pi pi-clock"
                     [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
                   />
                 } @else {
                   <p-tag
                     severity="info"
-                    value="Fast Moving"
+                    value="Regular Stock"
                     icon="pi pi-bolt"
                     [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
                   />
@@ -115,7 +115,7 @@
           </td>
           <td style="text-align: center">
             @if (isSlowMoving(cfg)) {
-              <span class="not-applicable-cell" title="Not applicable for slow-moving items">—</span>
+              <span class="not-applicable-cell" title="Not applicable for For Order items">—</span>
             } @else {
               <div class="threshold-cell-box">
                 @if (editingConfigId === cfg.id) {
@@ -134,7 +134,7 @@
           </td>
           <td style="text-align: center">
             @if (isSlowMoving(cfg)) {
-              <span class="not-applicable-cell" title="Not applicable for slow-moving items">—</span>
+              <span class="not-applicable-cell" title="Not applicable for For Order items">—</span>
             } @else {
               <div class="threshold-cell-box">
                 @if (editingConfigId === cfg.id) {

@@ -249,8 +249,8 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
 
   readonly typeOptions = [
     { label: 'All Movement Types', value: null },
-    { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
-    { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-clock' },
+    { label: 'Regular Stock', value: ProductType.FAST, icon: 'pi pi-bolt' },
+    { label: 'For Order', value: ProductType.SLOW, icon: 'pi pi-clock' },
   ];
 
   inventorySearchQuery = '';
@@ -497,7 +497,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
       case InventoryStatus.LOW_STOCK:
         return 'Low Stock';
       case InventoryStatus.SLOW_MOVING:
-        return 'Slow Moving';
+        return 'For Order';
       case InventoryStatus.UNAVAILABLE:
         return 'Unavailable';
       case InventoryStatus.IN_STOCK:

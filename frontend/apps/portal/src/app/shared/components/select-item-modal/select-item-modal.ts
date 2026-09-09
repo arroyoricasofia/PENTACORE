@@ -349,7 +349,7 @@ export class SelectItemModal implements OnChanges, OnInit, OnDestroy {
       case InventoryStatus.OUT_OF_STOCK: return 'Out of Stock';
       case InventoryStatus.CRITICAL: return 'Critical';
       case InventoryStatus.LOW_STOCK: return 'Low Stock';
-      case InventoryStatus.SLOW_MOVING: return 'Slow Moving';
+      case InventoryStatus.SLOW_MOVING: return 'For Order';
       case InventoryStatus.BACKORDER: return 'Backorder';
       case InventoryStatus.UNAVAILABLE: return 'Unavailable';
       case InventoryStatus.IN_STOCK: default: return 'Normal';

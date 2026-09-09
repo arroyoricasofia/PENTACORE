@@ -152,8 +152,8 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
 
   readonly movementTypeOptions = [
     { label: 'All Movement Types', value: null, icon: 'pi pi-tag' },
-    { label: 'Fast Moving', value: ProductType.FAST, icon: 'pi pi-bolt' },
-    { label: 'Slow Moving', value: ProductType.SLOW, icon: 'pi pi-hourglass' },
+    { label: 'Regular Stock', value: ProductType.FAST, icon: 'pi pi-bolt' },
+    { label: 'For Order', value: ProductType.SLOW, icon: 'pi pi-hourglass' },
   ];
 
   readonly statusTabs: StatusTab[] = [

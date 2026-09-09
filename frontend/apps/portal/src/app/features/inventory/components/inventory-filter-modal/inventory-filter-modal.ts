@@ -68,7 +68,7 @@ export class InventoryFilterModal implements OnInit, OnChanges {
     this.statuses = [
       { key: InventoryStatus.BACKORDER, name: 'Backorder' },
       { key: InventoryStatus.IN_STOCK, name: 'In Stock' },
-      { key: InventoryStatus.SLOW_MOVING, name: 'Slow Moving' },
+      { key: InventoryStatus.SLOW_MOVING, name: 'For Order' },
       { key: InventoryStatus.LOW_STOCK, name: 'Low Stock' },
       { key: InventoryStatus.OUT_OF_STOCK, name: 'Out of Stock' },
       { key: InventoryStatus.CRITICAL, name: 'Critical' },
