@@ -3,6 +3,8 @@ import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { OrdersDashboardPage } from './orders-dashboard-page';
 import { OrdersDashboardStore } from '../../services/dashboard.service';
+import { BadgeCountersService } from '../../../../core/services/badge-counters.service';
+import { AuthService } from '../../../../core/services/auth-service';
 
 describe('OrdersDashboardPage', () => {
   let component: OrdersDashboardPage;
@@ -27,10 +29,25 @@ describe('OrdersDashboardPage', () => {
             totalOrdersTrend: signal('neutral'),
             totalOrdersDiff: signal(0),
             totalOrdersLastUpdated: signal(new Date()),
-            inactiveCustomers: signal([]),
             conversations: signal([]),
             isLoadingConversations: signal(false),
             loading: signal(false),
+          },
+        },
+        {
+          provide: BadgeCountersService,
+          useValue: {
+            refresh: vi.fn(),
+            getBadgeCount: vi.fn().mockReturnValue(0),
+            counts: signal(null),
+          },
+        },
+        {
+          provide: AuthService,
+          useValue: {
+            hasPermission: vi.fn().mockReturnValue(true),
+            isLoggedIn: vi.fn().mockReturnValue(true),
+            userType: signal(null),
           },
         },
       ],

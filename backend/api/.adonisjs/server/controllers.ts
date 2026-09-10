@@ -34,6 +34,7 @@ export const controllers = {
   GuestCustomers: () => import('#controllers/guest_customers_controller'),
   HealthChecks: () => import('#controllers/health_checks_controller'),
   Inventories: () => import('#controllers/inventories_controller'),
+  InventoryMovementReports: () => import('#controllers/inventory_movement_reports_controller'),
   InventoryOrderItems: () => import('#controllers/inventory_order_items_controller'),
   InventoryOrders: () => import('#controllers/inventory_orders_controller'),
   InventoryReports: () => import('#controllers/inventory_reports_controller'),

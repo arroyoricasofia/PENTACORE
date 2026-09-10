@@ -217,7 +217,16 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   getStaffRoleLabel(staff: User | null | undefined): string | null {
     if (!staff) return null;
-    const role = staff.roles?.[0]?.roleName;
+    const staffCandidate = staff as User & {
+      role?: { roleName?: string; name?: string };
+      roleName?: string;
+    };
+    const role =
+      staff.roles?.[0]?.roleName ||
+      staffCandidate.role?.roleName ||
+      staffCandidate.role?.name ||
+      staffCandidate.roleName ||
+      staff.accessContext?.roles?.[0];
     if (role) {
       return role.toLowerCase();
     }

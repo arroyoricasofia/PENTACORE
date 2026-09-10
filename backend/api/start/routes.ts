@@ -343,6 +343,21 @@ router
     router.get('inventory/reports/pdf', [controllers.InventoryReports, 'pdf'])
     router.get('inventory/reports/export', [controllers.InventoryReports, 'export'])
 
+    // Inventory Movement Reports
+    router.get('inventory/reports/movements/summary', [
+      controllers.InventoryMovementReports,
+      'summary',
+    ])
+    router.get('inventory/reports/movements/ledger', [
+      controllers.InventoryMovementReports,
+      'ledger',
+    ])
+    router.get('inventory/reports/movements/pdf', [controllers.InventoryMovementReports, 'pdf'])
+    router.get('inventory/reports/movements/export', [
+      controllers.InventoryMovementReports,
+      'export',
+    ])
+
     // Inventory
     router.get('inventory', [controllers.Inventories, 'index'])
     router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])

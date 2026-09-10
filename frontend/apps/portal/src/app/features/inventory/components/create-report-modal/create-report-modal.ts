@@ -19,7 +19,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { TreeSelectModule } from 'primeng/treeselect';
 import { InputTextModule } from 'primeng/inputtext';
 import { TreeNode } from 'primeng/api';
-import { type InventoryReportParamsRaw } from '@pentacore/validators';
+import { type StockMovementReportParamsRaw } from '@pentacore/validators';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
@@ -30,7 +30,7 @@ import {
 
 export interface GenerateReportEvent {
   format: 'pdf' | 'csv';
-  params: Partial<InventoryReportParamsRaw>;
+  params: Partial<StockMovementReportParamsRaw>;
 }
 
 @Component({
@@ -54,6 +54,7 @@ export class CreateReportModal implements OnInit, OnChanges {
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
 
+  @Input() reportType: 'inventory' | 'movements' = 'inventory';
   @Input() currentWarehouseId: string | null = null;
   @Input() warehouses: { id: string; name: string }[] = [];
 
@@ -64,13 +65,23 @@ export class CreateReportModal implements OnInit, OnChanges {
   private warehouseApi = inject(WarehouseApiService);
 
   format: 'pdf' | 'csv' = 'pdf';
-  preset: InventoryReportTimeframePreset = 'this_month';
+  preset: InventoryReportTimeframePreset = 'custom';
   selectedWarehouseId = 'all';
+  selectedTransactionType = 'all';
   selectedCategoryNode: TreeNode | null = null;
   searchQuery = '';
-  customStartDate: Date | null = null;
-  customEndDate: Date | null = null;
+  customStartDate: Date | null = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+  customEndDate: Date | null = new Date();
   readonly today: Date = new Date();
+
+  readonly transactionTypeOptions = [
+    { label: 'All Movement Types', value: 'all' },
+    { label: 'Purchases & Receipts', value: 'PURCHASE' },
+    { label: 'Sales & Outbound', value: 'SALE' },
+    { label: 'Customer Returns', value: 'RETURN' },
+    { label: 'Transfers', value: 'TRANSFER' },
+    { label: 'Inventory Adjustments', value: 'ADJUSTMENT' },
+  ];
 
   get maxStartDate(): Date {
     if (this.customEndDate && this.customEndDate < this.today) {
@@ -84,7 +95,6 @@ export class CreateReportModal implements OnInit, OnChanges {
   }
 
   get isDateRangeValid(): boolean {
-    if (this.preset !== 'custom') return true;
     if (!this.customStartDate || !this.customEndDate) return false;
     const start = new Date(this.customStartDate).setHours(0, 0, 0, 0);
     const end = new Date(this.customEndDate).setHours(0, 0, 0, 0);
@@ -107,8 +117,8 @@ export class CreateReportModal implements OnInit, OnChanges {
     if (date && date > this.today) {
       this.customEndDate = this.today;
     }
-    if (this.customStartDate && this.customEndDate && this.customStartDate > this.customEndDate) {
-      this.customStartDate = this.customEndDate;
+    if (this.customStartDate && this.customEndDate && this.customEndDate < this.customStartDate) {
+      this.customEndDate = this.customStartDate;
     }
   }
 
@@ -119,30 +129,29 @@ export class CreateReportModal implements OnInit, OnChanges {
     { label: 'CSV Spreadsheet (.csv)', value: 'csv', icon: 'pi pi-file-excel' },
   ];
 
-  readonly presetOptions: { label: string; value: InventoryReportTimeframePreset }[] = [
-    { label: 'This Month (Current)', value: 'this_month' },
-    { label: 'Today', value: 'today' },
-    { label: 'Yesterday', value: 'yesterday' },
-    { label: 'This Week', value: 'this_week' },
-    { label: 'Last Week', value: 'last_week' },
-    { label: 'Last Month', value: 'last_month' },
-    { label: 'This Quarter', value: 'this_quarter' },
-    { label: 'This Year', value: 'this_year' },
-    { label: 'Custom Date Range', value: 'custom' },
-  ];
-
   ngOnInit(): void {
     this.categoriesStore.loadAll();
     this.loadWarehouses();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['visible'] && this.visible) {
+      if (!this.customStartDate || !this.customEndDate) {
+        this.resetDateRange();
+      }
+    }
     if (changes['currentWarehouseId'] && this.currentWarehouseId) {
       this.selectedWarehouseId = this.currentWarehouseId;
     }
     if (changes['warehouses'] && this.warehouses?.length > 0) {
       this.updateWarehouseList(this.warehouses);
     }
+  }
+
+  private resetDateRange(): void {
+    const now = new Date();
+    this.customStartDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    this.customEndDate = new Date();
   }
 
   private loadWarehouses(): void {
@@ -206,14 +215,13 @@ export class CreateReportModal implements OnInit, OnChanges {
       }
     }
 
-    const params: Partial<InventoryReportParamsRaw> = {
-      preset: this.preset,
+    const params: Partial<StockMovementReportParamsRaw> = {
+      preset: 'custom',
       warehouseId: this.selectedWarehouseId || 'all',
-      ...(this.preset === 'custom' && this.customStartDate
-        ? { startDate: this.customStartDate.toISOString() }
-        : {}),
-      ...(this.preset === 'custom' && this.customEndDate
-        ? { endDate: this.customEndDate.toISOString() }
+      ...(this.customStartDate ? { startDate: this.customStartDate.toISOString() } : {}),
+      ...(this.customEndDate ? { endDate: this.customEndDate.toISOString() } : {}),
+      ...(this.reportType === 'movements' && this.selectedTransactionType !== 'all'
+        ? { transactionType: this.selectedTransactionType as StockMovementReportParamsRaw['transactionType'] }
         : {}),
       ...(categoryId ? { categoryId } : {}),
       ...(subCategoryId ? { subCategoryId } : {}),

@@ -596,8 +596,8 @@ export class CustomerOrderReleasesService {
       .preload('queue')
       .preload('releaseForms', (releaseQuery) => {
         releaseQuery
-          .preload('releaser')
-          .preload('checker')
+          .preload('releaser', (rq) => rq.preload('roles'))
+          .preload('checker', (cq) => cq.preload('roles'))
           .preload('imagesRelation')
           .preload('videosRelation')
           .preload('items', (itemQuery) => {

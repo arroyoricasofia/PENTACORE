@@ -10,7 +10,6 @@ import {
   MessageDto,
   MessageDirection,
 } from '@pentacore/models';
-import { InactiveCustomer } from '../components/orders-dashboard-page/orders-dashboard-page';
 
 interface OrdersDashboardState {
   newOrdersCount: number;
@@ -25,7 +24,6 @@ interface OrdersDashboardState {
   totalOrdersDiff: number;
   totalOrdersLastUpdated: Date;
 
-  inactiveCustomers: InactiveCustomer[];
   conversations: ConversationDto[];
   isLoadingConversations: boolean;
   loading: boolean;
@@ -45,7 +43,6 @@ export const OrdersDashboardStore = signalStore(
     totalOrdersTrend: 'neutral',
     totalOrdersDiff: 0,
     totalOrdersLastUpdated: new Date(),
-    inactiveCustomers: [],
     conversations: [],
     isLoadingConversations: false,
     loading: false,
@@ -81,73 +78,25 @@ export const OrdersDashboardStore = signalStore(
                   }),
                   totalToday: api.getOrders({ from: todayStart, to: todayEnd }),
                   totalYesterday: api.getOrders({ from: yesterdayStart, to: yesterdayEnd }),
-                  // Step 4: Fetch customers and recent orders to calculate inactivity
-                  customers: api.getCustomers({ page: 1 }),
-                  recentOrders: api.getOrders({ page: 1 }), // Get recent orders to find last activity
                 }).pipe(
-                  tap(
-                    ({
-                      newToday,
-                      newYesterday,
-                      totalToday,
-                      totalYesterday,
-                      customers,
-                      recentOrders,
-                    }) => {
-                      const newDiff = newToday.meta.total - newYesterday.meta.total;
-                      const totalDiff = totalToday.meta.total - totalYesterday.meta.total;
+                  tap(({ newToday, newYesterday, totalToday, totalYesterday }) => {
+                    const newDiff = newToday.meta.total - newYesterday.meta.total;
+                    const totalDiff = totalToday.meta.total - totalYesterday.meta.total;
 
-                      // Step 4: Inactivity Logic
-                      const THRESHOLD_DAYS = 30;
-                      const nowMs = now.getTime();
-                      const MS_PER_DAY = 1000 * 60 * 60 * 24;
+                    patchState(store, {
+                      newOrdersCount: newToday.meta.total,
+                      newOrdersYesterday: newYesterday.meta.total,
+                      newOrdersTrend: newDiff > 0 ? 'up' : newDiff < 0 ? 'down' : 'neutral',
+                      newOrdersDiff: Math.abs(newDiff),
+                      newOrdersLastUpdated: new Date(),
 
-                      const customerInactivity: InactiveCustomer[] = customers.data
-                        .map(user => {
-                          // Find most recent order for this user in our recent orders sample
-                          const userOrders = recentOrders.data.filter(
-                            o => o.customer?.id === user.id
-                          );
-                          const lastOrderDateStr =
-                            userOrders.length > 0
-                              ? userOrders[0].createdAt
-                              : user.createdAt || now.toISOString();
-
-                          const lastOrderDate = new Date(lastOrderDateStr);
-                          const daysInactive = Math.floor(
-                            (nowMs - lastOrderDate.getTime()) / MS_PER_DAY
-                          );
-
-                          return {
-                            name: user.name || 'Unknown Customer',
-                            lastOrderDate: lastOrderDate.toLocaleDateString(),
-                            daysInactive,
-                          };
-                        })
-                        // Filter by 30-day threshold
-                        .filter(c => c.daysInactive >= THRESHOLD_DAYS)
-                        // Sort descending by inactivity duration
-                        .sort((a, b) => b.daysInactive - a.daysInactive)
-                        // Limit to Top 5
-                        .slice(0, 5);
-
-                      patchState(store, {
-                        newOrdersCount: newToday.meta.total,
-                        newOrdersYesterday: newYesterday.meta.total,
-                        newOrdersTrend: newDiff > 0 ? 'up' : newDiff < 0 ? 'down' : 'neutral',
-                        newOrdersDiff: Math.abs(newDiff),
-                        newOrdersLastUpdated: new Date(),
-
-                        totalOrdersCount: totalToday.meta.total,
-                        totalOrdersYesterday: totalYesterday.meta.total,
-                        totalOrdersTrend: totalDiff > 0 ? 'up' : totalDiff < 0 ? 'down' : 'neutral',
-                        totalOrdersDiff: Math.abs(totalDiff),
-                        totalOrdersLastUpdated: new Date(),
-
-                        inactiveCustomers: customerInactivity,
-                      });
-                    }
-                  )
+                      totalOrdersCount: totalToday.meta.total,
+                      totalOrdersYesterday: totalYesterday.meta.total,
+                      totalOrdersTrend: totalDiff > 0 ? 'up' : totalDiff < 0 ? 'down' : 'neutral',
+                      totalOrdersDiff: Math.abs(totalDiff),
+                      totalOrdersLastUpdated: new Date(),
+                    });
+                  })
                 );
               })
             )

@@ -311,7 +311,16 @@
                 <div class="product-details">
                   <div class="details-header">
                     <span class="product-name">{{ item.name }}</span>
-                    <span class="product-price">Php {{ (item.price * item.qty) | number: '1.2-2' }}</span>
+                    <div class="product-price-container">
+                      <span class="product-price">Php {{ item.price | number: '1.2-2' }}</span>
+                      <span class="unit-price-label">
+                        @if (item.measurement) {
+                          / {{ item.measurement | formatMeasurement: 1: false }}
+                        } @else {
+                          each
+                        }
+                      </span>
+                    </div>
                   </div>
 
                   <div class="specs-container">
@@ -332,6 +341,10 @@
                           {{ item.measurement | formatMeasurement: item.qty: false }}
                         }
                       </span>
+                    </div>
+
+                    <div class="item-subtotal">
+                      <span class="subtotal-value">Php {{ (item.price * item.qty) | number: '1.2-2' }}</span>
                     </div>
                   </div>
 

@@ -248,6 +248,9 @@
                 <p class="releasedBy">
                   Checked by:
                   <span>{{ history.checker.firstName }} {{ history.checker.lastName }}</span>
+                  @if (getStaffRoleLabel(history.checker); as roleLabel) {
+                    <span class="checkerRoleLabel">- {{ roleLabel | titlecase }}</span>
+                  }
                 </p>
               }
 

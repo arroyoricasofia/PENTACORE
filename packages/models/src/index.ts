@@ -142,4 +142,5 @@ export * from './Dtos/customer-product-discount/customer-product-discount.dto.js
 export * from './Dtos/shipping-zone/shipping-zone.dto.js'
 export * from './Dtos/portal-badge/portal-badge-counts.dto.js'
 export * from './Dtos/inventory/inventory_report.dto.js'
+export * from './Dtos/inventory/stock_movement_report.dto.js'
 

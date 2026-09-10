@@ -179,6 +179,10 @@ export type ScannedRoutes = {
     'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -427,6 +431,10 @@ export type ScannedRoutes = {
     'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -564,6 +572,10 @@ export type ScannedRoutes = {
     'inventory_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.summary': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
+    'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }

@@ -72,6 +72,17 @@
         size="small"
         (click)="applyDateFilter()"
       />
+      @if (authService.hasPermission(PermissionAction.INVENTORY_READ)) {
+        <p-button
+          label="Create Report"
+          icon="pi pi-file-export"
+          [loading]="isGeneratingReport()"
+          [disabled]="isGeneratingReport()"
+          (onClick)="showCreateReportModal.set(true)"
+          severity="secondary"
+          size="small"
+        />
+      }
     </div>
   </div>
 </div>
@@ -191,3 +202,13 @@
     </p-table>
   </div>
 </div>
+
+<p-toast />
+
+<app-create-report-modal
+  [visible]="showCreateReportModal()"
+  (visibleChange)="showCreateReportModal.set($event)"
+  reportType="movements"
+  [currentWarehouseId]="currentWarehouseId"
+  (generateReport)="onGenerateReport($event)"
+/>

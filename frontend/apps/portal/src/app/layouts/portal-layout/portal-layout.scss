@@ -39,6 +39,7 @@ $md: 768px;
   transition: margin-left 0.3s ease-in-out;
   background-color: transparent;
   overflow-y: auto;
+  scrollbar-gutter: stable;
   @media (max-width: $md) {
     margin-left: 0 !important;
     margin-top: 60px;
