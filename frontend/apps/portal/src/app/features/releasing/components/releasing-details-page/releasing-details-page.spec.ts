@@ -108,5 +108,15 @@ describe('ReleasingDetailsPage', () => {
         roles: [{ roleName: 'Warehouse Supervisor' }],
       } as unknown as User)
     ).toBe('warehouse supervisor');
+    expect(
+      component.getStaffRoleLabel({
+        role: { roleName: 'Lead Checker' },
+      } as unknown as User)
+    ).toBe('lead checker');
+    expect(
+      component.getStaffRoleLabel({
+        accessContext: { roles: ['Operations Supervisor'] },
+      } as unknown as User)
+    ).toBe('operations supervisor');
   });
 });

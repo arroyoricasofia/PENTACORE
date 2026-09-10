@@ -13,8 +13,8 @@
     <div class="dialogHeader">
       <i class="pi pi-file-export headerIcon"></i>
       <div>
-        <h3 class="dialogTitle">Generate Inventory Report</h3>
-        <p class="dialogSubtitle">Select timeframe, warehouse scope, and format for the audit report</p>
+        <h3 class="dialogTitle">{{ reportType === 'movements' ? 'Generate Movement Report' : 'Generate Inventory Report' }}</h3>
+        <p class="dialogSubtitle">{{ reportType === 'movements' ? 'Select timeframe, warehouse scope, and format for the movement audit report' : 'Select timeframe, warehouse scope, and format for the audit report' }}</p>
       </div>
     </div>
   </ng-template>
@@ -39,59 +39,42 @@
       </p-selectButton>
     </div>
 
-    <!-- Timeframe Preset -->
-    <div class="formGroup">
-      <label class="formLabel" for="reportPreset">Reporting Period</label>
-      <p-select
-        id="reportPreset"
-        [options]="presetOptions"
-        [(ngModel)]="preset"
-        optionLabel="label"
-        optionValue="value"
-        placeholder="Select Reporting Timeframe"
-        styleClass="w-full"
-        appendTo="body"
-      />
-    </div>
-
-    <!-- Custom Date Range (Conditional) -->
-    @if (preset === 'custom') {
-      <div class="formRow dateRangeRow">
-        <div class="formGroup flex-1">
-          <label class="formLabel" for="customStartDate">Start Date</label>
-          <p-datePicker
-            id="customStartDate"
-            [ngModel]="customStartDate"
-            (ngModelChange)="onStartDateChange($event)"
-            [maxDate]="maxStartDate"
-            placeholder="Select Start Date"
-            [showIcon]="true"
-            dateFormat="yy-mm-dd"
-            styleClass="w-full"
-            appendTo="body"
-          />
-        </div>
-        <div class="formGroup flex-1">
-          <label class="formLabel" for="customEndDate">End Date</label>
-          <p-datePicker
-            id="customEndDate"
-            [ngModel]="customEndDate"
-            (ngModelChange)="onEndDateChange($event)"
-            [minDate]="minEndDate"
-            [maxDate]="today"
-            placeholder="Select End Date"
-            [showIcon]="true"
-            dateFormat="yy-mm-dd"
-            styleClass="w-full"
-            appendTo="body"
-          />
-        </div>
+    <!-- Date Range Selection -->
+    <div class="formRow dateRangeRow">
+      <div class="formGroup flex-1">
+        <label class="formLabel" for="customStartDate">Start Date</label>
+        <p-datePicker
+          id="customStartDate"
+          [ngModel]="customStartDate"
+          (ngModelChange)="onStartDateChange($event)"
+          [maxDate]="maxStartDate"
+          placeholder="Select Start Date"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          styleClass="w-full"
+          appendTo="body"
+        />
       </div>
-      @if (!isDateRangeValid) {
-        <small class="dateValidationHint">
-          Start and end dates are required, cannot be in the future, and end date must be on or after start date.
-        </small>
-      }
+      <div class="formGroup flex-1">
+        <label class="formLabel" for="customEndDate">End Date</label>
+        <p-datePicker
+          id="customEndDate"
+          [ngModel]="customEndDate"
+          (ngModelChange)="onEndDateChange($event)"
+          [minDate]="minEndDate"
+          [maxDate]="today"
+          placeholder="Select End Date"
+          [showIcon]="true"
+          dateFormat="yy-mm-dd"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+    </div>
+    @if (!isDateRangeValid) {
+      <small class="dateValidationHint">
+        Start and end dates are required, cannot be in the future, and end date must be on or after start date.
+      </small>
     }
 
     <!-- Warehouse Scope -->
@@ -108,6 +91,23 @@
         appendTo="body"
       />
     </div>
+
+    <!-- Movement Type Filter (Movements Report only) -->
+    @if (reportType === 'movements') {
+      <div class="formGroup">
+        <label class="formLabel" for="reportTransactionType">Movement Type</label>
+        <p-select
+          id="reportTransactionType"
+          [options]="transactionTypeOptions"
+          [(ngModel)]="selectedTransactionType"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="All Movement Types"
+          styleClass="w-full"
+          appendTo="body"
+        />
+      </div>
+    }
 
     <!-- Category Filter (Optional) -->
     <div class="formGroup">

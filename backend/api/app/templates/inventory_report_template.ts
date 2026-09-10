@@ -15,12 +15,17 @@ let cachedLogoDataUri: string | null = null
 function getLogoDataUri(): string {
   if (cachedLogoDataUri !== null) return cachedLogoDataUri
 
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
   const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
+    join(process.cwd(), 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+    join(process.cwd(), 'uploads/brand/pentacore-icon-blue-3x.png'),
+    join(process.cwd(), '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+    join(process.cwd(), '..', '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+    join(process.cwd(), '..', '..', '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
+    join(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
+    join(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-3x.png'),
+    join(process.cwd(), 'uploads/brand/pentacore-icon-white-3x.png'),
+    join(process.cwd(), '..', 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
+    join(process.cwd(), '..', '..', 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
   ]
 
   const resolvedPath = candidates.find((candidate) => existsSync(candidate))
@@ -33,6 +38,8 @@ function getLogoDataUri(): string {
 
 export interface InventoryReportTemplateData {
   companyName?: string
+  logoDataUri?: string
+  pageSize?: string
   period: InventoryReportPeriod
   warehouse: InventoryReportWarehouse
   kpis: InventoryReportKpis
@@ -60,7 +67,8 @@ function formatNumber(num: number): string {
 }
 
 export function generateInventoryReportHtml(data: InventoryReportTemplateData): string {
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = data.logoDataUri || getLogoDataUri()
+  const pageSizeDisplay = data.pageSize || 'A4 Landscape'
 
   const formattedStartDate = DateTime.fromISO(data.period.startDate).isValid
     ? DateTime.fromISO(data.period.startDate).toFormat('LLL dd, yyyy')
@@ -173,115 +181,179 @@ export function generateInventoryReportHtml(data: InventoryReportTemplateData): 
           margin-bottom: 14px;
         }
 
+        .header-left-col {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-start;
+          gap: 10px;
+        }
+
         .brand-section {
           display: flex;
           align-items: center;
           gap: 12px;
         }
 
-        .logo-img {
+        .logo-badge {
           width: 48px;
           height: 48px;
+          background: transparent;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 0;
+        }
+
+        .logo-img {
+          width: 100%;
+          height: 100%;
           object-fit: contain;
+          background: transparent;
         }
 
         .brand-text h1 {
           margin: 0;
-          font-size: 18px;
+          font-size: 20px;
           font-weight: 800;
           color: var(--brand-primary);
           letter-spacing: -0.02em;
           text-transform: uppercase;
+          line-height: 1.1;
         }
 
         .brand-text p {
-          margin: 2px 0 0 0;
-          font-size: 10px;
-          color: var(--ink-muted);
-          font-weight: 500;
+          margin: 3px 0 0 0;
+          font-size: 11px;
+          color: #334155;
+          font-weight: 600;
         }
 
-        .report-meta {
-          text-align: right;
-        }
-
-        .report-title {
-          font-size: 15px;
-          font-weight: 700;
-          color: var(--brand);
-          text-transform: uppercase;
-          letter-spacing: 0.05em;
-          margin-bottom: 4px;
+        .report-meta-left {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          text-align: left;
+          background: #f8fafc;
+          border: 1px solid #cbd5e1;
+          border-left: 4px solid var(--brand-primary);
+          border-radius: 4px;
+          padding: 7px 14px;
+          min-width: 360px;
         }
 
         .meta-line {
-          font-size: 10px;
-          color: var(--ink-muted);
-          margin: 1px 0;
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          font-size: 11.5px;
+          line-height: 1.4;
+          color: #0f172a;
         }
 
-        .meta-line strong {
-          color: var(--ink);
+        .meta-label {
+          color: #475569;
+          font-weight: 700;
+          min-width: 125px;
+          text-transform: uppercase;
+          font-size: 10px;
+          letter-spacing: 0.03em;
+        }
+
+        .meta-val {
+          color: #0f172a;
+          font-weight: 700;
+          font-size: 11.5px;
+        }
+
+        .header-right-col {
+          display: flex;
+          flex-direction: column;
+          align-items: flex-end;
+          gap: 6px;
+        }
+
+        .report-badge {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          background-color: #f1f5f9;
+          border: 1px solid #cbd5e1;
+          color: #1e3a8a;
+          font-size: 10.5px;
+          font-weight: 800;
+          padding: 5px 12px;
+          border-radius: 4px;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+        }
+
+        .report-badge-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background-color: #2563eb;
         }
 
         /* KPI Cards Grid */
         .kpi-grid {
           display: grid;
           grid-template-columns: repeat(8, 1fr);
-          gap: 8px;
-          margin-bottom: 12px;
+          gap: 6px;
+          margin-bottom: 8px;
         }
 
         .kpi-card {
-          background-color: var(--stripe);
+          background: transparent;
           border: 1px solid var(--border);
           border-radius: 4px;
-          padding: 6px 8px;
+          padding: 3px 4px;
           text-align: center;
         }
 
         .kpi-card.highlight {
-          background-color: #eff6ff;
-          border-color: #bfdbfe;
+          background: transparent;
+          border-color: #93c5fd;
         }
 
         .kpi-card.success-card {
-          background-color: #f0fdf4;
-          border-color: #bbf7d0;
+          background: transparent;
+          border-color: #86efac;
         }
 
         .kpi-card.danger-card {
-          background-color: #fef2f2;
-          border-color: #fecaca;
+          background: transparent;
+          border-color: #fca5a5;
         }
 
         .kpi-label {
-          font-size: 8.5px;
+          font-size: 7.5px;
           text-transform: uppercase;
           font-weight: 700;
           color: var(--ink-muted);
-          margin-bottom: 2px;
-          letter-spacing: 0.03em;
+          margin-bottom: 1px;
+          letter-spacing: 0.02em;
+          line-height: 1.1;
         }
 
         .kpi-value {
-          font-size: 13px;
+          font-size: 11.5px;
           font-weight: 800;
           color: var(--ink);
+          line-height: 1.1;
         }
 
         .val-bar {
           display: flex;
           justify-content: flex-start;
           align-items: center;
-          gap: 24px;
-          background: #f1f5f9;
+          gap: 20px;
+          background: #f8fafc;
           border: 1px solid var(--border-light);
-          border-left: 4px solid var(--brand-primary);
+          border-left: 3px solid var(--brand-primary);
           border-radius: 4px;
-          padding: 8px 14px;
-          margin-bottom: 14px;
-          font-size: 10.5px;
+          padding: 4px 10px;
+          margin-bottom: 8px;
+          font-size: 9.5px;
         }
 
         .val-item {
@@ -501,18 +573,24 @@ export function generateInventoryReportHtml(data: InventoryReportTemplateData): 
           font-style: italic;
         }
 
-        /* Sign-off Footer */
+        /* Sign-off & Page Bottom */
+        .report-bottom-section {
+          margin-top: 18px;
+          page-break-inside: avoid;
+        }
+
         .signoff-section {
           display: grid;
           grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-          margin-top: 20px;
+          gap: 28px;
+          margin-top: 28px;
+          margin-bottom: 12px;
           page-break-inside: avoid;
         }
 
         .signoff-box {
           border-top: 1px solid var(--ink);
-          padding-top: 4px;
+          padding-top: 6px;
           text-align: center;
         }
 
@@ -532,23 +610,56 @@ export function generateInventoryReportHtml(data: InventoryReportTemplateData): 
           font-size: 8.5px;
           color: var(--ink-muted);
         }
+
+        .page-footer-note {
+          margin-top: 14px;
+          padding-top: 6px;
+          border-top: 1px solid var(--border-light);
+          font-size: 8.5px;
+          color: var(--ink-muted);
+          text-align: center;
+        }
       </style>
     </head>
     <body>
       <!-- Report Header -->
       <div class="report-header">
-        <div class="brand-section">
-          ${logoDataUri ? `<img src="${logoDataUri}" alt="Logo" class="logo-img" />` : ''}
-          <div class="brand-text">
-            <h1>${data.companyName || 'Pentacore'}</h1>
-            <p>Warehouse Inventory & Stock Movement Audit</p>
+        <div class="header-left-col">
+          <div class="brand-section">
+            <div class="logo-badge">
+              ${logoDataUri ? `<img src="${logoDataUri}" alt="Portal Logo" class="logo-img" />` : ''}
+            </div>
+            <div class="brand-text">
+              <h1>${data.companyName || 'Pentacore'}</h1>
+              <p>Warehouse Inventory & Stock Movement Audit</p>
+            </div>
+          </div>
+
+          <div class="report-meta-left">
+            <div class="meta-line">
+              <span class="meta-label">Warehouse:</span>
+              <span class="meta-val">${data.warehouse.name}</span>
+            </div>
+            <div class="meta-line">
+              <span class="meta-label">Reporting Period:</span>
+              <span class="meta-val">${formattedStartDate} – ${formattedEndDate}</span>
+            </div>
+            <div class="meta-line">
+              <span class="meta-label">Report Date:</span>
+              <span class="meta-val">${formattedGeneratedAt}</span>
+            </div>
+            <div class="meta-line">
+              <span class="meta-label">Page Size:</span>
+              <span class="meta-val">${pageSizeDisplay}</span>
+            </div>
           </div>
         </div>
-        <div class="report-meta">
-          <div class="report-title">Inventory Movement Report</div>
-          <div class="meta-line">Period: <strong>${formattedStartDate} – ${formattedEndDate}</strong></div>
-          <div class="meta-line">Warehouse: <strong>${data.warehouse.name}</strong></div>
-          <div class="meta-line">Generated: <strong>${formattedGeneratedAt}</strong> by <strong>${data.actor.fullName}</strong></div>
+
+        <div class="header-right-col">
+          <div class="report-badge">
+            <span class="report-badge-dot"></span>
+            INVENTORY MOVEMENT REPORT
+          </div>
         </div>
       </div>
 
@@ -643,21 +754,27 @@ export function generateInventoryReportHtml(data: InventoryReportTemplateData): 
       </div>
 
       <!-- Sign-Off & Approvals -->
-      <div class="signoff-section">
-        <div class="signoff-box">
-          <div class="signoff-name">${data.actor.fullName}</div>
-          <div class="signoff-role">Created By${data.actor.roleName ? ` (${data.actor.roleName})` : ''}</div>
-          <div class="signoff-date">Date: ${DateTime.now().toFormat('yyyy-LL-dd')}</div>
+      <div class="report-bottom-section">
+        <div class="signoff-section">
+          <div class="signoff-box">
+            <div class="signoff-name">${data.actor.fullName}</div>
+            <div class="signoff-role">Prepared By${data.actor.roleName ? ` (${data.actor.roleName})` : ''}</div>
+            <div class="signoff-date">Date: ${DateTime.now().toFormat('yyyy-LL-dd')}</div>
+          </div>
+          <div class="signoff-box">
+            <div class="signoff-name">&nbsp;</div>
+            <div class="signoff-role">Warehouse Supervisor</div>
+            <div class="signoff-date">Date: ________________________</div>
+          </div>
+          <div class="signoff-box">
+            <div class="signoff-name">Armand De Jesus</div>
+            <div class="signoff-role">Owner</div>
+            <div class="signoff-date">Date: ________________________</div>
+          </div>
         </div>
-        <div class="signoff-box">
-          <div class="signoff-name">&nbsp;</div>
-          <div class="signoff-role">Warehouse Supervisor</div>
-          <div class="signoff-date">Date: ________________________</div>
-        </div>
-        <div class="signoff-box">
-          <div class="signoff-name">Armand De Jesus</div>
-          <div class="signoff-role">Owner</div>
-          <div class="signoff-date">Date: ________________________</div>
+
+        <div class="page-footer-note">
+          Generated by: <strong>${data.actor.fullName}</strong>${data.actor.roleName ? ` (${data.actor.roleName})` : ''} &nbsp;|&nbsp; ${formattedGeneratedAt}
         </div>
       </div>
     </body>

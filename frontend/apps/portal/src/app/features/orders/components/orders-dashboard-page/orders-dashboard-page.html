@@ -133,51 +133,81 @@
           }
         </div>
 
-        @if (authService.hasPermission(PermissionAction.CUSTOMER_READ)) {
-          <div class="panel inactive-customers">
-            <h2>Inactive Customers</h2>
-            <p-table [value]="store.inactiveCustomers()" [tableStyle]="{ width: '100%' }">
-              <ng-template pTemplate="header">
-                <tr>
-                  <th>Customer Name</th>
-                  <th>Last Order Date</th>
-                  <th>Days Inactive</th>
-                  <th>Action</th>
-                </tr>
-              </ng-template>
+        <div class="panel attention-panel">
+          <div class="attention-header-bar">
+            <div class="attention-title-group">
+              <h2>Alerts</h2>
+              @if (totalCount() > 0) {
+                <span class="total-badge">{{ totalCount() }}</span>
+              }
+            </div>
 
-              <ng-template pTemplate="body" let-customer>
-                <tr>
-                  <td>{{ customer.name }}</td>
-                  <td>{{ customer.lastOrderDate }}</td>
-                  <td>{{ customer.daysInactive }}</td>
-                  <td>
-                    <div class="actions">
-                      @if (authService.hasPermission(PermissionAction.CHAT_SEND)) {
-                        <p-button
-                          [text]="true"
-                          icon="pi pi-comments"
-                          (click)="onAction('Chat', customer.name)"
-                        />
-                      }
-                      <p-button
-                        [text]="true"
-                        icon="pi pi-phone"
-                        (click)="onAction('Call', customer.name)"
-                      />
-                    </div>
-                  </td>
-                </tr>
+            <p-select
+              [options]="dropdownOptions()"
+              [ngModel]="selectedCategoryId()"
+              (ngModelChange)="selectedCategoryId.set($event)"
+              optionLabel="label"
+              optionValue="id"
+              class="attention-filter-select"
+              styleClass="attention-filter-select"
+            >
+              <ng-template #selectedItem let-opt>
+                <div class="select-item-content">
+                  <span>{{ opt?.label }}</span>
+                  @if (opt?.count > 0) {
+                    <span class="opt-count">{{ opt?.count }}</span>
+                  }
+                </div>
               </ng-template>
-
-              <ng-template pTemplate="emptymessage">
-                <tr>
-                  <td colspan="4" class="text-center">No inactive customers.</td>
-                </tr>
+              <ng-template #item let-opt>
+                <div class="select-item-content">
+                  <span>{{ opt?.label }}</span>
+                  @if (opt?.count > 0) {
+                    <span class="opt-count">{{ opt?.count }}</span>
+                  }
+                </div>
               </ng-template>
-            </p-table>
+            </p-select>
           </div>
-        }
+
+          @if (displayedItems().length === 0) {
+            <div class="attention-empty">
+              <i class="pi pi-check-circle"></i>
+              <p>
+                @if (selectedCategoryId() === 'ALL') {
+                  All caught up! No items currently need your attention.
+                } @else {
+                  All caught up! No items in this category need attention.
+                }
+              </p>
+            </div>
+          } @else {
+            <div class="attention-cards">
+              @for (item of displayedItems(); track item.id) {
+                <div class="attention-card" [class]="'attention-card sev-' + item.severity">
+                  <div class="card-icon">
+                    <i [class]="item.icon"></i>
+                  </div>
+                  <div class="card-body">
+                    <span class="card-label">{{ item.label }}</span>
+                    <span class="card-desc">{{ item.description }}</span>
+                  </div>
+                  <div class="card-right">
+                    <span class="count-pill">{{ item.count }}</span>
+                    <p-button
+                      [label]="item.actionLabel"
+                      icon="pi pi-arrow-right"
+                      iconPos="right"
+                      size="small"
+                      [text]="true"
+                      (onClick)="navigateToItem(item.routerLink)"
+                    />
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
       </div>
 
       <aside class="side-panel">

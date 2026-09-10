@@ -22,4 +22,37 @@ describe('CreateReportModal', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should initialize with default date range (start of month to today)', () => {
+    expect(component.customStartDate).toBeTruthy();
+    expect(component.customEndDate).toBeTruthy();
+    expect(component.isDateRangeValid).toBe(true);
+  });
+
+  it('should clamp end date when an end date earlier than start date is passed', () => {
+    const startDate = new Date('2026-09-05');
+    component.onStartDateChange(startDate);
+
+    const invalidEndDate = new Date('2026-09-02');
+    component.onEndDateChange(invalidEndDate);
+
+    expect(component.customEndDate!.getTime()).toBe(startDate.getTime());
+    expect(component.customEndDate!.getTime()).toBeGreaterThanOrEqual(component.customStartDate!.getTime());
+  });
+
+  it('should advance end date when start date is set after current end date', () => {
+    component.customStartDate = new Date('2026-09-01');
+    component.customEndDate = new Date('2026-09-05');
+
+    const newStartDate = new Date('2026-09-08');
+    component.onStartDateChange(newStartDate);
+
+    expect(component.customEndDate!.getTime()).toBe(newStartDate.getTime());
+  });
+
+  it('should return customStartDate as minEndDate', () => {
+    const startDate = new Date('2026-09-03');
+    component.customStartDate = startDate;
+    expect(component.minEndDate).toBe(startDate);
+  });
 });

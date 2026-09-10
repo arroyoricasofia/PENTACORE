@@ -324,6 +324,13 @@
 .releasedBy span {
   font-weight: 500;
 }
+.releasedBy .checkerRoleLabel {
+  font-weight: 400;
+  color: #6b7280;
+  font-size: 0.8125rem;
+  margin-left: 0.25rem;
+  text-transform: capitalize;
+}
 .itemsReleasedLabel,
 .submittedImagesLabel {
   margin: 0.25rem 0;
@@ -472,6 +479,7 @@
   font-size: 0.8125rem;
   color: #6b7280;
   font-weight: 400;
+  text-transform: capitalize;
 }
 
 // ── Release Images ───────────────────────────────────────────────────────────

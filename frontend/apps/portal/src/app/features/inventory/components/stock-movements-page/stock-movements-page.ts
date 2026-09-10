@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, effect, inject, OnInit, OnDestroy } from '@angular/core';
+import { Component, effect, inject, OnInit, OnDestroy, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -15,13 +15,17 @@ import { TooltipModule } from 'primeng/tooltip';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { InputTextModule } from 'primeng/inputtext';
+import { ToastModule } from 'primeng/toast';
+import { MessageService } from 'primeng/api';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { Subject, Subscription } from 'rxjs';
-import { debounceTime } from 'rxjs/operators';
+import { debounceTime, finalize } from 'rxjs/operators';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { PermissionAction, StockMovement } from '@pentacore/models';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
+import { InventoryReportsApiService } from '../../services/inventory-reports-api';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -41,10 +45,13 @@ import { BrandThemeService } from '../../../../core/services/brand-theme.service
     InputGroupModule,
     InputGroupAddonModule,
     InputTextModule,
+    ToastModule,
     DatePipe,
     NgClass,
     TitleCasePipe,
+    CreateReportModal,
   ],
+  providers: [MessageService],
   templateUrl: './stock-movements-page.html',
   styleUrl: './stock-movements-page.scss',
 })
@@ -56,8 +63,15 @@ export class StockMovementsPage implements OnInit, OnDestroy {
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   protected authService = inject(AuthService);
+  private reportsApi = inject(InventoryReportsApiService);
+  private messageService = inject(MessageService);
 
   readonly PermissionAction = PermissionAction;
+
+  // ── Report Generation ──────────────────────────────────────────
+  showCreateReportModal = signal(false);
+  isGeneratingReport = signal(false);
+  currentWarehouseId: string | null = null;
 
   // ── Search ─────────────────────────────────────────────────────
   searchQuery = '';
@@ -93,6 +107,7 @@ export class StockMovementsPage implements OnInit, OnDestroy {
       const pageSize = params.has('page_size') ? Number(params.get('page_size')) : 10;
 
       // Update UI Inputs
+      this.currentWarehouseId = warehouseId;
       this.startDate = from ? new Date(from) : null;
       this.endDate = to ? new Date(to) : null;
       this.searchQuery = query;
@@ -177,6 +192,54 @@ export class StockMovementsPage implements OnInit, OnDestroy {
     if (movement.referenceId) {
       this.router.navigate(['/orders', movement.referenceId]);
     }
+  }
+
+  // ── Report Generation ──────────────────────────────────────────
+  onGenerateReport(event: GenerateReportEvent): void {
+    this.isGeneratingReport.set(true);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Generating Movement Report',
+      detail: `Generating ${event.format.toUpperCase()} stock movement report. Please wait...`,
+      life: 4000,
+    });
+
+    const request$ =
+      event.format === 'pdf'
+        ? this.reportsApi.downloadMovementPdf(event.params)
+        : this.reportsApi.exportMovementCsv(event.params);
+
+    request$
+      .pipe(
+        finalize(() => {
+          this.isGeneratingReport.set(false);
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+          anchor.download = `inventory_movements_${event.params.preset || 'custom'}_${timestamp}.${event.format}`;
+          anchor.click();
+          window.URL.revokeObjectURL(url);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Report Ready',
+            detail: `Stock movement ${event.format.toUpperCase()} report downloaded successfully.`,
+          });
+        },
+        error: (err) => {
+          console.error('StockMovementsPage: Failed to generate report', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Generation Failed',
+            detail: err?.error?.message || 'Failed to generate stock movement report. Please try again.',
+          });
+        },
+      });
   }
 }
 

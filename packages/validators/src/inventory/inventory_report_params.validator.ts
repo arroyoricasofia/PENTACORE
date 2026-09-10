@@ -54,3 +54,33 @@ export const InventoryReportParamsSchema = InventoryReportParamsSchemaRaw.transf
 export type InventoryReportParamsInput = z.input<typeof InventoryReportParamsSchemaRaw>
 export type InventoryReportParamsRaw = z.infer<typeof InventoryReportParamsSchemaRaw>
 export type InventoryReportParams = z.infer<typeof InventoryReportParamsSchema>
+
+export const StockMovementTransactionFilterEnum = z
+  .union([
+    z.literal('TRANSFER'),
+    z.literal('ADJUSTMENT'),
+    z.literal('SALE'),
+    z.literal('RETURN'),
+    z.literal('PURCHASE'),
+    z.literal('INVENTORY_RECEIPT'),
+    z.literal('all'),
+  ])
+  .optional()
+
+export const StockMovementReportParamsSchemaRaw = InventoryReportParamsSchemaRaw.extend({
+  transactionType: StockMovementTransactionFilterEnum,
+  transaction_type: StockMovementTransactionFilterEnum,
+})
+
+export const StockMovementReportParamsSchema = StockMovementReportParamsSchemaRaw.transform((data) => {
+  const base = InventoryReportParamsSchema.parse(data)
+  const transactionType = data.transactionType ?? data.transaction_type
+  return {
+    ...base,
+    transactionType: transactionType === 'all' ? undefined : transactionType,
+  }
+})
+
+export type StockMovementReportParamsInput = z.input<typeof StockMovementReportParamsSchemaRaw>
+export type StockMovementReportParamsRaw = z.infer<typeof StockMovementReportParamsSchemaRaw>
+export type StockMovementReportParams = z.infer<typeof StockMovementReportParamsSchema>
