@@ -1,70 +1,138 @@
 <div class="navbar-fixed" [style.background-color]="brandThemeService.primaryColor()">
-  @if (this.auth.isLoggedIn()) {
-    <p-menubar [model]="menuItems()">
-      <ng-template pTemplate="start">
-        <button
-          type="button"
-          class="mobile-burger-btn"
-          (click)="mobileMenuVisible.set(true)"
-          aria-label="Open Menu"
+  <!-- Desktop Navigation (> 960px) -->
+  <div class="desktop-navbar">
+    @if (this.auth.isLoggedIn()) {
+      <p-menubar [model]="menuItems()">
+        <ng-template pTemplate="end">
+          <div class="right-links-desktop">
+            @if (this.auth.hasShoppingAccess()) {
+              <a routerLink="/account/user" class="user-name" aria-label="Go to your profile">
+                {{ this.auth.fullName() }}
+              </a>
+            } @else {
+              <span class="user-name-text">{{ this.auth.fullName() }}</span>
+            }
+          </div>
+        </ng-template>
+      </p-menubar>
+    } @else {
+      <p-menubar [model]="menuItems()"></p-menubar>
+    }
+  </div>
+
+  <!-- Mobile Top Navigation (<= 960px) - Right-Aligned for Ergonomic Thumb Access -->
+  <div class="mobile-navbar">
+    <div class="mobile-nav-right-group">
+      <a
+        routerLink="/shop"
+        class="mobile-nav-link"
+        [class.active]="isStoreActive()"
+      >
+        STORE
+      </a>
+
+      <button
+        type="button"
+        class="mobile-nav-link btn-link"
+        (click)="showContactDialog($event)"
+      >
+        CONTACT US
+      </button>
+
+      @if (this.auth.isLoggedIn()) {
+        @if (this.auth.hasShoppingAccess()) {
+          <a
+            routerLink="/account/orders"
+            class="mobile-nav-link"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: false }"
+          >
+            MY ORDERS
+          </a>
+        }
+      } @else {
+        <a
+          routerLink="/auth/login"
+          class="mobile-nav-link"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
         >
-          <i class="pi pi-bars"></i>
-        </button>
-      </ng-template>
-      <ng-template pTemplate="end">
-        <div class="right-links-desktop">
-          @if (this.auth.hasShoppingAccess()) {
-            <a routerLink="/account/user" class="user-name" aria-label="Go to your profile">
-              {{ this.auth.fullName() }}
-            </a>
-          } @else {
-            <span class="user-name-text">{{ this.auth.fullName() }}</span>
-          }
-        </div>
-      </ng-template>
-    </p-menubar>
-  } @else {
-    <p-menubar [model]="menuItems()">
-      <ng-template pTemplate="start">
-        <button
-          type="button"
-          class="mobile-burger-btn"
-          (click)="mobileMenuVisible.set(true)"
-          aria-label="Open Menu"
+          LOG IN
+        </a>
+        <a
+          routerLink="/auth/register"
+          class="mobile-nav-link"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
         >
-          <i class="pi pi-bars"></i>
-        </button>
-      </ng-template>
-    </p-menubar>
-  }
+          SIGN UP
+        </a>
+      }
+
+      <button
+        #burgerBtn
+        type="button"
+        class="mobile-burger-btn"
+        (click)="mobileMenuPopover.toggle($event, burgerBtn)"
+        aria-label="More menu"
+      >
+        <i class="pi pi-bars"></i>
+      </button>
+    </div>
+  </div>
 </div>
 
-<p-drawer [(visible)]="mobileMenuVisible" header="Menu" position="left">
-  <div class="mobile-nav-list">
-    @for (item of menuItems(); track item.label) {
+<!-- Popup Dropdown Menu for Secondary Mobile Items (Replaces side drawer) -->
+<p-popover #mobileMenuPopover appendTo="body" styleClass="mobile-dropdown-popover">
+  <div class="mobile-popover-menu">
+    @if (this.auth.isLoggedIn()) {
+      @if (this.auth.hasShoppingAccess()) {
+        <a
+          routerLink="/account/user"
+          class="popover-menu-item"
+          (click)="mobileMenuPopover.hide()"
+        >
+          <i class="pi pi-user"></i>
+          <span>My Profile ({{ this.auth.fullName() }})</span>
+        </a>
+        <a
+          routerLink="/account/wallet"
+          class="popover-menu-item"
+          (click)="mobileMenuPopover.hide()"
+        >
+          <i class="pi pi-wallet"></i>
+          <span>E-Wallet</span>
+        </a>
+      }
       <a
-        [routerLink]="item.routerLink"
-        class="mobile-nav-item"
-        (click)="onMobileItemClick(item, $event)"
+        routerLink="/about"
+        class="popover-menu-item"
+        (click)="mobileMenuPopover.hide()"
       >
-        @if (item.icon) {
-          <i [class]="item.icon"></i>
-        }
-        <span>{{ item.label }}</span>
+        <i class="pi pi-info-circle"></i>
+        <span>About Us</span>
       </a>
-    }
-    @if (this.auth.isLoggedIn() && this.auth.hasShoppingAccess()) {
-      <a
-        routerLink="/account/user"
-        class="mobile-nav-item profile-link"
-        (click)="mobileMenuVisible.set(false)"
+      <div class="popover-divider"></div>
+      <button
+        type="button"
+        class="popover-menu-item logout-btn"
+        (click)="mobileMenuPopover.hide(); onLogout()"
       >
-        <i class="pi pi-user"></i>
-        <span>MY PROFILE ({{ this.auth.fullName() }})</span>
+        <i class="pi pi-sign-out"></i>
+        <span>Log Out</span>
+      </button>
+    } @else {
+      <a
+        routerLink="/about"
+        class="popover-menu-item"
+        (click)="mobileMenuPopover.hide()"
+      >
+        <i class="pi pi-info-circle"></i>
+        <span>About Us</span>
       </a>
     }
   </div>
-</p-drawer>
+</p-popover>
 
 @if (displayContact) {
   <div
