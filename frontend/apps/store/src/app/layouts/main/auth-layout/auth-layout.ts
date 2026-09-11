@@ -7,7 +7,7 @@ import {
   ElementRef,
   ViewChild,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import {
   ConfirmationService,
@@ -17,21 +17,20 @@ import {
   PrimeTemplate,
 } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
-import { Popover, PopoverModule } from 'primeng/popover';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
 import { StoreScrollService } from '../../../core/services/store-scroll.service';
+import { MobileBottomNav } from '../components/mobile-bottom-nav/mobile-bottom-nav';
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, Menubar, PrimeTemplate, Dialog, PopoverModule],
+  imports: [RouterOutlet, RouterLink, Menubar, PrimeTemplate, Dialog, MobileBottomNav],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout implements OnInit, AfterViewInit {
   @ViewChild('scrollContainer') scrollContainer?: ElementRef<HTMLElement>;
-  @ViewChild('mobileMenuPopover') mobileMenuPopover?: Popover;
 
   displayContact = false;
   protected brandThemeService = inject(BrandThemeService);
@@ -83,11 +82,6 @@ export class AuthLayout implements OnInit, AfterViewInit {
       ];
     }
   });
-
-  isStoreActive(): boolean {
-    const url = this.router.url.split('?')[0];
-    return url === '/' || url === '/shop' || url.startsWith('/shop/');
-  }
 
   showContactDialog(event?: MenuItemCommandEvent | Event) {
     if (typeof window !== 'undefined') {

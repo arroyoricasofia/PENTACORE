@@ -295,6 +295,11 @@ export class CustomerOrderReleasesService {
 
         // Reduce on-hand stock and write a movement record via StocksService.
         // Negative quantity = stock leaving the warehouse (sale/release).
+        const salesOrderRefId =
+          order.trackingIdNumber !== null
+            ? `ORD-${String(order.trackingIdNumber).padStart(6, '0')}`
+            : order.id
+
         await this.stocks.updateStock(
           request.warehouseId,
           orderItem.variationId,
@@ -302,7 +307,7 @@ export class CustomerOrderReleasesService {
           (orderItem.supply as SupplyType) ?? SupplyType.GOOD,
           StockMovementTransaction.SALE,
           StockMovementReference.SalesOrder,
-          order.id,
+          salesOrderRefId,
           trx
         )
 

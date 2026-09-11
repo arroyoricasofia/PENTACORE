@@ -207,6 +207,7 @@
             label="Add to Cart"
             icon="pi pi-shopping-cart"
             severity="primary"
+            styleClass="w-full"
             (click)="addToCart()"
             [rounded]="true"
             [disabled]="!authService.hasShoppingAccess()"
@@ -214,6 +215,7 @@
           <p-button
             label="Buy now"
             severity="secondary"
+            styleClass="w-full"
             [rounded]="true"
             (click)="buyNow()"
             [disabled]="!authService.hasShoppingAccess()"

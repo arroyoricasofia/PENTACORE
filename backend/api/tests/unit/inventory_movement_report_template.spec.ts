@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import {
   generateInventoryMovementReportHtml,
+  formatReferenceIdentifier,
   type InventoryMovementReportTemplateData,
 } from '#templates/inventory_movement_report_template'
 import { StockMovementTransaction, StockMovementReference } from '@pentacore/models'
@@ -166,5 +167,101 @@ test.group('InventoryMovementReportTemplate', () => {
     })
 
     assert.include(html, 'No inventory movement transactions recorded within this timeframe.')
+  })
+
+  test('formatReferenceIdentifier converts raw UUID primary keys into human-readable prefixed identifiers', ({
+    assert,
+  }) => {
+    const rawUuid = 'f47ac10b-58cc-4372-a567-0e02b2c3d479'
+
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.SalesOrder, rawUuid),
+      'ORD-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.PurchaseOrder, rawUuid),
+      'PO-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.TransferOrder, rawUuid),
+      'TO-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.StockAdjustment, rawUuid),
+      'ADJ-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.DiscrepancyReport, rawUuid),
+      'DR-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.ReturnOrder, rawUuid),
+      'RET-F47AC10B'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.INVENTORY_ORDER, rawUuid),
+      'IO-F47AC10B'
+    )
+  })
+
+  test('formatReferenceIdentifier formats numeric primary keys into padded order codes', ({
+    assert,
+  }) => {
+    assert.equal(formatReferenceIdentifier(StockMovementReference.SalesOrder, '42'), 'ORD-000042')
+    assert.equal(formatReferenceIdentifier(StockMovementReference.PurchaseOrder, '7'), 'PO-000007')
+    assert.equal(formatReferenceIdentifier(StockMovementReference.TransferOrder, '15'), 'TO-000015')
+    assert.equal(formatReferenceIdentifier(StockMovementReference.ReturnOrder, '9'), 'RET-000009')
+  })
+
+  test('formatReferenceIdentifier preserves existing user-facing identifiers', ({ assert }) => {
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.SalesOrder, 'ORD-000042'),
+      'ORD-000042'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.PurchaseOrder, 'PO-2026-004'),
+      'PO-2026-004'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.TransferOrder, 'TO-20260911-155639'),
+      'TO-20260911-155639'
+    )
+    assert.equal(
+      formatReferenceIdentifier(StockMovementReference.StockAdjustment, 'ADJ-20260911-155639'),
+      'ADJ-20260911-155639'
+    )
+  })
+
+  test('generateInventoryMovementReportHtml ensures no raw primary key UUIDs appear in the rendered reference column', ({
+    assert,
+  }) => {
+    const rawUuid = 'e3b0c442-98fc-1c14-9afb-f4c8996fb924'
+    const html = generateInventoryMovementReportHtml({
+      ...sampleMovementData,
+      items: [
+        {
+          id: 103,
+          createdAt: '2026-01-20T10:00:00.000Z',
+          variationId: 3,
+          sku: 'SKU-TEST-001',
+          productName: 'Sample Lumber',
+          variationName: '2x4x8',
+          categoryName: 'Lumber',
+          warehouseId: 'wh-1',
+          warehouseName: 'Main Distribution Warehouse',
+          transactionType: StockMovementTransaction.ADJUSTMENT,
+          referenceType: StockMovementReference.StockAdjustment,
+          referenceId: rawUuid,
+          previousQuantity: 20,
+          quantity: 5,
+          newQuantity: 25,
+        },
+      ],
+    })
+
+    // Raw 36-character UUID must never appear in the reference cell
+    assert.notInclude(html, rawUuid)
+    // Human-readable identifier must appear
+    assert.include(html, 'ADJ-E3B0C442')
   })
 })

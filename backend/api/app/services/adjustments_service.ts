@@ -310,7 +310,7 @@ export default class AdjustmentsService {
           item.$extras.pivot_supply || item.$extras.supply,
           StockMovementTransaction.ADJUSTMENT,
           StockMovementReference.StockAdjustment,
-          adjustment.id,
+          adjustment.name || `ADJ-${adjustment.id.slice(0, 8).toUpperCase()}`,
           trx
         )
       }

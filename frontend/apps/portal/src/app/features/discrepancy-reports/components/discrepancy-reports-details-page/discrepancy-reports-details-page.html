@@ -314,12 +314,12 @@
               #fileInput
               style="display: none"
               multiple
+              accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
               (change)="onFileSelected($event)"
             />
             <p-button
               label="Upload Files"
               icon="pi pi-upload"
-              severity="secondary"
               [outlined]="true"
               size="small"
               (onClick)="fileInput.click()"
@@ -333,7 +333,7 @@
           @if (editableAttachments().length === 0) {
             <div class="emptyAttachments">
               <i class="pi pi-paperclip"></i>
-              <span>No attachments uploaded for this report.</span>
+              <span>No attachments uploaded for this report. You can attach images as evidence.</span>
             </div>
           } @else {
             @for (file of editableAttachments(); track $index) {
@@ -358,13 +358,14 @@
                   </div>
                 </div>
                 @if (!file.uploading) {
-                  <p-button
-                    icon="pi pi-trash"
-                    severity="danger"
-                    [text]="true"
-                    [rounded]="true"
-                    (onClick)="removeAttachment($index)"
-                  />
+                  <button
+                    type="button"
+                    class="attachmentRemove"
+                    (click)="removeAttachment($index); $event.stopPropagation()"
+                    title="Remove attachment"
+                  >
+                    <i class="pi pi-times"></i>
+                  </button>
                 }
               </div>
             }

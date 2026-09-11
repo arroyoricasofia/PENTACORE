@@ -6,6 +6,7 @@ import type {
   InventoryReportWarehouse,
   StockMovementReportTotals,
   StockMovementLedgerItem,
+  StockMovementReference,
 } from '@pentacore/models'
 
 let cachedLogoDataUri: string | null = null
@@ -50,6 +51,66 @@ function formatNumber(num: number): string {
   return Number(num || 0).toLocaleString('en-PH')
 }
 
+/**
+ * Formats a stock movement reference into a human-readable identifier
+ * (e.g. Sales Order ID ORD-000042, Purchase Order PO-2026-004, Transfer Order TO-20260911-..., etc.)
+ * rather than displaying database primary keys (raw UUIDs or integers).
+ */
+export function formatReferenceIdentifier(
+  referenceType?: StockMovementReference | string | null,
+  referenceId?: string | null
+): string {
+  if (!referenceId) return '—'
+
+  const trimmed = referenceId.trim()
+  if (!trimmed) return '—'
+
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
+  const isDigits = /^\d+$/.test(trimmed)
+
+  // If already a formatted user-facing identifier, keep it as is
+  if (!isUuid && !isDigits) {
+    return trimmed
+  }
+
+  const normalizedType = String(referenceType || '').toUpperCase()
+
+  if (normalizedType.includes('SALES') || normalizedType === 'SALESORDER') {
+    return isDigits ? `ORD-${trimmed.padStart(6, '0')}` : `ORD-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('PURCHASE') || normalizedType === 'PURCHASEORDER') {
+    return isDigits ? `PO-${trimmed.padStart(6, '0')}` : `PO-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('TRANSFER') || normalizedType === 'TRANSFERORDER') {
+    return isDigits ? `TO-${trimmed.padStart(6, '0')}` : `TO-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('ADJUSTMENT') || normalizedType === 'STOCKADJUSTMENT') {
+    return isDigits ? `ADJ-${trimmed.padStart(6, '0')}` : `ADJ-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('DISCREPANCY') || normalizedType === 'DISCREPANCYREPORT') {
+    return isDigits ? `DR-${trimmed.padStart(6, '0')}` : `DR-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('RETURN') || normalizedType === 'RETURNORDER') {
+    return isDigits ? `RET-${trimmed.padStart(6, '0')}` : `RET-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  if (normalizedType.includes('INVENTORY') || normalizedType === 'INVENTORY_ORDER') {
+    return isDigits ? `IO-${trimmed.padStart(6, '0')}` : `IO-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  // Fallback for unrecognized reference type
+  if (isUuid) {
+    return `REF-${trimmed.slice(0, 8).toUpperCase()}`
+  }
+
+  return trimmed
+}
+
 export function generateInventoryMovementReportHtml(
   data: InventoryMovementReportTemplateData
 ): string {
@@ -91,6 +152,8 @@ export function generateInventoryMovementReportHtml(
             const qtyClass =
               qtyVal > 0 ? 'td-pos font-bold' : qtyVal < 0 ? 'td-neg font-bold' : 'font-bold'
 
+            const displayReference = formatReferenceIdentifier(item.referenceType, item.referenceId)
+
             return `
       <tr${isAlt}>
         <td class="td-date font-mono">${formattedDate}</td>
@@ -101,7 +164,7 @@ export function generateInventoryMovementReportHtml(
         </td>
         <td class="td-wh">${item.warehouseName || '—'}</td>
         <td class="td-type"><span class="${badgeClass}">${item.transactionType.replace(/_/g, ' ')}</span></td>
-        <td class="td-ref font-mono">${item.referenceId || '—'}</td>
+        <td class="td-ref font-mono">${displayReference}</td>
         <td class="td-num">${formatNumber(item.previousQuantity)}</td>
         <td class="td-num ${qtyClass}">${qtySign}</td>
         <td class="td-num font-bold">${formatNumber(item.newQuantity)}</td>

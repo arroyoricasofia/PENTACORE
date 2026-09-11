@@ -36,6 +36,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { SelectItemModal, SelectedItem } from '../../../../shared/components/select-item-modal/select-item-modal';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 interface ExtendedDiscrepancyReport extends DiscrepancyReport {
   attachments?: FileDto[] | null;
@@ -335,17 +336,37 @@ export class DiscrepancyReportsDetailsPage implements OnInit {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
 
-    const files = Array.from(input.files);
-    if (this.editableAttachments().length + files.length > 8) {
+    const rawFiles = Array.from(input.files);
+    const validImageFiles: File[] = [];
+
+    rawFiles.forEach(file => {
+      if (!isImageFile(file)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File Type',
+          detail: `"${file.name}" is not a supported image. Only JPG, PNG, and WEBP photos are allowed.`,
+        });
+      } else {
+        validImageFiles.push(file);
+      }
+    });
+
+    if (validImageFiles.length === 0) {
+      input.value = '';
+      return;
+    }
+
+    if (this.editableAttachments().length + validImageFiles.length > 8) {
       this.messageService.add({
         severity: 'error',
         summary: 'Limit Exceeded',
         detail: 'You can upload a maximum of 8 attachments.',
       });
+      input.value = '';
       return;
     }
 
-    files.forEach(file => {
+    validImageFiles.forEach(file => {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
 
       const att: {

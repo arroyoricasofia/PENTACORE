@@ -200,18 +200,19 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    transition: background 0.15s;
+    transition: all 0.15s ease;
 
     i {
-      font-size: 0.8rem;
-      color: var(--p-grey-500);
+      font-size: 0.85rem;
+      font-weight: bold;
+      color: #ef4444;
     }
 
     &:hover {
-      background: var(--p-red-50);
+      background: #fee2e2;
 
       i {
-        color: var(--p-red-200);
+        color: #b91c1c;
       }
     }
   }

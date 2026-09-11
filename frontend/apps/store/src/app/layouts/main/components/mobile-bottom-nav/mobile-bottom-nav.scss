@@ -1,0 +1,208 @@
+// ── Mobile Bottom Navigation Bar ─────────────────────────────────────────────
+// Only visible on screens ≤ 960px. Hidden on desktop.
+
+:host {
+  display: block;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+
+  // Hide entirely on desktop
+  @media (min-width: 961px) {
+    display: none !important;
+  }
+}
+
+.bottom-tab-bar {
+  display: flex;
+  align-items: stretch;
+  background: #ffffff;
+  border-top: 1px solid var(--p-grey-100);
+  height: 60px;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, 0.07);
+  box-sizing: border-box;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  color: var(--p-grey-400);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-decoration: none;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  font-family: inherit;
+  padding: 0.35rem 0.25rem;
+  transition: color 0.15s ease;
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+
+  i {
+    font-size: 1.35rem;
+    line-height: 1;
+    transition: transform 0.15s ease;
+  }
+
+  span {
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  &.active {
+    color: var(--brand-primary-color, var(--p-primary-600));
+
+    i {
+      transform: translateY(-1px);
+    }
+  }
+
+  &:active {
+    i {
+      transform: scale(0.9);
+    }
+  }
+
+  // Hover only on non-touch devices
+  @media (hover: hover) {
+    &:hover {
+      color: var(--brand-primary-color, var(--p-primary-600));
+    }
+  }
+}
+
+// ── Cart Icon + Badge ────────────────────────────────────────────────────────
+
+.tab-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cart-badge {
+  position: absolute;
+  top: -6px;
+  right: -8px;
+  background: var(--brand-primary-color, var(--p-primary-600));
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  min-width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 3px;
+  line-height: 1;
+  border: 1.5px solid #fff;
+}
+
+// ── Account Popover ───────────────────────────────────────────────────────────
+
+::ng-deep .mobile-account-popover {
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.18), 0 6px 12px -4px rgba(0, 0, 0, 0.1) !important;
+  border: 1px solid var(--p-grey-150, var(--p-grey-100)) !important;
+  z-index: 1100 !important;
+
+  .p-popover-content {
+    padding: 0 !important;
+    min-width: 220px;
+    background: #ffffff;
+  }
+}
+
+.account-popover-menu {
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0;
+
+  .popover-user-header {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.75rem 1.1rem 0.5rem;
+
+    .popover-avatar-icon {
+      font-size: 1.6rem;
+      color: var(--brand-primary-color, var(--p-primary-600));
+      flex-shrink: 0;
+    }
+
+    .popover-username {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--p-grey-800);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+  }
+
+  .popover-menu-item {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    padding: 0.75rem 1.1rem;
+    min-height: 46px;
+    color: var(--p-grey-800);
+    text-decoration: none;
+    font-size: 0.95rem;
+    font-weight: 600;
+    width: 100%;
+    border: none;
+    background: transparent;
+    cursor: pointer;
+    text-align: left;
+    font-family: inherit;
+    transition: background-color 0.12s ease, color 0.12s ease;
+    box-sizing: border-box;
+
+    i {
+      font-size: 1.1rem;
+      color: var(--brand-primary-color, var(--p-primary-600));
+      width: 1.25rem;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    &:hover,
+    &:active {
+      background-color: var(--p-primary-50);
+      color: var(--brand-primary-color, var(--p-primary-700));
+    }
+
+    &.logout-btn {
+      color: #dc2626;
+
+      i {
+        color: #dc2626;
+      }
+
+      &:hover,
+      &:active {
+        background-color: #fef2f2;
+        color: #b91c1c;
+      }
+    }
+  }
+
+  .popover-divider {
+    height: 1px;
+    background-color: var(--p-grey-100);
+    margin: 0.3rem 0;
+  }
+}

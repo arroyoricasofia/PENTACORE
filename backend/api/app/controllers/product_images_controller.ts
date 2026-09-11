@@ -26,7 +26,7 @@ export default class ProductImagesController {
 
     const image = request.file('image', {
       size: '4mb',
-      extnames: ['jpg', 'png', 'jpeg'],
+      extnames: ['jpg', 'png', 'jpeg', 'webp'],
     })
 
     if (!image || !image.isValid) {

@@ -2,19 +2,18 @@
   <div class="search-container">
     <div routerLink="" class="company-name cursor-pointer">
       <img [src]="brandThemeService.logoUrl() || '/pentacore-icon-blue-3x.png'" [alt]="brandThemeService.companyName().toUpperCase()" />
-      <p>{{ brandThemeService.companyName().toUpperCase() }}</p>
+      <span class="company-name-text">{{ brandThemeService.companyName().toUpperCase() }}</span>
     </div>
     <div class="search">
       <p-iconfield>
+        <p-inputicon class="pi pi-search" />
         <input
           type="text"
           pInputText
-          pAutoComplete
           placeholder="Search for products"
           [value]="store.query()"
           (keydown.enter)="onSearch($event)"
         />
-        <p-inputicon class="pi pi-search" />
       </p-iconfield>
     </div>
     <div class="icon-group">

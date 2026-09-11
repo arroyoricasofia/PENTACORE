@@ -3,55 +3,119 @@ nav {
 
   .search-container {
     display: grid;
-    grid-template-columns: 1fr minmax(100px, 500px) 1fr;
+    grid-template-columns: auto 1fr auto;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
+    gap: 1.5rem;
     position: relative;
     padding: 0.75rem 5%;
     background: var(--p-white-50);
 
     @media (max-width: 960px) {
-      grid-template-columns: 1fr auto;
-      padding: 0.5rem 1rem;
-      gap: 0.25rem;
+      grid-template-columns: auto 1fr;
+      grid-template-rows: auto auto;
+      padding: 0.5rem 0.85rem;
+      gap: 0.35rem;
     }
 
     .company-name {
       grid-column: 1;
-      display: flex;
+      width: fit-content;
+      max-width: max-content;
+      display: inline-flex;
       align-items: center;
       font-family: var(--main-font);
       font-size: clamp(1.2rem, 4vw, 1.75rem);
-      font-weight: 700;
+      font-weight: 800;
       color: var(--brand-primary-color, var(--p-primary-600));
       gap: 0.5rem;
       cursor: pointer;
+      flex-shrink: 0;
 
       img {
-        width: clamp(32px, 5vw, 48px);
+        width: clamp(34px, 5vw, 48px);
+        height: clamp(34px, 5vw, 48px);
+        object-fit: contain;
+        flex-shrink: 0;
+      }
+
+      .company-name-text,
+      p {
+        margin: 0;
+        line-height: 1;
+        letter-spacing: -0.01em;
+        white-space: nowrap;
+      }
+
+      @media (max-width: 960px) {
+        font-size: 1.25rem;
+        gap: 0.45rem;
+
+        img {
+          width: 34px;
+          height: 34px;
+        }
       }
     }
 
     .search {
       grid-column: 2;
       display: flex;
+      justify-content: center;
       width: 100%;
-      max-width: 500px;
+      max-width: 540px;
+      margin: 0 auto;
 
       @media (max-width: 960px) {
         grid-column: 1 / span 2;
         grid-row: 2;
         max-width: 100%;
-        padding: 0.25rem 0 0.5rem;
+        margin: 0;
+        padding: 0.35rem 0 0.25rem;
       }
 
       p-iconfield {
         width: 100%;
+        display: block;
+        position: relative;
 
         input {
           width: 100%;
-          border-radius: 20px !important;
+          height: 44px;
+          line-height: normal;
+          font-size: 16px;
+          border-radius: 22px !important;
+          background: var(--p-surface-50, #f8fafc);
+          border: 1.5px solid var(--p-grey-200, #e2e8f0);
+          padding-left: 2.6rem;
+          padding-right: 1rem;
+          cursor: text;
+          box-sizing: border-box;
+          transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+
+          &:focus {
+            background: #ffffff;
+            border-color: var(--brand-primary-color, var(--p-primary-600));
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+          }
+        }
+
+        p-inputicon {
+          pointer-events: none !important;
+          position: absolute !important;
+          left: 0.95rem !important;
+          top: 50% !important;
+          margin-top: 0 !important;
+          margin-bottom: 0 !important;
+          transform: translateY(-50%) !important;
+          color: var(--p-grey-400, #94a3b8);
+          font-size: 1.1rem !important;
+          line-height: 1 !important;
+          height: 1.1rem !important;
+          width: 1.1rem !important;
+          display: inline-flex !important;
+          align-items: center !important;
+          justify-content: center !important;
+          z-index: 1;
         }
       }
     }
@@ -62,10 +126,14 @@ nav {
       align-items: center;
       gap: 0.75rem;
       justify-content: flex-end;
+      width: fit-content;
+      justify-self: end;
+      padding-right: 4px;
 
       @media (max-width: 960px) {
         grid-column: 2;
         grid-row: 1;
+        gap: 0.5rem;
       }
     }
 
@@ -74,23 +142,41 @@ nav {
       position: relative;
       display: inline-flex;
       align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      text-decoration: none;
+      transition: background-color 0.2s, transform 0.15s ease;
 
       .pos-badge {
         position: absolute;
-        top: -6px;
-        right: -6px;
-      }
-    }
+        top: 0;
+        right: 0;
 
-    i {
-      font-size: 1.5rem;
-      color: var(--brand-primary-color, var(--p-primary-600));
-      padding: 0.5rem;
-      border-radius: 50%;
-      transition: background 0.2s;
+        ::ng-deep .p-badge {
+          font-size: 0.78rem !important;
+          font-weight: 800 !important;
+          min-width: 20px !important;
+          height: 20px !important;
+          line-height: 20px !important;
+          padding: 0 5px !important;
+        }
+      }
+
+      i {
+        font-size: 1.45rem;
+        color: var(--brand-primary-color, var(--p-primary-600));
+        padding: 0;
+        border-radius: 50%;
+      }
 
       &:hover {
         background: var(--p-primary-50);
+      }
+
+      &:active {
+        transform: scale(0.92);
       }
     }
   }

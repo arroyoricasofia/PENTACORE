@@ -538,7 +538,11 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
           const anchor = document.createElement('a');
           anchor.href = url;
           const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
-          anchor.download = `inventory_report_${event.params.preset || 'custom'}_${timestamp}.${event.format}`;
+          const presetPart =
+            event.params.preset && event.params.preset !== 'custom'
+              ? `_${event.params.preset}`
+              : '';
+          anchor.download = `inventory_report${presetPart}_${timestamp}.${event.format}`;
           anchor.click();
           window.URL.revokeObjectURL(url);
 

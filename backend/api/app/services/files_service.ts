@@ -10,6 +10,42 @@ import fs from 'node:fs'
 
 @inject()
 export class FilesService {
+  public static readonly ALLOWED_IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'] as const
+  public static readonly ALLOWED_IMAGE_MIME_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+  ] as const
+
+  /**
+   * Infer MIME type from file extension if not provided in HTTP headers.
+   */
+  inferMimeType(ext: string): string {
+    switch (ext.toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg'
+      case 'png':
+        return 'image/png'
+      case 'webp':
+        return 'image/webp'
+      case 'gif':
+        return 'image/gif'
+      case 'svg':
+        return 'image/svg+xml'
+      case 'pdf':
+        return 'application/pdf'
+      case 'mp4':
+        return 'video/mp4'
+      case 'webm':
+        return 'video/webm'
+      case 'mov':
+        return 'video/quicktime'
+      default:
+        return 'application/octet-stream'
+    }
+  }
+
   /**
    * Upload a multipart file from an HTTP request, move it to disk,
    * and persist a File record. Works for images, attachments, receipts.
@@ -47,7 +83,10 @@ export class FilesService {
 
     let checksum: string | null = null
     const size = file.size
-    const mimeType = file.headers['content-type'] || null
+    let mimeType = file.headers['content-type'] || null
+    if (!mimeType || mimeType === 'application/octet-stream') {
+      mimeType = this.inferMimeType(ext)
+    }
 
     if (file.tmpPath) {
       try {
@@ -183,6 +222,10 @@ export class FilesService {
         return 'adjustments'
       case FileResourceType.BRAND_ASSET:
         return 'brand-assets'
+      case FileResourceType.DISCREPANCY_REPORT:
+        return 'discrepancy-reports'
+      case FileResourceType.PAYMENT_APPROVAL:
+        return 'payment-approvals'
       default:
         return resourceType.replace(/_/g, '-')
     }

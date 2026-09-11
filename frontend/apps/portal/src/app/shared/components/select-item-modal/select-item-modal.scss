@@ -3,7 +3,7 @@
 // ── Force dialog width & remove padding from content/footer ──
 ::ng-deep .selectItemDialog {
   // Lock dialog to a comfortable width; shrinks on small screens
-  width: min(860px, 96vw) !important;
+  width: min(880px, 96vw) !important;
 
   .p-dialog-header {
     padding: 1rem 1.25rem 0.875rem;
@@ -63,17 +63,21 @@
 // ── Table base ─────────────────────────────────────────────
 .inventoryTable {
   width: 100%;
-  min-width: 540px;   // prevents collapse on very small viewports
+  min-width: 660px;   // ensures columns don't compress on mobile/narrow viewports
   border-collapse: collapse;
-  table-layout: auto; // let the browser distribute columns naturally
+  table-layout: fixed; // strictly enforce column sizing across headers and rows
 }
 
 // ── colgroup sizing ────────────────────────────────────────
-col.colCheck   { width: 42px; }
-col.colProduct { width: auto; }   // stretches to fill remaining space
-col.colNum     { width: 76px; }
-col.colStatus  { width: 100px; }
-col.colUnit    { width: 64px; }
+col.colCheck    { width: 44px; }
+col.colProduct  { width: auto; }   // stretches to fill remaining space
+col.colGood     { width: 78px; }
+col.colSemi     { width: 88px; }
+col.colDamaged  { width: 84px; }
+col.colTotal    { width: 96px; }
+col.colSupplier { width: 104px; }
+col.colStatus   { width: 106px; }
+col.colUnit     { width: 88px; }
 
 // ── Sticky header ──────────────────────────────────────────
 .tableHeader {
@@ -83,11 +87,11 @@ col.colUnit    { width: 64px; }
   z-index: 2;
 
   th {
-    padding: 0.6rem 0.75rem;
+    padding: 0.6rem 0.5rem;
     font-size: 0.775rem;
     font-weight: 600;
     color: #1d4ed8;
-    text-align: left;
+    text-align: center;
     white-space: nowrap;
     border-bottom: 1.5px solid #bfdbfe;
   }
@@ -100,18 +104,32 @@ col.colUnit    { width: 64px; }
   padding-right: 0.25rem !important;
 }
 
-// Number column headers (right-align with coloured accent)
-.thNum {
-  text-align: right;
-  padding-right: 0.875rem !important;
+// Product header cell
+.thProduct {
+  text-align: left !important;
+  padding-left: 0.875rem !important;
+  padding-right: 0.5rem !important;
 }
-.thGood    { color: #15803d; }
-.thSemi    { color: #b45309; }
-.thDamaged { color: #b91c1c; }
 
-// Unit header (centered)
+// Number column headers (centered with coloured accent)
+.thNum {
+  text-align: center;
+}
+.thGood     { color: #15803d; }
+.thSemi     { color: #b45309; }
+.thDamaged  { color: #b91c1c; }
+.thTotal    { color: #1d4ed8; }
+.thSupplier { color: #4338ca; }
+
+// Status header
+.thStatus {
+  text-align: center;
+}
+
+// Unit header (centered with generous right padding from scrollbar)
 .thUnit {
   text-align: center;
+  padding-right: 1.25rem !important;
 }
 
 // ── Data rows ──────────────────────────────────────────────
@@ -125,7 +143,7 @@ col.colUnit    { width: 64px; }
   }
 
   td {
-    padding: 0.65rem 0.75rem;
+    padding: 0.65rem 0.5rem;
     font-size: 0.82rem;
     color: #374151;
     vertical-align: middle;
@@ -141,6 +159,14 @@ col.colUnit    { width: 64px; }
 
   &.skeletonRow {
     cursor: default;
+
+    .tdCheck p-skeleton,
+    .tdNum p-skeleton,
+    .tdStatus p-skeleton,
+    .tdUnit p-skeleton {
+      display: inline-block;
+      vertical-align: middle;
+    }
   }
 }
 
@@ -149,12 +175,16 @@ col.colUnit    { width: 64px; }
   text-align: center;
   padding-left: 0.875rem !important;
   padding-right: 0.25rem !important;
-  width: 42px;
+  width: 44px;
 }
 
 // ── Product cell ───────────────────────────────────────────
 .tdProduct {
   min-width: 160px;
+  text-align: left;
+  padding-left: 0.875rem !important;
+  padding-right: 0.5rem !important;
+  overflow: hidden;
 }
 
 .itemName {
@@ -163,12 +193,14 @@ col.colUnit    { width: 64px; }
   color: #111827;
   margin: 0 0 0.1rem 0;
   line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .itemVariant {
   font-size: 0.75rem;
   color: #6b7280;
   margin: 0 0 0.1rem 0;
+  overflow-wrap: break-word;
 }
 
 .itemSku {
@@ -177,14 +209,16 @@ col.colUnit    { width: 64px; }
   font-family: 'Courier New', monospace;
   margin: 0;
   letter-spacing: 0.01em;
+  overflow-wrap: break-word;
+  word-break: break-all;
 }
 
 // ── Number cells ───────────────────────────────────────────
 .tdNum {
-  text-align: right;
+  text-align: center;
   font-weight: 600;
   font-size: 0.85rem;
-  padding-right: 0.875rem !important;
+  padding: 0.65rem 0.5rem;
   white-space: nowrap;
 }
 
@@ -192,12 +226,19 @@ col.colUnit    { width: 64px; }
 .stockSemi    { color: #b45309; }
 .stockDamaged { color: #b91c1c; }
 
+// ── Status cell ────────────────────────────────────────────
+.tdStatus {
+  text-align: center;
+  padding: 0.65rem 0.5rem;
+}
+
 // ── Unit cell ──────────────────────────────────────────────
 .tdUnit {
   text-align: center;
   font-size: 0.78rem;
   color: #6b7280;
   white-space: nowrap;
+  padding: 0.65rem 1.25rem 0.65rem 0.5rem !important;
 }
 
 // ── Status badge ───────────────────────────────────────────
@@ -208,6 +249,7 @@ col.colUnit    { width: 64px; }
   padding: 0.2rem 0.55rem;
   border-radius: 12px;
   white-space: nowrap;
+  text-align: center;
 
   &.statusCritical {
     background: #fee2e2;
