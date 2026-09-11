@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, ElementRef, ViewChild } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
@@ -58,4 +58,16 @@ export class AccountLayout {
       ],
     },
   ]);
+
+  flatNavItems = computed<NavItem[]>(() => this.sections().flatMap(s => s.items));
+
+  @ViewChild('accountNavTrack') accountNavTrack?: ElementRef<HTMLElement>;
+
+  scrollNav(direction: 'left' | 'right') {
+    const el = this.accountNavTrack?.nativeElement;
+    if (el) {
+      const scrollAmount = direction === 'left' ? -180 : 180;
+      el.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  }
 }

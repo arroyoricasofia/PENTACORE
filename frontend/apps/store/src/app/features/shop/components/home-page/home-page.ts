@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {Meta, Title} from '@angular/platform-browser';
@@ -65,6 +65,11 @@ export class HomePage implements OnInit {
   selectedProduct = signal<Product | null>(null);
   modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
   categories = signal<Category[]>([]);
+  selectedCategory = computed(() => {
+    const slug = this.store.category();
+    if (!slug) return null;
+    return this.categories().find(c => c.slug === slug) ?? null;
+  });
   showcaseImages: string[] = [
     'https://koala.sh/api/image/v2-7zasf-p6zip.jpg?width=1344&height=768&dream',
     'https://koala.sh/api/image/v2-7zasf-p6zip.jpg?width=1344&height=768&dream',
@@ -109,19 +114,67 @@ export class HomePage implements OnInit {
     });
   }
 
+  @ViewChild('categoryChipsTrack') categoryChipsTrack?: ElementRef<HTMLElement>;
+  @ViewChild('subCategoryChipsTrack') subCategoryChipsTrack?: ElementRef<HTMLElement>;
+
   toggleCategoryDropdown() {
     this.isCategoryDropdownOpen = !this.isCategoryDropdownOpen;
   }
 
+  selectCategoryChip(slug: string | null) {
+    if (this.store.category() === slug && slug !== null) {
+      this.store.setCategory(null);
+    } else {
+      this.store.setCategory(slug);
+    }
+    this.isCategoryDropdownOpen = false;
+  }
+
+  selectSubCategoryChip(slug: string | null) {
+    if (this.store.subCategory() === slug && slug !== null) {
+      this.store.setSubCategory(null);
+    } else {
+      this.store.setSubCategory(slug);
+    }
+  }
+
+  scrollCategoryChips(direction: 'left' | 'right') {
+    const el = this.categoryChipsTrack?.nativeElement;
+    if (el) {
+      const scrollAmount = direction === 'left' ? -220 : 220;
+      el.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  }
+
+  scrollSubCategoryChips(direction: 'left' | 'right') {
+    const el = this.subCategoryChipsTrack?.nativeElement;
+    if (el) {
+      const scrollAmount = direction === 'left' ? -180 : 180;
+      el.scrollBy({ left: scrollAmount, behavior: 'smooth' });
+    }
+  }
+
   onCategorySelect(category: Category) {
-    this.store.setCategory(category.slug);
+    if (this.store.category() === category.slug) {
+      if (this.store.subCategory()) {
+        this.store.setSubCategory(null);
+      } else {
+        this.store.setCategory(null);
+      }
+    } else {
+      this.store.setCategory(category.slug);
+    }
     if (!category.subCategories || category.subCategories.length === 0) {
       this.isCategoryDropdownOpen = false;
     }
   }
 
   onSubCategorySelect(subCategory: SubCategory) {
-    this.store.setSubCategory(subCategory.slug);
+    if (this.store.subCategory() === subCategory.slug) {
+      this.store.setSubCategory(null);
+    } else {
+      this.store.setSubCategory(subCategory.slug);
+    }
     this.isCategoryDropdownOpen = false;
   }
 
