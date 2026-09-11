@@ -2,13 +2,12 @@ import {
   Component,
   computed,
   inject,
-  signal,
   OnInit,
   AfterViewInit,
   ElementRef,
   ViewChild,
 } from '@angular/core';
-import { Router, RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Menubar } from 'primeng/menubar';
 import {
   ConfirmationService,
@@ -18,7 +17,7 @@ import {
   PrimeTemplate,
 } from 'primeng/api';
 import { Dialog } from 'primeng/dialog';
-import { DrawerModule } from 'primeng/drawer';
+import { Popover, PopoverModule } from 'primeng/popover';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { CustomerChatLauncherService } from '../../../features/customer-chat/services/customer-chat-launcher.service';
@@ -26,15 +25,15 @@ import { StoreScrollService } from '../../../core/services/store-scroll.service'
 
 @Component({
   selector: 'app-auth-layout',
-  imports: [RouterOutlet, RouterLink, Menubar, PrimeTemplate, Dialog, DrawerModule],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, Menubar, PrimeTemplate, Dialog, PopoverModule],
   templateUrl: './auth-layout.html',
   styleUrl: './auth-layout.scss',
 })
 export class AuthLayout implements OnInit, AfterViewInit {
   @ViewChild('scrollContainer') scrollContainer?: ElementRef<HTMLElement>;
+  @ViewChild('mobileMenuPopover') mobileMenuPopover?: Popover;
 
   displayContact = false;
-  mobileMenuVisible = signal(false);
   protected brandThemeService = inject(BrandThemeService);
   protected scrollService = inject(StoreScrollService);
 
@@ -85,9 +84,20 @@ export class AuthLayout implements OnInit, AfterViewInit {
     }
   });
 
-  showContactDialog(event?: MenuItemCommandEvent) {
+  isStoreActive(): boolean {
+    const url = this.router.url.split('?')[0];
+    return url === '/' || url === '/shop' || url.startsWith('/shop/');
+  }
+
+  showContactDialog(event?: MenuItemCommandEvent | Event) {
     if (typeof window !== 'undefined') {
-      const target = event?.originalEvent?.currentTarget;
+      let target: HTMLElement | undefined;
+      if (event instanceof Event) {
+        target = event.currentTarget as HTMLElement;
+      } else if (event && 'originalEvent' in event) {
+        target = event.originalEvent?.currentTarget as HTMLElement;
+      }
+
       if (target instanceof HTMLElement) {
         const rect = target.getBoundingClientRect();
         const dialogWidth = 300;
@@ -122,7 +132,7 @@ export class AuthLayout implements OnInit, AfterViewInit {
     this.displayContact = false;
   }
 
-  onLogout() {
+  onLogout(): void {
     this.confirmationService.confirm({
       header: 'Log Out',
       message: 'Are you sure you want to log out of your account?',
@@ -154,14 +164,6 @@ export class AuthLayout implements OnInit, AfterViewInit {
         });
       },
     });
-  }
-
-  onMobileItemClick(item: MenuItem, event: Event): void {
-    item.command?.({
-      originalEvent: event,
-      item,
-    });
-    this.mobileMenuVisible.set(false);
   }
 
   ngAfterViewInit(): void {
