@@ -65,15 +65,15 @@
     gap: 0.15rem;
 
     h2 {
-      font-size: 1.2rem;
+      font-size: 1.25rem;
       font-weight: 700;
       margin: 0 0 0.25rem 0;
       line-height: 1.2;
     }
 
     .base-price {
-      font-size: 1rem;
-      font-weight: 600;
+      font-size: 1.2rem;
+      font-weight: 800;
       color: var(--brand-primary-color, var(--p-primary-600));
       margin: 0;
     }
@@ -82,17 +82,17 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.72rem;
-      font-weight: 600;
+      font-size: 0.78rem;
+      font-weight: 700;
       color: var(--p-grey-600, #475569);
       background: var(--p-grey-100, #f1f5f9);
-      padding: 0.15rem 0.5rem;
+      padding: 0.2rem 0.6rem;
       border-radius: 6px;
       margin-top: 0.15rem;
       width: fit-content;
 
       i {
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         color: var(--brand-primary-color, var(--p-primary-600));
       }
     }
@@ -101,52 +101,44 @@
       display: inline-flex;
       align-items: center;
       gap: 0.35rem;
-      font-size: 0.72rem;
-      font-weight: 700;
+      font-size: 0.8125rem;
+      font-weight: 800;
       color: #fff;
       background: linear-gradient(135deg, var(--p-indigo-600), var(--p-purple-600));
-      padding: 0.15rem 0.55rem;
+      padding: 0.2rem 0.65rem;
       border-radius: 6px;
       margin-top: 0.15rem;
       width: fit-content;
       letter-spacing: 0.01em;
 
       i {
-        font-size: 0.75rem;
+        font-size: 0.85rem;
       }
     }
 
     .original-price-modal {
-      font-size: 0.85rem;
+      font-size: 0.92rem;
       font-weight: 500;
-      color: var(--p-grey-400);
+      color: var(--p-grey-500);
       margin: 0;
       text-decoration: line-through;
     }
 
     .availability-status {
-      margin-top: 0.2rem;
+      margin-top: 0.25rem;
       display: flex;
       align-items: center;
-      gap: 0.3rem;
-      font-size: 0.8rem;
+      gap: 0.35rem;
+      font-size: 0.92rem;
       font-weight: 600;
       color: var(--p-green-700);
 
       i {
-        font-size: 0.85rem;
+        font-size: 1rem;
       }
 
       &.out-of-stock {
         color: var(--p-orange-700);
-      }
-
-      &.mto-availability {
-        color: var(--p-green-700);
-
-        i {
-          color: var(--p-green-700);
-        }
       }
 
       &.mto-availability {
@@ -163,17 +155,17 @@
       display: flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.6rem 0.8rem;
+      padding: 0.7rem 0.9rem;
       background-color: var(--p-orange-50);
       border: 1px solid var(--p-orange-100);
       border-radius: 8px;
       color: var(--p-orange-800);
-      font-size: 0.85rem;
+      font-size: 0.92rem;
       font-weight: 500;
       line-height: 1.4;
 
       i {
-        font-size: 1rem;
+        font-size: 1.1rem;
         color: var(--p-orange-700);
         flex-shrink: 0;
       }
@@ -196,18 +188,40 @@
 .variation-group {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  margin-bottom: 0.75rem;
+  gap: 0.45rem;
+  margin-bottom: 0.95rem;
 
   .group-label {
-    font-size: 0.9rem;
-    font-weight: 700;
+    font-size: 0.95rem;
+    font-weight: 800;
+    color: var(--p-grey-800);
+    margin-bottom: 0.4rem;
+    display: block;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
   }
 
   .chip-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
+    gap: 0.55rem;
+
+    p-button {
+      display: inline-block;
+    }
+
+    ::ng-deep .p-button {
+      min-height: 42px;
+      padding: 0.5rem 1.15rem;
+      font-size: 0.95rem;
+      font-weight: 700;
+      border-radius: 10px;
+      transition: all 0.15s ease;
+
+      &:active {
+        transform: scale(0.96);
+      }
+    }
   }
 }
 
@@ -216,19 +230,34 @@
   margin-bottom: 1.1rem;
 
   ::ng-deep .p-inputnumber {
+    display: inline-flex;
+    align-items: stretch;
+    height: 46px;
+
     .p-inputtext {
-      width: 60px !important;
+      width: 70px !important;
       text-align: center;
       border-radius: 0;
       border-left: none;
       border-right: none;
+      font-size: 1.1rem !important;
+      font-weight: 800 !important;
+      height: 46px;
     }
 
     .p-inputnumber-button {
       background: var(--p-white-50);
       color: var(--p-grey-600);
       border: 1px solid var(--p-grey-300);
-      width: 40px;
+      width: 46px;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+
+      i {
+        font-size: 1.05rem;
+      }
 
       &:hover {
         background: var(--p-grey-50);
@@ -252,11 +281,12 @@
   justify-content: space-between;
   align-items: flex-start;
   gap: 1rem;
-  padding: 0.4rem 0 1.35rem;
+  padding: 0.4rem 0 1.25rem;
 
   .subtotal-label {
-    font-size: 1rem;
-    font-weight: 400;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--p-grey-800);
     white-space: nowrap;
     padding-top: 0.2rem;
   }
@@ -268,16 +298,18 @@
     gap: 0.25rem;
 
     span {
-      font-size: 1.2rem;
-      font-weight: 700;
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: var(--brand-primary-color, var(--p-primary-700));
     }
 
     small {
-      font-size: 0.72rem;
-      color: var(--p-grey-400);
+      font-size: 0.82rem;
+      color: var(--p-grey-500);
       text-align: right;
       line-height: 1.4;
-      max-width: 180px;
+      max-width: 200px;
+    }
   }
 }
 
@@ -293,11 +325,28 @@
   display: flex;
   gap: 0.75rem;
   justify-content: center;
-  padding: 0.5rem 1rem 0;
+  padding: 0.5rem 0 0.25rem;
+  width: 100%;
+
+  p-button {
+    width: 100%;
+    display: block;
+  }
 
   ::ng-deep .p-button {
-    padding: 0.5rem 1.25rem;
-    font-size: 0.9rem;
+    width: 100%;
+    padding: 0.7rem 1.25rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+    height: 50px;
+    border-radius: 12px;
+    justify-content: center;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+    transition: transform 0.15s ease;
+
+    &:active {
+      transform: scale(0.98);
+    }
   }
 }
 
@@ -308,7 +357,7 @@
     max-height: calc(100dvh - 2rem);
 
     .p-dialog-content {
-      max-height: calc(100dvh - 6rem);
+      max-height: calc(100dvh - 5.5rem);
     }
   }
 
@@ -327,41 +376,44 @@
 
     .product-info {
       h2 {
-        font-size: 1rem;
+        font-size: 1.15rem;
+        line-height: 1.25;
       }
 
       .base-price {
-        font-size: 0.9rem;
+        font-size: 1.15rem;
+        font-weight: 800;
       }
     }
   }
 
   .variation-group {
     .group-label {
-      font-size: 0.85rem;
+      font-size: 0.92rem;
     }
   }
 
   .subtotal-row {
-    padding: 0.5rem 0 1rem;
+    padding: 0.4rem 0 1rem;
 
     .subtotal-label {
-      font-size: 0.9rem;
+      font-size: 0.95rem;
     }
 
     .subtotal-amount span {
-      font-size: 1.1rem;
+      font-size: 1.25rem;
     }
   }
 
   .action-buttons {
-    padding: 0.5rem 0.875rem 0.5rem;
+    padding: 0.4rem 0 0.25rem;
     flex-direction: column;
     gap: 0.5rem;
 
     ::ng-deep .p-button {
       width: 100%;
-      padding: 0.625rem;
+      height: 50px;
+      font-size: 1.05rem;
     }
   }
 }
@@ -375,5 +427,4 @@
       height: 120px;
     }
   }
-}
 }

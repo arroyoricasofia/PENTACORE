@@ -1016,10 +1016,16 @@ export default class InventoryOrdersService {
 
       const refId =
         order.type === InventoryOrderType.PURCHASE
-          ? order.purchaseOrder?.id.toString()
+          ? order.name ||
+            (order.purchaseOrder
+              ? `PO-${String(order.purchaseOrder.id).padStart(6, '0')}`
+              : order.id)
           : order.type === InventoryOrderType.TRANSFER
-            ? order.transferOrder?.id.toString()
-            : order.refundRequest?.id.toString() || order.id
+            ? order.name ||
+              (order.transferOrder
+                ? `TO-${String(order.transferOrder.id).padStart(6, '0')}`
+                : order.id)
+            : order.name || (order.refundRequest ? `RET-${order.refundRequest.id}` : order.id)
 
       for (const update of stockUpdates) {
         logger.info('Inventory order finalize: target stock update', {
@@ -1064,7 +1070,7 @@ export default class InventoryOrdersService {
               item.supply,
               StockMovementTransaction.TRANSFER,
               StockMovementReference.TransferOrder,
-              order.transferOrder.id.toString(),
+              order.name || `TO-${String(order.transferOrder.id).padStart(6, '0')}`,
               trx
             )
           }

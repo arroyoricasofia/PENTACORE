@@ -71,12 +71,10 @@ describe('HomePage', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should select category chip and close mobile category dropdown', () => {
-    component.isCategoryDropdownOpen = true;
+  it('should select category chip', () => {
     component.selectCategoryChip('marine-plywood');
 
     expect(mockStore.setCategory).toHaveBeenCalledWith('marine-plywood');
-    expect(component.isCategoryDropdownOpen).toBe(false);
   });
 
   it('should toggle category chip to null when clicked again', () => {

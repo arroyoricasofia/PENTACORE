@@ -6,6 +6,7 @@ import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SelectOrdersModal } from '../select-orders-modal/select-orders-modal';
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 export interface AddedAttachment {
   name: string;
@@ -22,22 +23,6 @@ interface SelectedFile {
 }
 
 const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
-const ALLOWED_EXTENSIONS = [
-  'jpg',
-  'jpeg',
-  'png',
-  'gif',
-  'bmp',
-  'webp',
-  'svg',
-  'pdf',
-  'doc',
-  'docx',
-  'xls',
-  'xlsx',
-  'csv',
-  'txt',
-];
 
 @Component({
   selector: 'app-add-attachments-modal',
@@ -106,9 +91,8 @@ export class AddAttachmentsModal {
     const errors: string[] = [];
 
     for (const file of files) {
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-      if (!ALLOWED_EXTENSIONS.includes(ext)) {
-        errors.push(`"${file.name}" has an unsupported file type.`);
+      if (!isImageFile(file)) {
+        errors.push(`"${file.name}" is not a supported image. Only JPG, PNG, and WEBP photos are allowed.`);
         continue;
       }
       if (file.size > MAX_FILE_SIZE_BYTES) {

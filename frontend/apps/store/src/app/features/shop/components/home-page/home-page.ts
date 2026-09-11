@@ -1,15 +1,13 @@
 import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import {Meta, Title} from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { CarouselModule } from 'primeng/carousel';
 import { Router } from '@angular/router';
 import { ProductsStore } from '../../store/products.store';
 import { ShopCategoryApi } from '../../services/shop-category-api';
 import { ShopApi } from '../../services/shop-api';
-import { Category, SubCategory, Product, ProductType } from '@pentacore/models';
+import { Category, SubCategory, Product } from '@pentacore/models';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageService } from 'primeng/api';
 import { MessageModule } from 'primeng/message';
@@ -29,9 +27,7 @@ import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '..
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     ButtonModule,
-    InputNumberModule,
     CarouselModule,
     SkeletonModule,
     MessageModule,
@@ -52,7 +48,6 @@ export class HomePage implements OnInit {
   private shopApi = inject(ShopApi);
   protected brandThemeService = inject(BrandThemeService);
   skeletonItems = Array(5).fill(0);
-  readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
   readonly getDefaultPrice = getDefaultPrice;
   readonly hasCustomerDiscount = hasCustomerDiscount;
@@ -60,7 +55,6 @@ export class HomePage implements OnInit {
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
 
-  isCategoryDropdownOpen = false;
   isModalVisible = signal(false);
   selectedProduct = signal<Product | null>(null);
   modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
@@ -117,17 +111,12 @@ export class HomePage implements OnInit {
   @ViewChild('categoryChipsTrack') categoryChipsTrack?: ElementRef<HTMLElement>;
   @ViewChild('subCategoryChipsTrack') subCategoryChipsTrack?: ElementRef<HTMLElement>;
 
-  toggleCategoryDropdown() {
-    this.isCategoryDropdownOpen = !this.isCategoryDropdownOpen;
-  }
-
   selectCategoryChip(slug: string | null) {
     if (this.store.category() === slug && slug !== null) {
       this.store.setCategory(null);
     } else {
       this.store.setCategory(slug);
     }
-    this.isCategoryDropdownOpen = false;
   }
 
   selectSubCategoryChip(slug: string | null) {
@@ -164,9 +153,6 @@ export class HomePage implements OnInit {
     } else {
       this.store.setCategory(category.slug);
     }
-    if (!category.subCategories || category.subCategories.length === 0) {
-      this.isCategoryDropdownOpen = false;
-    }
   }
 
   onSubCategorySelect(subCategory: SubCategory) {
@@ -175,7 +161,6 @@ export class HomePage implements OnInit {
     } else {
       this.store.setSubCategory(subCategory.slug);
     }
-    this.isCategoryDropdownOpen = false;
   }
 
   viewProduct(product: Product) {

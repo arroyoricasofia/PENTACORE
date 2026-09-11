@@ -221,7 +221,7 @@
           class="hidden-upload"
           (change)="onFileSelected($event)"
           multiple
-          accept="image/*,video/*,application/pdf"
+          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
         />
         <p-button
           label="Upload Files"
@@ -238,7 +238,7 @@
       @if (attachments.length === 0) {
         <div class="emptyAttachments">
           <i class="pi pi-paperclip"></i>
-          <span>No files attached. Upload up to 8 images, videos, or PDFs.</span>
+          <span>No files attached. Upload up to 8 images as evidence.</span>
         </div>
       } @else {
         @for (att of attachments; track $index) {

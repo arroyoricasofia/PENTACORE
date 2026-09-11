@@ -373,12 +373,12 @@
                             #fileInputConfirm
                             style="display: none"
                             multiple
+                            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                             (change)="onFileSelectedForDraft($event, idx)"
                           />
                           <p-button
                             label="Upload Files"
                             icon="pi pi-upload"
-                            severity="secondary"
                             [outlined]="true"
                             size="small"
                             (onClick)="fileInputConfirm.click()"
@@ -387,7 +387,7 @@
                       </div>
 
                       @if (d.attachments.length === 0) {
-                        <p class="noDiscrepancyItemsText" style="color: #64748b; font-size: 0.82rem; margin: 0; padding: 0.25rem 0;">No attachments uploaded. You can attach photos or documents as evidence.</p>
+                        <p class="noDiscrepancyItemsText" style="color: #64748b; font-size: 0.82rem; margin: 0; padding: 0.25rem 0;">No attachments uploaded. You can attach photos as evidence.</p>
                       } @else {
                         <div class="attachmentsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.5rem;">
                           @for (file of d.attachments; track $index; let fIdx = $index) {
@@ -423,14 +423,14 @@
                                 </div>
                               </div>
                               @if (!file.uploading) {
-                                <p-button
-                                  icon="pi pi-trash"
-                                  severity="danger"
-                                  [text]="true"
-                                  [rounded]="true"
-                                  size="small"
-                                  (onClick)="removeAttachmentFromDraft(idx, fIdx)"
-                                />
+                                <button
+                                  type="button"
+                                  class="attachmentRemove"
+                                  (click)="removeAttachmentFromDraft(idx, fIdx); $event.stopPropagation()"
+                                  title="Remove attachment"
+                                >
+                                  <i class="pi pi-times"></i>
+                                </button>
                               }
                             </div>
                           }
@@ -525,12 +525,12 @@
                     type="file"
                     style="display: none"
                     multiple
+                    accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
                     (change)="onOrderFileSelected($event)"
                   />
                   <p-button
                     label="Upload Files"
                     icon="pi pi-upload"
-                    severity="secondary"
                     [outlined]="true"
                     size="small"
                     (onClick)="orderFileInput.click()"
@@ -539,7 +539,7 @@
               </div>
 
               @if (orderAttachments.length === 0) {
-                <p class="noDiscrepancyItemsText" style="color: #64748b; font-size: 0.82rem; margin: 0; padding: 0.25rem 0;">No attachments uploaded. You can attach photos or documents as evidence.</p>
+                <p class="noDiscrepancyItemsText" style="color: #64748b; font-size: 0.82rem; margin: 0; padding: 0.25rem 0;">No attachments uploaded. You can attach photos as evidence.</p>
               } @else {
                 <div class="attachmentsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; margin-top: 0.5rem;">
                   @for (file of orderAttachments; track $index; let fIdx = $index) {
@@ -575,14 +575,14 @@
                         </div>
                       </div>
                       @if (!file.uploading) {
-                        <p-button
-                          icon="pi pi-trash"
-                          severity="danger"
-                          [text]="true"
-                          [rounded]="true"
-                          size="small"
-                          (onClick)="removeOrderAttachment($event, fIdx)"
-                        />
+                        <button
+                          type="button"
+                          class="attachmentRemove"
+                          (click)="removeOrderAttachment($event, fIdx)"
+                          title="Remove attachment"
+                        >
+                          <i class="pi pi-times"></i>
+                        </button>
                       }
                     </div>
                   }

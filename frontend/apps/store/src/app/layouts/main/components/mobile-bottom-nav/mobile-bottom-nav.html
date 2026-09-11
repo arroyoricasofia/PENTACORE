@@ -1,0 +1,130 @@
+<nav class="bottom-tab-bar" role="navigation" aria-label="Mobile navigation">
+  <!-- Home Tab -->
+  <a
+    routerLink="/shop"
+    routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: false }"
+    class="tab-item"
+    aria-label="Home — Shop"
+    id="mobile-nav-home"
+  >
+    <i class="pi pi-home"></i>
+    <span>Home</span>
+  </a>
+
+  <!-- Cart Tab -->
+  @if (auth.hasShoppingAccess()) {
+    <a
+      routerLink="/cart"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }"
+      class="tab-item"
+      aria-label="Cart"
+      id="mobile-nav-cart"
+    >
+      <span class="tab-icon-wrap">
+        <i class="pi pi-shopping-cart"></i>
+        @if (cartStore.totalCount() > 0) {
+          <span class="cart-badge">{{ cartStore.totalCount() }}</span>
+        }
+      </span>
+      <span>Cart</span>
+    </a>
+  }
+
+  <!-- Orders Tab (logged in + shopping access) -->
+  @if (auth.isLoggedIn() && auth.hasShoppingAccess()) {
+    <a
+      routerLink="/account/orders"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: false }"
+      class="tab-item"
+      aria-label="My Orders"
+      id="mobile-nav-orders"
+    >
+      <i class="pi pi-receipt"></i>
+      <span>Orders</span>
+    </a>
+  } @else if (!auth.isLoggedIn()) {
+    <!-- Login shortcut for guests -->
+    <a
+      routerLink="/auth/login"
+      routerLinkActive="active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      class="tab-item"
+      aria-label="Log In"
+      id="mobile-nav-login"
+    >
+      <i class="pi pi-sign-in"></i>
+      <span>Log In</span>
+    </a>
+  }
+
+  <!-- Account Tab — opens popover -->
+  <button
+    #accountBtn
+    type="button"
+    class="tab-item"
+    aria-label="Account menu"
+    id="mobile-nav-account"
+    (click)="toggleAccountPopover($event, accountBtn)"
+  >
+    <i class="pi pi-user"></i>
+    <span>{{ auth.isLoggedIn() ? 'Account' : 'More' }}</span>
+  </button>
+</nav>
+
+<!-- Account Popover Menu -->
+<p-popover #accountPopover appendTo="body" styleClass="mobile-account-popover">
+  <div class="account-popover-menu">
+    @if (auth.isLoggedIn()) {
+      <!-- Logged-in user header -->
+      <div class="popover-user-header">
+        <i class="pi pi-user-circle popover-avatar-icon"></i>
+        <span class="popover-username">{{ auth.fullName() }}</span>
+      </div>
+      <div class="popover-divider"></div>
+
+      @if (auth.hasShoppingAccess()) {
+        <button type="button" class="popover-menu-item" (click)="navigateToAccount()">
+          <i class="pi pi-user"></i>
+          <span>My Profile</span>
+        </button>
+        <button type="button" class="popover-menu-item" (click)="navigateToWallet()">
+          <i class="pi pi-wallet"></i>
+          <span>E-Wallet</span>
+        </button>
+        <button type="button" class="popover-menu-item" (click)="onChatWithUsClick()">
+          <i class="pi pi-comments"></i>
+          <span>Chat with Us</span>
+        </button>
+      }
+
+      <button type="button" class="popover-menu-item" (click)="navigateToAbout()">
+        <i class="pi pi-info-circle"></i>
+        <span>About Us</span>
+      </button>
+
+      <div class="popover-divider"></div>
+      <button type="button" class="popover-menu-item logout-btn" (click)="onLogout()">
+        <i class="pi pi-sign-out"></i>
+        <span>Log Out</span>
+      </button>
+    } @else {
+      <!-- Guest menu -->
+      <a routerLink="/auth/login" class="popover-menu-item" (click)="accountPopover.hide()">
+        <i class="pi pi-sign-in"></i>
+        <span>Log In</span>
+      </a>
+      <a routerLink="/auth/register" class="popover-menu-item" (click)="accountPopover.hide()">
+        <i class="pi pi-user-plus"></i>
+        <span>Sign Up</span>
+      </a>
+      <div class="popover-divider"></div>
+      <button type="button" class="popover-menu-item" (click)="navigateToAbout()">
+        <i class="pi pi-info-circle"></i>
+        <span>About Us</span>
+      </button>
+    }
+  </div>
+</p-popover>

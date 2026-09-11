@@ -27,16 +27,15 @@
   .page-subtitle {
     font-size: 0.875rem;
     color: var(--p-grey-500, #6b7280);
-    margin: 0.1rem 0 0 0;
+    margin: 0.1rem 0 0;
   }
 }
 
-.status-badge {
+.status-badge,
+.status-badge-mini {
   display: inline-flex;
   align-items: center;
-  font-size: 0.8125rem;
   font-weight: 600;
-  padding: 0.35rem 0.9rem;
   border-radius: 999px;
 
   &.badge-pending { background: #fef3c7; color: #92400e; }
@@ -46,7 +45,20 @@
   &.badge-default { background: #f3f4f6; color: #4b5563; }
 }
 
-/* Up-Front Payment Proof Submission Card */
+.status-badge {
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.9rem;
+}
+
+.status-badge-mini {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.1rem 0.4rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* ── Up-Front Payment Proof Submission Card ── */
 .submit-proof-card {
   background: #ffffff;
   border: 2px solid #fed7aa;
@@ -56,78 +68,89 @@
   flex-direction: column;
   gap: 1.5rem;
   box-shadow: 0 6px 18px rgba(234, 88, 12, 0.07);
-
-  .proof-card-header {
-    display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-
-    .header-icon-badge {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: #fff7ed;
-      color: #ea580c;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 1.35rem;
-      flex-shrink: 0;
-    }
-
-    .header-text {
-      display: flex;
-      flex-direction: column;
-      gap: 0.25rem;
-
-      .proof-title {
-        font-size: 1.2rem;
-        font-weight: 700;
-        color: #111827;
-        margin: 0;
-      }
-
-      .proof-desc {
-        font-size: 0.875rem;
-        color: #4b5563;
-        margin: 0;
-        line-height: 1.4;
-
-        .decision-reason {
-          display: block;
-          margin-top: 0.35rem;
-          padding: 0.45rem 0.85rem;
-          background: #fff7ed;
-          border-left: 3px solid #ea580c;
-          border-radius: 4px;
-          font-weight: 600;
-          color: #9a3412;
-        }
-      }
-    }
-  }
-
-  .proof-form-body {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .form-phase-block {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
 }
 
-/* Step 1 Channel Selection Grid */
+.proof-card-header {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.header-icon-badge {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #fff7ed;
+  color: #ea580c;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.35rem;
+  flex-shrink: 0;
+}
+
+.header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.proof-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0;
+}
+
+.proof-desc {
+  font-size: 0.875rem;
+  color: #4b5563;
+  margin: 0;
+  line-height: 1.4;
+}
+
+.decision-reason {
+  display: block;
+  margin-top: 0.35rem;
+  padding: 0.45rem 0.85rem;
+  background: #fff7ed;
+  border-left: 3px solid #ea580c;
+  border-radius: 4px;
+  font-weight: 600;
+  color: #9a3412;
+}
+
+.proof-form-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.form-phase-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ── Step 1 & 2 Options ── */
 .channel-options-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.75rem;
 }
 
-.channel-option-card {
+.bank-options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+
+  @media (max-width: 576px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.channel-option-card,
+.bank-option-btn {
   display: flex;
   align-items: center;
   gap: 0.85rem;
@@ -137,7 +160,7 @@
   background: #ffffff;
   cursor: pointer;
   text-align: left;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s ease;
 
   &:hover {
     border-color: #3b82f6;
@@ -155,44 +178,55 @@
       color: #ffffff;
     }
 
-    .channel-title {
+    .channel-title,
+    .bank-name {
       color: #1e40af;
-    }
-  }
-
-  .channel-icon-circle {
-    width: 38px;
-    height: 38px;
-    border-radius: 10px;
-    background: #f1f5f9;
-    color: #475569;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 1.1rem;
-    flex-shrink: 0;
-    transition: all 0.2s;
-  }
-
-  .channel-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-
-    .channel-title {
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: #1e293b;
-    }
-
-    .channel-subtitle {
-      font-size: 0.75rem;
-      color: #64748b;
     }
   }
 }
 
-/* Other Bank Dynamic Notice Banner */
+.channel-icon-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #f1f5f9;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+
+.bank-logo {
+  width: 36px;
+  height: 36px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
+.channel-text,
+.bank-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.channel-title,
+.bank-name {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.channel-subtitle,
+.bank-fullname {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* ── Banners ── */
 .other-bank-notice-banner {
   display: flex;
   align-items: flex-start;
@@ -204,7 +238,7 @@
   &.instapay-banner {
     background: #eff6ff;
     border: 1px solid #bfdbfe;
-    .notice-icon-circle { background: #2563eb; color: #ffffff; }
+    .notice-icon-circle { background: #2563eb; }
     .notice-title { color: #1e3a8a; }
     .notice-desc { color: #1e40af; }
   }
@@ -212,7 +246,7 @@
   &.pesonet-banner {
     background: #faf5ff;
     border: 1px solid #e9d5ff;
-    .notice-icon-circle { background: #9333ea; color: #ffffff; }
+    .notice-icon-circle { background: #9333ea; }
     .notice-title { color: #581c87; }
     .notice-desc { color: #6b21a8; }
   }
@@ -225,6 +259,7 @@
     align-items: center;
     justify-content: center;
     font-size: 0.75rem;
+    color: #ffffff;
     flex-shrink: 0;
     margin-top: 0.1rem;
   }
@@ -246,71 +281,6 @@
   }
 }
 
-/* Step 2 Destination Bank Grid */
-.bank-options-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.75rem;
-
-  @media (max-width: 576px) {
-    grid-template-columns: 1fr;
-  }
-}
-
-.bank-option-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.85rem 1rem;
-  border-radius: 12px;
-  border: 1.5px solid #e2e8f0;
-  background: #ffffff;
-  cursor: pointer;
-  text-align: left;
-  transition: all 0.2s;
-
-  &:hover {
-    border-color: #3b82f6;
-    background: #f8fafc;
-    transform: translateY(-1px);
-  }
-
-  &.active {
-    border-color: #2563eb;
-    background: #eff6ff;
-    box-shadow: 0 0 0 1px #2563eb;
-
-    .bank-name {
-      color: #1e40af;
-    }
-  }
-
-  .bank-logo {
-    width: 36px;
-    height: 36px;
-    object-fit: contain;
-    flex-shrink: 0;
-  }
-
-  .bank-text {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-
-    .bank-name {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #1e293b;
-    }
-
-    .bank-fullname {
-      font-size: 0.75rem;
-      color: #64748b;
-    }
-  }
-}
-
-/* Dynamic Bank Details Banner */
 .bank-details-banner {
   display: flex;
   align-items: flex-start;
@@ -346,113 +316,107 @@
       margin: 0;
       font-size: 0.875rem;
       color: #1e3a8a;
-
-      strong {
-        color: #172554;
-      }
+      strong { color: #172554; }
     }
 
     .deposit-hint {
       color: #475569;
       margin-top: 0.35rem;
       font-size: 0.78rem;
-
-      strong {
-        color: #1e40af;
-      }
+      strong { color: #1e40af; }
     }
   }
 }
 
-/* Step 3 Proof Upload Dropzone */
-.submit-proof-card .payment-proof-section {
+/* ── Step 3 Proof Upload Dropzone ── */
+.payment-proof-section {
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
+}
 
-  .proof-upload-area {
-    display: flex;
-    justify-content: center;
+.proof-upload-area {
+  display: flex;
+  justify-content: center;
+}
+
+.upload-label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 1.75rem 2rem;
+  border: 2px dashed #93c5fd;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+  text-align: center;
+  width: 100%;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
+
+  &:hover {
+    border-color: #2563eb;
+    background-color: #eff6ff;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
   }
 
-  .upload-label {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 1.75rem 2rem;
-    border: 2px dashed #93c5fd;
-    border-radius: 12px;
-    background: #ffffff;
-    cursor: pointer;
-    text-align: center;
-    width: 100%;
-    transition: all 0.2s;
-    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.04);
-
-    &:hover {
-      border-color: #2563eb;
-      background-color: #eff6ff;
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px rgba(37, 99, 235, 0.08);
-    }
-
-    .upload-icon {
-      font-size: 2.25rem;
-      color: #2563eb;
-      margin-bottom: 0.2rem;
-    }
-
-    .upload-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: #1e293b;
-    }
-
-    .upload-hint {
-      font-size: 0.78rem;
-      color: #64748b;
-    }
+  .upload-icon {
+    font-size: 2.25rem;
+    color: #2563eb;
+    margin-bottom: 0.2rem;
   }
 
-  .proof-preview {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.85rem;
-    padding: 1.25rem;
-    background: #ffffff;
-    border-radius: 12px;
-    border: 1px solid #e2e8f0;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-
-    .proof-preview-image {
-      max-width: 320px;
-      max-height: 240px;
-      border-radius: 8px;
-      border: 1px solid #e2e8f0;
-      object-fit: contain;
-      background: #000000;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
-    }
-
-    .proof-actions {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      justify-content: center;
-    }
+  .upload-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #1e293b;
   }
 
-  .proof-footer-note {
-    font-size: 0.75rem;
-    color: #6b7280;
-    margin: 0.25rem 0 0 0;
-    text-align: center;
+  .upload-hint {
+    font-size: 0.78rem;
+    color: #64748b;
   }
 }
 
-/* Details Grid */
+.proof-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+
+  .proof-preview-image {
+    max-width: 320px;
+    max-height: 240px;
+    border-radius: 8px;
+    border: 1px solid #e2e8f0;
+    object-fit: contain;
+    background: #000000;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+  }
+
+  .proof-actions {
+    display: flex;
+    gap: 0.75rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
+
+.proof-footer-note {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin: 0.25rem 0 0;
+  text-align: center;
+}
+
+/* ── Details Grid & Information ── */
 .details-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -482,7 +446,7 @@
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--p-black-50, #111827);
-  margin: 0 0 1.25rem 0;
+  margin: 0 0 1.25rem;
 
   .section-icon {
     font-size: 1.15rem;
@@ -547,19 +511,17 @@
   padding: 1rem;
   border: 1px dashed #d1d5db;
 
-  :host ::ng-deep {
-    .proof-thumbnail {
-      max-width: 100%;
-      max-height: 280px;
-      object-fit: contain;
-      border-radius: 8px;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      transition: transform 0.2s;
+  ::ng-deep .proof-thumbnail {
+    max-width: 100%;
+    max-height: 280px;
+    object-fit: contain;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s;
 
-      &:hover {
-        transform: scale(1.02);
-      }
+    &:hover {
+      transform: scale(1.02);
     }
   }
 
@@ -593,7 +555,7 @@
     font-size: 0.95rem;
     font-weight: 600;
     color: #374151;
-    margin: 0 0 0.25rem 0;
+    margin: 0 0 0.25rem;
   }
 
   .empty-proof-desc {
@@ -604,7 +566,7 @@
   }
 }
 
-/* History Timeline — Sleek & Space Efficient */
+/* ── History Timeline ── */
 .timeline-container {
   display: flex;
   flex-direction: column;
@@ -640,25 +602,10 @@
   box-shadow: 0 0 0 2px #e2e8f0;
   flex-shrink: 0;
 
-  &.badge-pending {
-    background: #f59e0b;
-    box-shadow: 0 0 0 2px #fde68a;
-  }
-
-  &.badge-approved {
-    background: #16a34a;
-    box-shadow: 0 0 0 2px #bbf7d0;
-  }
-
-  &.badge-resubmission {
-    background: #ea580c;
-    box-shadow: 0 0 0 2px #fed7aa;
-  }
-
-  &.badge-rejected {
-    background: #dc2626;
-    box-shadow: 0 0 0 2px #fecaca;
-  }
+  &.badge-pending { background: #f59e0b; box-shadow: 0 0 0 2px #fde68a; }
+  &.badge-approved { background: #16a34a; box-shadow: 0 0 0 2px #bbf7d0; }
+  &.badge-resubmission { background: #ea580c; box-shadow: 0 0 0 2px #fed7aa; }
+  &.badge-rejected { background: #dc2626; box-shadow: 0 0 0 2px #fecaca; }
 }
 
 .step-card {
@@ -688,15 +635,6 @@
       font-size: 0.825rem;
       font-weight: 700;
       color: #1e293b;
-    }
-
-    .status-badge-mini {
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 0.1rem 0.4rem;
-      border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.02em;
     }
   }
 
@@ -738,10 +676,6 @@
   .thumb-fixed-box {
     width: 34px;
     height: 34px;
-    min-width: 34px;
-    min-height: 34px;
-    max-width: 34px;
-    max-height: 34px;
     border-radius: 4px;
     display: inline-flex;
     align-items: center;
@@ -758,17 +692,11 @@
     }
   }
 
-  :host ::ng-deep {
-    .history-mini-thumb {
-      width: 34px !important;
-      height: 34px !important;
-      min-width: 34px !important;
-      min-height: 34px !important;
-      max-width: 34px !important;
-      max-height: 34px !important;
-      object-fit: cover !important;
-      border-radius: 4px !important;
-      display: block !important;
-    }
+  ::ng-deep .history-mini-thumb {
+    width: 34px !important;
+    height: 34px !important;
+    object-fit: cover !important;
+    border-radius: 4px !important;
+    display: block !important;
   }
 }

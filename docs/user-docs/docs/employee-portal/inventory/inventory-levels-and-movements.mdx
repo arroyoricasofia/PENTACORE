@@ -1,7 +1,7 @@
 ---
 sidebar_position: 1
 title: Inventory Levels & Stock Movements
-description: Viewing warehouse stock balances, interpreting stock categories, and auditing movement transactions
+description: Viewing warehouse stock balances, interpreting stock categories, generating printable audit reports, and auditing movement transactions
 ---
 
 # Inventory Levels & Stock Movements
@@ -10,17 +10,17 @@ description: Viewing warehouse stock balances, interpreting stock categories, an
 
 ## 1. Viewing Inventory Levels
 
-1. Navigate to **Inventory**.
-2. Select a **Warehouse** from the facility selector in the header.
+1. Navigate to **Inventory** in the sidebar.
+2. Select a **Warehouse** from the facility selector in the header (or view consolidated levels across facilities).
 3. Each row represents a product variation at the selected facility with the following stock categories:
 
-| Category | Description                                                                           |
-| :--- |:--------------------------------------------------------------------------------------|
-| **Good** | Sellable, available-to-order quantity.                                                |
-| **Reserved** | Allocated to pending customer orders awaiting dispatch.                               |
+| Category | Description |
+| :--- | :--- |
+| **Good** | Sellable, available-to-order quantity. |
+| **Reserved** | Allocated to pending customer orders awaiting dispatch. |
 | **Semi Damaged** | Can be sold to customers at a custom price in employee-made quotations for customers. |
-| **Damaged** | Can be sold to customers at a custom price in employee-made quotations for customers.                                                                          |
-| **Backorder** | Customer orders exceeding current good stock; pending replenishment.                  |
+| **Damaged** | Damaged stock sequestered from general sales; eligible for custom discounted sales or scrap write-off. |
+| **Backorder** | Customer orders exceeding current good stock; pending replenishment. |
 
 **Available quantity** = Good − Reserved.
 
@@ -32,11 +32,23 @@ description: Viewing warehouse stock balances, interpreting stock categories, an
   <figcaption align="center"><i>Figure 1: Warehouse inventory balances categorized by stock condition and movement velocity.</i></figcaption>
 </figure>
 
+### Generating a Printable Inventory Report
+
+To print or export an official inventory balance and valuation report:
+1. Above the inventory table, click **Create Report**.
+2. Select **PDF** (printable landscape audit document) or **CSV** (raw data export).
+3. Select your desired date range, warehouse facility, and optional category or keyword filters.
+4. Click **Generate & Download**.
+
+:::tip Detailed Reporting Guide
+For full details on report metrics, valuation formulas, and sign-off blocks, see [Inventory Reports & Discrepancies](./inventory-reports.mdx).
+:::
+
 ---
 
 ## 2. Stock Movement Audit Ledger
 
-The **Movements** sub-tab provides a chronological, immutable record of every inventory change.
+The **Movements** sub-tab provides a chronological, immutable record of every inventory change across facilities.
 
 1. Navigate to **Inventory → Movements**.
 2. Filter by **Date Range**, **Warehouse**, **Product / SKU**, or **Transaction Type**:
@@ -51,3 +63,11 @@ The **Movements** sub-tab provides a chronological, immutable record of every in
   <img src={require('../img/inventory-movements-page.png').default} alt="Immutable stock movement ledger recording all inbound and outbound transactions" />
   <figcaption align="center"><i>Figure 2: Immutable stock movement ledger recording all inbound and outbound transactions.</i></figcaption>
 </figure>
+
+### Generating a Printable Movement Report
+
+To generate an official, printable stock movement audit report:
+1. In **Inventory → Movements**, click **Create Report** next to the Date Range filter.
+2. Select **PDF** or **CSV**.
+3. Choose the audited timeframe, warehouse scope, and specific movement type (e.g., Purchases, Sales, Transfers, Adjustments, Returns).
+4. Click **Generate & Download** to receive an audit-ready multi-page report with KPI cards and signature blocks.

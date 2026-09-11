@@ -8,6 +8,15 @@
   --store-gap-sm: clamp(0.5rem, 1.5vw, 0.875rem);
   --store-gap-md: clamp(0.75rem, 2vw, 1.25rem);
   --store-gap-lg: clamp(1rem, 3vw, 1.5rem);
+
+  /* Standardized Mobile & Responsive Typography Scale */
+  --store-text-badge: 0.8125rem; /* ~13px - badges/chips */
+  --store-text-xs: 0.85rem;      /* ~13.6px - strikethrough srp, secondary metadata */
+  --store-text-sm: 0.95rem;      /* ~15.2px - card buttons, subtitles */
+  --store-text-base: 1rem;       /* 16px - general mobile body, nav links, chips */
+  --store-text-md: 1.0625rem;    /* 17px - primary actions, attribute options */
+  --store-text-lg: 1.25rem;      /* 20px - card prices, section subtitles */
+  --store-text-xl: 1.75rem;      /* 28px - mobile product page titles */
 }
 
 html,
@@ -120,8 +129,11 @@ $breakpoint-xl: 1280px;
     --store-gap-md: 0.75rem;
   }
 
-  html {
-    font-size: 14px;
+  /* Prevent iOS WebKit auto-zoom on focus while preserving standard 16px root scale */
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
   }
 
   .card-content {

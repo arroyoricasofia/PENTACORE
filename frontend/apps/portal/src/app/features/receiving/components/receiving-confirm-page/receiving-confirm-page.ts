@@ -51,8 +51,7 @@ import {
 import { finalize, timeout } from 'rxjs';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
-
-
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 type OrderMode = 'PO' | 'TO' | 'RET';
 
@@ -997,7 +996,7 @@ export class ReceivingConfirmPage implements OnInit {
 
   protected getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
     const ext = filename.split('.').pop()?.toLowerCase() || '';
-    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['jpg', 'jpeg', 'png', 'webp'].includes(ext)) return 'image';
     if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
     if (ext === 'pdf') return 'pdf';
     return 'other';
@@ -1010,17 +1009,37 @@ export class ReceivingConfirmPage implements OnInit {
     const draft = this.draftDiscrepancies[draftIndex];
     if (!draft) return;
 
-    const files = Array.from(input.files);
-    if (draft.attachments.length + files.length > 8) {
+    const rawFiles = Array.from(input.files);
+    const validImageFiles: File[] = [];
+
+    rawFiles.forEach(file => {
+      if (!isImageFile(file)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File Type',
+          detail: `"${file.name}" is not a supported image. Only JPG, PNG, and WEBP photos are allowed.`,
+        });
+      } else {
+        validImageFiles.push(file);
+      }
+    });
+
+    if (validImageFiles.length === 0) {
+      input.value = '';
+      return;
+    }
+
+    if (draft.attachments.length + validImageFiles.length > 8) {
       this.messageService.add({
         severity: 'error',
         summary: 'Limit Exceeded',
         detail: 'You can upload a maximum of 8 attachments per discrepancy report.',
       });
+      input.value = '';
       return;
     }
 
-    files.forEach(file => {
+    validImageFiles.forEach(file => {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
 
       const att = {
@@ -1074,17 +1093,37 @@ export class ReceivingConfirmPage implements OnInit {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
 
-    const files = Array.from(input.files);
-    if (this.orderAttachments.length + files.length > 8) {
+    const rawFiles = Array.from(input.files);
+    const validImageFiles: File[] = [];
+
+    rawFiles.forEach(file => {
+      if (!isImageFile(file)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File Type',
+          detail: `"${file.name}" is not a supported image. Only JPG, PNG, and WEBP photos are allowed.`,
+        });
+      } else {
+        validImageFiles.push(file);
+      }
+    });
+
+    if (validImageFiles.length === 0) {
+      input.value = '';
+      return;
+    }
+
+    if (this.orderAttachments.length + validImageFiles.length > 8) {
       this.messageService.add({
         severity: 'error',
         summary: 'Limit Exceeded',
         detail: 'You can upload a maximum of 8 attachments for this receiving order.',
       });
+      input.value = '';
       return;
     }
 
-    files.forEach(file => {
+    validImageFiles.forEach(file => {
       const sizeStr = (file.size / (1024 * 1024)).toFixed(2) + ' MB';
 
       const att = {

@@ -946,6 +946,11 @@ export class RefundRequestsService {
             },
             'Refund return confirmation: restocking released items'
           )
+          const returnRefId =
+            refundRequest.order?.trackingIdNumber !== null
+              ? `RET-ORD-${String(refundRequest.order.trackingIdNumber).padStart(6, '0')}`
+              : `RET-${String(refundRequest.id).padStart(6, '0')}`
+
           await this.stocks.updateStock(
             targetWarehouseId,
             orderItem.variationId!,
@@ -953,7 +958,7 @@ export class RefundRequestsService {
             condition as SupplyType,
             StockMovementTransaction.RETURN,
             StockMovementReference.ReturnOrder,
-            String(refundRequest.id),
+            returnRefId,
             trx
           )
         }

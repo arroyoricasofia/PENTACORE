@@ -20,119 +20,10 @@
     }
   </div>
 
-  <!-- Mobile Top Navigation (<= 960px) - Right-Aligned for Ergonomic Thumb Access -->
-  <div class="mobile-navbar">
-    <div class="mobile-nav-right-group">
-      <a
-        routerLink="/shop"
-        class="mobile-nav-link"
-        [class.active]="isStoreActive()"
-      >
-        STORE
-      </a>
-
-      <button
-        type="button"
-        class="mobile-nav-link btn-link"
-        (click)="showContactDialog($event)"
-      >
-        CONTACT US
-      </button>
-
-      @if (this.auth.isLoggedIn()) {
-        @if (this.auth.hasShoppingAccess()) {
-          <a
-            routerLink="/account/orders"
-            class="mobile-nav-link"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: false }"
-          >
-            MY ORDERS
-          </a>
-        }
-      } @else {
-        <a
-          routerLink="/auth/login"
-          class="mobile-nav-link"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          LOG IN
-        </a>
-        <a
-          routerLink="/auth/register"
-          class="mobile-nav-link"
-          routerLinkActive="active"
-          [routerLinkActiveOptions]="{ exact: true }"
-        >
-          SIGN UP
-        </a>
-      }
-
-      <button
-        #burgerBtn
-        type="button"
-        class="mobile-burger-btn"
-        (click)="mobileMenuPopover.toggle($event, burgerBtn)"
-        aria-label="More menu"
-      >
-        <i class="pi pi-bars"></i>
-      </button>
-    </div>
-  </div>
 </div>
 
-<!-- Popup Dropdown Menu for Secondary Mobile Items (Replaces side drawer) -->
-<p-popover #mobileMenuPopover appendTo="body" styleClass="mobile-dropdown-popover">
-  <div class="mobile-popover-menu">
-    @if (this.auth.isLoggedIn()) {
-      @if (this.auth.hasShoppingAccess()) {
-        <a
-          routerLink="/account/user"
-          class="popover-menu-item"
-          (click)="mobileMenuPopover.hide()"
-        >
-          <i class="pi pi-user"></i>
-          <span>My Profile ({{ this.auth.fullName() }})</span>
-        </a>
-        <a
-          routerLink="/account/wallet"
-          class="popover-menu-item"
-          (click)="mobileMenuPopover.hide()"
-        >
-          <i class="pi pi-wallet"></i>
-          <span>E-Wallet</span>
-        </a>
-      }
-      <a
-        routerLink="/about"
-        class="popover-menu-item"
-        (click)="mobileMenuPopover.hide()"
-      >
-        <i class="pi pi-info-circle"></i>
-        <span>About Us</span>
-      </a>
-      <div class="popover-divider"></div>
-      <button
-        type="button"
-        class="popover-menu-item logout-btn"
-        (click)="mobileMenuPopover.hide(); onLogout()"
-      >
-        <i class="pi pi-sign-out"></i>
-        <span>Log Out</span>
-      </button>
-    } @else {
-      <a
-        routerLink="/about"
-        class="popover-menu-item"
-        (click)="mobileMenuPopover.hide()"
-      >
-        <i class="pi pi-info-circle"></i>
-        <span>About Us</span>
-      </a>
-    }
-  </div>
-</p-popover>
+<!-- Mobile Bottom Tab Navigation (≤ 960px only) -->
+<app-mobile-bottom-nav />
 
 @if (displayContact) {
   <div
@@ -163,11 +54,6 @@
         </button>
       </div>
     }
-
-    <!-- <div class="contact-item">
-      <div class="icon-circle blue-bg"><i class="pi pi-phone"></i></div>
-      <a href="#" class="action-link">Call Us!</a>
-    </div> -->
 
     <h3 class="socials-header">Socials</h3>
 
@@ -214,4 +100,3 @@
 >
   <router-outlet></router-outlet>
 </main>
-

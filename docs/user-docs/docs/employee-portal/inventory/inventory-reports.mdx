@@ -1,27 +1,156 @@
 ---
 sidebar_position: 5
 title: Inventory Reports & Discrepancies
-description: Logging damage and loss discrepancy reports and auditing stock movements
+description: Generating printable inventory audit PDF reports, stock movement transaction reports, and managing discrepancy filings
 ---
 
 # Inventory Reports & Discrepancies
 
+Pentacore provides comprehensive audit and reporting capabilities for warehouse operations. Staff and supervisors can generate official, printable PDF audit documents and CSV exports for **Inventory Valuation & Balances** and **Stock Movements**, as well as record damaged or missing goods through **Discrepancy Reports**.
+
 ---
 
-## Discrepancy Reporting
+## 1. Printable Inventory Balance & Valuation Report
 
-When items are damaged, found defective, staff file a formal **Discrepancy Report**.
+The **Inventory Report** provides a complete snapshot of warehouse inventory balances, stock movements during the selected period, and total inventory valuation. It is formatted as an A4 Landscape printable document suitable for supervisory review, external financial audits, and physical count reconciliations.
 
-### Filing a Report
-1. Navigate to **Inventory → Discrepancy Reports**, or click **Create Report** directly from the Inventory table.
+### Generating the Report
+
+1. Navigate to **Inventory** in the sidebar.
+2. In the top action bar above the inventory table, click **Create Report**.
+
+:::note Required Permission
+Generating inventory reports requires the `INVENTORY_READ` permission. The **Create Report** button is displayed only for authorized staff and administrators.
+:::
+
+3. In the **Generate Inventory Report** modal, configure the report parameters:
+
+| Field | Description |
+| :--- | :--- |
+| **Report Format** | Choose **PDF** for a formatted, multi-page printable audit document or **CSV** for raw spreadsheet analysis in Microsoft Excel or Google Sheets. |
+| **Start Date & End Date** | Define the reporting period. Defaults to the current month-to-date. Dates cannot be set in the future, and the end date must fall on or after the start date. |
+| **Warehouse Scope** | Select **All Warehouses** for an enterprise-wide consolidated ledger, or pick a specific warehouse facility. |
+| **Category (Optional)** | Filter by product category or subcategory using the tree selector to isolate specific product lines. |
+| **Keyword Filter (Optional)** | Search by product name or SKU to report on individual items. |
+
+4. Click **Generate & Download**. The backend renders the document and triggers an automatic browser download (`inventory_report_<timestamp>.pdf` or `.csv`).
+
+### PDF Report Structure & Audit Elements
+
+The generated Inventory PDF report includes the following sections:
+
+1. **Company Header & Scope:** Displays company branding, official logo, reporting period range, warehouse facility name, report date/time, page size (`A4 Landscape`), and an `INVENTORY MOVEMENT REPORT` badge.
+2. **Executive Metrics Cards:**
+   - **Beginning Units:** Total opening stock at the start of the reporting period.
+   - **Inbound (PO/Receipt):** Total inbound units received from purchase orders and inventory receipts (`+`).
+   - **Released (Dispatched):** Total units dispatched and fulfilled for customer sales orders (`−`).
+   - **Customer Returns:** Total units accepted back from customer returns (`+`).
+   - **Damaged / Loss:** Total damaged, defective, or written-off units (`−`).
+   - **Ending Stock:** Closing on-hand stock quantity across all evaluated items.
+   - **Reserved (Pending):** Stock allocated to approved orders awaiting dispatch.
+   - **Net Available:** Free, unreserved stock available for new customer orders (`Ending Stock − Reserved`).
+3. **Valuation Summary Banner:**
+   - **Total Inventory Valuation (Retail):** Cumulative asset retail valuation calculated in Philippine Pesos (PHP ₱) for all listed items.
+4. **Itemized Inventory Ledger Table (13 Columns):**
+   - **SKU:** Stock Keeping Unit code.
+   - **Product & Variant:** Product title and variation attributes.
+   - **Category:** Classification category.
+   - **Start:** Opening stock balance.
+   - **In (+):** Inbound stock additions.
+   - **Rel (−):** Outbound stock released for orders.
+   - **Ret (+):** Restocked returns.
+   - **Dmg (−):** Damaged or scrapped items.
+   - **Adj (±):** Manual physical count adjustments.
+   - **Ending:** Total closing stock balance.
+   - **Reserved:** Units committed to pending orders.
+   - **Available:** Unallocated stock ready for dispatch.
+   - **Status:** Condition badge (`IN STOCK`, `LOW STOCK`, `CRITICAL`, or `OUT OF STOCK`).
+   - **Footer Row:** Column totals calculated across all variations.
+5. **Damage & Discrepancy Incident Breakdown:**
+   - Displays incident pills for each recorded damage reason code alongside affected unit quantities (or indicates that no damage incidents occurred).
+6. **Audit Verification Sign-Off:**
+   - **Prepared By:** Pre-filled with the generating staff member's full name, role, and current date.
+   - **Warehouse Supervisor:** Physical signature and date line.
+   - **Owner:** Armand De Jesus (Owner) signature and date line.
+   - **Footer Note:** Generation audit trail stamp (`Generated by: <Name> (<Role>) | <Timestamp>`).
+
+---
+
+## 2. Printable Stock Movement Audit Report
+
+The **Stock Movement Report** is a chronological, transaction-by-transaction ledger documenting every change in stock levels across facilities. It provides full traceability for inbound receipts, outbound customer fulfillments, internal transfers, and manual reconciliations.
+
+### Generating the Movement Report
+
+1. Navigate to **Inventory → Movements** in the sidebar.
+2. Next to the date range filter controls, click **Create Report**.
+3. In the **Generate Movement Report** modal, configure the audit criteria:
+
+| Field | Description |
+| :--- | :--- |
+| **Report Format** | Select **PDF** for the official audit document or **CSV** for data analytics. |
+| **Start Date & End Date** | Select the transaction timeframe to audit. |
+| **Warehouse Scope** | Select **All Warehouses** or isolate an individual facility. |
+| **Movement Type** | Filter by a specific operational transaction flow: <br/>• **All Movement Types:** Complete operational ledger.<br/>• **Purchases & Receipts (`PURCHASE`):** Inbound stock from vendor Purchase Orders.<br/>• **Sales & Outbound (`SALE`):** Stock deducted for customer sales orders.<br/>• **Customer Returns (`RETURN`):** Inbound items returned by customers.<br/>• **Transfers (`TRANSFER`):** Inter-warehouse relocations.<br/>• **Inventory Adjustments (`ADJUSTMENT`):** Physical count adjustments and corrections. |
+| **Category (Optional)** | Filter movements by product category or subcategory hierarchy. |
+| **Keyword Filter (Optional)** | Filter movements by specific SKU, product title, or warehouse name. |
+
+4. Click **Generate & Download**. The browser downloads `inventory_movements_<timestamp>.pdf` (or `.csv`).
+
+### PDF Movement Report Structure & Audit Elements
+
+The generated Stock Movement PDF report includes:
+
+1. **Transaction Header:** Displays corporate branding, logo, audited timeframe, warehouse facility, movement scope (e.g., `All Movement Types` or specific type filter), report date/time, and a `STOCK MOVEMENT REPORT` badge.
+2. **Movement Metric Cards (7 Metrics):**
+   - **Total Movements:** Total count of individual transaction entries posted.
+   - **Inbound (PO/Receipt):** Total inbound units received into inventory (`+`).
+   - **Outbound (Released):** Total outbound units fulfilled and dispatched (`−`).
+   - **Customer Returns:** Total units accepted back into stock (`+`).
+   - **Transfers In:** Units relocated into the warehouse from another facility (`+`).
+   - **Transfers Out:** Units relocated out of the warehouse to another facility (`−`).
+   - **Net Movement Delta:** Net unit variance across all transactions (`Inflow − Outflow`).
+3. **Itemized Movement Ledger Table (9 Columns):**
+   - **Timestamp:** Exact date and time of transaction execution.
+   - **SKU:** Variation SKU code.
+   - **Product & Variant:** Product title and variant specification.
+   - **Warehouse:** Facility where the transaction occurred.
+   - **Type:** Color-coded transaction badge (`PURCHASE`, `SALE`, `TRANSFER`, `ADJUSTMENT`, `RETURN`).
+   - **Reference:** Human-readable operational identifier linked to source documents:
+     * `PO-XXXXXX` — Purchase Orders
+     * `ORD-XXXXXX` — Customer Sales Orders
+     * `TO-XXXXXX` — Transfer Orders
+     * `ADJ-XXXXXX` — Stock Adjustments
+     * `DR-XXXXXX` — Discrepancy Reports
+     * `RET-XXXXXX` — Customer Returns
+     * `IO-XXXXXX` — Inventory Orders
+   - **Previous:** Stock balance prior to the movement.
+   - **Change:** Unit delta displayed in bold green (`+Qty`) for stock additions or bold red (`−Qty`) for stock deductions.
+   - **New Qty:** Resulting stock balance immediately following the transaction.
+   - **Footer Row:** Total records count and net movement delta.
+4. **Audit Verification Sign-Off:**
+   - **Prepared By:** Pre-filled with the generating staff member's full name, role, and current date.
+   - **Warehouse Supervisor:** Physical signature and date line.
+   - **Owner:** Armand De Jesus (Owner) signature and date line.
+   - **Footer Note:** Generation audit trail stamp (`Generated by: <Name> (<Role>) | <Timestamp>`).
+
+---
+
+## 3. Discrepancy Reporting & Loss Resolution
+
+When items are physically damaged, discovered defective, or lost in transit, warehouse staff file a formal **Discrepancy Report** to document the loss with photographic evidence and submit it for supervisory resolution.
+
+### Filing a Discrepancy Report
+
+1. Navigate to **Inventory → Discrepancy Reports**, or click **Create Report** directly from the Discrepancy Reports page.
 
 <figure>
   <img src={require('../img/discrepancy-reports-page.png').default} alt="Inventory discrepancy reports overview" />
   <figcaption align="center"><i>Figure 1: Inventory discrepancy reports overview.</i></figcaption>
 </figure>
 
-2. Select the **Warehouse** and **Product Variation**.
-3. Choose the **Discrepancy Type**.
+2. Select the **Warehouse** and affected **Product Variation**.
+3. Choose the **Discrepancy Type** (e.g., Damaged, Defective, Missing).
 4. Enter the **Affected Quantity**.
 5. Attach photo evidence and provide an explanation.
 6. Click **Submit Report**.
@@ -31,7 +160,7 @@ When items are damaged, found defective, staff file a formal **Discrepancy Repor
   <figcaption align="center"><i>Figure 2: Filing an inventory discrepancy report with reason codes and photographic proof.</i></figcaption>
 </figure>
 
-### Approval & Stock Resolution
+### Approval & Stock Resolution Lifecycle
 
 ```
   SUBMITTED → UNDER REVIEW → APPROVED → Auto-Adjust Inventory / Scrap Write-Off
@@ -39,12 +168,10 @@ When items are damaged, found defective, staff file a formal **Discrepancy Repor
                                      REJECTED → Return to Active Stock
 ```
 
-- **Approved:** Affected stock is moved from `good` to `damaged`, or written off from the warehouse ledger.
-- **Rejected:** Stock remains active with no changes.
+* **Approved:** Affected stock is moved from `good` to `damaged`, or written off from the warehouse ledger. The resulting movement is recorded in the Stock Movement ledger with a `DR-XXXXXX` reference code.
+* **Rejected:** Stock remains active with no changes to ledger quantities.
 
 <figure>
   <img src={require('../img/discrepancy-report-details-page.png').default} alt="Supervisory review and resolution for submitted discrepancy reports" />
   <figcaption align="center"><i>Figure 3: Supervisory review and resolution for submitted discrepancy reports.</i></figcaption>
 </figure>
-
----

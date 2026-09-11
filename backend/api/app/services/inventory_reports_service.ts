@@ -850,7 +850,8 @@ export class InventoryReportsService {
       })
 
       const timestamp = DateTime.now().toFormat('yyyyMMdd_HHmmss')
-      const fileName = `inventory_report_${params.preset || 'custom'}_${timestamp}.pdf`
+      const presetSuffix = params.preset && params.preset !== 'custom' ? `_${params.preset}` : ''
+      const fileName = `inventory_report${presetSuffix}_${timestamp}.pdf`
 
       logger.info('Successfully compiled inventory report PDF (%s bytes)', pdfUint8Array.length)
 
@@ -916,7 +917,8 @@ export class InventoryReportsService {
     }
 
     const timestamp = DateTime.now().toFormat('yyyyMMdd_HHmmss')
-    const fileName = `inventory_ledger_${params.preset || 'custom'}_${timestamp}.csv`
+    const presetSuffix = params.preset && params.preset !== 'custom' ? `_${params.preset}` : ''
+    const fileName = `inventory_ledger${presetSuffix}_${timestamp}.csv`
 
     return {
       csvContent: csvRows.join('\r\n'),

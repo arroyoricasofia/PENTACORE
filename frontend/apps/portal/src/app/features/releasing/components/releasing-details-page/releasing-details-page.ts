@@ -34,6 +34,7 @@ import {
 import { Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 interface ReleasingItem {
   id: number;
@@ -783,24 +784,28 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  private readonly VIDEO_EXTS = new Set(['mp4', 'mov', 'avi', 'mkv', 'webm']);
-
   onReleaseImageUpload(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files) return;
     Array.from(input.files).forEach(file => {
-      const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-      const isVideo = this.VIDEO_EXTS.has(ext);
-      const maxMb = isVideo ? 20 : 5;
+      if (!isImageFile(file)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File Type',
+          detail: `"${file.name}" is not a supported image. Only JPG, PNG, and WEBP photos are allowed.`,
+        });
+        return;
+      }
+      const maxMb = 5;
       if (file.size > maxMb * 1024 * 1024) {
         this.messageService.add({
           severity: 'warn',
           summary: 'File Too Large',
-          detail: `${isVideo ? 'Video' : 'Image'} "${file.name}" exceeds the ${maxMb}MB limit.`,
+          detail: `Image "${file.name}" exceeds the ${maxMb}MB limit.`,
         });
         return;
       }
-      this.releaseMedia.push({ file, preview: URL.createObjectURL(file), isVideo });
+      this.releaseMedia.push({ file, preview: URL.createObjectURL(file), isVideo: false });
     });
     input.value = '';
   }

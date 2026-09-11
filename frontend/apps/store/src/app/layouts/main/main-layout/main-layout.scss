@@ -56,9 +56,10 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 960px) {
   .main-content {
-    padding-bottom: env(safe-area-inset-bottom);
+    // Bottom clearance for the fixed mobile bottom tab bar
+    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
   }
 }
 
@@ -83,7 +84,6 @@
   }
 }
 
-app-registered-header,
-app-guest-header {
+app-registered-header {
   display: block;
 }

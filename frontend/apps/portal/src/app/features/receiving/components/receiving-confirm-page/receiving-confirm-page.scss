@@ -658,6 +658,30 @@
   white-space: nowrap;
 }
 
+.attachmentRemove {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.15s ease;
+  flex-shrink: 0;
+
+  &:hover {
+    color: #b91c1c;
+    background: #fee2e2;
+  }
+
+  i {
+    font-size: 0.85rem;
+    font-weight: bold;
+  }
+}
+
 @media (max-width: 768px) {
   .discrepancyFields {
     grid-template-columns: 1fr;

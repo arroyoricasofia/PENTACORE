@@ -770,7 +770,15 @@ export class CustomerOrdersService {
     logger.info({ orderId, userId }, 'Fetching customer order details')
     try {
       const query = CustomerOrder.query()
-        .where('id', orderId)
+        .where((q) => {
+          q.where('id', orderId)
+          const ordMatch = orderId.match(/^ORD-0*(\d+)$/i)
+          if (ordMatch) {
+            q.orWhere('tracking_id_number', Number.parseInt(ordMatch[1], 10))
+          } else if (/^\d+$/.test(orderId)) {
+            q.orWhere('tracking_id_number', Number.parseInt(orderId, 10))
+          }
+        })
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')

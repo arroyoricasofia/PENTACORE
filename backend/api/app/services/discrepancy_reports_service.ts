@@ -462,6 +462,11 @@ export class DiscrepancyReportsService {
         report.id
       )
 
+      await report.load('inventoryOrder')
+      const reportRefId = report.inventoryOrder?.name
+        ? `DR-${report.inventoryOrder.name}`
+        : `DR-${report.id.slice(0, 8).toUpperCase()}`
+
       for (const item of items) {
         if (item.sourceSupply === 'semi_damaged') {
           if (item.damaged <= 0) continue
@@ -492,7 +497,7 @@ export class DiscrepancyReportsService {
             SupplyType.SEMI_DAMAGED,
             StockMovementTransaction.ADJUSTMENT,
             StockMovementReference.DiscrepancyReport,
-            report.id,
+            reportRefId,
             trx
           )
 
@@ -504,7 +509,7 @@ export class DiscrepancyReportsService {
             SupplyType.DAMAGED,
             StockMovementTransaction.ADJUSTMENT,
             StockMovementReference.DiscrepancyReport,
-            report.id,
+            reportRefId,
             trx
           )
         } else {
@@ -538,7 +543,7 @@ export class DiscrepancyReportsService {
             SupplyType.GOOD,
             StockMovementTransaction.ADJUSTMENT,
             StockMovementReference.DiscrepancyReport,
-            report.id,
+            reportRefId,
             trx
           )
 
@@ -551,7 +556,7 @@ export class DiscrepancyReportsService {
               SupplyType.SEMI_DAMAGED,
               StockMovementTransaction.ADJUSTMENT,
               StockMovementReference.DiscrepancyReport,
-              report.id,
+              reportRefId,
               trx
             )
           }
@@ -565,7 +570,7 @@ export class DiscrepancyReportsService {
               SupplyType.DAMAGED,
               StockMovementTransaction.ADJUSTMENT,
               StockMovementReference.DiscrepancyReport,
-              report.id,
+              reportRefId,
               trx
             )
           }

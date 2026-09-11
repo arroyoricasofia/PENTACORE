@@ -20,8 +20,17 @@ import User from '#models/user'
 import Warehouse from '#models/warehouse'
 import BrandSetting from '#models/brand_setting'
 import StockMovement from '#models/stock_movement'
+import CustomerOrder from '#models/customer_order'
+import PurchaseOrder from '#models/purchase_order'
+import TransferOrder from '#models/transfer_order'
+import InventoryOrder from '#models/inventory_order'
+import Adjustment from '#models/adjustment'
+import DiscrepancyReport from '#models/discrepancy_report'
+import RefundRequest from '#models/refund_request'
+import db from '@adonisjs/lucid/services/db'
 import {
   generateInventoryMovementReportHtml,
+  formatReferenceIdentifier,
   type InventoryMovementReportTemplateData,
 } from '#templates/inventory_movement_report_template'
 
@@ -213,14 +222,48 @@ export class InventoryMovementReportsService {
     }
 
     if (params.search && params.search.trim()) {
-      const term = `%${params.search.trim()}%`
-      query.where((b) =>
-        b
-          .whereILike('variations.sku', term)
+      const trimmed = params.search.trim()
+      const term = `%${trimmed}%`
+      const ordMatch = trimmed.match(/^ORD-0*(\d+)$/i)
+      const isDigits = /^\d+$/.test(trimmed)
+      const trackingNum = ordMatch
+        ? Number.parseInt(ordMatch[1], 10)
+        : isDigits
+          ? Number.parseInt(trimmed, 10)
+          : null
+
+      query.where((b) => {
+        b.whereILike('variations.sku', term)
           .orWhereILike('variations.name', term)
           .orWhereILike('products.name', term)
           .orWhereILike('stock_movements.reference_id', term)
-      )
+
+        if (trackingNum !== null) {
+          b.orWhereIn('stock_movements.reference_id', (sub) => {
+            sub.from('customer_orders').select('id').where('tracking_id_number', trackingNum)
+          })
+        }
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub
+            .from('inventory_orders')
+            .join('purchase_orders', 'purchase_orders.inventory_order_id', 'inventory_orders.id')
+            .select(db.raw('purchase_orders.id::text'))
+            .whereILike('inventory_orders.name', term)
+        })
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub
+            .from('inventory_orders')
+            .join('transfer_orders', 'transfer_orders.inventory_order_id', 'inventory_orders.id')
+            .select(db.raw('transfer_orders.id::text'))
+            .whereILike('inventory_orders.name', term)
+        })
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub.from('adjustments').select('adjustments.id').whereILike('adjustments.name', term)
+        })
+      })
     }
 
     return query
@@ -262,14 +305,48 @@ export class InventoryMovementReportsService {
       rawQuery.where('products.sub_category_id', params.subCategoryId)
     }
     if (params.search && params.search.trim()) {
-      const term = `%${params.search.trim()}%`
-      rawQuery.where((b) =>
-        b
-          .whereILike('variations.sku', term)
+      const trimmed = params.search.trim()
+      const term = `%${trimmed}%`
+      const ordMatch = trimmed.match(/^ORD-0*(\d+)$/i)
+      const isDigits = /^\d+$/.test(trimmed)
+      const trackingNum = ordMatch
+        ? Number.parseInt(ordMatch[1], 10)
+        : isDigits
+          ? Number.parseInt(trimmed, 10)
+          : null
+
+      rawQuery.where((b) => {
+        b.whereILike('variations.sku', term)
           .orWhereILike('variations.name', term)
           .orWhereILike('products.name', term)
           .orWhereILike('stock_movements.reference_id', term)
-      )
+
+        if (trackingNum !== null) {
+          b.orWhereIn('stock_movements.reference_id', (sub) => {
+            sub.from('customer_orders').select('id').where('tracking_id_number', trackingNum)
+          })
+        }
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub
+            .from('inventory_orders')
+            .join('purchase_orders', 'purchase_orders.inventory_order_id', 'inventory_orders.id')
+            .select(db.raw('purchase_orders.id::text'))
+            .whereILike('inventory_orders.name', term)
+        })
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub
+            .from('inventory_orders')
+            .join('transfer_orders', 'transfer_orders.inventory_order_id', 'inventory_orders.id')
+            .select(db.raw('transfer_orders.id::text'))
+            .whereILike('inventory_orders.name', term)
+        })
+
+        b.orWhereIn('stock_movements.reference_id', (sub) => {
+          sub.from('adjustments').select('adjustments.id').whereILike('adjustments.name', term)
+        })
+      })
     }
 
     const rows = await rawQuery.select(
@@ -364,6 +441,267 @@ export class InventoryMovementReportsService {
   }
 
   /**
+   * Resolves raw database primary keys (UUIDs or integer IDs) into user-facing human identifiers
+   * (e.g., Sales Order ID 'ORD-000042', Purchase Order 'PO-2026-004', Transfer Order 'TO-20260911-155639', etc.)
+   * for stock movement records before report compilation.
+   */
+  public async resolveReferenceIdentifiers(
+    movements: StockMovement[]
+  ): Promise<Map<number, string>> {
+    const resolvedMap = new Map<number, string>()
+    if (!movements || movements.length === 0) {
+      return resolvedMap
+    }
+
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    const digitsRegex = /^\d+$/
+
+    const salesOrderUuids = new Set<string>()
+    const purchaseOrderIntIds = new Set<number>()
+    const purchaseOrderUuids = new Set<string>()
+    const transferOrderIntIds = new Set<number>()
+    const transferOrderUuids = new Set<string>()
+    const returnOrderIntIds = new Set<number>()
+    const returnOrderUuids = new Set<string>()
+    const adjustmentUuids = new Set<string>()
+    const discrepancyUuids = new Set<string>()
+    const inventoryOrderUuids = new Set<string>()
+
+    for (const sm of movements) {
+      const refId = sm.referenceId?.trim()
+      if (!refId) continue
+
+      const refType = String(sm.referenceType || '').toUpperCase()
+      const isUuid = uuidRegex.test(refId)
+      const isDigits = digitsRegex.test(refId)
+
+      if (refType.includes('SALES') || refType === 'SALESORDER') {
+        if (isUuid) salesOrderUuids.add(refId)
+      } else if (refType.includes('PURCHASE') || refType === 'PURCHASEORDER') {
+        if (isDigits) purchaseOrderIntIds.add(Number.parseInt(refId, 10))
+        else if (isUuid) purchaseOrderUuids.add(refId)
+      } else if (refType.includes('TRANSFER') || refType === 'TRANSFERORDER') {
+        if (isDigits) transferOrderIntIds.add(Number.parseInt(refId, 10))
+        else if (isUuid) transferOrderUuids.add(refId)
+      } else if (refType.includes('RETURN') || refType === 'RETURNORDER') {
+        if (isDigits) returnOrderIntIds.add(Number.parseInt(refId, 10))
+        else if (isUuid) returnOrderUuids.add(refId)
+      } else if (refType.includes('ADJUSTMENT') || refType === 'STOCKADJUSTMENT') {
+        if (isUuid) adjustmentUuids.add(refId)
+      } else if (refType.includes('DISCREPANCY') || refType === 'DISCREPANCYREPORT') {
+        if (isUuid) discrepancyUuids.add(refId)
+      } else if (refType.includes('INVENTORY') || refType === 'INVENTORY_ORDER') {
+        if (isUuid) inventoryOrderUuids.add(refId)
+      }
+    }
+
+    const salesOrderMap = new Map<string, string>()
+    const poIntMap = new Map<number, string>()
+    const poUuidMap = new Map<string, string>()
+    const toIntMap = new Map<number, string>()
+    const toUuidMap = new Map<string, string>()
+    const returnIntMap = new Map<number, string>()
+    const returnUuidMap = new Map<string, string>()
+    const adjMap = new Map<string, string>()
+    const drMap = new Map<string, string>()
+    const ioMap = new Map<string, string>()
+
+    // 1. Sales Orders
+    if (salesOrderUuids.size > 0) {
+      try {
+        const orders = await CustomerOrder.query()
+          .whereIn('id', Array.from(salesOrderUuids))
+          .select('id', 'trackingIdNumber')
+        for (const o of orders) {
+          const identifier =
+            o.trackingIdNumber !== null
+              ? `ORD-${String(o.trackingIdNumber).padStart(6, '0')}`
+              : `ORD-${o.id.slice(0, 8).toUpperCase()}`
+          salesOrderMap.set(o.id, identifier)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve sales order identifiers: %O', err)
+      }
+    }
+
+    // 2. Purchase Orders (Integer ID)
+    if (purchaseOrderIntIds.size > 0) {
+      try {
+        const pos = await PurchaseOrder.query()
+          .whereIn('id', Array.from(purchaseOrderIntIds))
+          .preload('inventoryOrder', (q) => q.select('id', 'name'))
+        for (const po of pos) {
+          const identifier = po.inventoryOrder?.name || `PO-${String(po.id).padStart(6, '0')}`
+          poIntMap.set(po.id, identifier)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve purchase order integer identifiers: %O', err)
+      }
+    }
+
+    // 2b. Purchase Orders (UUID of linked InventoryOrder)
+    if (purchaseOrderUuids.size > 0) {
+      try {
+        const ios = await InventoryOrder.query()
+          .whereIn('id', Array.from(purchaseOrderUuids))
+          .select('id', 'name')
+        for (const io of ios) {
+          poUuidMap.set(io.id, io.name || `PO-${io.id.slice(0, 8).toUpperCase()}`)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve purchase order UUID identifiers: %O', err)
+      }
+    }
+
+    // 3. Transfer Orders (Integer ID)
+    if (transferOrderIntIds.size > 0) {
+      try {
+        const tos = await TransferOrder.query()
+          .whereIn('id', Array.from(transferOrderIntIds))
+          .preload('inventoryOrder', (q) => q.select('id', 'name'))
+        for (const to of tos) {
+          const identifier = to.inventoryOrder?.name || `TO-${String(to.id).padStart(6, '0')}`
+          toIntMap.set(to.id, identifier)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve transfer order integer identifiers: %O', err)
+      }
+    }
+
+    // 3b. Transfer Orders (UUID of linked InventoryOrder)
+    if (transferOrderUuids.size > 0) {
+      try {
+        const ios = await InventoryOrder.query()
+          .whereIn('id', Array.from(transferOrderUuids))
+          .select('id', 'name')
+        for (const io of ios) {
+          toUuidMap.set(io.id, io.name || `TO-${io.id.slice(0, 8).toUpperCase()}`)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve transfer order UUID identifiers: %O', err)
+      }
+    }
+
+    // 4. Return Orders (Integer ID from RefundRequest)
+    if (returnOrderIntIds.size > 0) {
+      try {
+        const rrs = await RefundRequest.query()
+          .whereIn('id', Array.from(returnOrderIntIds))
+          .preload('order', (q) => q.select('id', 'trackingIdNumber'))
+        for (const rr of rrs) {
+          const identifier =
+            rr.order?.trackingIdNumber !== null
+              ? `RET-ORD-${String(rr.order.trackingIdNumber).padStart(6, '0')}`
+              : `RET-${String(rr.id).padStart(6, '0')}`
+          returnIntMap.set(Number(rr.id), identifier)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve return order refund request identifiers: %O', err)
+      }
+    }
+
+    // 4b. Return Orders (UUID from InventoryOrder)
+    if (returnOrderUuids.size > 0) {
+      try {
+        const ios = await InventoryOrder.query()
+          .whereIn('id', Array.from(returnOrderUuids))
+          .select('id', 'name')
+        for (const io of ios) {
+          returnUuidMap.set(io.id, io.name || `RET-${io.id.slice(0, 8).toUpperCase()}`)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve return order UUID identifiers: %O', err)
+      }
+    }
+
+    // 5. Stock Adjustments (UUID)
+    if (adjustmentUuids.size > 0) {
+      try {
+        const adjs = await Adjustment.query()
+          .whereIn('id', Array.from(adjustmentUuids))
+          .select('id', 'name')
+        for (const adj of adjs) {
+          adjMap.set(adj.id, adj.name || `ADJ-${adj.id.slice(0, 8).toUpperCase()}`)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve adjustment identifiers: %O', err)
+      }
+    }
+
+    // 6. Discrepancy Reports (UUID)
+    if (discrepancyUuids.size > 0) {
+      try {
+        const drs = await DiscrepancyReport.query()
+          .whereIn('id', Array.from(discrepancyUuids))
+          .preload('inventoryOrder', (q) => q.select('id', 'name'))
+        for (const dr of drs) {
+          const identifier = dr.inventoryOrder?.name
+            ? `DR-${dr.inventoryOrder.name}`
+            : `DR-${dr.id.slice(0, 8).toUpperCase()}`
+          drMap.set(dr.id, identifier)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve discrepancy report identifiers: %O', err)
+      }
+    }
+
+    // 7. Inventory Orders (UUID)
+    if (inventoryOrderUuids.size > 0) {
+      try {
+        const ios = await InventoryOrder.query()
+          .whereIn('id', Array.from(inventoryOrderUuids))
+          .select('id', 'name')
+        for (const io of ios) {
+          ioMap.set(io.id, io.name || `IO-${io.id.slice(0, 8).toUpperCase()}`)
+        }
+      } catch (err) {
+        logger.warn('Failed to resolve inventory order identifiers: %O', err)
+      }
+    }
+
+    // Assign mapped identifiers to each movement record
+    for (const sm of movements) {
+      const refId = sm.referenceId?.trim()
+      if (!refId) {
+        resolvedMap.set(sm.id, '—')
+        continue
+      }
+
+      const refType = String(sm.referenceType || '').toUpperCase()
+      const isDigits = digitsRegex.test(refId)
+      const numId = isDigits ? Number.parseInt(refId, 10) : null
+
+      let resolved: string | undefined
+
+      if (refType.includes('SALES') || refType === 'SALESORDER') {
+        resolved = salesOrderMap.get(refId)
+      } else if (refType.includes('PURCHASE') || refType === 'PURCHASEORDER') {
+        resolved = numId !== null ? poIntMap.get(numId) : poUuidMap.get(refId)
+      } else if (refType.includes('TRANSFER') || refType === 'TRANSFERORDER') {
+        resolved = numId !== null ? toIntMap.get(numId) : toUuidMap.get(refId)
+      } else if (refType.includes('RETURN') || refType === 'RETURNORDER') {
+        resolved = numId !== null ? returnIntMap.get(numId) : returnUuidMap.get(refId)
+      } else if (refType.includes('ADJUSTMENT') || refType === 'STOCKADJUSTMENT') {
+        resolved = adjMap.get(refId)
+      } else if (refType.includes('DISCREPANCY') || refType === 'DISCREPANCYREPORT') {
+        resolved = drMap.get(refId)
+      } else if (refType.includes('INVENTORY') || refType === 'INVENTORY_ORDER') {
+        resolved = ioMap.get(refId)
+      }
+
+      // If lookup didn't match (e.g. mock test data or already formatted identifier or deleted row),
+      // pass through formatReferenceIdentifier to guarantee no bare primary keys
+      if (!resolved) {
+        resolved = formatReferenceIdentifier(sm.referenceType, refId)
+      }
+
+      resolvedMap.set(sm.id, resolved)
+    }
+
+    return resolvedMap
+  }
+
+  /**
    * Fetches paginated or unpaginated movement ledger records.
    */
   public async getMovements(
@@ -394,8 +732,13 @@ export class InventoryMovementReportsService {
       totalPages = paginated.lastPage
     }
 
+    const resolvedReferenceMap = await this.resolveReferenceIdentifiers(rows)
+
     const data: StockMovementLedgerItem[] = rows.map((sm) => {
       const p = sm.variation?.product
+      const resolvedRefId =
+        resolvedReferenceMap.get(sm.id) ||
+        formatReferenceIdentifier(sm.referenceType, sm.referenceId)
       return {
         id: sm.id,
         createdAt: sm.createdAt ? sm.createdAt.toISO()! : '',
@@ -408,7 +751,7 @@ export class InventoryMovementReportsService {
         warehouseName: sm.warehouse?.name || 'Warehouse',
         transactionType: sm.transactionType,
         referenceType: sm.referenceType,
-        referenceId: sm.referenceId,
+        referenceId: resolvedRefId,
         previousQuantity: sm.previousQuantity,
         quantity: sm.quantity,
         newQuantity: sm.newQuantity,
@@ -531,7 +874,8 @@ export class InventoryMovementReportsService {
       })
 
       const timestamp = DateTime.now().toFormat('yyyyMMdd_HHmmss')
-      const fileName = `inventory_movements_${params.preset || 'custom'}_${timestamp}.pdf`
+      const presetSuffix = params.preset && params.preset !== 'custom' ? `_${params.preset}` : ''
+      const fileName = `inventory_movements${presetSuffix}_${timestamp}.pdf`
 
       logger.info('Successfully compiled movement report PDF (%s bytes)', pdfUint8Array.length)
 
@@ -589,7 +933,8 @@ export class InventoryMovementReportsService {
     }
 
     const timestamp = DateTime.now().toFormat('yyyyMMdd_HHmmss')
-    const fileName = `inventory_movements_${params.preset || 'custom'}_${timestamp}.csv`
+    const presetSuffix = params.preset && params.preset !== 'custom' ? `_${params.preset}` : ''
+    const fileName = `inventory_movements${presetSuffix}_${timestamp}.csv`
 
     return {
       csvContent: csvRows.join('\n'),
