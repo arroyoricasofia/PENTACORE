@@ -367,6 +367,11 @@
                 <div class="row-header">
                   <span class="coupon-code">{{ promo.code }}</span>
                   <span class="discount-text">{{ promo.discount }}</span>
+                  @if (userCouponPreference().mode === 'auto') {
+                    <span class="auto-applied-tag">
+                      <i class="pi pi-sparkles"></i> Best Value Applied
+                    </span>
+                  }
                 </div>
                 <p class="sub-detail">
                   Min. Purchase: ₱ {{ promo.minimumPurchaseAmount | number: '1.2-2' }}
@@ -518,7 +523,13 @@
   [address]="editingAddress()"
 />
 
-<app-coupon-select [(visible)]="showPromoDialog" [couponValidationInfo]="couponValidationInfo()" />
+<app-coupon-select
+  [(visible)]="showPromoDialog"
+  [bestCouponId]="bestApplicableCoupon()?.customerCouponId ?? null"
+  [couponValidationInfo]="couponValidationInfo()"
+  (couponSelected)="onSelectCoupon($event)"
+  (couponRemoved)="onRemoveCoupon()"
+/>
 <app-wallet-cash-in-page
   [(visible)]="showCashInModal"
   (cashInCompleted)="onCashInCompleted()"

@@ -41,7 +41,7 @@ import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/va
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
-import { CouponSelect } from '../coupon-select/coupon-select';
+import { CouponSelect, CouponValidationDetails } from '../coupon-select/coupon-select';
 import { OrderStatusDialogue } from '../order-status-dialogue/order-status-dialogue';
 import { FulfillmentSelectDialogue } from '../fulfillment-select-dialogue/fulfillment-select-dialogue';
 import { AddressSelectDialogue } from '../address-select-dialogue/address-select-dialogue';
@@ -219,99 +219,37 @@ export class CheckoutPage implements OnInit {
     return coupons.find(c => c.customerCouponId === selectedId) || null;
   });
 
-  couponValidationInfo = computed(() => {
-    const coupons = this.checkoutStore.activeCoupons();
-    const subtotal = this.subtotal();
-    const cartItems = this.items();
-
-    return coupons.reduce(
-      (acc, c) => {
-        const minPurchase = Number(c.minimumPurchaseAmount || 0);
-
-        const hasProducts = c.products && c.products.length > 0;
-        const hasCategories = c.categories && c.categories.length > 0;
-
-        let applicableSubtotal = subtotal;
-
-        if (hasProducts) {
-          const couponProductIds = (c.products || []).map(p => p.id);
-          applicableSubtotal = cartItems
-            .filter(item => couponProductIds.includes(item.productId))
-            .reduce((sum, item) => sum + item.price * item.qty, 0);
-        } else if (hasCategories) {
-          const couponCategoryIds = (c.categories || []).map(cat => cat.id);
-          applicableSubtotal = cartItems
-            .filter(item => couponCategoryIds.includes(item.categoryId))
-            .reduce((sum, item) => sum + item.price * item.qty, 0);
-        }
-
-        const meetsMinPurchase = applicableSubtotal >= minPurchase;
-        let isApplicable = applicableSubtotal > 0;
-        let reason = '';
-
-        if (hasProducts && applicableSubtotal === 0) {
-          isApplicable = false;
-          reason = 'This coupon is only applicable to specific products.';
-        } else if (hasCategories && applicableSubtotal === 0) {
-          isApplicable = false;
-          reason = 'This coupon is only applicable to specific categories.';
-        }
-
-        const amountNeeded = meetsMinPurchase ? 0 : minPurchase - applicableSubtotal;
-
-        acc[c.customerCouponId] = {
-          isApplicable: isApplicable && meetsMinPurchase,
-          amountNeeded,
-          message: isApplicable
-            ? meetsMinPurchase
-              ? ''
-              : `Add ₱${amountNeeded.toLocaleString(undefined, { minimumFractionDigits: 2 })} more eligible items to use this coupon`
-            : reason,
-        };
-        return acc;
-      },
-      {} as Record<number, { isApplicable: boolean; amountNeeded: number; message: string }>
-    );
-  });
-
-  customerDiscountPercentage = computed(() => {
-    return this.checkoutStore.customerProfile()?.discount ?? 0;
-  });
-
-  customerDiscountAmount = computed(() => {
-    const percentage = this.customerDiscountPercentage();
-    if (percentage <= 0) return 0;
-    return this.subtotal() * (percentage / 100);
-  });
-
-  couponDiscountAmount = computed(() => {
-    const coupon = this.selectedCoupon();
-    if (!coupon) return 0;
-
-    const cartItems = this.items();
-    const subtotal = this.subtotal();
-
+  private calculateApplicableSubtotal(
+    coupon: CustomerCouponWithDetails,
+    cartItems: CartItem[],
+    subtotal: number
+  ): number {
     const hasProducts = coupon.products && coupon.products.length > 0;
     const hasCategories = coupon.categories && coupon.categories.length > 0;
 
-    let applicableSubtotal = subtotal;
-
     if (hasProducts) {
-      const productIds = coupon.products!.map(p => p.id);
-      applicableSubtotal = cartItems
-        .filter(item => productIds.includes(item.productId))
+      const couponProductIds = (coupon.products || []).map(p => p.id);
+      return cartItems
+        .filter(item => couponProductIds.includes(item.productId))
         .reduce((sum, item) => sum + item.price * item.qty, 0);
     } else if (hasCategories) {
-      const categoryIds = coupon.categories!.map(cat => cat.id);
-      applicableSubtotal = cartItems
-        .filter(item => categoryIds.includes(item.categoryId))
+      const couponCategoryIds = (coupon.categories || []).map(cat => cat.id);
+      return cartItems
+        .filter(item => couponCategoryIds.includes(item.categoryId))
         .reduce((sum, item) => sum + item.price * item.qty, 0);
     }
 
+    return subtotal;
+  }
+
+  private computeCouponDiscountAmount(
+    coupon: CustomerCouponWithDetails,
+    applicableSubtotal: number
+  ): number {
     if (applicableSubtotal <= 0) return 0;
 
     const minPurchase = Number(coupon.minimumPurchaseAmount || 0);
-    if (subtotal < minPurchase) return 0;
+    if (applicableSubtotal < minPurchase) return 0;
 
     let discount: number;
     if (coupon.isPercentage) {
@@ -329,7 +267,106 @@ export class CheckoutPage implements OnInit {
       }
     }
 
-    return discount;
+    if (discount > applicableSubtotal) {
+      discount = applicableSubtotal;
+    }
+
+    return Number(discount.toFixed(2));
+  }
+
+  couponValidationInfo = computed(() => {
+    const coupons = this.checkoutStore.activeCoupons();
+    const subtotal = this.subtotal();
+    const cartItems = this.items();
+
+    return coupons.reduce(
+      (acc, c) => {
+        const minPurchase = Number(c.minimumPurchaseAmount || 0);
+        const hasProducts = c.products && c.products.length > 0;
+        const hasCategories = c.categories && c.categories.length > 0;
+
+        const applicableSubtotal = this.calculateApplicableSubtotal(c, cartItems, subtotal);
+        const meetsMinPurchase = applicableSubtotal >= minPurchase;
+        let isApplicable = applicableSubtotal > 0;
+        let reason = '';
+
+        if (hasProducts && applicableSubtotal === 0) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific products.';
+        } else if (hasCategories && applicableSubtotal === 0) {
+          isApplicable = false;
+          reason = 'This coupon is only applicable to specific categories.';
+        }
+
+        const amountNeeded = meetsMinPurchase ? 0 : minPurchase - applicableSubtotal;
+        const canApply = isApplicable && meetsMinPurchase;
+        const discountAmount = canApply ? this.computeCouponDiscountAmount(c, applicableSubtotal) : 0;
+
+        acc[c.customerCouponId] = {
+          isApplicable: canApply,
+          amountNeeded,
+          discountAmount,
+          message: isApplicable
+            ? meetsMinPurchase
+              ? ''
+              : `Add ₱${amountNeeded.toLocaleString(undefined, { minimumFractionDigits: 2 })} more eligible items to use this coupon`
+            : reason,
+        };
+        return acc;
+      },
+      {} as Record<number, CouponValidationDetails>
+    );
+  });
+
+  bestApplicableCoupon = computed<CustomerCouponWithDetails | null>(() => {
+    const coupons = this.checkoutStore.activeCoupons();
+    const validationInfo = this.couponValidationInfo();
+
+    const applicableCoupons = coupons.filter(c => {
+      const info = validationInfo[c.customerCouponId];
+      return info?.isApplicable && (info.discountAmount ?? 0) > 0;
+    });
+
+    if (applicableCoupons.length === 0) {
+      return null;
+    }
+
+    return applicableCoupons.slice().sort((a, b) => {
+      const discountA = validationInfo[a.customerCouponId]?.discountAmount ?? 0;
+      const discountB = validationInfo[b.customerCouponId]?.discountAmount ?? 0;
+
+      // Primary: Highest discount amount
+      if (discountB !== discountA) {
+        return discountB - discountA;
+      }
+
+      // Secondary: Earliest expiration date (validityEnd ascending)
+      const expiryA = a.validityEnd ? new Date(a.validityEnd).getTime() : Infinity;
+      const expiryB = b.validityEnd ? new Date(b.validityEnd).getTime() : Infinity;
+      if (expiryA !== expiryB) {
+        return expiryA - expiryB;
+      }
+
+      // Tertiary: Customer coupon ID ascending
+      return a.customerCouponId - b.customerCouponId;
+    })[0];
+  });
+
+  customerDiscountPercentage = computed(() => {
+    return this.checkoutStore.customerProfile()?.discount ?? 0;
+  });
+
+  customerDiscountAmount = computed(() => {
+    const percentage = this.customerDiscountPercentage();
+    if (percentage <= 0) return 0;
+    return this.subtotal() * (percentage / 100);
+  });
+
+  couponDiscountAmount = computed(() => {
+    const coupon = this.selectedCoupon();
+    if (!coupon) return 0;
+    const info = this.couponValidationInfo()[coupon.customerCouponId];
+    return info?.isApplicable ? (info.discountAmount ?? 0) : 0;
   });
 
   discountAmount = computed(() => {
@@ -593,6 +630,10 @@ export class CheckoutPage implements OnInit {
   private directCheckoutItem = signal<DirectCheckoutItem | null>(null);
   /** Holds the coupon ID to re-select after a failed-payment cancel restores it in the backend. */
   private restoredCouponId = signal<number | null>(null);
+  userCouponPreference = signal<{
+    mode: 'auto' | 'manual' | 'removed';
+    couponId?: number | null;
+  }>({ mode: 'auto' });
   readonly hasCheckoutItems = computed(() => this.items().length > 0);
   private readonly sourceItems = computed(() => {
     const directItem = this.directCheckoutItem();
@@ -796,9 +837,50 @@ export class CheckoutPage implements OnInit {
       if (found) {
         untracked(() => {
           this.checkoutStore.setSelectedCouponId(couponIdToRestore);
+          this.userCouponPreference.set({ mode: 'manual', couponId: couponIdToRestore });
           this.restoredCouponId.set(null); // clear — job done
         });
       }
+    });
+
+    // Auto-apply the best usable coupon by default if the user hasn't explicitly chosen or removed one.
+    effect(() => {
+      const pref = this.userCouponPreference();
+      const best = this.bestApplicableCoupon();
+      const currentSelectedId = this.checkoutStore.selectedCustomerCouponId();
+      const validation = this.couponValidationInfo();
+      const restored = this.restoredCouponId();
+
+      // If returning from failed payment and awaiting coupon restoration, do not intervene.
+      if (restored) return;
+
+      untracked(() => {
+        if (pref.mode === 'auto') {
+          if (best && currentSelectedId !== best.customerCouponId) {
+            this.checkoutStore.setSelectedCouponId(best.customerCouponId);
+          } else if (!best && currentSelectedId !== null) {
+            this.checkoutStore.setSelectedCouponId(null);
+          }
+        } else if (pref.mode === 'manual' && pref.couponId) {
+          // If the user's manually chosen coupon is no longer applicable (e.g. cart items changed),
+          // fallback to auto mode to apply the best eligible coupon, or clear if none eligible.
+          const isStillApplicable = validation[pref.couponId]?.isApplicable ?? false;
+          if (!isStillApplicable) {
+            this.userCouponPreference.set({ mode: 'auto' });
+            if (best) {
+              this.checkoutStore.setSelectedCouponId(best.customerCouponId);
+              this.messageService.add({
+                severity: 'info',
+                summary: 'Coupon Updated',
+                detail:
+                  'Your previous coupon was no longer eligible for these items. Best available coupon applied.',
+              });
+            } else {
+              this.checkoutStore.setSelectedCouponId(null);
+            }
+          }
+        }
+      });
     });
 
     // Auto-calculate shipping fee whenever fulfillment is delivery,
@@ -868,6 +950,7 @@ export class CheckoutPage implements OnInit {
   onSelectCoupon(id: number) {
     const info = this.couponValidationInfo()[id];
     if (info?.isApplicable) {
+      this.userCouponPreference.set({ mode: 'manual', couponId: id });
       this.checkoutStore.setSelectedCouponId(id);
       this.showPromoDialog.set(false);
       this.messageService.add({
@@ -883,6 +966,12 @@ export class CheckoutPage implements OnInit {
       summary: 'Coupon Unavailable',
       detail: info?.message || 'This coupon cannot be applied to the current checkout items.',
     });
+  }
+
+  onRemoveCoupon() {
+    this.userCouponPreference.set({ mode: 'removed', couponId: null });
+    this.checkoutStore.setSelectedCouponId(null);
+    this.showPromoDialog.set(false);
   }
 
   isCouponApplicable(id: number): boolean {
@@ -1034,6 +1123,7 @@ export class CheckoutPage implements OnInit {
       if (prefs.couponId) {
         this.checkoutStore.setSelectedCouponId(prefs.couponId);
         this.restoredCouponId.set(prefs.couponId);
+        this.userCouponPreference.set({ mode: 'manual', couponId: prefs.couponId });
       }
       if (prefs.fulfillmentMethod) {
         this.checkoutStore.setFulfillmentMethod(prefs.fulfillmentMethod);

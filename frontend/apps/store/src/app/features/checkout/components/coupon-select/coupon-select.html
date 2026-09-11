@@ -35,7 +35,17 @@
               <div class="row-header">
                 <span class="coupon-code">{{ couponData.code }}</span>
                 <span class="discount-text">{{ couponData.discount }}</span>
+                @if (bestCouponId() === couponData.customerCouponId) {
+                  <span class="best-value-chip">
+                    <i class="pi pi-sparkles"></i> Best Value
+                  </span>
+                }
               </div>
+              @if (isCouponApplicable(couponData.customerCouponId) && (couponValidationInfo()[couponData.customerCouponId]?.discountAmount ?? 0) > 0) {
+                <p class="savings-detail">
+                  <i class="pi pi-tag"></i> Saves <strong>₱ {{ couponValidationInfo()[couponData.customerCouponId].discountAmount | number: '1.2-2' }}</strong>
+                </p>
+              }
               <p class="sub-detail">
                 Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number: '1.2-2' }}
               </p>

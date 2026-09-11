@@ -44,7 +44,7 @@ export class MobileBottomNav {
     if (this.auth.isLoggedIn() && this.auth.hasShoppingAccess()) {
       void this.router.navigate(['/account/user']);
     } else {
-      void this.router.navigate(['/auth/login']);
+      void this.router.navigate(['/auth/register']);
     }
   }
 

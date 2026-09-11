@@ -1,4 +1,4 @@
-import { Component, inject, input, model } from '@angular/core';
+import { Component, inject, input, model, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogModule } from 'primeng/dialog';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -7,6 +7,13 @@ import { ButtonModule } from 'primeng/button';
 import { MessageService } from 'primeng/api';
 import { CheckoutStore } from '../../store/checkout.store';
 import { CustomerCouponWithDetails } from '@pentacore/models';
+
+export interface CouponValidationDetails {
+  isApplicable: boolean;
+  amountNeeded: number;
+  message: string;
+  discountAmount?: number;
+}
 
 @Component({
   selector: 'app-coupon-select',
@@ -20,15 +27,17 @@ export class CouponSelect {
   private readonly messageService = inject(MessageService);
 
   visible = model<boolean>(false);
-  couponValidationInfo =
-    input.required<
-      Record<number, { isApplicable: boolean; amountNeeded: number; message: string }>
-    >();
+  bestCouponId = input<number | null>(null);
+  couponValidationInfo = input.required<Record<number, CouponValidationDetails>>();
+
+  couponSelected = output<number>();
+  couponRemoved = output<void>();
 
   onSelectCoupon(id: number) {
     const info = this.couponValidationInfo()[id];
     if (info?.isApplicable) {
       this.checkoutStore.setSelectedCouponId(id);
+      this.couponSelected.emit(id);
       this.visible.set(false);
       this.messageService.add({
         severity: 'success',
@@ -47,6 +56,7 @@ export class CouponSelect {
 
   onRemoveCoupon() {
     this.checkoutStore.setSelectedCouponId(null);
+    this.couponRemoved.emit();
     this.messageService.add({
       severity: 'info',
       summary: 'Coupon Removed',

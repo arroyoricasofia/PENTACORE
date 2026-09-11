@@ -48,15 +48,15 @@
   } @else if (!auth.isLoggedIn()) {
     <!-- Login shortcut for guests -->
     <a
-      routerLink="/auth/login"
+      routerLink="/auth/register"
       routerLinkActive="active"
       [routerLinkActiveOptions]="{ exact: true }"
       class="tab-item"
-      aria-label="Log In"
+      aria-label="Sign Up"
       id="mobile-nav-login"
     >
-      <i class="pi pi-sign-in"></i>
-      <span>Log In</span>
+      <i class="pi pi-user-plus"></i>
+      <span>Sign Up</span>
     </a>
   }
 
@@ -69,7 +69,7 @@
     id="mobile-nav-account"
     (click)="toggleAccountPopover($event, accountBtn)"
   >
-    <i class="pi pi-user"></i>
+    <i class="pi pi-bars"></i>
     <span>{{ auth.isLoggedIn() ? 'Account' : 'More' }}</span>
   </button>
 </nav>
@@ -115,10 +115,6 @@
       <a routerLink="/auth/login" class="popover-menu-item" (click)="accountPopover.hide()">
         <i class="pi pi-sign-in"></i>
         <span>Log In</span>
-      </a>
-      <a routerLink="/auth/register" class="popover-menu-item" (click)="accountPopover.hide()">
-        <i class="pi pi-user-plus"></i>
-        <span>Sign Up</span>
       </a>
       <div class="popover-divider"></div>
       <button type="button" class="popover-menu-item" (click)="navigateToAbout()">
