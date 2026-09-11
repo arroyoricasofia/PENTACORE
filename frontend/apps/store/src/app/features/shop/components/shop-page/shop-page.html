@@ -19,13 +19,17 @@
         <div class="product-grid">
           @for (_ of skeletonItems; track $index) {
             <div class="product-card skeleton-card">
-              <p-skeleton width="200px" height="200px" borderRadius="8px" />
+              <div class="product-image">
+                <p-skeleton width="100%" height="100%" borderRadius="8px" />
+              </div>
               <div class="product-details">
-                <p-skeleton width="60%" height="1.5rem" class="mb-2 skel-row" />
-                <p-skeleton width="30%" height="1rem" class="skel-row" />
-                <p-skeleton width="40%" height="1rem" class="skel-row" />
-                <p-skeleton width="20%" height="1rem" class="skel-row" />
-                <p-skeleton width="8rem" height="2rem" borderRadius="6px" class="skel-row" />
+                <p-skeleton width="85%" height="1.1rem" class="mb-2 skel-row" />
+                <p-skeleton width="50%" height="0.85rem" class="mb-2 skel-row" />
+                <p-skeleton width="65%" height="1.2rem" class="mb-3 skel-row" />
+                <div class="card-actions-skel">
+                  <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+                  <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+                </div>
               </div>
             </div>
           }
@@ -50,25 +54,8 @@
             <h3>Categories</h3>
             <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
           </div>
-          <div
-            class="mobile-category-toggle"
-            (click)="toggleCategoryDropdown()"
-            (keydown.enter)="toggleCategoryDropdown()"
-            tabindex="0"
-            role="button"
-            [attr.aria-expanded]="isCategoryDropdownOpen"
-          >
-            <h3>Categories</h3>
-            <i class="pi pi-chevron-down toggle-icon" [class.rotated]="isCategoryDropdownOpen"></i>
-          </div>
 
-          @if (isCategoryDropdownOpen) {
-            <div class="mobile-reset-btn">
-              <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />
-            </div>
-          }
-
-          <div class="category-menu" [class.mobile-open]="isCategoryDropdownOpen">
+          <div class="category-menu">
             @for (cat of categories(); track cat.id) {
               <div class="menu-item">
                 <div
@@ -112,7 +99,125 @@
           </div>
         </aside>
 
-        <div class="product-grid">
+        <div class="products-area">
+          <div class="mobile-category-bar">
+            <button
+              type="button"
+              class="category-nav-btn prev"
+              aria-label="Scroll categories left"
+              (click)="scrollCategoryChips('left')"
+            >
+              <i class="pi pi-chevron-left"></i>
+            </button>
+
+            <div
+              #categoryChipsTrack
+              class="mobile-category-chips"
+              role="tablist"
+              aria-label="Product categories"
+            >
+              <button
+                type="button"
+                class="category-chip"
+                [class.active]="!store.category()"
+                (click)="selectCategoryChip(null)"
+              >
+                All Products
+              </button>
+              @for (cat of categories(); track cat.id) {
+                <button
+                  type="button"
+                  class="category-chip"
+                  [class.active]="store.category() === cat.slug"
+                  [class.has-subs]="cat.subCategories && cat.subCategories.length > 0"
+                  (click)="selectCategoryChip(cat.slug)"
+                >
+                  <span>{{ cat.name }}</span>
+                  @if (cat.subCategories && cat.subCategories.length > 0) {
+                    <i class="pi pi-angle-down chip-arrow" [class.rotated]="store.category() === cat.slug"></i>
+                  }
+                </button>
+              }
+            </div>
+
+            <button
+              type="button"
+              class="category-nav-btn next"
+              aria-label="Scroll categories right"
+              (click)="scrollCategoryChips('right')"
+            >
+              <i class="pi pi-chevron-right"></i>
+            </button>
+          </div>
+
+          @if (selectedCategory(); as activeCat) {
+            @if (activeCat.subCategories && activeCat.subCategories.length > 0) {
+              <div class="mobile-subcategory-container">
+                <div class="subcategory-branch-header">
+                  <div class="branch-indicator">
+                    <i class="pi pi-level-down branch-icon"></i>
+                    <span class="branch-label">Subcategories</span>
+                  </div>
+                  @if (store.subCategory()) {
+                    <button
+                      type="button"
+                      class="clear-subcat-btn"
+                      (click)="selectSubCategoryChip(null)"
+                    >
+                      Clear
+                    </button>
+                  }
+                </div>
+
+                <div class="mobile-subcategory-bar">
+                  <button
+                    type="button"
+                    class="subcat-nav-btn prev"
+                    aria-label="Scroll subcategories left"
+                    (click)="scrollSubCategoryChips('left')"
+                  >
+                    <i class="pi pi-chevron-left"></i>
+                  </button>
+
+                  <div
+                    #subCategoryChipsTrack
+                    class="mobile-subcategory-chips"
+                    role="tablist"
+                    aria-label="Subcategory filters"
+                  >
+                    <button
+                      type="button"
+                      class="subcategory-chip"
+                      [class.active]="!store.subCategory()"
+                      (click)="selectSubCategoryChip(null)"
+                    >
+                      All
+                    </button>
+                    @for (sub of activeCat.subCategories; track sub.id) {
+                      <button
+                        type="button"
+                        class="subcategory-chip"
+                        [class.active]="store.subCategory() === sub.slug"
+                        (click)="selectSubCategoryChip(sub.slug)"
+                      >
+                        {{ sub.name }}
+                      </button>
+                    }
+                  </div>
+
+                  <button
+                    type="button"
+                    class="subcat-nav-btn next"
+                    aria-label="Scroll subcategories right"
+                    (click)="scrollSubCategoryChips('right')"
+                  >
+                    <i class="pi pi-chevron-right"></i>
+                  </button>
+                </div>
+              </div>
+            }
+          }
+
           @if (store.query() || store.category()) {
             <div class="search-results-info">
               <div class="results-text">
@@ -135,133 +240,25 @@
             </div>
           }
 
-          @for (product of store.fastProducts(); track product.id) {
-            <div
-              class="product-card"
-              (click)="viewProduct(product)"
-              (keydown.enter)="viewProduct(product)"
-              tabindex="0"
-              role="button"
-            >
-              <div class="product-image">
-                @if (product.thumbnail?.url) {
-                  <img
-                    [src]="getImageUrl(product.thumbnail?.url)"
-                    [alt]="product.name"
-                    loading="lazy"
-                  />
-                } @else {
-                  <div class="no-image-placeholder">
-                    <i class="pi pi-image"></i>
-                    <span>No image available</span>
-                  </div>
-                }
-              </div>
-
-              <div class="product-details">
-                <h2>{{ product.name }}</h2>
-
-                <div class="pricing">
-                  @if (hasCustomerDiscount(product.defaultVariation)) {
-                    <span class="special-price-badge"><i class="pi pi-tag"></i> Special Price</span>
-                  }
-                  @if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
-                    <span class="srp"
-                      >SRP:
-                      <s
-                        >Php
-                        {{
-                          (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
-                            | number: '1.2-2'
-                        }}</s
-                      ></span
-                    >
-                  }
-                  @if (hasCustomerDiscount(product.defaultVariation) && getOriginalRetailPrice(product.defaultVariation)) {
-                    <span class="srp">
-                      <s>Php {{ getOriginalRetailPrice(product.defaultVariation)! * (product.increment ?? 1) | number: '1.2-2' }}</s>
-                    </span>
-                  }
-                  <span class="price"
-                    >Php
-                    {{
-                    getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
-                        | number: '1.2-2'
-                    }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
-                  >
-                </div>
-
-                <div
-                  class="stock-display"
-                  [class.out-of-stock]="(product.activeVariations ?? 0) === 0"
-                >
-                  <i
-                    class="pi"
-                    [class.pi-check-circle]="(product.activeVariations ?? 0) > 0"
-                    [class.pi-times-circle]="(product.activeVariations ?? 0) === 0"
-                  ></i>
-
-                  @if ((product.activeVariations ?? 0) > 0) {
-                    <span>In Stock</span>
-                  } @else {
-                    <span>Out of Stock</span>
-                  }
-                </div>
-
-                <div class="card-actions">
-                  <p-button
-                    label="Add to Cart"
-                    [outlined]="true"
-                    size="small"
-                    severity="contrast"
-                    icon="pi pi-shopping-cart"
-                    (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
-                    [disabled]="!authService.hasShoppingAccess()"
-                  />
-                  <p-button
-                    label="Buy Now"
-                    severity="secondary"
-                    size="small"
-                    icon="pi pi-bolt"
-                    (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
-                    [disabled]="!authService.hasShoppingAccess()"
-                  />
-                </div>
-              </div>
-            </div>
-          } @empty {
-            @if (store.products().length === 0) {
-              <div class="no-products">
-                <i class="pi pi-search" style="font-size: 2rem"></i>
-                <p>No products found matching your criteria.</p>
-                <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
-              </div>
-            }
-          }
-
-          @if (store.slowProducts().length > 0) {
-            <div class="mto-section-header">
-              <div class="mto-header-line">
-                <i class="pi pi-calendar-clock mto-icon"></i>
-                <div class="mto-header-text">
-                  <h3>Available to Order</h3>
-                  <p>
-                    These items are made or sourced upon request. Place an order and we'll have it
-                    ready for you.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            @for (product of store.slowProducts(); track product.id) {
+          <div class="product-grid">
+            @for (product of store.fastProducts(); track product.id) {
               <div
-                class="product-card mto-card"
+                class="product-card"
                 (click)="viewProduct(product)"
                 (keydown.enter)="viewProduct(product)"
                 tabindex="0"
                 role="button"
               >
                 <div class="product-image">
+                  @if (hasCustomerDiscount(product.defaultVariation)) {
+                    <span class="badge-floating badge-special"><i class="pi pi-tag"></i> Special Price</span>
+                  }
+                  @if ((product.activeVariations ?? 0) > 0) {
+                    <span class="badge-floating badge-stock in-stock"><i class="pi pi-check-circle"></i> In Stock</span>
+                  } @else {
+                    <span class="badge-floating badge-stock out-of-stock"><i class="pi pi-times-circle"></i> Out of Stock</span>
+                  }
+
                   @if (product.thumbnail?.url) {
                     <img
                       [src]="getImageUrl(product.thumbnail?.url)"
@@ -271,47 +268,28 @@
                   } @else {
                     <div class="no-image-placeholder">
                       <i class="pi pi-image"></i>
-                      <span>No image available</span>
+                      <span>No image</span>
                     </div>
                   }
                 </div>
 
                 <div class="product-details">
-                  <h2>{{ product.name }}</h2>
+                  <h2 class="product-title" [title]="product.name">{{ product.name }}</h2>
 
                   <div class="pricing">
-                    @if (hasCustomerDiscount(product.defaultVariation)) {
-                      <span class="special-price-badge"><i class="pi pi-tag"></i> Special Price</span>
-                    }
-                    @if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
-                      <span class="srp"
-                        >SRP:
-                        <s
-                          >Php
-                          {{
-                            (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1)
-                              | number: '1.2-2'
-                          }}</s
-                        ></span
-                      >
-                    }
                     @if (hasCustomerDiscount(product.defaultVariation) && getOriginalRetailPrice(product.defaultVariation)) {
                       <span class="srp">
                         <s>Php {{ getOriginalRetailPrice(product.defaultVariation)! * (product.increment ?? 1) | number: '1.2-2' }}</s>
                       </span>
+                    } @else if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
+                      <span class="srp"
+                        ><s>Php {{ (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1) | number: '1.2-2' }}</s></span
+                      >
                     }
-                    <span class="price"
-                      >Php
-                      {{
-                        getDefaultPrice(product.defaultVariation) * (product.increment ?? 1)
-                          | number: '1.2-2'
-                      }}/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span
-                    >
-                  </div>
-
-                  <div class="stock-display mto-order-badge">
-                    <i class="pi pi-inbox"></i>
-                    <span>Available for order</span>
+                    <span class="price">
+                      <span class="currency">Php</span>
+                      {{ getDefaultPrice(product.defaultVariation) * (product.increment ?? 1) | number: '1.2-2' }}<span class="unit">/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span>
+                    </span>
                   </div>
 
                   <div class="card-actions">
@@ -319,13 +297,14 @@
                       label="Add to Cart"
                       [outlined]="true"
                       size="small"
+                      severity="contrast"
                       icon="pi pi-shopping-cart"
                       (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
                       [disabled]="!authService.hasShoppingAccess()"
                     />
                     <p-button
                       label="Buy Now"
-                      severity="primary"
+                      severity="secondary"
                       size="small"
                       icon="pi pi-bolt"
                       (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
@@ -334,19 +313,111 @@
                   </div>
                 </div>
               </div>
+            } @empty {
+              @if (store.products().length === 0) {
+                <div class="no-products">
+                  <i class="pi pi-search" style="font-size: 2rem"></i>
+                  <p>No products found matching your criteria.</p>
+                  <p-button label="Clear Filters" [outlined]="true" (click)="store.resetFilters()" />
+                </div>
+              }
             }
-          }
 
-          @if (store.totalRecords() > 0) {
-            <div class="pagination-wrapper">
-              <p-paginator
-                [rows]="store.pageSize()"
-                [totalRecords]="store.totalRecords()"
-                [first]="(store.page() - 1) * store.pageSize()"
-                (onPageChange)="onPageChange($event)"
-              />
-            </div>
-          }
+            @if (store.slowProducts().length > 0) {
+              <div class="mto-section-header">
+                <div class="mto-header-line">
+                  <i class="pi pi-calendar-clock mto-icon"></i>
+                  <div class="mto-header-text">
+                    <h3>Available to Order</h3>
+                    <p>
+                      These items are made or sourced upon request. Place an order and we'll have it
+                      ready for you.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              @for (product of store.slowProducts(); track product.id) {
+                <div
+                  class="product-card mto-card"
+                  (click)="viewProduct(product)"
+                  (keydown.enter)="viewProduct(product)"
+                  tabindex="0"
+                  role="button"
+                >
+                  <div class="product-image">
+                    @if (hasCustomerDiscount(product.defaultVariation)) {
+                      <span class="badge-floating badge-special"><i class="pi pi-tag"></i> Special Price</span>
+                    }
+                    <span class="badge-floating badge-stock mto-order-badge"><i class="pi pi-inbox"></i> Order Only</span>
+
+                    @if (product.thumbnail?.url) {
+                      <img
+                        [src]="getImageUrl(product.thumbnail?.url)"
+                        [alt]="product.name"
+                        loading="lazy"
+                      />
+                    } @else {
+                      <div class="no-image-placeholder">
+                        <i class="pi pi-image"></i>
+                        <span>No image</span>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="product-details">
+                    <h2 class="product-title" [title]="product.name">{{ product.name }}</h2>
+
+                    <div class="pricing">
+                      @if (hasCustomerDiscount(product.defaultVariation) && getOriginalRetailPrice(product.defaultVariation)) {
+                        <span class="srp">
+                          <s>Php {{ getOriginalRetailPrice(product.defaultVariation)! * (product.increment ?? 1) | number: '1.2-2' }}</s>
+                        </span>
+                      } @else if (product.defaultVariation?.srp && !hasCustomerDiscount(product.defaultVariation)) {
+                        <span class="srp"
+                          ><s>Php {{ (product.defaultVariation?.srp ?? 0) * (product.increment ?? 1) | number: '1.2-2' }}</s></span
+                        >
+                      }
+                      <span class="price">
+                        <span class="currency">Php</span>
+                        {{ getDefaultPrice(product.defaultVariation) * (product.increment ?? 1) | number: '1.2-2' }}<span class="unit">/{{ product.measurement | formatMeasurement: product.increment ?? 1 }}</span>
+                      </span>
+                    </div>
+
+                    <div class="card-actions">
+                      <p-button
+                        label="Add to Cart"
+                        [outlined]="true"
+                        size="small"
+                        icon="pi pi-shopping-cart"
+                        (click)="openVariantModal(product, 'add-to-cart'); $event.stopPropagation()"
+                        [disabled]="!authService.hasShoppingAccess()"
+                      />
+                      <p-button
+                        label="Buy Now"
+                        severity="primary"
+                        size="small"
+                        icon="pi pi-bolt"
+                        (click)="openVariantModal(product, 'buy-now'); $event.stopPropagation()"
+                        [disabled]="!authService.hasShoppingAccess()"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            }
+
+            @if (store.totalRecords() > 0) {
+              <div class="pagination-wrapper">
+                <p-paginator
+                  [rows]="store.pageSize()"
+                  [totalRecords]="store.totalRecords()"
+                  [first]="(store.page() - 1) * store.pageSize()"
+                  (onPageChange)="onPageChange($event)"
+                />
+              </div>
+            }
+          </div>
         </div>
       </main>
 

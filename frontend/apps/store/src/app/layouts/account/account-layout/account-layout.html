@@ -1,5 +1,6 @@
 <div class="account-container">
-  <aside class="sidebar">
+  <!-- Desktop Sidebar -->
+  <aside class="sidebar desktop-sidebar">
     <div class="user-summary">
       <div class="avatar">
         <i class="pi pi-user"></i>
@@ -32,6 +33,60 @@
       }
     </nav>
   </aside>
+
+  <!-- Mobile Account Navigation -->
+  <nav class="mobile-account-nav" aria-label="Account Navigation">
+    <div class="mobile-user-strip">
+      <div class="mobile-avatar">
+        <i class="pi pi-user"></i>
+      </div>
+      <div class="mobile-user-info">
+        <span class="mobile-user-name">{{ fullName() }}</span>
+        @if (customerCompanyName()) {
+          <span class="mobile-user-company">{{ customerCompanyName() }}</span>
+        }
+      </div>
+    </div>
+
+    <div class="mobile-nav-bar">
+      <button
+        type="button"
+        class="nav-scroll-btn prev"
+        aria-label="Scroll navigation left"
+        (click)="scrollNav('left')"
+      >
+        <i class="pi pi-chevron-left"></i>
+      </button>
+
+      <div
+        #accountNavTrack
+        class="mobile-nav-chips"
+        role="tablist"
+        aria-label="Account pages"
+      >
+        @for (item of flatNavItems(); track item.route) {
+          <a
+            class="account-chip"
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            role="tab"
+          >
+            <i class="{{ item.icon }} chip-icon"></i>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="nav-scroll-btn next"
+        aria-label="Scroll navigation right"
+        (click)="scrollNav('right')"
+      >
+        <i class="pi pi-chevron-right"></i>
+      </button>
+    </div>
+  </nav>
 
   <main class="content">
     <router-outlet></router-outlet>

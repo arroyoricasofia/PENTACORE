@@ -41,11 +41,15 @@ export class StoreScrollService {
     this.isScrolled.set(true);
     const delta = currentScrollY - this.lastScrollY;
 
-    if (delta > 8) {
-      // Scroll down -> hide header
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 992;
+    if (isMobile) {
+      // In mobile mode, keep header visible when scrolling downward
+      this.isHeaderVisible.set(true);
+    } else if (delta > 8) {
+      // Scroll down on desktop -> hide header
       this.isHeaderVisible.set(false);
     } else if (delta < -8) {
-      // Scroll up -> reveal header
+      // Scroll up on desktop -> reveal header
       this.isHeaderVisible.set(true);
     }
 

@@ -12,16 +12,52 @@ Access control is governed by two complementary mechanisms:
 
 ---
 
-## 1. System Roles & RBAC Matrix
+## 1. System Roles & Responsibilities
 
-The system seeds the following standard role hierarchy:
+The platform implements a structured role hierarchy designed to clearly delineate operational responsibilities, financial authorities, and warehouse management duties.
 
-| Role                          | Operational Scope            | Assigned Permissions                                                                                                                                                                                                       |
-|:---------------------------------|:-----------------------------------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| **Owner**                            | Full executive oversight and global access.    | <ul><li>Global access</li><li>Overall Command</li></ul>                                                                                                                                                                    |
-| **Administrator**                       | Complete system administration and operations. | <ul><li>Global access</li><li>Approving payments</li><li>Approving received warehouse stocks</li><li>Discrepancy reports</li><li>Employees management</li><li>and more</li></ul>                                           |
-| **Assistant Administrator** and **Warehouse Supervisor** | Daily warehouse operations.                    | <ul><li>Releasing and receiving items</li><li>Monitoring inventory levels</li><li>Creating inventory discrepancy reports</li></ul>                                                                                         |
-| **Sales Manager**              | Customer management, quotations, and sales.    | <ul><li>Creating quotations</li><li>Uploading quotation payments</li><li>Customer communications</li></ul>                                                                                                                                                   |
+### Owner and Administrators
+holds executive-level authority across the entire organization, with global access to all system modules, company settings, and branches.
+
+* **Overall System Governance:** Full, unrestricted permissions across all administrative, operational, financial, and reporting modules.
+* **Employee & Account Authority:** Ultimate administrative authority to provision, modify, or deactivate employee profiles and assign administrative capabilities.
+* **Company Branding & Platform Configuration:** Manages high-level organizational settings, brand identity assets, visual themes, store details, and global return policies.
+* **Executive Financial Oversight:** Direct access to organizational budgeting, financial reports, revenue summaries, and high-level expenditure auditing.
+* **Manage Employee Accounts:** Creates new employee accounts, assigns primary permanent roles, provisions time-bound elevated roles, configures warehouse access scopes, and resets two-factor authentication (2FA) for locked-out staff.
+* **Finalize Inventory Orders:** Reviews, approves, and finalizes inbound procurement purchase orders (POs), verifies incoming supplier stocks, and authorizes branch-to-branch inventory transfer orders.
+* **Review Discrepancy Reports:** Investigates physical vs. digital stock discrepancies submitted by warehouse staff, audits inventory variances, approves stock count adjustments, and authorizes write-offs for lost or damaged goods.
+* **Approve Payment Approval Requests:** Inspects and validates offline payment proofs (bank deposit slips, wire transfer receipts, checks) submitted by customers or sales personnel to confirm orders and clear them for dispatch.
+* **Warehouse & Catalog Management:** Sets up and configures physical warehouse locations, storage bins, product categories, attributes, item pricing, delivery fees, and supplier records.
+* **Promotions, Coupons & Marketing Events:** Creates and administers promotional discount codes, and distributes them to customers.
+* **Sales Analytics & Reporting:** Analyzes sales trends, sales agent performances, top-selling product categories, revenue performance, and demand predictions.
+* **Customer Discount Approval:** Reviews and approves special discount requests submitted by sales personnel for specific customers.
+
+---
+
+### Assistant Administrator
+Supports warehouse operations, supervising inventory control, receiving, and dispatch across assigned facilities.
+
+* **Operations & Warehouse Supervision:** Administrates daily warehouse operations, overseeing warehouse workflows.
+* **Inventory Monitoring & Adjustments:** Tracks real-time stock levels, verifies bin placements, and prepares stock adjustment records whenever physical stock counts differ from digital records.
+* **Inbound Receiving Supervision:** Oversees incoming delivery shipments from suppliers and inter-branch transfers, verifying digital packing lists and inspecting merchandise condition.
+* **Order Releasing:** Manages the outbound order queue, verifies physical packing, and authorizes release passes.
+* **Discrepancy Reporting & Initial Review:** Submits discrepancy reports whenever damaged stocks are identified, documenting findings for Administrator review.
+
+---
+
+### Warehouse Supervisor
+The **Warehouse Supervisor** is mainly for record keeping, but can perform duties of the assistant administrator in the event of absence.
+
+---
+
+### Sales Manager
+The **Sales Manager** oversees customer relationships, custom pricing negotiations, quotation workflows, and promotional campaigns.
+
+* **Manual Quotation Creation:** Creates, customizes, and sets formal price quotations for clients unable to use the e-commerce application.
+* **Payment Proof Upload & Order Conversion:** Collects offline payment receipts (bank transfer confirmations, deposit slips) from customers, attaches them to pending quotations, and submits them for Administrator payment approval.
+* **Customer Account Management:** Maintains customer directories, logs operational contact notes, manages customer shipping addresses, and reviews customer order histories.
+* **Customer Support & Live Chat:** Communicates directly with customers via live chat to answer product questions, verify branch stock availability, and resolve pre-sale inquiries.
+
 ---
 
 ## 2. Permanent vs. Temporary Elevated Roles

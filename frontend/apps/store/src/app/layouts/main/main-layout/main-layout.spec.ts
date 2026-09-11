@@ -36,4 +36,11 @@ describe('MainLayout', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should expose isHeaderVisible and isScrolled signals', () => {
+    expect(component.isHeaderVisible).toBeDefined();
+    expect(component.isScrolled).toBeDefined();
+    expect(typeof component.isHeaderVisible()).toBe('boolean');
+    expect(typeof component.isScrolled()).toBe('boolean');
+  });
 });
