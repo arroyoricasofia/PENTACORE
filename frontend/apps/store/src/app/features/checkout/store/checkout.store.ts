@@ -264,6 +264,8 @@ export const CheckoutStore = signalStore(
     setSelectedWarehouse: (warehouse: Warehouse | null) =>
       patchState(store, { selectedWarehouse: warehouse }),
     setSelectedCouponId: (id: number | null) => patchState(store, { selectedCustomerCouponId: id }),
+    setActiveCoupons: (coupons: CustomerCouponWithDetails[]) =>
+      patchState(store, { activeCoupons: coupons }),
     lockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: true }),
     unlockFulfillmentMethod: () => patchState(store, { fulfillmentMethodLocked: false }),
     setCartItems: (items: { variationId: number; quantity: number }[]) =>

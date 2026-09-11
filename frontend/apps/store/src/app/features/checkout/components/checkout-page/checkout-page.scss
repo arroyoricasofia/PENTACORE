@@ -692,6 +692,26 @@
   span { flex: 1; }
 }
 
+.auto-applied-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background-color: var(--p-primary-50, #eff6ff);
+  color: var(--brand-primary-color, var(--p-primary-700, #0369a1));
+  border: 1px solid var(--p-primary-200, #bfdbfe);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  letter-spacing: 0.02em;
+  margin-left: auto;
+
+  i {
+    font-size: 0.65rem;
+    color: var(--brand-primary-color, var(--p-primary-600, #0284c7));
+  }
+}
+
 /* Order Summary */
 .summary-header {
   display: flex;

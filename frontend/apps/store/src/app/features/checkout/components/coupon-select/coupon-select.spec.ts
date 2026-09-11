@@ -31,4 +31,24 @@ describe('CouponSelect', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should emit couponSelected when an applicable coupon is selected', () => {
+    let selectedId: number | null = null;
+    component.couponSelected.subscribe(id => (selectedId = id));
+
+    fixture.componentRef.setInput('couponValidationInfo', {
+      101: { isApplicable: true, amountNeeded: 0, message: '', discountAmount: 50 },
+    });
+
+    component.onSelectCoupon(101);
+    expect(selectedId).toBe(101);
+  });
+
+  it('should emit couponRemoved when remove coupon is clicked', () => {
+    let removed = false;
+    component.couponRemoved.subscribe(() => (removed = true));
+
+    component.onRemoveCoupon();
+    expect(removed).toBe(true);
+  });
 });

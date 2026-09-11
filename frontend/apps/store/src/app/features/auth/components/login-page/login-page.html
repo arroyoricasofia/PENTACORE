@@ -15,6 +15,10 @@
 
   <div class="form-section">
     <div class="login-card">
+      <div class="mobile-brand-header">
+        <img [src]="brandThemeService.logoUrl() || 'pentacore-icon-blue-3x.png'" [alt]="brandThemeService.companyName() + ' Logo'" class="mobile-logo" />
+      </div>
+
       <div class="card-header">
         <i class="pi pi-box" style="font-size: 1.25rem; color: var(--brand-primary-color, #0d47a1); margin-right: 0.5rem"></i>
         <span>Welcome to Pentacore</span>
