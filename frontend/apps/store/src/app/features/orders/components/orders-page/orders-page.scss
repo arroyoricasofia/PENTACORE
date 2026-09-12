@@ -249,8 +249,10 @@
   display: flex;
   justify-content: center;
   padding: 1rem 0 2rem;
+}
 
-  :host ::ng-deep {
+:host ::ng-deep {
+  .pagination-container {
     .p-paginator {
       background: transparent;
       border: none;

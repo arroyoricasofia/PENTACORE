@@ -56,12 +56,7 @@
   }
 }
 
-@media (max-width: 960px) {
-  .main-content {
-    // Bottom clearance for the fixed mobile bottom tab bar
-    padding-bottom: calc(60px + env(safe-area-inset-bottom, 0px));
-  }
-}
+// Note: Bottom tab clearance is handled on the root scroll container (.auth-layout-body)
 
 .sticky-header-container {
   position: sticky;
@@ -74,7 +69,7 @@
   &.header-hidden {
     transform: translateY(-100%);
 
-    @media (max-width: 992px) {
+    @media (max-width: 960px) {
       transform: translateY(0);
     }
   }
