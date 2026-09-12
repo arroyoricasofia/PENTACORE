@@ -7,7 +7,8 @@
   bottom: 0;
   left: 0;
   right: 0;
-  z-index: 1000;
+  width: 100%;
+  z-index: 1100;
 
   // Hide entirely on desktop
   @media (min-width: 961px) {
@@ -38,7 +39,7 @@
   justify-content: center;
   gap: 2px;
   color: var(--p-grey-400);
-  font-size: 0.7rem;
+  font-size: clamp(0.72rem, 2.5vw, 0.78rem);
   font-weight: 600;
   text-decoration: none;
   letter-spacing: 0.01em;
@@ -46,8 +47,9 @@
   border: none;
   background: transparent;
   font-family: inherit;
-  padding: 0.35rem 0.25rem;
+  padding: 0.35rem 0.2rem;
   margin: 0;
+  min-height: 48px;
   box-sizing: border-box;
   -webkit-appearance: none;
   appearance: none;
@@ -56,7 +58,7 @@
   -webkit-tap-highlight-color: transparent;
 
   i {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
     line-height: 1;
     display: inline-flex;
     align-items: center;
@@ -91,6 +93,19 @@
   @media (hover: hover) {
     &:hover {
       color: var(--brand-primary-color, var(--p-primary-600));
+    }
+  }
+
+  @media (max-width: 360px) {
+    padding: 0.3rem 0.15rem;
+    gap: 1px;
+
+    i {
+      font-size: 1.2rem;
+    }
+
+    span {
+      font-size: 0.68rem;
     }
   }
 }
@@ -131,7 +146,7 @@
   overflow: hidden;
   box-shadow: 0 12px 30px -6px rgba(0, 0, 0, 0.18), 0 6px 12px -4px rgba(0, 0, 0, 0.1) !important;
   border: 1px solid var(--p-grey-150, var(--p-grey-100)) !important;
-  z-index: 1100 !important;
+  z-index: 1200 !important;
 
   .p-popover-content {
     padding: 0 !important;

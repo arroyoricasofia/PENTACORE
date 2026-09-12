@@ -41,7 +41,7 @@ export class StoreScrollService {
     this.isScrolled.set(true);
     const delta = currentScrollY - this.lastScrollY;
 
-    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 992;
+    const isMobile = typeof window !== 'undefined' && window.innerWidth <= 960;
     if (isMobile) {
       // In mobile mode, keep header visible when scrolling downward
       this.isHeaderVisible.set(true);

@@ -871,3 +871,31 @@
     height: clamp(120px, 40vw, 160px);
   }
 }
+
+@media (max-width: 380px) {
+  .info-section {
+    .product-title {
+      font-size: 1.35rem;
+    }
+
+    .price-tag {
+      font-size: 1.45rem;
+    }
+  }
+
+  .button-actions ::ng-deep .p-button {
+    height: 48px;
+    font-size: 0.95rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .image-section .main-image-container {
+    height: 210px;
+  }
+
+  .warehouse-selection-field .warehouse-card {
+    min-width: 100%;
+    padding: 0.6rem 0.85rem;
+  }
+}

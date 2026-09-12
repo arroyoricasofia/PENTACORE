@@ -685,3 +685,22 @@
     }
   }
 }
+
+@media (max-width: 360px) {
+  .hero-section {
+    padding: 0.4rem 0.5rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .main-layout { padding: 0 0.45rem 1.75rem; }
+  .product-grid { gap: 0.4rem; }
+
+  .product-card {
+    .product-image { padding: 0.4rem; }
+    .product-details {
+      padding: 0.45rem 0.5rem 0.6rem;
+      .product-title { font-size: 0.78rem; }
+      .pricing .price { font-size: 1rem; }
+    }
+  }
+}

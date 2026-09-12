@@ -1,17 +1,7 @@
 :host {
   display: block;
-  height: calc(100vh - 60px);
-  overflow: hidden;
-}
-
-::ng-deep {
-  html,
-  body {
-    overflow-y: auto !important;
-    height: auto !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
+  min-height: 100%;
+  width: 100%;
 }
 
 .login-layout {
@@ -446,5 +436,16 @@
   .social-stack .social-btn-full span {
     min-width: 0;
     text-align: center;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  .login-layout {
+    padding: 1rem 0.5rem calc(60px + env(safe-area-inset-bottom, 0px) + 1rem);
+  }
+
+  .login-card {
+    padding: 1.25rem 0.85rem;
+    border-radius: 12px;
   }
 }
