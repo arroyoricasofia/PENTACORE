@@ -41,7 +41,7 @@ export const throttle = limiter.define('api', (ctx) => {
 
 export const authThrottle = limiter.define('auth', () => {
   return limiter
-    .allowRequests(10)
+    .allowRequests(30)
     .every('1 minute')
     .limitExceeded((error) => {
       error.setStatus(400).setMessage('Too many attempts. Try again later')
@@ -49,7 +49,7 @@ export const authThrottle = limiter.define('auth', () => {
     .blockFor('15 mins')
 })
 
-export const rootThrottle = limiter.define('auth', () => {
+export const rootThrottle = limiter.define('root_auth', () => {
   return limiter
     .allowRequests(10)
     .every('1 minute')

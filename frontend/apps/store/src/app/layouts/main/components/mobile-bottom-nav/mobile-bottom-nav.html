@@ -9,7 +9,7 @@
     id="mobile-nav-home"
   >
     <i class="pi pi-home"></i>
-    <span>Home</span>
+    <span class="tab-label">Home</span>
   </a>
 
   <!-- Cart Tab -->
@@ -25,10 +25,10 @@
       <span class="tab-icon-wrap">
         <i class="pi pi-shopping-cart"></i>
         @if (cartStore.totalCount() > 0) {
-          <span class="cart-badge">{{ cartStore.totalCount() }}</span>
+          <span class="cart-badge">{{ cartStore.totalCount() > 99 ? '99+' : cartStore.totalCount() }}</span>
         }
       </span>
-      <span>Cart</span>
+      <span class="tab-label">Cart</span>
     </a>
   }
 
@@ -43,7 +43,7 @@
       id="mobile-nav-orders"
     >
       <i class="pi pi-receipt"></i>
-      <span>Orders</span>
+      <span class="tab-label">Orders</span>
     </a>
   } @else if (!auth.isLoggedIn()) {
     <!-- Login shortcut for guests -->
@@ -56,7 +56,7 @@
       id="mobile-nav-login"
     >
       <i class="pi pi-user-plus"></i>
-      <span>Sign Up</span>
+      <span class="tab-label">Sign Up</span>
     </a>
   }
 
@@ -70,7 +70,7 @@
     (click)="toggleAccountPopover($event, accountBtn)"
   >
     <i class="pi pi-bars"></i>
-    <span>{{ auth.isLoggedIn() ? 'Account' : 'More' }}</span>
+    <span class="tab-label">{{ auth.isLoggedIn() ? 'Account' : 'More' }}</span>
   </button>
 </nav>
 
