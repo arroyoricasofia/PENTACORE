@@ -19,44 +19,65 @@ export interface ProductPerformanceItem {
     rawRisk?: number;
     finalRisk?: number;
     baseRisk?: number;
-    skuTurnover90d?: number | null;
+    skuDaysOfSupply?: number | null;
     isCostComplete?: boolean;
     categoryName?: string | null;
     supplierName?: string | null;
-    reservedStock?: number;
     lastComputedAt?: string | null;
-    skuMae: number | null;
-    skuRmse: number | null;
-
-    // Active stock thresholds stored in warehouse_stocks
-    activeCriticalLevel: number;
-    activeLowStockLevel: number;
-    activeBufferStock: number;
-
-    // AI-recommended thresholds: 4-week cumulative P10 / P50 / P90 sums
-    recommendedCriticalStock: number;
-    recommendedLowStock: number;
-    recommendedBufferStock: number;
-
-    // Operational metrics for Sales Dashboard
-    daysOfSupply: number | null;
-    safetyStockDays: number | null;
-    safetyStockStatus: 'optimal' | 'critical' | 'lean' | 'excess' | null;
-    leadTimeDays: number;
-    forecastSumP10: number;
-    forecastSumP50: number;
-    forecastSumP90: number;
+    unitSellingPrice?: number;
+    projectedRevenue?: number;
+    pessimisticRevenue?: number;
+    optimisticRevenue?: number;
+    demandP10?: number;
+    demandP90?: number;
 }
 
 // ---------------------------------------------------------------------------
 // Sales & Inventory Operations Dashboard DTOs (/sales)
 // ---------------------------------------------------------------------------
 
+export interface ProjectedRevenueSummary {
+    projectedRevenue: number;          // P50 expected revenue
+    pessimisticRevenue: number;        // P10 lower bound revenue
+    optimisticRevenue: number;         // P90 upper bound revenue
+    baselineRevenue: number;           // Preceding 4-week actual fulfilled revenue
+    growthRatePct: number | null;      // ((P50 - baseline) / baseline) * 100
+    revenueVariance: number;           // Absolute currency difference (P50 - baseline)
+}
+
+export interface CategoryVariantStat {
+    sku: string;
+    variantName: string;
+    productName: string;
+    revenue: number;
+    units: number;
+    contributionPctOfCategory: number; // Share of its category's revenue (0 - 100)
+}
+
+export interface CategoryRevenueItem {
+    categoryId: number | null;
+    categoryName: string;
+    projectedRevenue: number;          // P50 forward revenue (₱)
+    projectedUnits: number;            // P50 forward volume
+    projectedContributionPct: number;  // Share of total projected revenue (0 - 100)
+    topProjectedVariant?: CategoryVariantStat | null;
+    leastProjectedVariant?: CategoryVariantStat | null;
+    projectedVariants?: CategoryVariantStat[]; // All variants ordered by revenue descending
+    actualRevenue: number;             // Preceding 28 days realized revenue (₱)
+    actualUnits: number;               // Preceding 28 days realized units
+    actualContributionPct: number;     // Share of total realized revenue (0 - 100)
+    topActualVariant?: CategoryVariantStat | null;
+    leastActualVariant?: CategoryVariantStat | null;
+    actualVariants?: CategoryVariantStat[];    // All variants ordered by revenue descending
+    growthRatePct: number | null;      // Growth rate % vs past 4W
+}
+
 export interface OperationalKpiSummary {
     totalInventoryValueAtCost: number;
     isCostComplete: boolean;
     missingCostVariationCount: number;
     missingCostUnits: number;
+    inventoryValueTrendPct?: number | null;
     quarterlyInventoryTurnover?: {
         periodLabel: string;
         periodStart: string;
@@ -67,7 +88,11 @@ export interface OperationalKpiSummary {
         isComplete: boolean;
         missingCostVariationCount: number;
         missingCostUnits: number;
+        turnoverVariance?: number | null;
+        previousQuarterLabel?: string | null;
     };
+    projectedRevenueSummary?: ProjectedRevenueSummary;
+    categoryRevenueContribution?: CategoryRevenueItem[];
 }
 
 
@@ -130,11 +155,6 @@ export interface ModelPrediction {
     updatedAt: string;
 }
 
-export interface SkuLevelMetrics {
-    skuMae: number | null;
-    skuRmse: number | null;
-}
-
 export type ProductPerformance = ProductPerformanceItem;
 export type PipelineRunStatus = GlobalReliabilityMetrics;
 
@@ -193,4 +213,5 @@ export interface ModelReliabilityAnalyticsResponse {
     stepCoverage: StepCoverageItem[];
     championWmapeTrend: ChampionWmapeTrendItem[];
     pipelineRuns: PipelineRunLogItem[];
+    lastCalculationTimestamp?: string | null;
 }

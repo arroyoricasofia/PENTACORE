@@ -9,6 +9,7 @@ export const ConfirmPurchaseOrderRequestSchema = z.object({
     warehouseId: z.uuid().optional(),
     discrepancies: z.array(ConfirmDiscrepancyReportSchema).optional(),
     attachmentIds: z.uuid().array().optional(),
+    receivedAt: z.coerce.date().nullable().optional(),
 });
 
 export type ConfirmPurchaseOrderRequest = z.infer<typeof ConfirmPurchaseOrderRequestSchema>;

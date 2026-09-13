@@ -579,3 +579,199 @@ $lg: 1024px;
     }
   }
 }
+
+// Supplier Performance Scorecard Styles
+.performanceSection {
+  .scorecardHeader {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+
+    .scorecardTitleGroup {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+
+      .scorecardBadgeIcon {
+        font-size: 1.1rem;
+        line-height: 1;
+      }
+    }
+  }
+
+  .scorecardContent {
+    padding: 1.25rem;
+  }
+
+  .metricsGrid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+
+    @media (max-width: $lg) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    @media (max-width: 640px) {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .metricCard {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    padding: 1.125rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 140px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+
+    &:hover {
+      border-color: #cbd5e1;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .metricCardHeader {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+
+      .metricLabel {
+        font-size: 0.75rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #475569;
+      }
+    }
+
+    .metricPrimary {
+      margin: 0.5rem 0;
+      display: flex;
+      align-items: baseline;
+
+      .metricValue {
+        font-size: 1.625rem;
+        font-weight: 700;
+        color: #0f172a;
+        line-height: 1.1;
+      }
+
+      .metricUnit {
+        font-size: 0.9rem;
+        font-weight: 500;
+        color: #64748b;
+        margin-left: 0.35rem;
+      }
+
+      .metricUnitSub {
+        font-size: 0.8rem;
+        font-weight: 500;
+        color: #16a34a;
+        margin-left: 0.45rem;
+      }
+    }
+
+    .metricSubDetails {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.8rem;
+      color: #64748b;
+      margin-top: auto;
+
+      .subDetailItem {
+        font-weight: 500;
+      }
+
+      .subDetailDivider {
+        color: #cbd5e1;
+      }
+    }
+
+    &.qualityCard {
+      .qualityBreakdownGrid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.25rem 0.5rem;
+        margin-top: auto;
+        font-size: 0.775rem;
+
+        .qualityBreakdownItem {
+          display: flex;
+          align-items: center;
+          gap: 0.25rem;
+          white-space: nowrap;
+
+          .bullet {
+            font-size: 0.85rem;
+            line-height: 1;
+
+            &.goodBullet {
+              color: #16a34a;
+            }
+            &.damagedBullet {
+              color: #dc2626;
+            }
+            &.semiDamagedBullet {
+              color: #f59e0b;
+            }
+            &.missingBullet {
+              color: #64748b;
+            }
+          }
+
+          .breakdownLabel {
+            color: #64748b;
+            font-weight: 500;
+          }
+
+          .breakdownValue {
+            color: #1e293b;
+            font-weight: 600;
+          }
+        }
+      }
+    }
+  }
+
+  .emptyScorecardState {
+    display: flex;
+    align-items: flex-start;
+    gap: 1rem;
+    padding: 1.25rem;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 8px;
+
+    .emptyStateIconBox {
+      font-size: 1.5rem;
+      color: #0284c7;
+      line-height: 1;
+      margin-top: 0.15rem;
+    }
+
+    .emptyStateContent {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+
+      .emptyStateTitle {
+        font-size: 0.925rem;
+        font-weight: 600;
+        color: #1e293b;
+        margin: 0;
+      }
+
+      .emptyStateDesc {
+        font-size: 0.825rem;
+        color: #64748b;
+        margin: 0;
+        line-height: 1.4;
+      }
+    }
+  }
+}
+

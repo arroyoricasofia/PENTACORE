@@ -181,6 +181,124 @@
         </div>
       </div>
 
+      <!-- Supplier Performance Scorecard -->
+      <div class="sectionCard performanceSection">
+        <div class="sectionHeaderRow">
+          <div class="sectionTitleWithIcon">
+            <div class="scorecardHeader">
+              <div class="scorecardTitleGroup">
+                <h2 class="sectionTitle">Supplier Performance Scorecard</h2>
+              </div>
+              @if (supplier?.metrics && supplier?.metrics?.completedOrdersCount! > 0) {
+                <p class="sectionSubtitle">
+                  Performance evaluated across {{ supplier?.metrics?.completedOrdersCount }} completed purchase {{ supplier?.metrics?.completedOrdersCount === 1 ? 'order' : 'orders' }} ({{ supplier?.metrics?.totalExpectedUnits | number }} units ordered)
+                </p>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="scorecardContent">
+          @if (supplier?.metrics && supplier?.metrics?.completedOrdersCount! > 0) {
+            <div class="metricsGrid">
+              <!-- Metric 1: Average Actual Lead Time -->
+              <div class="metricCard">
+                <div class="metricCardHeader">
+                  <span class="metricLabel">Average Lead Time</span>
+                </div>
+                <div class="metricPrimary">
+                  <span class="metricValue">{{ supplier?.metrics?.avgLeadTimeDays | number: '1.1-1' }}</span>
+                  <span class="metricUnit">{{ supplier?.metrics?.avgLeadTimeDays === 1 ? 'Day' : 'Days' }}</span>
+                </div>
+                <div class="metricSubDetails">
+                  <span class="subDetailItem">Min: {{ supplier?.metrics?.minLeadTimeDays | number: '1.1-1' }}d</span>
+                  <span class="subDetailDivider">•</span>
+                  <span class="subDetailItem">Max: {{ supplier?.metrics?.maxLeadTimeDays | number: '1.1-1' }}d</span>
+                </div>
+              </div>
+
+              <!-- Metric 2: Average Lead Time Deviation -->
+              <div class="metricCard">
+                <div class="metricCardHeader">
+                  <span class="metricLabel">Lead Time Deviation</span>
+                </div>
+                <div class="metricPrimary">
+                  <span class="metricValue">{{ formatDeviation(supplier?.metrics?.avgLeadTimeDeviationDays) }}</span>
+                  @if (supplier?.metrics?.avgLeadTimeDeviationDays !== undefined && supplier?.metrics?.avgLeadTimeDeviationDays !== null) {
+                    <span class="metricUnit">{{ formatDeviationUnit(supplier?.metrics?.avgLeadTimeDeviationDays) }}</span>
+                  }
+                </div>
+                <div class="metricSubDetails">
+                  <span class="subDetailItem">Min delay: {{ formatDelay(supplier?.metrics?.minDelayDays) }}</span>
+                  <span class="subDetailDivider">•</span>
+                  <span class="subDetailItem">Max delay: {{ formatDelay(supplier?.metrics?.maxDelayDays) }}</span>
+                </div>
+              </div>
+
+              <!-- Metric 3: On-Time Delivery Rate -->
+              <div class="metricCard">
+                <div class="metricCardHeader">
+                  <span class="metricLabel">On-Time Delivery Rate</span>
+                </div>
+                <div class="metricPrimary">
+                  <span class="metricValue">{{ supplier?.metrics?.onTimeDeliveryRate | number: '1.1-1' }}%</span>
+                </div>
+                <div class="metricSubDetails">
+                  <span class="subDetailItem">{{ supplier?.metrics?.onTimeOrdersCount }} of {{ supplier?.metrics?.completedOrdersCount }} on time</span>
+                  <span class="subDetailDivider">•</span>
+                  <span class="subDetailItem">{{ supplier?.metrics?.lateOrdersCount }} late {{ supplier?.metrics?.lateOrdersCount === 1 ? 'delivery' : 'deliveries' }}</span>
+                </div>
+              </div>
+
+              <!-- Metric 4: Quality & Fulfillment Accuracy -->
+              <div class="metricCard qualityCard">
+                <div class="metricCardHeader">
+                  <span class="metricLabel">Quality & Accuracy Rate</span>
+                </div>
+                <div class="metricPrimary">
+                  <span class="metricValue">{{ supplier?.metrics?.acceptedQualityRate | number: '1.1-1' }}%</span>
+                  <span class="metricUnit">Accepted</span>
+                </div>
+                <div class="qualityBreakdownGrid">
+                  <div class="qualityBreakdownItem">
+                    <span class="bullet goodBullet">•</span>
+                    <span class="breakdownLabel">Good:</span>
+                    <span class="breakdownValue">{{ supplier?.metrics?.goodUnitsCount | number }} units</span>
+                  </div>
+                  <div class="qualityBreakdownItem">
+                    <span class="bullet damagedBullet">•</span>
+                    <span class="breakdownLabel">Damaged:</span>
+                    <span class="breakdownValue">{{ supplier?.metrics?.damagedUnitsCount | number }} units</span>
+                  </div>
+                  <div class="qualityBreakdownItem">
+                    <span class="bullet semiDamagedBullet">•</span>
+                    <span class="breakdownLabel">Semi-Dmg:</span>
+                    <span class="breakdownValue">{{ supplier?.metrics?.semiDamagedUnitsCount | number }} units</span>
+                  </div>
+                  <div class="qualityBreakdownItem">
+                    <span class="bullet missingBullet">•</span>
+                    <span class="breakdownLabel">Missing:</span>
+                    <span class="breakdownValue">{{ supplier?.metrics?.missingUnitsCount | number }} units</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          } @else {
+            <div class="emptyScorecardState">
+              <div class="emptyStateIconBox">
+                <i class="pi pi-info-circle"></i>
+              </div>
+              <div class="emptyStateContent">
+                <h4 class="emptyStateTitle">New Supplier — No Completed Orders Yet</h4>
+                <p class="emptyStateDesc">
+                  Performance metrics (Lead Time, Deviation, On-Time Delivery, and Quality & Accuracy) will populate automatically once the first purchase order is received and confirmed at the warehouse.
+                </p>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+
       <div class="sectionCard productsSection">
         <div class="sectionHeaderRow">
           <div class="sectionTitleWithIcon">

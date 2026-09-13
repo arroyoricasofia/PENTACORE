@@ -15,6 +15,7 @@ export interface InventoryOrder {
     name: string
     expectedDeliveryDate: string
     completedAt: string | null
+    receivedAt?: string | null
     warehouseId: string
     note: string | null
     createdBy: string

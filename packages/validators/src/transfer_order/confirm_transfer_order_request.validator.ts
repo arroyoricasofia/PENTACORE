@@ -7,6 +7,7 @@ export const ConfirmTransferOrderRequestSchema = z.object({
     staff: z.string().array().default([]),
     discrepancies: z.array(ConfirmDiscrepancyReportSchema).optional(),
     attachmentIds: z.uuid().array().optional(),
+    receivedAt: z.coerce.date().nullable().optional(),
 });
 
 export type ConfirmTransferOrderRequest = z.infer<typeof ConfirmTransferOrderRequestSchema>;

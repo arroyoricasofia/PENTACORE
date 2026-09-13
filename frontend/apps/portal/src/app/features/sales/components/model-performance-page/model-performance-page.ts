@@ -60,17 +60,19 @@ export class ModelPerformancePage implements OnInit {
   pipelineRuns = signal<PipelineRunLogItem[]>([]);
 
 
-  filterStatus = '';
-  filterTrainingType = '';
-  filterStartDate = '';
-  filterEndDate = '';
+  lastCalculationTimestamp = signal<string | null>(null);
+
+  filterStatus = signal<string>('');
+  filterTrainingType = signal<string>('');
+  filterStartDate = signal<string>('');
+  filterEndDate = signal<string>('');
 
   activeFilterCount(): number {
     let count = 0;
-    if (this.filterStatus) count++;
-    if (this.filterTrainingType) count++;
-    if (this.filterStartDate) count++;
-    if (this.filterEndDate) count++;
+    if (this.filterStatus()) count++;
+    if (this.filterTrainingType()) count++;
+    if (this.filterStartDate()) count++;
+    if (this.filterEndDate()) count++;
     return count;
   }
 
@@ -83,6 +85,9 @@ export class ModelPerformancePage implements OnInit {
   });
 
   latestRunDate = computed(() => {
+    if (this.lastCalculationTimestamp()) {
+      return this.lastCalculationTimestamp();
+    }
     const runs = this.pipelineRuns();
     if (runs.length > 0 && runs[0].startedAt) {
       return runs[0].startedAt;
@@ -114,9 +119,24 @@ export class ModelPerformancePage implements OnInit {
     return {
       tooltip: {
         trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        padding: [10, 14],
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
         formatter: (params: unknown) => {
           const p = (Array.isArray(params) ? params[0] : params) as { name: string; value?: number };
-          return `${p.name}<br/>Coverage: <b>${p.value?.toFixed(1)}%</b>`;
+          const val = p.value != null ? `${p.value.toFixed(1)}%` : '—';
+
+          return `
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">${p.name}</div>
+            <div style="font-size: 12px; color: #475569;">
+              <span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:#2563eb;"></span>
+              Coverage Rate: <strong style="color: #0f172a;">${val}</strong>
+            </div>
+          `;
         },
       },
       grid: { left: '4%', right: '5%', bottom: '14%', top: '14%', containLabel: true },
@@ -148,7 +168,17 @@ export class ModelPerformancePage implements OnInit {
           data: values.map(v => ({
             value: v,
             itemStyle: {
-              color: v >= 80 && v <= 90 ? '#22c55e' : v >= 70 ? '#f59e0b' : '#ef4444',
+              color: {
+                type: 'linear',
+                x: 0,
+                y: 0,
+                x2: 0,
+                y2: 1,
+                colorStops: [
+                  { offset: 0, color: '#3b82f6' }, // Blue 500
+                  { offset: 1, color: '#1d4ed8' }, // Blue 700
+                ],
+              },
               borderRadius: [4, 4, 0, 0],
             },
           })),
@@ -195,9 +225,26 @@ export class ModelPerformancePage implements OnInit {
     return {
       tooltip: {
         trigger: 'axis',
+        axisPointer: { type: 'line', lineStyle: { color: '#cbd5e1', type: 'dashed' } },
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        padding: [10, 14],
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
         formatter: (params: unknown) => {
           const p = (Array.isArray(params) ? params[0] : params) as { name: string; value?: number; dataIndex: number };
-          return `${trend[p.dataIndex]?.modelVersion ?? p.name}<br/>wMAPE: <b>${p.value?.toFixed(2)}%</b>`;
+          const item = trend[p.dataIndex];
+          const val = p.value != null ? `${p.value.toFixed(2)}%` : '—';
+
+          return `
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">${item?.modelVersion ?? p.name}</div>
+            ${item?.promotedAt ? `<div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">Promoted: ${new Date(item.promotedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</div>` : ''}
+            <div style="font-size: 12px; color: #475569;">
+              <span style="display:inline-block;margin-right:6px;border-radius:10px;width:10px;height:10px;background-color:#6366f1;"></span>
+              Validation wMAPE: <strong style="color: #0f172a;">${val}</strong>
+            </div>
+          `;
         },
       },
       grid: { left: '4%', right: '5%', bottom: '14%', top: '14%', containLabel: true },
@@ -267,13 +314,24 @@ export class ModelPerformancePage implements OnInit {
     this.loadAnalytics();
   }
 
+  private filterDebounceTimer: ReturnType<typeof setTimeout> | null = null;
+
+  onFilterChange(): void {
+    if (this.filterDebounceTimer) {
+      clearTimeout(this.filterDebounceTimer);
+    }
+    this.filterDebounceTimer = setTimeout(() => {
+      this.loadAnalytics();
+    }, 150);
+  }
+
   loadAnalytics(): void {
     this.isLoading.set(true);
     const query = {
-      status: this.filterStatus || undefined,
-      trainingType: this.filterTrainingType || undefined,
-      startDate: this.filterStartDate || undefined,
-      endDate: this.filterEndDate || undefined,
+      status: this.filterStatus() || undefined,
+      trainingType: this.filterTrainingType() || undefined,
+      startDate: this.filterStartDate() || undefined,
+      endDate: this.filterEndDate() || undefined,
     };
 
     this.salesApi.getModelReliabilityAnalytics(query).subscribe({
@@ -282,6 +340,9 @@ export class ModelPerformancePage implements OnInit {
         this.stepCoverage.set(data.stepCoverage);
         this.championWmapeTrend.set(data.championWmapeTrend);
         this.pipelineRuns.set(data.pipelineRuns);
+        if (data.lastCalculationTimestamp !== undefined) {
+          this.lastCalculationTimestamp.set(data.lastCalculationTimestamp);
+        }
         this.currentPage.set(0);
         this.isLoading.set(false);
       },
@@ -291,15 +352,11 @@ export class ModelPerformancePage implements OnInit {
     });
   }
 
-  applyFilters(): void {
-    this.loadAnalytics();
-  }
-
   resetFilters(): void {
-    this.filterStatus = '';
-    this.filterTrainingType = '';
-    this.filterStartDate = '';
-    this.filterEndDate = '';
+    this.filterStatus.set('');
+    this.filterTrainingType.set('');
+    this.filterStartDate.set('');
+    this.filterEndDate.set('');
     this.loadAnalytics();
   }
 

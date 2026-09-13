@@ -35,7 +35,8 @@
   } @else {
     <div class="stats-row">
 
-      <div class="stat-card">
+      <!-- 1. wMAPE -->
+      <div class="stat-card stat-card--wmape">
         <div class="stat-card__body">
           <span class="stat-card__label">
             wMAPE
@@ -43,19 +44,23 @@
                [pTooltip]="wmapeTooltip"
                tooltipPosition="top"></i>
           </span>
-          <span class="stat-card__value" [class]="getWmapeClass(championMetrics()?.wmape ?? null)">
-            @if (championMetrics()?.wmape !== null && championMetrics()?.wmape !== undefined) {
-              {{ championMetrics()!.wmape!.toFixed(2) }}%
-            } @else {
-              —
-            }
-          </span>
-          <span class="stat-card__meta">Target &lt; 20%</span>
+          <div class="stat-card__primary-metric">
+            <span class="stat-card__value" [class]="getWmapeClass(championMetrics()?.wmape ?? null)">
+              @if (championMetrics()?.wmape !== null && championMetrics()?.wmape !== undefined) {
+                {{ championMetrics()!.wmape!.toFixed(2) }}%
+              } @else {
+                —
+              }
+            </span>
+          </div>
+          <div class="stat-card__meta-row">
+            <span class="stat-card__subtitle">Target &lt; 20%</span>
+          </div>
         </div>
       </div>
 
-
-      <div class="stat-card">
+      <!-- 2. Coverage Rate (PICP) -->
+      <div class="stat-card stat-card--coverage">
         <div class="stat-card__body">
           <span class="stat-card__label">
             Coverage Rate (PICP)
@@ -63,19 +68,23 @@
                [pTooltip]="picpTooltip"
                tooltipPosition="top"></i>
           </span>
-          <span class="stat-card__value" [class]="getCoverageClass(championMetrics()?.coverageRate ?? null)">
-            @if (championMetrics()?.coverageRate !== null && championMetrics()?.coverageRate !== undefined) {
-              {{ championMetrics()!.coverageRate!.toFixed(1) }}%
-            } @else {
-              —
-            }
-          </span>
-          <span class="stat-card__meta">Target 80% – 90%</span>
+          <div class="stat-card__primary-metric">
+            <span class="stat-card__value" [class]="getCoverageClass(championMetrics()?.coverageRate ?? null)">
+              @if (championMetrics()?.coverageRate !== null && championMetrics()?.coverageRate !== undefined) {
+                {{ championMetrics()!.coverageRate!.toFixed(1) }}%
+              } @else {
+                —
+              }
+            </span>
+          </div>
+          <div class="stat-card__meta-row">
+            <span class="stat-card__subtitle">Target 80% – 90%</span>
+          </div>
         </div>
       </div>
 
-
-      <div class="stat-card">
+      <!-- 3. Pinball Loss -->
+      <div class="stat-card stat-card--pinball">
         <div class="stat-card__body">
           <span class="stat-card__label">
             Pinball Loss
@@ -83,14 +92,18 @@
                [pTooltip]="pinballTooltip"
                tooltipPosition="top"></i>
           </span>
-          <span class="stat-card__value" [class]="getPinballClass(championMetrics()?.pinballLoss ?? null)">
-            @if (championMetrics()?.pinballLoss !== null && championMetrics()?.pinballLoss !== undefined) {
-              {{ championMetrics()!.pinballLoss!.toFixed(4) }}
-            } @else {
-              —
-            }
-          </span>
-          <span class="stat-card__meta">Target &lt; 1.5</span>
+          <div class="stat-card__primary-metric">
+            <span class="stat-card__value" [class]="getPinballClass(championMetrics()?.pinballLoss ?? null)">
+              @if (championMetrics()?.pinballLoss !== null && championMetrics()?.pinballLoss !== undefined) {
+                {{ championMetrics()!.pinballLoss!.toFixed(4) }}
+              } @else {
+                —
+              }
+            </span>
+          </div>
+          <div class="stat-card__meta-row">
+            <span class="stat-card__subtitle">Target &lt; 1.5</span>
+          </div>
         </div>
       </div>
     </div>
@@ -154,80 +167,126 @@
 
       <div class="log-header-actions">
         <p-button
-          [label]="activeFilterCount() > 0 ? 'Filter Options (' + activeFilterCount() + ')' : 'Filter Options'"
+          id="table-filter-btn"
           icon="pi pi-filter"
-          [outlined]="true"
-          severity="secondary"
-          size="small"
+          [label]="activeFilterCount() > 0 ? 'Filter (' + activeFilterCount() + ')' : 'Filter'"
+          [severity]="activeFilterCount() > 0 ? 'primary' : 'secondary'"
+          [outlined]="activeFilterCount() === 0"
           (click)="filterOp.toggle($event)"
         ></p-button>
       </div>
 
-
+      <!-- Filter Popover -->
       <p-popover #filterOp>
         <div class="filter-popover-content">
           <div class="filter-popover-header">
-            <span>Filter Pipeline Runs</span>
+            <div class="filter-header-title">
+              <i class="pi pi-sliders-h"></i>
+              <span>Filter Pipeline Runs</span>
+            </div>
+            @if (activeFilterCount() > 0) {
+              <span class="filter-badge">{{ activeFilterCount() }} active</span>
+            }
           </div>
 
+          <!-- Status Filter -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="filterStatus">Status</label>
+            <label class="filter-field-label" for="filterStatus">
+              <span class="label-text">Status</span>
+              <span class="label-desc">Execution state</span>
+            </label>
             <p-select
               id="filterStatus"
               inputId="filterStatus-input"
               [options]="statusOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="All Status"
-              [(ngModel)]="filterStatus"
+              [ngModel]="filterStatus()"
+              (ngModelChange)="filterStatus.set($event); onFilterChange()"
               [style]="{ width: '100%' }"
-            ></p-select>
+            >
+              <ng-template #selectedItem let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-check-circle select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-check-circle select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+            </p-select>
           </div>
 
+          <!-- Training Mode Filter -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="filterTrainingType">Training Mode</label>
+            <label class="filter-field-label" for="filterTrainingType">
+              <span class="label-text">Training Mode</span>
+              <span class="label-desc">Pipeline execution type</span>
+            </label>
             <p-select
               id="filterTrainingType"
               inputId="filterTrainingType-input"
               [options]="modeOptions"
               optionLabel="label"
               optionValue="value"
-              placeholder="All Modes"
-              [(ngModel)]="filterTrainingType"
+              [ngModel]="filterTrainingType()"
+              (ngModelChange)="filterTrainingType.set($event); onFilterChange()"
               [style]="{ width: '100%' }"
-            ></p-select>
+            >
+              <ng-template #selectedItem let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-cog select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-cog select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+            </p-select>
           </div>
 
+          <!-- Date Range: From Date -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="filterStartDate">From Date</label>
+            <label class="filter-field-label" for="filterStartDate">
+              <span class="label-text">From Date</span>
+              <span class="label-desc">Start of execution window</span>
+            </label>
             <input pInputText
                    id="filterStartDate"
                    type="date"
                    class="filter-date-input"
-                   [(ngModel)]="filterStartDate" />
+                   [ngModel]="filterStartDate()"
+                   (ngModelChange)="filterStartDate.set($event); onFilterChange()" />
           </div>
 
+          <!-- Date Range: To Date -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="filterEndDate">To Date</label>
+            <label class="filter-field-label" for="filterEndDate">
+              <span class="label-text">To Date</span>
+              <span class="label-desc">End of execution window</span>
+            </label>
             <input pInputText
                    id="filterEndDate"
                    type="date"
                    class="filter-date-input"
-                   [(ngModel)]="filterEndDate" />
+                   [ngModel]="filterEndDate()"
+                   (ngModelChange)="filterEndDate.set($event); onFilterChange()" />
           </div>
 
           <div class="filter-popover-actions">
             <p-button
-              label="Reset"
+              label="Reset Filters"
               severity="secondary"
               [outlined]="true"
               size="small"
-              (click)="resetFilters(); filterOp.hide()"
-            ></p-button>
-            <p-button
-              label="Apply"
-              size="small"
-              (click)="applyFilters(); filterOp.hide()"
+              [disabled]="activeFilterCount() === 0"
+              (click)="resetFilters()"
             ></p-button>
           </div>
         </div>

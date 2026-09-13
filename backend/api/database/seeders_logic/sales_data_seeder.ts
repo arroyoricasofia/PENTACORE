@@ -26,6 +26,8 @@ import {
   InventoryReportTime,
   StockSourceType,
   DeliveryMethod,
+  PurchaseOrderType,
+  PurchaseRequisitionStatus,
 } from '@pentacore/models'
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -174,6 +176,12 @@ export default class SalesDataSeeder extends BaseSeeder {
     if (customers.length === 0 || variations.length === 0 || warehouses.length === 0) {
       console.log('SalesDataSeeder: Missing customers, variations, or warehouses — skipping.')
       return
+    }
+
+    const wpRows = await db.from('warehouse_prices').select('variation_id', 'warehouse_id', 'price')
+    const warehousePriceMap = new Map<string, number>()
+    for (const r of wpRows) {
+      warehousePriceMap.set(`${r.variation_id}|${r.warehouse_id}`, Number(r.price))
     }
 
     // Pick one employee/admin user as the "system" actor for POs / releases
@@ -375,6 +383,9 @@ export default class SalesDataSeeder extends BaseSeeder {
     const inventoryOrderRows: object[] = []
     const inventoryOrderItemRows: object[] = []
     const inventoryOrderStaffRows: object[] = []
+    const purchaseRequisitionRows: object[] = []
+    const purchaseRequisitionItemRows: object[] = []
+    const purchaseOrderRows: object[] = []
     const warehouseStockBatchRows: object[] = []
     const stockMovementRows: object[] = []
     const snapshotRows: object[] = []
@@ -545,11 +556,12 @@ export default class SalesDataSeeder extends BaseSeeder {
           if (wsEntry) wsEntry.good = newQty
 
           // Determine unit price
+          const whPrice = warehousePriceMap.get(`${sku.variationId}|${wh.id}`) ?? 0
           const customPrice = discountMap[`${customer.id}|${sku.variationId}`]
-          const basePrice = customPrice ?? sku.srp
+          const basePrice = customPrice ?? whPrice
           const unitPrice = Number.parseFloat((basePrice * (1 - discount)).toFixed(2))
           const itemSubtotal = Number.parseFloat((unitPrice * sales).toFixed(2))
-          const itemDiscountTotal = Number.parseFloat(((sku.srp - unitPrice) * sales).toFixed(2))
+          const itemDiscountTotal = Number.parseFloat(((whPrice - unitPrice) * sales).toFixed(2))
 
           orderSubtotal += itemSubtotal
           orderDiscountTotal += itemDiscountTotal
@@ -787,6 +799,9 @@ export default class SalesDataSeeder extends BaseSeeder {
             const isArrivingAfterSimEnd = deliveryDate > simEnd.plus({ days: 1 })
 
             const inventoryOrderId = randomUUID()
+            const requisitionId = randomUUID()
+            const pallets = Math.max(1, Math.ceil(orderQty / 50))
+            const totalAmount = orderQty * chosenSupplier.price
 
             if (!isArrivingAfterSimEnd) {
               // Historical completed PO
@@ -797,14 +812,15 @@ export default class SalesDataSeeder extends BaseSeeder {
                 status: InventoryOrderStatus.COMPLETED,
                 expected_delivery_date: deliveryDate.toJSDate(),
                 completed_at: deliveryDate.set({ hour: 10 }).toJSDate(),
+                received_at: deliveryDate.set({ hour: 10 }).toJSDate(),
                 warehouse_id: wh.id,
                 note: null,
                 created_by: systemUser.id,
                 verified_by: systemUser.id,
                 receiving_status: ReceivingStatus.FULL,
-                expected_pallets: null,
+                expected_pallets: pallets,
                 expected_containers: null,
-                received_pallets: null,
+                received_pallets: pallets,
                 created_at: currentDate.set({ hour: 8 }).toJSDate(),
                 updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
               })
@@ -825,6 +841,40 @@ export default class SalesDataSeeder extends BaseSeeder {
                 inventory_order_id: inventoryOrderId,
                 user_id: systemUser.id,
                 created_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              // Purchase Requisition & Purchase Order records linking to supplier
+              purchaseRequisitionRows.push({
+                id: requisitionId,
+                name: `PR-${inventoryOrderId.slice(0, 8).toUpperCase()}`,
+                warehouse_id: wh.id,
+                created_by: systemUser.id,
+                note: null,
+                status: PurchaseRequisitionStatus.COMPLETED,
+                supplier_id: chosenSupplier.supplierId,
+                type: PurchaseOrderType.GENERAL_PURCHASE,
+                pallets,
+                total_amount: totalAmount,
+                expected_delivery_date: deliveryDate.toJSDate(),
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
+              })
+
+              purchaseRequisitionItemRows.push({
+                purchase_requisition_id: requisitionId,
+                variation_id: sku.variationId,
+                amount: orderQty,
+                price: chosenSupplier.price,
+              })
+
+              purchaseOrderRows.push({
+                inventory_order_id: inventoryOrderId,
+                purchase_requisition_id: requisitionId,
+                supplier_id: chosenSupplier.supplierId,
+                type: PurchaseOrderType.GENERAL_PURCHASE,
+                pallets,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: deliveryDate.set({ hour: 10 }).toJSDate(),
               })
 
               // Register pending PO so it lands on delivery day
@@ -851,7 +901,7 @@ export default class SalesDataSeeder extends BaseSeeder {
                 created_by: systemUser.id,
                 verified_by: null,
                 receiving_status: null,
-                expected_pallets: null,
+                expected_pallets: pallets,
                 expected_containers: null,
                 received_pallets: null,
                 created_at: currentDate.set({ hour: 8 }).toJSDate(),
@@ -874,6 +924,40 @@ export default class SalesDataSeeder extends BaseSeeder {
                 inventory_order_id: inventoryOrderId,
                 user_id: systemUser.id,
                 created_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              // Purchase Requisition & Purchase Order records linking to supplier
+              purchaseRequisitionRows.push({
+                id: requisitionId,
+                name: `PR-${inventoryOrderId.slice(0, 8).toUpperCase()}`,
+                warehouse_id: wh.id,
+                created_by: systemUser.id,
+                note: null,
+                status: PurchaseRequisitionStatus.PENDING,
+                supplier_id: chosenSupplier.supplierId,
+                type: PurchaseOrderType.GENERAL_PURCHASE,
+                pallets,
+                total_amount: totalAmount,
+                expected_delivery_date: deliveryDate.toJSDate(),
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: currentDate.set({ hour: 8 }).toJSDate(),
+              })
+
+              purchaseRequisitionItemRows.push({
+                purchase_requisition_id: requisitionId,
+                variation_id: sku.variationId,
+                amount: orderQty,
+                price: chosenSupplier.price,
+              })
+
+              purchaseOrderRows.push({
+                inventory_order_id: inventoryOrderId,
+                purchase_requisition_id: requisitionId,
+                supplier_id: chosenSupplier.supplierId,
+                type: PurchaseOrderType.GENERAL_PURCHASE,
+                pallets,
+                created_at: currentDate.set({ hour: 8 }).toJSDate(),
+                updated_at: currentDate.set({ hour: 8 }).toJSDate(),
               })
 
               // Register in pendingPOs so inventory position (IP) calculation remains accurate
@@ -905,6 +989,9 @@ export default class SalesDataSeeder extends BaseSeeder {
     console.log(`  inventory_orders: ${inventoryOrderRows.length}`)
     console.log(`  inventory_order_items: ${inventoryOrderItemRows.length}`)
     console.log(`  inventory_order_staffs: ${inventoryOrderStaffRows.length}`)
+    console.log(`  purchase_requisitions: ${purchaseRequisitionRows.length}`)
+    console.log(`  purchase_requisition_items: ${purchaseRequisitionItemRows.length}`)
+    console.log(`  purchase_orders: ${purchaseOrderRows.length}`)
     console.log(`  warehouse_stock_batches: ${warehouseStockBatchRows.length}`)
     console.log(`  stock_movements: ${stockMovementRows.length}`)
     console.log(`  inventory_snapshots: ${snapshotRows.length}`)
@@ -976,6 +1063,15 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     await bulkInsert('inventory_order_items', inventoryOrderItemRows)
     console.log('  ✓ inventory_order_items')
+
+    await bulkInsert('purchase_requisitions', purchaseRequisitionRows)
+    console.log('  ✓ purchase_requisitions')
+
+    await bulkInsert('purchase_requisition_items', purchaseRequisitionItemRows)
+    console.log('  ✓ purchase_requisition_items')
+
+    await bulkInsert('purchase_orders', purchaseOrderRows)
+    console.log('  ✓ purchase_orders')
 
     // Persist the seeded order-item -> receipt allocation used by each fulfilled sale.
     // The seeded simulation already reduces stock deterministically; this records the

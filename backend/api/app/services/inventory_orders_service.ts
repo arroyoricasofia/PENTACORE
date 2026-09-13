@@ -109,7 +109,9 @@ export default class InventoryOrdersService {
     try {
       const orders = await query
         .preload('warehouse')
-        .preload('purchaseOrder')
+        .preload('purchaseOrder', (poQuery) => {
+          poQuery.preload('supplier')
+        })
         .preload('transferOrder', (toQuery) => {
           toQuery.preload('fromWarehouse')
         })
@@ -317,7 +319,8 @@ export default class InventoryOrdersService {
     actor?: User,
     ctx?: HttpContext,
     discrepancies?: ConfirmDiscrepancyReport[],
-    attachmentIds?: string[]
+    attachmentIds?: string[],
+    receivedAt?: Date | string | null
   ) {
     const startedAt = Date.now()
     const ownsTransaction = !transaction
@@ -594,6 +597,14 @@ export default class InventoryOrdersService {
 
       order.useTransaction(trx).receivingStatus = receivingStatus
       order.useTransaction(trx).status = InventoryOrderStatus.RECEIVED
+      if (receivedAt) {
+        order.useTransaction(trx).receivedAt =
+          receivedAt instanceof Date
+            ? DateTime.fromJSDate(receivedAt)
+            : DateTime.fromISO(receivedAt)
+      } else {
+        order.useTransaction(trx).receivedAt = DateTime.now()
+      }
       await order.save()
 
       if (attachmentIds && attachmentIds.length > 0) {
@@ -670,7 +681,9 @@ export default class InventoryOrdersService {
       })
 
       logger.info(`[getInventoryOrder] Items loaded, loading purchaseOrder...`)
-      await order.load('purchaseOrder')
+      await order.load('purchaseOrder', (poQuery) => {
+        poQuery.preload('supplier')
+      })
 
       logger.info(`[getInventoryOrder] purchaseOrder loaded, loading transferOrder...`)
       await order.load('transferOrder', (toQuery) => {

@@ -41,6 +41,10 @@ export default class PurchaseRequisitionsService {
     const query = PurchaseRequisition.query()
       .preload('creator')
       .preload('warehouse')
+      .preload('supplier')
+      .preload('purchaseOrder', (poQuery) => {
+        poQuery.preload('supplier')
+      })
       .orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'completed' THEN 1 ELSE 2 END")
       .orderBy('createdAt', 'desc')
 
@@ -118,6 +122,7 @@ export default class PurchaseRequisitionsService {
       .preload('warehouse')
       .preload('supplier')
       .preload('purchaseOrder', (poQuery) => {
+        poQuery.preload('supplier')
         poQuery.preload('inventoryOrder', (ioQuery) => {
           ioQuery.preload('items')
           ioQuery.preload('creator')

@@ -65,7 +65,13 @@
             />
           </div>
         } @else {
-          <span class="formValue">{{ getSupplierName() }}</span>
+          @if (getSupplierId()) {
+            <a class="formValue supplierLink" [routerLink]="['/suppliers', getSupplierId()]">
+              {{ getSupplierName() }}
+            </a>
+          } @else {
+            <span class="formValue">{{ getSupplierName() }}</span>
+          }
         }
       </div>
 
@@ -329,6 +335,19 @@
         </div>
 
         <div class="detailsGrid">
+          <div class="detailRow">
+            <span class="detailLabel">Supplier:</span>
+            <div class="field-wrap w-full">
+              @if (getSupplierId()) {
+                <a class="viewValue supplierLink" [routerLink]="['/suppliers', getSupplierId()]">
+                  {{ getSupplierName() }}
+                </a>
+              } @else {
+                <span class="viewValue">{{ getSupplierName() }}</span>
+              }
+            </div>
+          </div>
+
           <div class="detailRow">
             <span class="detailLabel">
               {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference #:' }}

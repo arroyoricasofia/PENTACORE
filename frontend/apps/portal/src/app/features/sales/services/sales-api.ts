@@ -7,7 +7,6 @@ import {
   ModelPrediction,
   GlobalReliabilityMetrics,
   HistoricalDemandPoint,
-  SkuLevelMetrics,
   ProductChartData,
   ModelReliabilityAnalyticsResponse,
   PipelineRunLogQuery,
@@ -53,13 +52,6 @@ export class SalesApiService {
     });
   }
 
-  getSkuMetrics(skuId: string, storeId?: string): Observable<SkuLevelMetrics> {
-    const httpParams = createParams({ skuId, storeId });
-    return this.http.get<SkuLevelMetrics>(`${this.base}/sku-metrics`, {
-      params: httpParams,
-    });
-  }
-
   updateStockLevels(params: UpdateStockLevelsRequest): Observable<{ message: string }> {
     return this.http.put<{ message: string }>(`${this.base}/stock-levels`, params);
   }
@@ -88,6 +80,9 @@ export class SalesApiService {
     warehouseId: string;
     quarter?: number;
     year?: number;
+    startDate?: string;
+    endDate?: string;
+    format?: 'pdf' | 'csv';
   }): Observable<Blob> {
     const httpParams = createParams(params);
     return this.http.get(`${this.base}/reports/quarterly-sales`, {

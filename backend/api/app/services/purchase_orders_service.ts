@@ -107,6 +107,8 @@ export default class PurchaseOrdersService {
         {
           inventoryOrderId: order.id,
           purchaseRequisitionId: request.purchaseRequisitionId,
+          supplierId: requisition.supplierId,
+          pallets: requisition.pallets,
           type: requisition.type,
         },
         { client: trx }
@@ -370,7 +372,8 @@ export default class PurchaseOrdersService {
         undefined,
         undefined,
         request.discrepancies,
-        request.attachmentIds
+        request.attachmentIds,
+        request.receivedAt
       )
 
       logger.info('Purchase order confirm inventory sync completed', {
