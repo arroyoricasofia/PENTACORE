@@ -141,13 +141,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: nowrap;
   gap: 1rem;
   margin-top: 1rem;
+  white-space: nowrap;
 
   .page-indicator {
     font-size: 0.875rem;
     font-weight: 600;
     color: var(--p-grey-500, #6b7280);
+    white-space: nowrap;
   }
 }
 

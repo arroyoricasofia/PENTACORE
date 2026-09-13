@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectorRef, effect, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectorRef, effect, untracked, PLATFORM_ID, HostListener } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -41,6 +41,7 @@ export class OrdersPage implements OnInit {
   protected brandThemeService = inject(BrandThemeService);
   private scrollService = inject(StoreScrollService);
   private cdr = inject(ChangeDetectorRef);
+  private platformId = inject(PLATFORM_ID);
 
   orders: CustomerOrder[] = [];
   loading = true;
@@ -51,6 +52,18 @@ export class OrdersPage implements OnInit {
   lastPage = 1;
   totalItemsCount = 0;
   rows = 10;
+  pageLinkSize = 5;
+
+  @HostListener('window:resize')
+  onResize() {
+    this.updatePageLinkSize();
+  }
+
+  private updatePageLinkSize() {
+    if (isPlatformBrowser(this.platformId)) {
+      this.pageLinkSize = window.innerWidth < 640 ? 3 : 5;
+    }
+  }
 
   selectedStatus: CustomerOrderStatus | null = null;
   statusOptions = [
@@ -81,6 +94,7 @@ export class OrdersPage implements OnInit {
   }
 
   ngOnInit() {
+    this.updatePageLinkSize();
     this.titleService.setTitle(`Order History | ${this.brandThemeService.companyName()}`);
   }
 

@@ -20,6 +20,8 @@ import {
   ProductPerformanceItem,
   ProductChartData,
   OperationalKpiSummary,
+  CategoryRevenueItem,
+  CategoryVariantStat,
 } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
@@ -80,18 +82,26 @@ export class SalesPage implements OnInit {
   // ── Export Report state ──────────────────────────────────────────────
   isExportDownloading = signal(false);
   exportSelectedWarehouseId = signal<string | undefined>(undefined);
+  exportMode = signal<'quarter' | 'custom'>('quarter');
+  exportFormat = signal<'pdf' | 'csv'>('pdf');
   exportSelectedQuarter = signal<{ quarter: number; year: number } | undefined>(undefined);
+  exportStartDate = signal<Date | undefined>(undefined);
+  exportEndDate = signal<Date | undefined>(undefined);
+  readonly maxExportDate = new Date();
 
   get exportQuarterOptions(): { label: string; value: { quarter: number; year: number } }[] {
     const options: { label: string; value: { quarter: number; year: number } }[] = [];
     const now = new Date();
     const currentQuarter = Math.ceil((now.getMonth() + 1) / 3);
     const currentYear = now.getFullYear();
-    // Offer the last 4 completed quarters, sorted from oldest to newest
-    for (let i = 4; i >= 1; i--) {
+    // Offer the last 4 completed quarters, sorted from newest to oldest
+    for (let i = 1; i <= 4; i++) {
       let q = currentQuarter - i;
       let y = currentYear;
-      if (q <= 0) { q += 4; y -= 1; }
+      while (q <= 0) {
+        q += 4;
+        y -= 1;
+      }
       const starts = [null, 'Jan 1', 'Apr 1', 'Jul 1', 'Oct 1'];
       const ends = [null, 'Mar 31', 'Jun 30', 'Sep 30', 'Dec 31'];
       options.push({
@@ -226,55 +236,452 @@ export class SalesPage implements OnInit {
   ];
   selectedRiskFilter = signal<RiskStatusFilter>('All Risk Status');
 
-  abcxyzOptions = [
-    { label: 'All ABC/XYZ Classes', value: 'All' },
+  abcOptions = [
+    { label: 'All ABC Classes', value: 'All' },
     { label: 'A Class', value: 'A' },
     { label: 'B Class', value: 'B' },
     { label: 'C Class', value: 'C' },
+  ];
+  selectedAbcFilter = signal<'All' | 'A' | 'B' | 'C'>('All');
+
+  xyzOptions = [
+    { label: 'All XYZ Classes', value: 'All' },
     { label: 'X Class', value: 'X' },
     { label: 'Y Class', value: 'Y' },
     { label: 'Z Class', value: 'Z' },
   ];
-  selectedAbcxyzFilter = signal<string>('All');
+  selectedXyzFilter = signal<'All' | 'X' | 'Y' | 'Z'>('All');
 
   currentPage = signal(0);
   rowsPerPage = 8;
   searchQuery = signal('');
 
+  sortOptions: { label: string; value: 'none' | 'dos-desc' | 'dos-asc' | 'demand-desc' | 'demand-asc' }[] = [
+    { label: 'None (Default)', value: 'none' },
+    { label: 'Days of Supply (high to low)', value: 'dos-desc' },
+    { label: 'Days of Supply (low to high)', value: 'dos-asc' },
+    { label: 'Total Next 4Wk Demand (high to low)', value: 'demand-desc' },
+    { label: 'Total Next 4Wk Demand (low to high)', value: 'demand-asc' },
+  ];
+
+  selectedSortOption = signal<'none' | 'dos-desc' | 'dos-asc' | 'demand-desc' | 'demand-asc'>('none');
+  sortField = signal<'skuDaysOfSupply' | 'totalNext4WkDemand' | null>(null);
+  sortOrder = signal<'asc' | 'desc' | null>(null);
+
+  onSortOptionChange(val: 'none' | 'dos-desc' | 'dos-asc' | 'demand-desc' | 'demand-asc'): void {
+    this.selectedSortOption.set(val);
+    switch (val) {
+      case 'dos-desc':
+        this.sortField.set('skuDaysOfSupply');
+        this.sortOrder.set('desc');
+        break;
+      case 'dos-asc':
+        this.sortField.set('skuDaysOfSupply');
+        this.sortOrder.set('asc');
+        break;
+      case 'demand-desc':
+        this.sortField.set('totalNext4WkDemand');
+        this.sortOrder.set('desc');
+        break;
+      case 'demand-asc':
+        this.sortField.set('totalNext4WkDemand');
+        this.sortOrder.set('asc');
+        break;
+      default:
+        this.sortField.set(null);
+        this.sortOrder.set(null);
+        break;
+    }
+    this.currentPage.set(0);
+  }
+
   filteredProducts = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
     const risk = this.selectedRiskFilter();
-    const abcxyz = this.selectedAbcxyzFilter();
+    const abc = this.selectedAbcFilter();
+    const xyz = this.selectedXyzFilter();
+
     return this.products().filter(p => {
       const matchesSearch =
         !query ||
         p.sku.toLowerCase().includes(query) ||
         (p.productName && p.productName.toLowerCase().includes(query)) ||
         (p.variantName && p.variantName.toLowerCase().includes(query));
+
       const matchesRisk = risk === 'All Risk Status' || p.riskStatus === risk;
-      const matchesAbcxyz =
-        abcxyz === 'All' ||
-        (p.abcxyz &&
-          (abcxyz === 'A' || abcxyz === 'B' || abcxyz === 'C'
-            ? p.abcxyz.startsWith(abcxyz)
-            : p.abcxyz.endsWith(abcxyz)));
-      return matchesSearch && matchesRisk && matchesAbcxyz;
+
+      const itemAbc = p.abcxyz ? p.abcxyz.charAt(0) : '';
+      const itemXyz = p.abcxyz ? p.abcxyz.charAt(1) : '';
+
+      const matchesAbc = abc === 'All' || itemAbc === abc;
+      const matchesXyz = xyz === 'All' || itemXyz === xyz;
+
+      return matchesSearch && matchesRisk && matchesAbc && matchesXyz;
+    });
+  });
+
+  filteredAndSortedProducts = computed(() => {
+    const list = [...this.filteredProducts()];
+    const field = this.sortField();
+    const order = this.sortOrder();
+
+    if (!field || !order) return list;
+
+    return list.sort((a, b) => {
+      if (field === 'skuDaysOfSupply') {
+        // Null / undefined values always sort to the end
+        const aVal = a.skuDaysOfSupply;
+        const bVal = b.skuDaysOfSupply;
+        if (aVal === null || aVal === undefined) return 1;
+        if (bVal === null || bVal === undefined) return -1;
+        return order === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+      if (field === 'totalNext4WkDemand') {
+        const aVal = a.totalNext4WkDemand ?? 0;
+        const bVal = b.totalNext4WkDemand ?? 0;
+        return order === 'asc' ? aVal - bVal : bVal - aVal;
+      }
+      return 0;
     });
   });
 
   activeFilterCount = computed(() => {
     let count = 0;
-    if (this.selectedAbcxyzFilter() !== 'All') count++;
+    if (this.selectedAbcFilter() !== 'All') count++;
+    if (this.selectedXyzFilter() !== 'All') count++;
     if (this.selectedRiskFilter() !== 'All Risk Status') count++;
+    if (this.selectedSortOption() !== 'none') count++;
     return count;
   });
 
   paginatedProducts = computed(() => {
     const start = this.currentPage() * this.rowsPerPage;
-    return this.filteredProducts().slice(start, start + this.rowsPerPage);
+    return this.filteredAndSortedProducts().slice(start, start + this.rowsPerPage);
   });
 
-  totalRecords = computed(() => this.filteredProducts().length);
+  totalRecords = computed(() => this.filteredAndSortedProducts().length);
+
+  categoryTimeHorizon = signal<'projected' | 'historical'>('projected');
+
+  activeCategoryList = computed(() => {
+    const categories = this.kpis()?.categoryRevenueContribution;
+    if (!categories || categories.length === 0) return [];
+    const horizon = this.categoryTimeHorizon();
+    return [...categories].sort((a, b) => {
+      const revA = horizon === 'projected' ? a.projectedRevenue : a.actualRevenue;
+      const revB = horizon === 'projected' ? b.projectedRevenue : b.actualRevenue;
+      return revB - revA;
+    });
+  });
+
+  setCategoryTimeHorizon(horizon: 'projected' | 'historical'): void {
+    this.categoryTimeHorizon.set(horizon);
+  }
+
+  getCategoryRevenue(cat: CategoryRevenueItem): number {
+    return this.categoryTimeHorizon() === 'projected' ? cat.projectedRevenue : cat.actualRevenue;
+  }
+
+  getCategoryUnits(cat: CategoryRevenueItem): number {
+    return this.categoryTimeHorizon() === 'projected' ? cat.projectedUnits : cat.actualUnits;
+  }
+
+  getCategoryContributionPct(cat: CategoryRevenueItem): number {
+    return this.categoryTimeHorizon() === 'projected' ? cat.projectedContributionPct : cat.actualContributionPct;
+  }
+
+  getCategoryTopVariant(cat: CategoryRevenueItem): CategoryVariantStat | null | undefined {
+    return this.categoryTimeHorizon() === 'projected' ? cat.topProjectedVariant : cat.topActualVariant;
+  }
+
+  getCategoryLeastVariant(cat: CategoryRevenueItem): CategoryVariantStat | null | undefined {
+    return this.categoryTimeHorizon() === 'projected' ? cat.leastProjectedVariant : cat.leastActualVariant;
+  }
+
+  getVariantDisplayName(v: CategoryVariantStat | null | undefined): string {
+    if (!v) return '';
+    if (v.variantName && v.productName && !v.variantName.toLowerCase().includes(v.productName.toLowerCase())) {
+      return `${v.productName} - ${v.variantName}`;
+    }
+    return v.variantName || v.productName || v.sku || '';
+  }
+
+  selectedCategoryName = signal<string | null>(null);
+
+  selectedCategory = computed<CategoryRevenueItem | null>(() => {
+    const list = this.activeCategoryList();
+    if (list.length === 0) return null;
+    const selected = this.selectedCategoryName();
+    if (!selected) return list[0];
+    return list.find((c) => c.categoryName === selected) ?? list[0];
+  });
+
+  onCategoryBarClick(event: { name?: string }): void {
+    const catName = event?.name;
+    if (catName && typeof catName === 'string') {
+      this.selectedCategoryName.set(catName);
+    }
+  }
+
+  getCategoryActiveVariants(cat: CategoryRevenueItem): CategoryVariantStat[] {
+    const horizon = this.categoryTimeHorizon();
+    const variants = horizon === 'projected' ? cat.projectedVariants : cat.actualVariants;
+    if (variants && variants.length > 0) {
+      return variants;
+    }
+    // Fallback if full list not yet populated
+    const fallback: CategoryVariantStat[] = [];
+    const top = this.getCategoryTopVariant(cat);
+    if (top) fallback.push(top);
+    const least = this.getCategoryLeastVariant(cat);
+    if (least && (!top || least.sku !== top.sku)) fallback.push(least);
+    return fallback;
+  }
+
+  categoryBarChartOption = computed<EChartsOption>(() => {
+    const list = this.activeCategoryList();
+    if (list.length === 0) return {};
+
+    const activeCat = this.selectedCategory();
+    const categories = list.map((c) => c.categoryName);
+
+    return {
+      grid: {
+        left: '26%',
+        right: '12%',
+        top: '12%',
+        bottom: '12%',
+        containLabel: false,
+      },
+      tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        extraCssText: 'box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); border-radius: 8px;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
+        formatter: (params: unknown) => {
+          if (!Array.isArray(params) || params.length === 0) return '';
+          const item = params[0] as { name: string };
+          const cat = list.find((c) => c.categoryName === item.name);
+          if (!cat) return '';
+
+          const rev = this.formatExactCurrency(this.getCategoryRevenue(cat));
+          const units = Math.round(this.getCategoryUnits(cat)).toLocaleString('en-US');
+          const pct = this.getCategoryContributionPct(cat).toFixed(1);
+          const growth =
+            cat.growthRatePct !== null && cat.growthRatePct !== undefined
+              ? `<div style="margin-top: 4px; font-size: 11px; color: ${cat.growthRatePct >= 0 ? '#059669' : '#dc2626'}; font-weight: 600;">
+                  ${cat.growthRatePct >= 0 ? '↑ +' : '↓ '}${cat.growthRatePct}% vs 4W
+                 </div>`
+              : '';
+
+          return `
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px;">${cat.categoryName}</div>
+            <div style="font-size: 12px; color: #475569;">Revenue: <strong style="color: #0f172a;">${rev}</strong> (${pct}%)</div>
+            <div style="font-size: 12px; color: #475569;">Units Sold: <strong style="color: #0f172a;">${units}</strong></div>
+            ${growth}
+            <div style="margin-top: 6px; font-size: 11px; color: #3b82f6; font-style: italic;">Click bar to inspect variants</div>
+          `;
+        },
+      },
+      xAxis: {
+        type: 'value',
+        name: 'Revenue Share (%)',
+        nameLocation: 'middle',
+        nameGap: 24,
+        nameTextStyle: {
+          color: '#64748b',
+          fontSize: 11,
+          fontWeight: 600,
+        },
+        axisLabel: {
+          formatter: '{value}%',
+          color: '#64748b',
+          fontSize: 11,
+        },
+        splitLine: {
+          lineStyle: {
+            color: '#f1f5f9',
+            type: 'dashed',
+          },
+        },
+      },
+      yAxis: {
+        type: 'category',
+        data: categories,
+        inverse: true,
+        name: 'Category',
+        nameLocation: 'start',
+        nameGap: 12,
+        nameTextStyle: {
+          color: '#64748b',
+          fontSize: 11,
+          fontWeight: 600,
+          padding: [0, 10, 6, 0],
+          align: 'right',
+        },
+        axisTick: { show: false },
+        axisLine: { lineStyle: { color: '#e2e8f0' } },
+        axisLabel: {
+          margin: 10,
+          color: (value?: string | number) => (String(value) === activeCat?.categoryName ? '#2563eb' : '#334155'),
+          fontSize: 12,
+          fontWeight: 500,
+          formatter: (value?: string | number) => {
+            const str = String(value ?? '');
+            return str.length > 20 ? str.substring(0, 18) + '…' : str;
+          },
+        },
+      },
+      series: [
+        {
+          name: 'Contribution',
+          type: 'bar',
+          barWidth: 16,
+          data: list.map((c) => {
+            const isSelected = c.categoryName === activeCat?.categoryName;
+            return {
+              value: this.getCategoryContributionPct(c),
+              itemStyle: {
+                borderRadius: 0,
+                color: isSelected
+                  ? new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                      { offset: 0, color: '#1d4ed8' },
+                      { offset: 1, color: '#3b82f6' },
+                    ])
+                  : new echarts.graphic.LinearGradient(1, 0, 0, 0, [
+                      { offset: 0, color: '#60a5fa' },
+                      { offset: 1, color: '#93c5fd' },
+                    ]),
+                borderColor: isSelected ? '#1e40af' : 'transparent',
+                borderWidth: isSelected ? 1.5 : 0,
+              },
+            };
+          }),
+          label: {
+            show: true,
+            position: 'right',
+            formatter: (params: { value?: unknown }) => `${Number(params.value ?? 0).toFixed(1)}%`,
+            color: '#475569',
+            fontSize: 11,
+            fontWeight: 600,
+          },
+        },
+      ],
+    };
+  });
+
+  variantPieChartOption = computed<EChartsOption>(() => {
+    const cat = this.selectedCategory();
+    if (!cat) return {};
+
+    const rawVariants = this.getCategoryActiveVariants(cat);
+    if (rawVariants.length === 0) {
+      return {
+        title: {
+          text: 'No variant data for this category',
+          left: 'center',
+          top: 'center',
+          textStyle: { color: '#94a3b8', fontSize: 13, fontWeight: 'normal' },
+        },
+      };
+    }
+
+    const palette = [
+      '#2563eb',
+      '#0d9488',
+      '#6366f1',
+      '#d97706',
+      '#8b5cf6',
+      '#0284c7',
+      '#ec4899',
+      '#10b981',
+      '#f59e0b',
+      '#06b6d4',
+      '#84cc16',
+      '#f43f5e',
+      '#14b8a6',
+      '#a855f7',
+      '#eab308',
+    ];
+
+    // Display all individual variants without grouping into "Other"
+    const pieData = rawVariants.map((v, i) => ({
+      name: v.variantName || v.productName || v.sku,
+      value: v.revenue,
+      units: v.units,
+      pct: v.contributionPctOfCategory,
+      sku: v.sku,
+      itemStyle: { color: palette[i % palette.length] },
+    }));
+
+    return {
+      tooltip: {
+        trigger: 'item',
+        backgroundColor: '#ffffff',
+        borderColor: '#e2e8f0',
+        borderWidth: 1,
+        extraCssText:
+          'box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1); border-radius: 8px; max-height: 280px; overflow-y: auto; z-index: 999;',
+        textStyle: { color: '#0f172a', fontSize: 12 },
+        formatter: (params: unknown) => {
+          const item = (params as { data?: { name: string; sku?: string; value: number; units: number; pct: number } })?.data;
+          if (!item) return '';
+
+          return `
+            <div style="font-weight: 700; color: #0f172a; margin-bottom: 4px; max-width: 240px; word-break: break-word;">
+              ${item.name}
+            </div>
+            ${item.sku ? `<div style="font-size: 11px; color: #94a3b8; margin-bottom: 4px;">SKU: ${item.sku}</div>` : ''}
+            <div style="font-size: 12px; color: #475569;">
+              Revenue: <strong style="color: #0f172a;">${this.formatExactCurrency(item.value)}</strong> (${item.pct.toFixed(1)}%)
+            </div>
+            <div style="font-size: 12px; color: #475569;">
+              Volume: <strong style="color: #0f172a;">${Math.round(item.units).toLocaleString('en-US')} units</strong>
+            </div>
+          `;
+        },
+      },
+      legend: {
+        show: false,
+      },
+      series: [
+        {
+          name: 'Variant Contribution',
+          type: 'pie',
+          radius: ['50%', '78%'],
+          center: ['50%', '50%'],
+          avoidLabelOverlap: true,
+          itemStyle: {
+            borderRadius: 3,
+            borderColor: '#ffffff',
+            borderWidth: 2,
+          },
+          label: {
+            show: false,
+          },
+          emphasis: {
+            scale: true,
+            scaleSize: 6,
+            label: {
+              show: false,
+            },
+          },
+          data: pieData,
+        },
+      ],
+    };
+  });
+
+  isSingleVariantCategory(cat: CategoryRevenueItem): boolean {
+    const top = this.getCategoryTopVariant(cat);
+    const least = this.getCategoryLeastVariant(cat);
+    if (!top) return false;
+    if (!least) return true;
+    return top.sku === least.sku;
+  }
 
   ngOnInit(): void {
     this.titleService.setTitle(`Sales | ${this.brandThemeService.companyName()}`);
@@ -373,9 +780,16 @@ export class SalesPage implements OnInit {
     this.currentPage.set(0);
   }
 
+  clearSearch(): void {
+    this.searchQuery.set('');
+    this.currentPage.set(0);
+  }
+
   resetFilters(): void {
     this.selectedRiskFilter.set('All Risk Status');
-    this.selectedAbcxyzFilter.set('All');
+    this.selectedAbcFilter.set('All');
+    this.selectedXyzFilter.set('All');
+    this.onSortOptionChange('none');
     this.currentPage.set(0);
   }
 
@@ -419,6 +833,35 @@ export class SalesPage implements OnInit {
     return 'Weeks';
   }
 
+  /**
+   * Apportions continuous values into integers using the Largest Remainder Method (Hare-Niemeyer),
+   * ensuring the sum of individual integer elements strictly equals Math.round(sum of elements).
+   */
+  apportionIntegers(values: number[]): number[] {
+    if (!values || values.length === 0) return [];
+    const sum = values.reduce((acc, v) => acc + (isNaN(v) ? 0 : v), 0);
+    const targetTotal = Math.round(sum);
+
+    const floors = values.map(v => Math.floor(v));
+    const floorSum = floors.reduce((acc, f) => acc + f, 0);
+    const remainder = targetTotal - floorSum;
+
+    const remainders = values.map((v, idx) => ({
+      idx,
+      fraction: v - Math.floor(v),
+    }));
+
+    // Sort by highest fraction descending, with index as stable tie-breaker
+    remainders.sort((a, b) => b.fraction - a.fraction || a.idx - b.idx);
+
+    const result = [...floors];
+    for (let i = 0; i < remainder && i < remainders.length; i++) {
+      result[remainders[i].idx] += 1;
+    }
+
+    return result;
+  }
+
   buildEChartsOptions(product: ProductPerformanceWithTrend, data: ProductChartData): void {
     const histLen = data.historicalDemand.length;
     const foreLen = data.forecastDemand.length;
@@ -442,9 +885,12 @@ export class SalesPage implements OnInit {
     ];
     const lastHistActual = histLen > 0 ? data.historicalDemand[histLen - 1].actualDemand : null;
 
+    const rawP50Values = data.forecastDemand.map(f => f.p50);
+    const apportionedP50 = this.apportionIntegers(rawP50Values);
+
     const p50Data: (number | null)[] = [
       ...data.historicalDemand.map((_, idx) => (idx === histLen - 1 ? lastHistActual : null)),
-      ...data.forecastDemand.map(f => f.p50),
+      ...apportionedP50,
     ];
     const p10Data: (number | null)[] = [
       ...data.historicalDemand.map((_, idx) => (idx === histLen - 1 ? lastHistActual : null)),
@@ -629,52 +1075,27 @@ export class SalesPage implements OnInit {
     this.echartsOption.set(option);
   }
 
-  getDosBadgeClass(dos: number | null): string {
-    if (dos === null) return 'badge-neutral';
-    if (dos < 7) return 'dos-critical';
-    if (dos < 28) return 'dos-reorder';
-    if (dos <= 70) return 'dos-optimal';
-    return 'dos-excess';
-  }
-
-  getDosLabel(dos: number | null): string {
-    if (dos === null) return 'No Demand';
-    if (dos < 7) return 'Critical Depletion';
-    if (dos < 28) return 'Reorder Window';
-    if (dos <= 70) return 'Optimal Buffer';
-    return 'Excess / Overstock';
-  }
-
-  getSafetyStockBadgeClass(status: string | null): string {
-    if (!status) return 'badge-neutral';
-    switch (status.toLowerCase()) {
-      case 'critical':
-        return 'safety-critical';
-      case 'lean':
-        return 'safety-lean';
-      case 'optimal':
-        return 'safety-optimal';
-      case 'excess':
-        return 'safety-excess';
+  getRiskTooltip(status: ProductPerformanceItem['riskStatus']): string | undefined {
+    switch (status) {
+      case 'Critical':
+        return 'Current inventory position is insufficient to cover even the minimum expected 4-week demand (P10) or Days of Supply is critically low (< 30 days). An immediate purchase order is recommended.';
+      case 'Overstock':
+        return 'Current inventory position exceeds 2.5× the peak 4-week forecast (P90) or item has stagnant sales (> 180 days of supply). Consider clearance promotions or reallocating to other warehouses.';
       default:
-        return 'badge-neutral';
+        return undefined;
     }
   }
 
-  getSafetyStockLabel(status: string | null): string {
-    if (!status) return 'No Buffer';
-    switch (status.toLowerCase()) {
-      case 'critical':
-        return 'Critical Buffer';
-      case 'lean':
-        return 'Lean Buffer';
-      case 'optimal':
-        return 'Optimal Buffer';
-      case 'excess':
-        return 'Excess Buffer';
-      default:
-        return 'Standard Buffer';
+  getStagnantDosTooltip(dos: number | null | undefined): string {
+    if (dos === null || dos === undefined) return '';
+    if (dos >= 365 && dos !== 999) {
+      const years = (dos / 365).toFixed(1);
+      return `Current on-hand stock exceeds 90 days of supply (~${Math.round(dos).toLocaleString()} days / ${years} years projected runway based on forecasted customer demand). Indicates severe overstock or low inventory turnover.`;
     }
+    if (dos > 90 && dos !== 999) {
+      return `Current on-hand stock exceeds 90 days of supply (~${Math.round(dos)} days projected runway based on forecasted customer demand). Indicates low inventory turnover.`;
+    }
+    return 'Current on-hand stock exceeds 90 days of supply with zero projected customer demand over the next 4 weeks. Stock is stationary.';
   }
 
   onPageChange(event: PaginatorState): void {
@@ -684,40 +1105,88 @@ export class SalesPage implements OnInit {
   onExportPopoverOpen(): void {
     // Pre-select warehouse to the currently selected one
     this.exportSelectedWarehouseId.set(this._selectedWarehouseId());
-    // Do not set a default quarter selection; require explicit user choice
+    this.exportMode.set('quarter');
     this.exportSelectedQuarter.set(undefined);
+    this.exportStartDate.set(undefined);
+    this.exportEndDate.set(undefined);
+  }
+
+  isExportValid(): boolean {
+    const warehouseId = this.exportSelectedWarehouseId();
+    if (!warehouseId) return false;
+    if (this.exportMode() === 'quarter') {
+      const rawQv = this.exportSelectedQuarter();
+      return Boolean(rawQv && typeof rawQv.quarter === 'number' && typeof rawQv.year === 'number');
+    }
+    const start = this.exportStartDate();
+    const end = this.exportEndDate();
+    if (!start || !end) return false;
+    return start <= end;
+  }
+
+  private formatDateToLocalISO(d: Date): string {
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   }
 
   downloadReport(exportPopover: { hide: () => void }): void {
     const warehouseId = this.exportSelectedWarehouseId();
+    if (!warehouseId || !this.isExportValid()) return;
+
+    const mode = this.exportMode();
+    const format = this.exportFormat();
     const qv = this.exportSelectedQuarter();
-    if (!warehouseId || !qv) return;
+    const start = this.exportStartDate();
+    const end = this.exportEndDate();
+
+    const warehouseLabel =
+      this.warehouses().find(w => w.value === warehouseId)?.label ?? 'warehouse';
+    const slug = warehouseLabel
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/, '');
+
+    let params: {
+      warehouseId: string;
+      quarter?: number;
+      year?: number;
+      startDate?: string;
+      endDate?: string;
+      format?: 'pdf' | 'csv';
+    };
+    let filename: string;
+    const ext = format === 'pdf' ? 'pdf' : 'csv';
+
+    if (mode === 'quarter' && qv) {
+      params = { warehouseId, quarter: qv.quarter, year: qv.year, format };
+      filename = `quarterly_sales_profitability_${slug}_${qv.year}_Q${qv.quarter}.${ext}`;
+    } else if (mode === 'custom' && start && end) {
+      const startStr = this.formatDateToLocalISO(start);
+      const endStr = this.formatDateToLocalISO(end);
+      params = { warehouseId, startDate: startStr, endDate: endStr, format };
+      filename = `sales_profitability_${slug}_${startStr}_to_${endStr}.${ext}`;
+    } else {
+      return;
+    }
 
     this.isExportDownloading.set(true);
-    this.salesApi
-      .downloadQuarterlyReport({ warehouseId, quarter: qv.quarter, year: qv.year })
-      .subscribe({
-        next: (blob) => {
-          const warehouseLabel =
-            this.warehouses().find(w => w.value === warehouseId)?.label ?? 'warehouse';
-          const slug = warehouseLabel
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, '_')
-            .replace(/^_|_$/, '');
-          const filename = `quarterly_sales_profitability_${slug}_${qv.year}_Q${qv.quarter}.csv`;
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          a.click();
-          URL.revokeObjectURL(url);
-          this.isExportDownloading.set(false);
-          exportPopover.hide();
-        },
-        error: (err) => {
-          console.error('Failed to download quarterly report', err);
-          this.isExportDownloading.set(false);
-        },
-      });
+    this.salesApi.downloadQuarterlyReport(params).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+        this.isExportDownloading.set(false);
+        exportPopover.hide();
+      },
+      error: (err) => {
+        console.error('Failed to download sales report', err);
+        this.isExportDownloading.set(false);
+      },
+    });
   }
 }

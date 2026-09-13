@@ -187,3 +187,22 @@ $xl: 1280px;
   }
 }
 
+// Global PrimeNG Tooltip Styling
+.p-tooltip {
+  max-width: 26rem;
+
+  .p-tooltip-text {
+    font-size: 0.775rem;
+    line-height: 1.45;
+    padding: 0.55rem 0.85rem;
+    border-radius: 8px;
+    background: rgba(17, 24, 39, 0.95);
+    backdrop-filter: blur(4px);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f9fafb;
+    letter-spacing: 0.01em;
+  }
+}
+
+

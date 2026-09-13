@@ -237,7 +237,7 @@ export class InventoryReportsService {
         db.raw('COALESCE(SUM(ws.damaged), 0) as "currentDamaged"'),
         db.raw('COALESCE(SUM(ws.reserved), 0) as "currentReserved"'),
         db.raw('COALESCE(SUM(ws.good * COALESCE(v.buying_price, 0)), 0) as "totalCostValue"'),
-        db.raw('COALESCE(SUM(ws.good * COALESCE(wp.price, v.srp, 0)), 0) as "totalRetailValue"')
+        db.raw('COALESCE(SUM(ws.good * COALESCE(wp.price, 0)), 0) as "totalRetailValue"')
       )
       .first()
 
@@ -631,7 +631,7 @@ export class InventoryReportsService {
     const totalPages = Math.ceil(total / limit) || 1
 
     const selectQuery = query
-      .groupBy('v.id', 'v.sku', 'v.name', 'p.name', 'c.name', 'sc.name', 'v.srp', 'v.buying_price')
+      .groupBy('v.id', 'v.sku', 'v.name', 'p.name', 'c.name', 'sc.name', 'v.buying_price')
       .select(
         'v.id as variationId',
         'v.sku',
@@ -639,7 +639,7 @@ export class InventoryReportsService {
         'v.name as variationName',
         'c.name as categoryName',
         'sc.name as subCategoryName',
-        db.raw('COALESCE(MAX(wp.price), v.srp, 0) as "price"'),
+        db.raw('COALESCE(MAX(wp.price), 0) as "price"'),
         'v.buying_price as buyingPrice',
         db.raw('COALESCE(SUM(ws.good), 0) as "currentGood"'),
         db.raw('COALESCE(SUM(ws.reserved), 0) as "reserved"'),

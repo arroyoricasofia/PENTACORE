@@ -674,8 +674,14 @@
     background: transparent;
     border: none;
     padding: 0;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     gap: 0.25rem;
+
+    .p-paginator-pages {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
 
     .p-paginator-element {
       min-width: 2.25rem;
@@ -811,5 +817,15 @@
 
   .pricing .price {
     font-size: 0.92rem;
+  }
+
+  .pagination-wrapper ::ng-deep .p-paginator {
+    gap: 0.15rem;
+
+    .p-paginator-element {
+      min-width: 1.75rem;
+      height: 1.75rem;
+      font-size: 0.75rem;
+    }
   }
 }

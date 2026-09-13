@@ -9,9 +9,25 @@ import { AddressService } from '#services/address_service'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
-import type User from '#models/user'
+import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
-import { PurchaseOrderType } from '@pentacore/models'
+import {
+  InventoryOrderStatus,
+  PurchaseOrderType,
+  type Supplier as SupplierDto,
+  type SupplierPerformanceMetrics,
+} from '@pentacore/models'
+import PurchaseOrder from '#models/purchase_order'
+import { DateTime } from 'luxon'
+
+function toDateTime(val: unknown): DateTime | null {
+  if (!val) return null
+  if (DateTime.isDateTime(val)) return val
+  if (val instanceof Date) return DateTime.fromJSDate(val)
+  if (typeof val === 'string') return DateTime.fromISO(val)
+  if (typeof val === 'number') return DateTime.fromMillis(val)
+  return null
+}
 
 @inject()
 export default class SupplerService {
@@ -71,8 +87,136 @@ export default class SupplerService {
       })
       .firstOrFail()
 
-    logger.info('retrieved supplier', supplier)
-    return supplier
+    const purchaseOrders = await PurchaseOrder.query()
+      .where('supplierId', id)
+      .preload('inventoryOrder', (ioQuery) => {
+        ioQuery.preload('items')
+      })
+
+    const completedOrders = purchaseOrders.filter((po) => {
+      const io = po.inventoryOrder
+      if (!io) return false
+      return (
+        io.receivedAt !== null ||
+        io.status === InventoryOrderStatus.RECEIVED ||
+        io.status === InventoryOrderStatus.COMPLETED
+      )
+    })
+
+    const metrics = this.computePerformanceMetrics(completedOrders)
+
+    logger.info('retrieved supplier', { id: supplier.id, hasMetrics: Boolean(metrics) })
+    return {
+      ...supplier.toJSON(),
+      metrics,
+    } as unknown as SupplierDto & { metrics: SupplierPerformanceMetrics | null }
+  }
+
+  public computePerformanceMetrics(completedOrders: any[]): SupplierPerformanceMetrics | null {
+    if (!completedOrders || completedOrders.length === 0) {
+      return null
+    }
+
+    const leadTimes: number[] = []
+    const deviations: number[] = []
+    let onTimeOrdersCount = 0
+    let totalExpectedUnits = 0
+    let goodUnitsCount = 0
+    let damagedUnitsCount = 0
+    let semiDamagedUnitsCount = 0
+    let missingUnitsCount = 0
+
+    for (const po of completedOrders) {
+      const io = po.inventoryOrder
+      if (!io) continue
+      const rawActualReceived = io.receivedAt || io.completedAt || io.updatedAt
+      const actualReceived = toDateTime(rawActualReceived) || DateTime.now()
+      const rawPoCreated = po.createdAt || actualReceived
+      const poCreated = toDateTime(rawPoCreated) || actualReceived
+
+      // Actual Lead Time in days
+      const leadTimeDays = Math.max(0, actualReceived.diff(poCreated, 'days').as('days'))
+      leadTimes.push(leadTimeDays)
+
+      // Expected delivery date and deviation
+      const expectedDate = toDateTime(io.expectedDeliveryDate)
+
+      if (expectedDate) {
+        const deviationDays = actualReceived
+          .startOf('day')
+          .diff(expectedDate.startOf('day'), 'days').days
+        deviations.push(deviationDays)
+        if (actualReceived.startOf('day') <= expectedDate.startOf('day')) {
+          onTimeOrdersCount++
+        }
+      } else {
+        deviations.push(0)
+        onTimeOrdersCount++
+      }
+
+      // Quality and item discrepancies
+      if (io.items && io.items.length > 0) {
+        for (const item of io.items) {
+          const exp = Number(item.expectedAmount || 0)
+          const good = Number(item.received || 0)
+          const damaged = Number(item.receivedDamaged || 0)
+          const semi = Number(item.receivedSemiDamaged || 0)
+
+          totalExpectedUnits += exp
+          goodUnitsCount += good
+          damagedUnitsCount += damaged
+          semiDamagedUnitsCount += semi
+
+          const shortage = Math.max(0, exp - (good + damaged + semi))
+          missingUnitsCount += shortage
+        }
+      }
+    }
+
+    const completedOrdersCount = completedOrders.length
+    const avgLeadTimeDays =
+      leadTimes.length > 0
+        ? Math.round((leadTimes.reduce((a, b) => a + b, 0) / leadTimes.length) * 10) / 10
+        : 0
+    const minLeadTimeDays = leadTimes.length > 0 ? Math.round(Math.min(...leadTimes) * 10) / 10 : 0
+    const maxLeadTimeDays = leadTimes.length > 0 ? Math.round(Math.max(...leadTimes) * 10) / 10 : 0
+
+    const avgLeadTimeDeviationDays =
+      deviations.length > 0
+        ? Math.round((deviations.reduce((a, b) => a + b, 0) / deviations.length) * 10) / 10
+        : 0
+    const minDelayDays = deviations.length > 0 ? Math.round(Math.min(...deviations) * 10) / 10 : 0
+    const maxDelayDays = deviations.length > 0 ? Math.round(Math.max(...deviations) * 10) / 10 : 0
+
+    const lateOrdersCount = Math.max(0, completedOrdersCount - onTimeOrdersCount)
+    const onTimeDeliveryRate =
+      completedOrdersCount > 0
+        ? Math.round((onTimeOrdersCount / completedOrdersCount) * 1000) / 10
+        : 0
+
+    const acceptedQualityRate =
+      totalExpectedUnits > 0
+        ? Math.min(100, Math.round((goodUnitsCount / totalExpectedUnits) * 1000) / 10)
+        : 100
+
+    return {
+      completedOrdersCount,
+      totalExpectedUnits,
+      avgLeadTimeDays,
+      minLeadTimeDays,
+      maxLeadTimeDays,
+      avgLeadTimeDeviationDays,
+      minDelayDays,
+      maxDelayDays,
+      onTimeDeliveryRate,
+      onTimeOrdersCount,
+      lateOrdersCount,
+      acceptedQualityRate,
+      goodUnitsCount,
+      damagedUnitsCount,
+      semiDamagedUnitsCount,
+      missingUnitsCount,
+    }
   }
 
   public async createSupplier(request: CreateSupplierRequest, actor?: User, ctx?: HttpContext) {

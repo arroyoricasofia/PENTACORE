@@ -45,8 +45,11 @@ export default class InventoryOrder extends BaseModel {
   @column()
   declare expectedDeliveryDate: Date
 
-  @column()
+  @column.dateTime()
   declare completedAt: DateTime | null
+
+  @column.dateTime()
+  declare receivedAt: DateTime | null
 
   @column()
   declare warehouseId: string

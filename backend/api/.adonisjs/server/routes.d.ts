@@ -362,7 +362,6 @@ export type ScannedRoutes = {
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
-    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
     'sales.update_stock_levels': { paramsTuple?: []; params?: {} }
     'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'sales.download_dataset': { paramsTuple?: []; params?: {} }
@@ -504,7 +503,6 @@ export type ScannedRoutes = {
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
-    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
     'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'sales.download_dataset': { paramsTuple?: []; params?: {} }
     'sales.download_quarterly_report': { paramsTuple?: []; params?: {} }
@@ -645,7 +643,6 @@ export type ScannedRoutes = {
     'sales.get_predictions': { paramsTuple?: []; params?: {} }
     'sales.get_predictions_status': { paramsTuple?: []; params?: {} }
     'sales.get_historical_demand': { paramsTuple?: []; params?: {} }
-    'sales.get_sku_metrics': { paramsTuple?: []; params?: {} }
     'sales.get_model_analytics': { paramsTuple?: []; params?: {} }
     'sales.download_dataset': { paramsTuple?: []; params?: {} }
     'sales.download_quarterly_report': { paramsTuple?: []; params?: {} }

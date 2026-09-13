@@ -2,7 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
@@ -70,6 +70,7 @@ interface SelectOption {
   standalone: true,
   imports: [
     CommonModule,
+    RouterLink,
     DatePipe,
     FormsModule,
     ButtonModule,
@@ -543,12 +544,26 @@ export class PurchaseOrderDetailsPage implements OnInit {
   getSupplierName(): string {
     if (!this.requisition) return 'N/A';
     const req = this.requisition as unknown as Record<string, unknown>;
+    const po = this.requisition.purchaseOrder as unknown as Record<string, unknown> | undefined;
     const supplier =
       (req['supplier'] as { name?: string } | undefined) ||
-      (this.requisition.purchaseOrder as unknown as Record<string, unknown> | undefined)?.[
-        'supplier'
-      ] as { name?: string } | undefined;
+      (po?.['supplier'] as { name?: string } | undefined);
     return supplier?.name || 'N/A';
+  }
+
+  getSupplierId(): string | null {
+    if (!this.requisition) return null;
+    const req = this.requisition as unknown as Record<string, unknown>;
+    const po = this.requisition.purchaseOrder as unknown as Record<string, unknown> | undefined;
+    const supplier =
+      (req['supplier'] as { id?: string } | undefined) ||
+      (po?.['supplier'] as { id?: string } | undefined);
+    const supplierId =
+      supplier?.id ||
+      po?.['supplierId'] ||
+      (req['supplierId'] as string | undefined) ||
+      (req['supplier_id'] as string | undefined);
+    return (supplierId as string) || null;
   }
 
   getPoTypeLabel(): string {

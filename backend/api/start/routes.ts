@@ -628,7 +628,6 @@ router
     router.get('/forecast/predictions', [controllers.Sales, 'getPredictions'])
     router.get('/forecast/predictions/status', [controllers.Sales, 'getPredictionsStatus'])
     router.get('/forecast/historical-demand', [controllers.Sales, 'getHistoricalDemand'])
-    router.get('/forecast/sku-metrics', [controllers.Sales, 'getSkuMetrics'])
     router.put('/forecast/stock-levels', [controllers.Sales, 'updateStockLevels'])
     router.get('/forecast/model-analytics', [controllers.Sales, 'getModelAnalytics'])
     router.get('/forecast/dataset/download', [controllers.Sales, 'downloadDataset'])

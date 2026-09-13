@@ -134,7 +134,8 @@ export default class InventoryOrdersController {
         auth.user!,
         undefined,
         validateRequest.data.discrepancies,
-        validateRequest.data.attachmentIds
+        validateRequest.data.attachmentIds,
+        validateRequest.data.receivedAt
       )
       logger.trace('Return order confirmed successfully')
       return response.ok({ message: 'Return order confirmed successfully' })

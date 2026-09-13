@@ -13,6 +13,7 @@ import { TagModule } from 'primeng/tag';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TextareaModule } from 'primeng/textarea';
 import { DialogModule } from 'primeng/dialog';
+import { DatePickerModule } from 'primeng/datepicker';
 
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
@@ -57,6 +58,7 @@ type OrderMode = 'PO' | 'TO' | 'RET';
 
 export interface DraftDiscrepancyItem {
   id: string;
+  discrepancyItemId?: number;
   variationId: number;
   productName: string;
   variant: string;
@@ -64,18 +66,19 @@ export interface DraftDiscrepancyItem {
   unit: string;
   semiDamaged: number;
   damaged: number;
-  sourceSupply: 'good' | 'semi_damaged';
+  sourceSupply?: 'good' | 'semi-damaged' | 'damaged';
+  status?: number;
 }
 
 export interface DraftDiscrepancy {
   id: string;
+  pallet?: number | null;
   reason: DiscrepancyReportReason | '';
-  description: string;
-  warehouseSupervisorId: string;
-  pallet: number | null;
-  items: DraftDiscrepancyItem[];
-  isCollapsed: boolean;
+  description?: string;
+  warehouseSupervisorId?: string;
   attachmentIds: string[];
+  items: DraftDiscrepancyItem[];
+  isCollapsed?: boolean;
   attachments: {
     id: string;
     name: string;
@@ -138,6 +141,7 @@ interface Confirmation {
   notes: string;
   warehouseId: string;
   receivedPallets: number | null;
+  receivedAt: Date | null;
 }
 
 @Component({
@@ -157,6 +161,7 @@ interface Confirmation {
     SelectFromOrderModal,
     TextareaModule,
     DialogModule,
+    DatePickerModule,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './receiving-confirm-page.html',
@@ -227,6 +232,7 @@ export class ReceivingConfirmPage implements OnInit {
     notes: '',
     warehouseId: '',
     receivedPallets: null,
+    receivedAt: new Date(),
   };
 
   isVariationSelectorVisible = false;
@@ -914,6 +920,7 @@ export class ReceivingConfirmPage implements OnInit {
       note: normalizedNote,
       items: payloadItems,
       staff: staffIds,
+      receivedAt: this.confirmation.receivedAt ? this.confirmation.receivedAt.toISOString() : undefined,
       receivedPallets: this.confirmation.receivedPallets !== null && this.confirmation.receivedPallets !== undefined
         ? Number(this.confirmation.receivedPallets)
         : undefined,

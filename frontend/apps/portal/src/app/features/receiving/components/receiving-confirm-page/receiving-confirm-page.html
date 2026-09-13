@@ -507,6 +507,17 @@
               />
             </div>
             <div class="formField">
+              <label class="fieldLabel" for="receivedAt">Actual Date Received</label>
+              <p-datepicker
+                id="receivedAt"
+                [(ngModel)]="confirmation.receivedAt"
+                [showIcon]="true"
+                [iconDisplay]="'input'"
+                placeholder="mm/dd/yyyy"
+                styleClass="w-full"
+              />
+            </div>
+            <div class="formField">
               <label class="fieldLabel" for="notes">Receiver's Notes</label>
               <textarea
                 id="notes"

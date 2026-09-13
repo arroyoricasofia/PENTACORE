@@ -18,6 +18,8 @@ test-results
 
 uploads/*.png
 uploads/*.pdf
+uploads/*.csv
+uploads/sales/
 
 # Frontend assets compiled code
 public/assets

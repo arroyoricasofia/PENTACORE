@@ -612,6 +612,27 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
     return supplier.address.addressLine || supplier.address.street || '-';
   }
 
+  formatDeviation(days: number | undefined | null): string {
+    if (days === undefined || days === null) return '-';
+    const num = Number(days);
+    if (num > 0) return `+${num.toFixed(1)}`;
+    if (num < 0) return `${num.toFixed(1)}`;
+    return `0.0`;
+  }
+
+  formatDeviationUnit(days: number | undefined | null): string {
+    if (days === undefined || days === null) return '';
+    const num = Number(days);
+    return Math.abs(num) === 1 ? 'Day' : 'Days';
+  }
+
+  formatDelay(days: number | undefined | null): string {
+    if (days === undefined || days === null) return '-';
+    const num = Number(days);
+    if (num > 0) return `+${num.toFixed(1)}d`;
+    return `${num.toFixed(1)}d`;
+  }
+
   getStatusTagClass(status?: string | null): string {
     switch (status) {
       case 'RESPONDED':

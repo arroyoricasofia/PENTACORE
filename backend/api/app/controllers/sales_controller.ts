@@ -122,24 +122,6 @@ export default class SalesController {
     }
   }
 
-  async getSkuMetrics({ logger, request, response, bouncer }: HttpContext) {
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
-
-    const skuId = request.qs().skuId as string | undefined
-    const storeId = request.qs().storeId as string | undefined
-
-    if (!skuId) {
-      return response.badRequest({ message: 'skuId is required' })
-    }
-
-    try {
-      const data = await this.sales.getSkuLevelMetrics(skuId, storeId)
-      return response.ok(data)
-    } catch (error) {
-      logger.error('Unable to compute SKU-level metrics', error)
-      return response.internalServerError({ message: 'Unable to compute SKU-level metrics' })
-    }
-  }
   async updateStockLevels({ logger, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SALES_READ)
 
@@ -269,8 +251,28 @@ export default class SalesController {
 
       const qs = request.qs()
       const warehouseId = qs.warehouseId as string | undefined
-      const quarter = qs.quarter ? Number(qs.quarter) : undefined
-      const year = qs.year ? Number(qs.year) : undefined
+      const rawQuarter = qs.quarter
+      const rawYear = qs.year
+      const quarter =
+        rawQuarter !== undefined &&
+        rawQuarter !== null &&
+        rawQuarter !== 'undefined' &&
+        rawQuarter !== '' &&
+        !Number.isNaN(Number(rawQuarter))
+          ? Number(rawQuarter)
+          : undefined
+      const year =
+        rawYear !== undefined &&
+        rawYear !== null &&
+        rawYear !== 'undefined' &&
+        rawYear !== '' &&
+        !Number.isNaN(Number(rawYear))
+          ? Number(rawYear)
+          : undefined
+      const startDate =
+        qs.startDate && qs.startDate !== 'undefined' ? (qs.startDate as string) : undefined
+      const endDate = qs.endDate && qs.endDate !== 'undefined' ? (qs.endDate as string) : undefined
+      const format = (qs.format as string | undefined)?.toLowerCase() === 'pdf' ? 'pdf' : 'csv'
 
       if (!warehouseId) {
         return response.badRequest({ message: 'warehouseId is required' })
@@ -285,7 +287,7 @@ export default class SalesController {
         return response.badRequest({ message: 'quarter must be an integer between 1 and 4' })
       }
 
-      // Resolve warehouse name for use in the CSV and filename
+      // Resolve warehouse name for use in the report and filename
       const warehouseRow = await db
         .from('warehouses')
         .where('id', warehouseId)
@@ -296,11 +298,29 @@ export default class SalesController {
       }
       const warehouseName: string = warehouseRow.name ?? 'Unknown Warehouse'
 
+      if (format === 'pdf') {
+        const { pdfBuffer, fileName } = await this.sales.generateQuarterlySalesReportPdf(
+          warehouseId,
+          warehouseName,
+          user,
+          quarter,
+          year,
+          startDate,
+          endDate
+        )
+
+        response.header('Content-Type', 'application/pdf')
+        response.header('Content-Disposition', `inline; filename="${fileName}"`)
+        return response.send(pdfBuffer)
+      }
+
       const { buffer, filename } = await this.sales.generateQuarterlySalesCsv(
         warehouseId,
         warehouseName,
         quarter,
-        year
+        year,
+        startDate,
+        endDate
       )
 
       response.header('Content-Type', 'text/csv; charset=utf-8')

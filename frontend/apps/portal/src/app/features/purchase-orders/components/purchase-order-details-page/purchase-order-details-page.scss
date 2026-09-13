@@ -72,6 +72,18 @@
   color: #111827;
 }
 
+.supplierLink {
+  color: #2563eb;
+  text-decoration: none;
+  font-weight: 500;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+    color: #1d4ed8;
+  }
+}
+
 .attachmentBadge {
   display: inline-flex;
   align-items: center;

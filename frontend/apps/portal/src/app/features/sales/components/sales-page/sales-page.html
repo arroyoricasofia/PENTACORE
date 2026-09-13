@@ -51,7 +51,7 @@
             <div class="export-popover-content">
               <div class="export-popover-header">
                 <i class="pi pi-download"></i>
-                <span>Export Quarterly Sales &amp; Profitability Report</span>
+                <span>Export Sales &amp; Profitability Report</span>
               </div>
 
               <div class="filter-field-group">
@@ -75,22 +75,99 @@
               </div>
 
               <div class="filter-field-group">
-                <label class="filter-field-label" for="exportQuarterSelect">Select Quarter</label>
-                <p-select
-                  id="exportQuarterSelect"
-                  [options]="exportQuarterOptions"
-                  [ngModel]="exportSelectedQuarter()"
-                  (ngModelChange)="exportSelectedQuarter.set($event)"
-                  optionLabel="label"
-                  placeholder="Select a quarter"
-                  [style]="{ width: '100%' }"
-                >
-                </p-select>
+                <span class="filter-field-label">Date Range Mode</span>
+                <div class="category-toggle category-toggle--full">
+                  <button
+                    type="button"
+                    class="category-toggle__btn"
+                    [class.category-toggle__btn--active]="exportMode() === 'quarter'"
+                    (click)="exportMode.set('quarter')"
+                  >
+                    By Quarter
+                  </button>
+                  <button
+                    type="button"
+                    class="category-toggle__btn"
+                    [class.category-toggle__btn--active]="exportMode() === 'custom'"
+                    (click)="exportMode.set('custom')"
+                  >
+                    Custom Date Range
+                  </button>
+                </div>
+              </div>
+
+              @if (exportMode() === 'quarter') {
+                <div class="filter-field-group">
+                  <label class="filter-field-label" for="exportQuarterSelect">Select Quarter</label>
+                  <p-select
+                    id="exportQuarterSelect"
+                    [options]="exportQuarterOptions"
+                    [ngModel]="exportSelectedQuarter()"
+                    (ngModelChange)="exportSelectedQuarter.set($event)"
+                    optionLabel="label"
+                    optionValue="value"
+                    placeholder="Select a quarter"
+                    [style]="{ width: '100%' }"
+                  >
+                  </p-select>
+                </div>
+              } @else {
+                <div class="export-custom-range-grid">
+                  <div class="filter-field-group">
+                    <label class="filter-field-label" for="exportStartDateInput">Start Date</label>
+                    <p-datepicker
+                      inputId="exportStartDateInput"
+                      [ngModel]="exportStartDate()"
+                      (ngModelChange)="exportStartDate.set($event)"
+                      [maxDate]="maxExportDate"
+                      dateFormat="yy-mm-dd"
+                      placeholder="YYYY-MM-DD"
+                      [showIcon]="true"
+                      [iconDisplay]="'input'"
+                    ></p-datepicker>
+                  </div>
+                  <div class="filter-field-group">
+                    <label class="filter-field-label" for="exportEndDateInput">End Date</label>
+                    <p-datepicker
+                      inputId="exportEndDateInput"
+                      [ngModel]="exportEndDate()"
+                      (ngModelChange)="exportEndDate.set($event)"
+                      [minDate]="exportStartDate()"
+                      [maxDate]="maxExportDate"
+                      dateFormat="yy-mm-dd"
+                      placeholder="YYYY-MM-DD"
+                      [showIcon]="true"
+                      [iconDisplay]="'input'"
+                    ></p-datepicker>
+                  </div>
+                </div>
+              }
+
+              <div class="filter-field-group">
+                <span class="filter-field-label">Report Format</span>
+                <div class="category-toggle category-toggle--full">
+                  <button
+                    type="button"
+                    class="category-toggle__btn"
+                    [class.category-toggle__btn--active]="exportFormat() === 'pdf'"
+                    (click)="exportFormat.set('pdf')"
+                  >
+                    <i class="pi pi-file-pdf" style="margin-right: 0.35rem;"></i>PDF
+                  </button>
+                  <button
+                    type="button"
+                    class="category-toggle__btn"
+                    [class.category-toggle__btn--active]="exportFormat() === 'csv'"
+                    (click)="exportFormat.set('csv')"
+                  >
+                    <i class="pi pi-file-excel" style="margin-right: 0.35rem;"></i>CSV
+                  </button>
+                </div>
               </div>
 
               <div class="export-popover-meta">
                 <i class="pi pi-info-circle"></i>
-                File format: CSV (UTF-8 with Excel BOM)
+                <span>{{ exportFormat() === 'pdf' ? 'Printable executive report with branding, KPI summary cards, itemized breakdown, and audit sign-off block.' : 'Raw data spreadsheet formatted with UTF-8 Excel BOM & ₱ formatting.' }}</span>
               </div>
 
               <div class="export-popover-actions">
@@ -103,11 +180,11 @@
                 ></p-button>
                 <p-button
                   id="download-report-btn"
-                  icon="pi pi-download"
-                  label="Download CSV"
+                  [icon]="exportFormat() === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file-excel'"
+                  [label]="exportFormat() === 'pdf' ? 'Download PDF' : 'Download CSV'"
                   size="small"
                   [loading]="isExportDownloading()"
-                  [disabled]="!exportSelectedWarehouseId() || !exportSelectedQuarter() || isExportDownloading()"
+                  [disabled]="!isExportValid() || isExportDownloading()"
                   (click)="downloadReport(exportPopover)"
                 ></p-button>
               </div>
@@ -120,30 +197,42 @@
 
     @if (isLoading()) {
       <div class="skeleton-cards">
-        @for (i of [1, 2, 3, 4]; track i) {
+        @for (i of [1, 2]; track i) {
           <div class="skeleton-card"></div>
         }
       </div>
     } @else {
       <div class="stats-row">
 
+        <!-- 1. Inventory Value -->
         <div class="stat-card stat-card--inventory-value">
           <div class="stat-card__body">
             <span class="stat-card__label">
-              Inventory Value (at Cost)
+              Inventory Value
               <i
                 class="pi pi-info-circle stat-card__info-icon"
                 pTooltip="Total inventory value at cost = Σ(on-hand units × supplier unit cost). Use it to see cash tied in stock and inform purchasing decisions."
                 tooltipPosition="top"
               ></i>
             </span>
-            <span
-              class="stat-card__value"
-              [pTooltip]="formatExactCurrency(kpis()?.totalInventoryValueAtCost)"
-              tooltipPosition="top"
-            >
-              {{ formatInventoryValue() }}
-            </span>
+            <div class="stat-card__primary-metric">
+              <span
+                class="stat-card__value"
+                [pTooltip]="formatExactCurrency(kpis()?.totalInventoryValueAtCost)"
+                tooltipPosition="top"
+              >
+                {{ formatInventoryValue() }}
+              </span>
+              @if (kpis()?.inventoryValueTrendPct !== null && kpis()?.inventoryValueTrendPct !== undefined) {
+                <span
+                  class="stat-card__trend-badge"
+                  [ngClass]="(kpis()?.inventoryValueTrendPct ?? 0) >= 0 ? 'stat-card__trend--up' : 'stat-card__trend--down'"
+                >
+                  <i class="pi" [ngClass]="(kpis()?.inventoryValueTrendPct ?? 0) >= 0 ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                  {{ (kpis()?.inventoryValueTrendPct ?? 0) >= 0 ? '+' : '' }}{{ kpis()?.inventoryValueTrendPct | number: '1.1-1' }}% vs prev month
+                </span>
+              }
+            </div>
             @if (kpis()?.isCostComplete === false) {
               <span
                 class="stat-card__warning"
@@ -158,21 +247,34 @@
           </div>
         </div>
 
-
+        <!-- 2. Quarterly Inventory Turnover -->
         <div class="stat-card stat-card--turnover">
           <div class="stat-card__body">
             <span class="stat-card__label">
               Quarterly Inventory Turnover
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="How many times inventory turned into sales this quarter (COGS / average inventory at cost). Higher means faster turnover."
+                pTooltip="Quarterly Inventory Turnover = 90-day COGS ÷ Average Daily Inventory at cost. Measures how many times total warehouse inventory turned over during the quarter."
                 tooltipPosition="top"
               ></i>
             </span>
-            <span class="stat-card__value">
-              {{ kpis()?.quarterlyInventoryTurnover?.turnover === null ? 'N/A' : (kpis()?.quarterlyInventoryTurnover?.turnover | number: '1.2-2') + 'x' }}
-            </span>
-            <span class="stat-card__subtitle">{{ kpis()?.quarterlyInventoryTurnover?.periodLabel }}</span>
+            <div class="stat-card__primary-metric">
+              <span class="stat-card__value">
+                {{ kpis()?.quarterlyInventoryTurnover?.turnover === null ? 'N/A' : (kpis()?.quarterlyInventoryTurnover?.turnover | number: '1.2-2') + 'x' }}
+              </span>
+              @if (kpis()?.quarterlyInventoryTurnover?.turnoverVariance !== null && kpis()?.quarterlyInventoryTurnover?.turnoverVariance !== undefined) {
+                <span
+                  class="stat-card__trend-badge"
+                  [ngClass]="(kpis()?.quarterlyInventoryTurnover?.turnoverVariance ?? 0) >= 0 ? 'stat-card__trend--up' : 'stat-card__trend--down'"
+                >
+                  <i class="pi" [ngClass]="(kpis()?.quarterlyInventoryTurnover?.turnoverVariance ?? 0) >= 0 ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                  {{ (kpis()?.quarterlyInventoryTurnover?.turnoverVariance ?? 0) >= 0 ? '+' : '' }}{{ kpis()?.quarterlyInventoryTurnover?.turnoverVariance | number: '1.2-2' }}x vs {{ kpis()?.quarterlyInventoryTurnover?.previousQuarterLabel }}
+                </span>
+              }
+            </div>
+            <div class="stat-card__meta-row">
+              <span class="stat-card__subtitle">{{ kpis()?.quarterlyInventoryTurnover?.periodLabel }}</span>
+            </div>
             @if (kpis()?.quarterlyInventoryTurnover?.isComplete === false) {
               <span class="stat-card__warning" role="status">
                 <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
@@ -184,6 +286,194 @@
       </div>
     }
 
+    <!-- Category Revenue Contribution (Full-Width Pareto Progress Card) -->
+    <div class="category-card">
+      <div class="category-card__header">
+        <div class="category-card__title-group">
+          <h2 class="category-card__title">
+            <i class="pi pi-chart-bar"></i> Category Revenue Contribution
+          </h2>
+        </div>
+
+        <!-- Time Horizon Toggle -->
+        <div class="category-toggle">
+          <button
+            type="button"
+            class="category-toggle__btn"
+            [class.category-toggle__btn--active]="categoryTimeHorizon() === 'projected'"
+            (click)="setCategoryTimeHorizon('projected')"
+          >
+            Projected (Next 4W)
+          </button>
+          <button
+            type="button"
+            class="category-toggle__btn"
+            [class.category-toggle__btn--active]="categoryTimeHorizon() === 'historical'"
+            (click)="setCategoryTimeHorizon('historical')"
+          >
+            Historical (Past 4W)
+          </button>
+        </div>
+      </div>
+
+      <!-- Interactive Category Revenue Contribution & Variant Drill-Down Layout -->
+      <div class="category-card__body">
+        @if (isLoading()) {
+          <div class="category-card__skeleton">
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+            <div class="skeleton-line"></div>
+          </div>
+        } @else if (activeCategoryList().length === 0) {
+          <div class="category-card__empty">
+            <i class="pi pi-info-circle"></i>
+            <span>No category revenue contribution data available for this warehouse.</span>
+          </div>
+        } @else {
+          <!-- Catalog Revenue Summary Banner driven by Time Horizon Toggle -->
+          <div class="category-revenue-summary">
+            @if (categoryTimeHorizon() === 'projected') {
+              <div class="category-revenue-summary__content">
+                <span class="category-revenue-summary__label">
+                  Total Projected Gross Revenue
+                  <i
+                    class="pi pi-info-circle category-revenue-summary__info-icon"
+                    pTooltip="Total expected gross sales revenue across all SKUs over the next 4 weeks based on AI demand forecasts (P50) multiplied by current selling prices before discounts."
+                    tooltipPosition="top"
+                  ></i>
+                </span>
+                <div class="category-revenue-summary__primary-metric">
+                  <span
+                    class="category-revenue-summary__value"
+                    [pTooltip]="formatExactCurrency(kpis()?.projectedRevenueSummary?.projectedRevenue)"
+                    tooltipPosition="top"
+                  >
+                    {{ formatCurrency(kpis()?.projectedRevenueSummary?.projectedRevenue) }}
+                  </span>
+                  @if (kpis()?.projectedRevenueSummary?.growthRatePct !== null && kpis()?.projectedRevenueSummary?.growthRatePct !== undefined) {
+                    <span
+                      class="category-revenue-summary__trend-badge"
+                      [ngClass]="(kpis()?.projectedRevenueSummary?.growthRatePct ?? 0) >= 0 ? 'category-revenue-summary__trend--up' : 'category-revenue-summary__trend--down'"
+                    >
+                      <i class="pi" [ngClass]="(kpis()?.projectedRevenueSummary?.growthRatePct ?? 0) >= 0 ? 'pi-arrow-up' : 'pi-arrow-down'"></i>
+                      {{ (kpis()?.projectedRevenueSummary?.growthRatePct ?? 0) >= 0 ? '+' : '' }}{{ kpis()?.projectedRevenueSummary?.growthRatePct | number: '1.1-1' }}% vs past 4W
+                    </span>
+                  }
+                </div>
+                <div class="category-revenue-summary__meta-row">
+                  <span class="category-revenue-summary__sub-item">
+                    Pessimistic: {{ formatCurrency(kpis()?.projectedRevenueSummary?.pessimisticRevenue) }}
+                  </span>
+                  <span class="category-revenue-summary__divider">•</span>
+                  <span class="category-revenue-summary__sub-item">
+                    Optimistic: {{ formatCurrency(kpis()?.projectedRevenueSummary?.optimisticRevenue) }}
+                  </span>
+                </div>
+              </div>
+            } @else {
+              <div class="category-revenue-summary__content">
+                <span class="category-revenue-summary__label">
+                  Total Historical Gross Revenue
+                  <i
+                    class="pi pi-info-circle category-revenue-summary__info-icon"
+                    pTooltip="Total fulfilled gross sales revenue across all categories over the preceding 28 days calculated at catalog selling prices before discounts."
+                    tooltipPosition="top"
+                  ></i>
+                </span>
+                <div class="category-revenue-summary__primary-metric">
+                  <span
+                    class="category-revenue-summary__value"
+                    [pTooltip]="formatExactCurrency(kpis()?.projectedRevenueSummary?.baselineRevenue)"
+                    tooltipPosition="top"
+                  >
+                    {{ formatCurrency(kpis()?.projectedRevenueSummary?.baselineRevenue) }}
+                  </span>
+                </div>
+                <div class="category-revenue-summary__meta-row">
+                </div>
+              </div>
+            }
+          </div>
+
+          <div class="category-analytics-layout">
+            <!-- Left Column: Category Horizontal Bar Chart (Pure ECharts Canvas) -->
+            <div class="category-chart-col">
+              <div class="category-chart-header">
+                <span class="category-chart-title">Revenue Share by Category</span>
+              </div>
+              <div class="category-canvas-wrapper">
+                <div
+                  echarts
+                  [options]="categoryBarChartOption()"
+                  [autoResize]="true"
+                  (chartClick)="onCategoryBarClick($event)"
+                  class="category-bar-canvas"
+                ></div>
+              </div>
+            </div>
+
+            <!-- Right Column: Variant Donut Breakdown (Pure ECharts Canvas Donut) -->
+            <div class="selected-category-col">
+              @if (selectedCategory(); as cat) {
+                <div class="selected-category-panel">
+                  <div class="selected-cat-body">
+                    <div class="variant-donut-header">
+                      <span class="variant-donut-title">Variant Revenue Distribution</span>
+                      <h3 class="variant-donut-cat-name">{{ cat.categoryName }}</h3>
+                      <div class="variant-donut-extremes">
+                        @if (getCategoryTopVariant(cat); as top) {
+                          <div class="variant-extreme-item variant-extreme-item--top">
+                            <span class="variant-extreme-label">
+                              <i class="pi pi-arrow-up-right"></i> Top:
+                            </span>
+                            <span
+                              class="variant-extreme-name"
+                              [pTooltip]="getVariantDisplayName(top)"
+                              tooltipPosition="top"
+                            >
+                              {{ getVariantDisplayName(top) }}
+                            </span>
+                          </div>
+                        }
+                        @if (getCategoryLeastVariant(cat); as least) {
+                          @if (!isSingleVariantCategory(cat)) {
+                            <div class="variant-extreme-item variant-extreme-item--least">
+                              <span class="variant-extreme-label">
+                                <i class="pi pi-arrow-down-right"></i> Least:
+                              </span>
+                              <span
+                                class="variant-extreme-name"
+                                [pTooltip]="getVariantDisplayName(least)"
+                                tooltipPosition="top"
+                              >
+                                {{ getVariantDisplayName(least) }}
+                              </span>
+                            </div>
+                          }
+                        }
+                      </div>
+                    </div>
+                    <div class="variant-donut-wrapper">
+                      <div
+                        echarts
+                        [options]="variantPieChartOption()"
+                        [autoResize]="true"
+                        class="variant-pie-canvas"
+                      ></div>
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="selected-category-empty">
+                  <i class="pi pi-chart-pie"></i>
+                  <span>Select a category bar to inspect variant distribution</span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </div>
 
     <div class="chart-card">
       <div class="chart-card__header">
@@ -296,8 +586,8 @@
         </div>
         <div class="table-header-actions">
           <div class="search-bar-wrapper">
-            <span class="p-input-icon-left">
-              <i class="pi pi-search"></i>
+            <span class="p-input-icon-left search-input-container">
+              <i class="pi pi-search search-icon"></i>
               <input
                 pInputText
                 type="text"
@@ -306,6 +596,18 @@
                 placeholder="Search SKU or Name..."
                 class="search-input"
               />
+              @if (searchQuery().trim().length > 0) {
+                <button
+                  type="button"
+                  class="search-clear-btn"
+                  (click)="clearSearch()"
+                  pTooltip="Clear search"
+                  tooltipPosition="bottom"
+                  aria-label="Clear search input"
+                >
+                  <i class="pi pi-times"></i>
+                </button>
+              }
             </span>
           </div>
           <p-button
@@ -323,35 +625,111 @@
       <p-popover #filterOp>
         <div class="filter-popover-content">
           <div class="filter-popover-header">
-            <span>Filter Table Items</span>
+            <div class="filter-header-title">
+              <i class="pi pi-sliders-h"></i>
+              <span>Filter &amp; Sort Table Items</span>
+            </div>
+            @if (activeFilterCount() > 0) {
+              <span class="filter-badge">{{ activeFilterCount() }} active</span>
+            }
           </div>
+
+          <!-- Unified Sort By Dropdown -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="abcxyzFilterSelect">ABC/XYZ Class</label>
+            <label class="filter-field-label" for="tableSortSelect">
+              <span class="label-text">Sort By</span>
+              <span class="label-desc">Order table by demand volume or runway</span>
+            </label>
             <p-select
-              id="abcxyzFilterSelect"
-              [options]="abcxyzOptions"
-              [ngModel]="selectedAbcxyzFilter()"
-              (ngModelChange)="selectedAbcxyzFilter.set($event); currentPage.set(0)"
+              id="tableSortSelect"
+              [options]="sortOptions"
+              [ngModel]="selectedSortOption()"
+              (ngModelChange)="onSortOptionChange($event)"
               optionLabel="label"
               optionValue="value"
               [style]="{ width: '100%' }"
             >
               <ng-template #selectedItem let-item>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <i [class]="item?.icon || 'pi pi-tag'"></i>
+                <div class="select-item-row">
+                  <i class="pi pi-sort-alt select-item-icon"></i>
                   <span>{{ item?.label }}</span>
                 </div>
               </ng-template>
               <ng-template #item let-item>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <i [class]="item?.icon || 'pi pi-tag'"></i>
+                <div class="select-item-row">
+                  <i class="pi pi-sort-alt select-item-icon"></i>
                   <span>{{ item?.label }}</span>
                 </div>
               </ng-template>
             </p-select>
           </div>
+
+          <!-- ABC Consumption Value Class Filter -->
           <div class="filter-field-group">
-            <label class="filter-field-label" for="riskFilterSelect">Risk Status</label>
+            <label class="filter-field-label" for="abcFilterSelect">
+              <span class="label-text">ABC Value Class</span>
+              <span class="label-desc">Revenue contribution</span>
+            </label>
+            <p-select
+              id="abcFilterSelect"
+              [options]="abcOptions"
+              [ngModel]="selectedAbcFilter()"
+              (ngModelChange)="selectedAbcFilter.set($event); currentPage.set(0)"
+              optionLabel="label"
+              optionValue="value"
+              [style]="{ width: '100%' }"
+            >
+              <ng-template #selectedItem let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-chart-pie select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-chart-pie select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+            </p-select>
+          </div>
+
+          <!-- XYZ Demand Variability Class Filter -->
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="xyzFilterSelect">
+              <span class="label-text">XYZ Variability Class</span>
+              <span class="label-desc">Demand predictability</span>
+            </label>
+            <p-select
+              id="xyzFilterSelect"
+              [options]="xyzOptions"
+              [ngModel]="selectedXyzFilter()"
+              (ngModelChange)="selectedXyzFilter.set($event); currentPage.set(0)"
+              optionLabel="label"
+              optionValue="value"
+              [style]="{ width: '100%' }"
+            >
+              <ng-template #selectedItem let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-chart-line select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+              <ng-template #item let-item>
+                <div class="select-item-row">
+                  <i class="pi pi-chart-line select-item-icon"></i>
+                  <span>{{ item?.label }}</span>
+                </div>
+              </ng-template>
+            </p-select>
+          </div>
+
+          <!-- Stockout / Overstock Risk Status Filter -->
+          <div class="filter-field-group">
+            <label class="filter-field-label" for="riskFilterSelect">
+              <span class="label-text">Stockout / Risk Status</span>
+              <span class="label-desc">Inventory risk tier</span>
+            </label>
             <p-select
               id="riskFilterSelect"
               [options]="riskStatusOptions"
@@ -362,25 +740,27 @@
               [style]="{ width: '100%' }"
             >
               <ng-template #selectedItem let-item>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <i class="pi pi-filter"></i>
+                <div class="select-item-row">
+                  <i class="pi pi-shield select-item-icon"></i>
                   <span>{{ item?.label }}</span>
                 </div>
               </ng-template>
               <ng-template #item let-item>
-                <div style="display: flex; align-items: center; gap: 0.5rem;">
-                  <i class="pi pi-filter"></i>
+                <div class="select-item-row">
+                  <i class="pi pi-shield select-item-icon"></i>
                   <span>{{ item?.label }}</span>
                 </div>
               </ng-template>
             </p-select>
           </div>
+
           <div class="filter-popover-actions">
             <p-button
               label="Reset Filters"
               severity="secondary"
               [outlined]="true"
               size="small"
+              [disabled]="activeFilterCount() === 0"
               (click)="resetFilters()"
             ></p-button>
           </div>
@@ -404,7 +784,7 @@
               Inventory Position
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Total inventory position = Net Available On-Hand stock plus incoming Purchase Orders."
+                pTooltip="Inventory Position = Net Available On-Hand Stock + On-Order Stock. Represents total stock ownership available to satisfy future demand."
                 tooltipPosition="top"
               ></i>
             </th>
@@ -412,15 +792,15 @@
               Total Next 4Wk Demand
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="Cumulative 4-week AI forecast (P50 median predicted demand) for this SKU in the selected warehouse."
+                pTooltip="Median expected customer demand (P50) across the next 28 days for this SKU in the selected warehouse."
                 tooltipPosition="top"
               ></i>
             </th>
             <th style="width: 14%;">
-              Turnover (90d)
+              Days of Supply
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="90-day inventory velocity = (COGS of completed sales in last 90 days) ÷ (Current On-Hand Value at cost). Measures how rapidly this SKU moves off the shelves."
+                pTooltip="Days of Supply = (On-Hand Stock ÷ Projected 4-Week Demand) × 28 days. Estimates how many calendar days current physical on-hand stock will last based on forecasted customer demand."
                 tooltipPosition="top"
               ></i>
             </th>
@@ -428,7 +808,7 @@
               Risk Status
               <i
                 class="pi pi-info-circle stat-card__info-icon"
-                pTooltip="5-tier stockout risk classification (Critical, High Risk, Moderate Risk, Stable, Overstock) based on inventory position vs 4-week quantile demand forecasts."
+                pTooltip="Evaluates current inventory position against 4-week AI demand quantiles (P10, P50, P90) and sales velocity to flag imminent stockout or overstock."
                 tooltipPosition="top"
               ></i>
             </th>
@@ -476,24 +856,38 @@
                   }
                 </div>
                 <span class="inv-sub-item">on-hand: {{ product.onHandStock | number: '1.0-0' }}</span>
-                <span class="inv-sub-item">reserved: {{ (product.reservedStock || 0) | number: '1.0-0' }}</span>
                 <span class="inv-sub-item">on-order: {{ product.onOrderStock | number: '1.0-0' }}</span>
               </div>
             </td>
 
 
             <td class="demand-cell">
-              <span class="metric-value" pTooltip="Forecast P50 for next 4 weeks (warehouse-scoped)" tooltipPosition="top">{{ product.totalNext4WkDemand | number: '1.0-0' }} units</span>
+              <div class="demand-hierarchy">
+                <div class="demand-primary-row">
+                  <span class="demand-total">{{ product.totalNext4WkDemand | number: '1.0-0' }} units</span>
+                  <span class="demand-primary-val">• ₱{{ (product.projectedRevenue ?? 0) | number: '1.2-2' }}</span>
+                </div>
+                <span class="demand-sub-item">pessimistic: ₱{{ (product.pessimisticRevenue ?? 0) | number: '1.0-0' }} ({{ (product.demandP10 ?? 0) | number: '1.0-0' }}u)</span>
+                <span class="demand-sub-item">optimistic: ₱{{ (product.optimisticRevenue ?? 0) | number: '1.0-0' }} ({{ (product.demandP90 ?? 0) | number: '1.0-0' }}u)</span>
+              </div>
             </td>
 
 
             <td class="turnover-cell">
-              @if (product.skuTurnover90d !== null) {
-                <span class="metric-value">{{ product.skuTurnover90d | number: '1.2-2' }}x</span>
+              @if (product.skuDaysOfSupply !== null) {
+                @if (product.skuDaysOfSupply > 90) {
+                  <span
+                    class="metric-value metric-value--stagnant"
+                    [pTooltip]="getStagnantDosTooltip(product.skuDaysOfSupply)"
+                    tooltipPosition="top"
+                  >>90 d (Stagnant)</span>
+                } @else {
+                  <span class="metric-value">{{ product.skuDaysOfSupply | number: '1.0-0' }} d</span>
+                }
               } @else {
                 <span
                   class="turnover-na"
-                  [pTooltip]="product.onHandStock === 0 ? 'No on-hand stock currently held' : 'Cost data incomplete'"
+                  pTooltip="No on-hand stock currently held"
                   tooltipPosition="top"
                 >N/A</span>
               }
@@ -509,6 +903,9 @@
                   [class.risk-moderate]="product.riskStatus === 'Moderate Risk'"
                   [class.risk-stable]="product.riskStatus === 'Stable'"
                   [class.risk-overstock]="product.riskStatus === 'Overstock'"
+                  [pTooltip]="getRiskTooltip(product.riskStatus)"
+                  [tooltipDisabled]="!getRiskTooltip(product.riskStatus)"
+                  tooltipPosition="top"
                   [attr.aria-label]="'Risk status: ' + product.riskStatus"
                 >
                   {{ product.riskStatus }}
