@@ -262,41 +262,122 @@
     background: linear-gradient(135deg, rgba(239, 246, 255, 0.95) 0%, rgba(219, 234, 254, 0.5) 100%);
     box-shadow: 0 4px 14px rgba(37, 99, 235, 0.12);
 
-    .option-title {
+    .option-title .option-name {
       color: var(--p-primary-700);
     }
   }
 
   .option-header {
+    width: 100%;
+  }
+
+  .option-main {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+  }
+
+  .option-radio {
+    width: 1.15rem;
+    height: 1.15rem;
+    margin-top: 0.15rem;
+    accent-color: var(--brand-primary-color, var(--p-primary-600));
+    cursor: pointer;
+    flex-shrink: 0;
+    align-self: flex-start;
+  }
+
+  .option-label {
+    flex: 1;
+    min-width: 0;
+    cursor: pointer;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .option-title-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
     width: 100%;
-    gap: 1rem;
+    min-height: 1.5rem;
   }
 
-  .option-info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    gap: 2px;
+  .option-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    min-width: 0;
 
-    .option-title {
-      font-size: 0.925rem;
+    .option-icon {
+      font-size: 1.1rem;
+      color: var(--brand-primary-color, var(--p-primary-600));
+      flex-shrink: 0;
+      line-height: 1;
+    }
+
+    .option-name {
+      font-size: 0.95rem;
       font-weight: 700;
       color: var(--p-grey-800);
-    }
-
-    .option-desc {
-      font-size: 0.78rem;
-      color: var(--p-grey-500);
-      line-height: 1.35;
+      line-height: 1.25;
     }
   }
 
-  .option-icon {
-    font-size: 1.5rem;
-    color: var(--p-primary-500);
+  .badge-default {
+    white-space: nowrap;
+    border-radius: 6px;
+    padding: 0.2rem 0.55rem;
+    background: var(--p-primary-50, #eff6ff);
+    color: var(--brand-primary-color, var(--p-primary-700));
+    border: 1px solid var(--p-primary-200, #bfdbfe);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .wallet-balance-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    text-align: right;
+    flex-shrink: 0;
+
+    .wallet-amount {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--brand-primary-color, var(--p-primary-600));
+      line-height: 1.2;
+    }
+
+    .wallet-label {
+      font-size: 0.72rem;
+      color: var(--p-grey-500);
+      line-height: 1.2;
+    }
+  }
+
+  .option-channels {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--p-grey-600);
+    margin-top: 0.2rem;
+    line-height: 1.35;
+  }
+
+  .option-desc {
+    font-size: 0.75rem;
+    color: var(--p-grey-500);
+    margin-top: 0.25rem;
+    line-height: 1.35;
   }
 
   .wallet-status-details {
@@ -347,14 +428,58 @@
     }
   }
 
-  .badge-default {
-    white-space: nowrap;
-    border-radius: 6px;
-    padding: 0.25rem 0.65rem;
-    background: #f1f5f9;
-    color: #64748b;
-    font-size: 0.75rem;
-    font-weight: 600;
+  @media (max-width: 480px) {
+    padding: 0.85rem 0.95rem;
+
+    .option-main {
+      gap: 0.6rem;
+    }
+
+    .option-title .option-name {
+      font-size: 0.9rem;
+    }
+
+    .wallet-balance-block {
+      .wallet-amount {
+        font-size: 0.82rem;
+      }
+      .wallet-label {
+        font-size: 0.68rem;
+      }
+    }
+
+    .option-channels {
+      font-size: 0.74rem;
+    }
+
+    .option-desc {
+      font-size: 0.72rem;
+    }
+  }
+
+  @media (max-width: 360px) {
+    padding: 0.75rem 0.8rem;
+
+    .option-main {
+      gap: 0.5rem;
+    }
+
+    .option-title-row {
+      gap: 0.35rem;
+    }
+
+    .option-title .option-icon {
+      font-size: 1rem;
+    }
+
+    .option-title .option-name {
+      font-size: 0.84rem;
+    }
+
+    .badge-default {
+      padding: 0.15rem 0.45rem;
+      font-size: 0.68rem;
+    }
   }
 }
 

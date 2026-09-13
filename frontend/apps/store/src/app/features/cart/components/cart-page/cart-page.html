@@ -169,7 +169,7 @@
       <div class="summary-card">
         <h2 class="summary-title">Order Summary</h2>
 
-        @if (store.warehouseOptions().length > 0) {
+        @if (authService.isLoggedIn() && store.warehouseOptions().length > 0) {
           <div class="summary-warehouse-field">
             <label for="cart-warehouse-select" class="summary-field-label">
               <i class="pi pi-building"></i> Fulfillment Location

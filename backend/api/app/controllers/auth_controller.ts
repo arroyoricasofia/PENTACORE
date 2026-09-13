@@ -19,6 +19,14 @@ import { parseError } from '#helpers/error_narrowing'
 import TwoFactorService from '#services/two_factor_service'
 import { UserLoginsService } from '#services/user_logins_service'
 import AuditService from '#services/audit_service'
+import {
+  checkLoginThrottle,
+  recordLoginFailure,
+  resetLoginThrottle,
+  checkTwoFaThrottle,
+  recordTwoFaFailure,
+  resetTwoFaThrottle,
+} from '#helpers/login_throttle'
 
 @inject()
 export default class AuthController {
@@ -101,6 +109,22 @@ export default class AuthController {
       })
     }
 
+    const isBlocked = await checkLoginThrottle(
+      validateRequest.data.email,
+      'customer_employee',
+      response
+    )
+    if (isBlocked) {
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'blocked',
+        failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+        ctx,
+      })
+      return
+    }
+
     try {
       // Pre-check: detect OAuth-only accounts before verifyCredentials touches the null password column.
       const existingUser = await User.findBy('email', validateRequest.data.email)
@@ -130,6 +154,8 @@ export default class AuthController {
         validateRequest.data.email,
         validateRequest.data.password
       )
+
+      await resetLoginThrottle(validateRequest.data.email, 'customer_employee')
 
       if (
         user.userType !== UserType.CUSTOMER &&
@@ -192,6 +218,22 @@ export default class AuthController {
       })
 
       const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      const failResult = await recordLoginFailure(
+        validateRequest.data.email,
+        'customer_employee',
+        response
+      )
+
+      if (failResult.blocked) {
+        await this.userLogins.record({
+          userId: attemptedUser?.id ?? null,
+          status: 'blocked',
+          failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+          ctx,
+        })
+        return
+      }
+
       await this.userLogins.record({
         userId: attemptedUser?.id ?? null,
         status: 'failed',
@@ -199,12 +241,17 @@ export default class AuthController {
         ctx,
       })
 
-      return response.badRequest({
+      const responseBody: Record<string, any> = {
         message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
         debug: 'Incorrect email or password.',
-      })
+      }
+      if (failResult.remaining < 3) {
+        responseBody.remainingAttempts = failResult.remaining
+      }
+
+      return response.badRequest(responseBody)
     }
   }
 
@@ -221,11 +268,25 @@ export default class AuthController {
       })
     }
 
+    const isBlocked = await checkLoginThrottle(validateRequest.data.email, 'root', response)
+    if (isBlocked) {
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'blocked',
+        failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+        ctx,
+      })
+      return
+    }
+
     try {
       const user = await User.verifyCredentials(
         validateRequest.data.email,
         validateRequest.data.password
       )
+
+      await resetLoginThrottle(validateRequest.data.email, 'root')
 
       if (user.userType !== UserType.ROOT) {
         logger.warn('Invalid root login', { email: validateRequest.data.email })
@@ -277,6 +338,18 @@ export default class AuthController {
       })
 
       const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      const failResult = await recordLoginFailure(validateRequest.data.email, 'root', response)
+
+      if (failResult.blocked) {
+        await this.userLogins.record({
+          userId: attemptedUser?.id ?? null,
+          status: 'blocked',
+          failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+          ctx,
+        })
+        return
+      }
+
       await this.userLogins.record({
         userId: attemptedUser?.id ?? null,
         status: 'failed',
@@ -284,11 +357,16 @@ export default class AuthController {
         ctx,
       })
 
-      return response.badRequest({
+      const responseBody: Record<string, any> = {
         message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
-      })
+      }
+      if (failResult.remaining < 3) {
+        responseBody.remainingAttempts = failResult.remaining
+      }
+
+      return response.badRequest(responseBody)
     }
   }
 
@@ -303,6 +381,22 @@ export default class AuthController {
         message: 'Invalid login request',
         errors: validateRequest.error.issues,
       })
+    }
+
+    const isBlocked = await checkLoginThrottle(
+      validateRequest.data.email,
+      'customer_employee',
+      response
+    )
+    if (isBlocked) {
+      const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      await this.userLogins.record({
+        userId: attemptedUser?.id ?? null,
+        status: 'blocked',
+        failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+        ctx,
+      })
+      return
     }
 
     try {
@@ -322,6 +416,8 @@ export default class AuthController {
         validateRequest.data.email,
         validateRequest.data.password
       )
+
+      await resetLoginThrottle(validateRequest.data.email, 'customer_employee')
 
       logger.info('User authenticated', { email: user.email, userType: user.userType })
 
@@ -411,6 +507,22 @@ export default class AuthController {
       })
 
       const attemptedUser = await User.findBy('email', validateRequest.data.email)
+      const failResult = await recordLoginFailure(
+        validateRequest.data.email,
+        'customer_employee',
+        response
+      )
+
+      if (failResult.blocked) {
+        await this.userLogins.record({
+          userId: attemptedUser?.id ?? null,
+          status: 'blocked',
+          failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+          ctx,
+        })
+        return
+      }
+
       await this.userLogins.record({
         userId: attemptedUser?.id ?? null,
         status: 'failed',
@@ -418,13 +530,18 @@ export default class AuthController {
         ctx,
       })
 
-      return response.badRequest({
+      const responseBody: Record<string, any> = {
         message: 'Incorrect Email or Password',
         error: parsedError.message,
         code: parsedError.code,
         debug:
           'Confirm your email and password. Use testadmin@pentacore.com / password for verification.',
-      })
+      }
+      if (failResult.remaining < 3) {
+        responseBody.remainingAttempts = failResult.remaining
+      }
+
+      return response.badRequest(responseBody)
     }
   }
 
@@ -748,10 +865,22 @@ export default class AuthController {
     return response.noContent()
   }
 
-  async twoFactorChallenge({ logger, request, response, auth, session }: HttpContext) {
+  async twoFactorChallenge(ctx: HttpContext) {
+    const { logger, request, response, auth, session } = ctx
     const userId = session.get('two_factor_user_id')
     if (!userId)
       return response.unauthorized({ message: 'No pending two-factor authentication session.' })
+
+    const isBlocked = await checkTwoFaThrottle(userId, response)
+    if (isBlocked) {
+      await this.userLogins.record({
+        userId,
+        status: 'blocked',
+        failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+        ctx,
+      })
+      return
+    }
 
     const validateRequest = twoFactorChallengeSchema.safeParse(request.body())
 
@@ -772,15 +901,32 @@ export default class AuthController {
     }
 
     if (!isValid) {
+      const failResult = await recordTwoFaFailure(userId, response)
+      if (failResult.blocked) {
+        await this.userLogins.record({
+          userId,
+          status: 'blocked',
+          failureReason: 'LOGIN_ATTEMPT_TIMEOUT',
+          ctx,
+        })
+        return
+      }
+
       await this.userLogins.record({
         userId: user.id,
         status: 'failed',
         failureReason: 'INVALID_2FA_CODE',
-        ctx: { logger, request, response, auth, session } as any,
+        ctx,
       })
-      return response.badRequest({ message: 'Invalid code. Please try again.' })
+
+      const responseBody: Record<string, any> = { message: 'Invalid code. Please try again.' }
+      if (failResult.remaining < 3) {
+        responseBody.remainingAttempts = failResult.remaining
+      }
+      return response.badRequest(responseBody)
     }
 
+    await resetTwoFaThrottle(userId)
     session.forget('two_factor_user_id')
     await auth.use('web').login(user)
 
@@ -803,7 +949,7 @@ export default class AuthController {
     await this.userLogins.record({
       userId: user.id,
       status: 'success',
-      ctx: { logger, request, response, auth, session } as any,
+      ctx,
     })
 
     logger.info(`User ${user.normalizedUsername} completed 2FA and logged in`)

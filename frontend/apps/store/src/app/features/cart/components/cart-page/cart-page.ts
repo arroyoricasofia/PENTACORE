@@ -40,6 +40,7 @@ export class CartPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle(`Shopping Cart | ${this.brandThemeService.companyName()}`);
+    this.store.loadItems();
     this.store.ensureDefaultWarehouseSelected();
   }
 

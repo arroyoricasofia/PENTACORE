@@ -331,6 +331,18 @@ export const CartStore = signalStore(
           patchState(store, { selectedWarehouseId: warehouseId });
         },
 
+        resetForLogout: () => {
+          const guestItems = getGuestCart();
+          patchState(store, {
+            items: guestItems,
+            selectedWarehouseId: null,
+            updatingItemIds: [],
+            isGlobalUpdating: false,
+            loading: false,
+            error: null,
+          });
+        },
+
         ensureDefaultWarehouseSelected: () => {
           const autoId = resolveSelectedWarehouseId(store.items(), store.selectedWarehouseId());
           if (autoId !== store.selectedWarehouseId()) {
@@ -348,7 +360,7 @@ export const CartStore = signalStore(
                 const guestItems = getGuestCart();
                 const resolvedWhId = resolveSelectedWarehouseId(
                   guestItems,
-                  store.selectedWarehouseId()
+                  null
                 );
                 patchState(store, {
                   items: guestItems,
@@ -1005,7 +1017,9 @@ export const CartStore = signalStore(
     onInit(store, authService = inject(AuthService)) {
       store.loadItems();
       authService.authEvents.subscribe(event => {
-        if (
+        if (event.type === AuthEventType.LOGOUT) {
+          store.resetForLogout();
+        } else if (
           event.type === AuthEventType.LOGIN ||
           event.type === AuthEventType.REGISTER ||
           event.type === AuthEventType.CHECK_AUTH

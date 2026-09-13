@@ -1,9 +1,12 @@
 <div class="main-content">
   @if (this.auth.isLoggedIn() && !this.auth.currentUser()?.isEmailVerified && this.auth.hasShoppingAccess()) {
-    <div class="global-verify-banner">
-      <i class="pi pi-exclamation-circle"></i>
-      <span>Please verify your email address to secure your account.</span>
-      <a routerLink="/account/user">Go to Settings</a>
+    <div class="global-verify-banner" role="alert">
+      <i class="pi pi-exclamation-circle banner-icon"></i>
+      <span class="banner-text">
+        <span class="text-desktop">Please verify your email address to secure your account.</span>
+        <span class="text-mobile">Verify your email to secure your account.</span>
+        <a routerLink="/account/user" class="banner-link">Go to Settings &rarr;</a>
+      </span>
     </div>
   }
 

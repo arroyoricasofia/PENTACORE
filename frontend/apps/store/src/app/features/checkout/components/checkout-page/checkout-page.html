@@ -209,21 +209,27 @@
                       role="button"
                     >
                       <div class="option-header">
-                        <div class="flex align-items-start gap-3">
+                        <div class="option-main">
                           <input
                             type="radio"
                             name="paymentMethod"
                             id="pm-manual"
                             [checked]="selectedPrimaryMethod() === 'BANK_TRANSFER'"
                             (change)="selectedPrimaryMethod.set('BANK_TRANSFER')"
-                            class="mt-1"
+                            class="option-radio"
                           />
-                          <label for="pm-manual" class="cursor-pointer m-0">
-                            <div class="font-semibold text-color text-base">Manual Payment (Bank Transfer / Cheque / InstaPay / PesoNET)</div>
-                            <div class="text-xs text-500 mt-1">Submit bank transfer or e-wallet proof after order confirmation</div>
+                          <label for="pm-manual" class="option-label">
+                            <div class="option-title-row">
+                              <div class="option-title">
+                                <i class="pi pi-building-columns option-icon"></i>
+                                <span class="option-name">Manual Payment</span>
+                              </div>
+                              <span class="badge-default">Default</span>
+                            </div>
+                            <div class="option-channels">Bank Transfer / Cheque / InstaPay / PesoNET</div>
+                            <div class="option-desc">Submit bank transfer or e-wallet proof after order confirmation</div>
                           </label>
                         </div>
-                        <span class="badge-default">Default</span>
                       </div>
                     </div>
 
@@ -237,26 +243,28 @@
                       role="button"
                     >
                       <div class="option-header">
-                        <div class="flex align-items-start gap-3">
+                        <div class="option-main">
                           <input
                             type="radio"
                             name="paymentMethod"
                             id="pm-wallet"
                             [checked]="selectedPrimaryMethod() === 'PENTACORE_WALLET'"
                             (change)="selectedPrimaryMethod.set('PENTACORE_WALLET')"
-                            class="mt-1"
+                            class="option-radio"
                           />
-                          <label for="pm-wallet" class="cursor-pointer m-0">
-                            <div class="font-semibold text-color text-base flex align-items-center gap-2">
-                              <i class="pi pi-wallet text-primary font-bold"></i>
-                              Pentacore E-Wallet
+                          <label for="pm-wallet" class="option-label">
+                            <div class="option-title-row">
+                              <div class="option-title">
+                                <i class="pi pi-wallet option-icon"></i>
+                                <span class="option-name">Pentacore E-Wallet</span>
+                              </div>
+                              <div class="wallet-balance-block">
+                                <span class="wallet-amount">₱ {{ walletBalance() | number: '1.2-2' }}</span>
+                                <span class="wallet-label">Available Balance</span>
+                              </div>
                             </div>
-                            <div class="text-xs text-500 mt-1">Pay instantly with your available account balance</div>
+                            <div class="option-desc">Pay instantly with your available account balance</div>
                           </label>
-                        </div>
-                        <div class="text-right flex-shrink-0">
-                          <div class="font-bold text-sm text-primary">₱ {{ walletBalance() | number: '1.2-2' }}</div>
-                          <div class="text-xs text-500">Available Balance</div>
                         </div>
                       </div>
 
