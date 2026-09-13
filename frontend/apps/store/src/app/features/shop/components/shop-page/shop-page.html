@@ -413,6 +413,8 @@
                   [rows]="store.pageSize()"
                   [totalRecords]="store.totalRecords()"
                   [first]="(store.page() - 1) * store.pageSize()"
+                  [showFirstLastIcon]="false"
+                  [pageLinkSize]="pageLinkSize()"
                   (onPageChange)="onPageChange($event)"
                 />
               </div>

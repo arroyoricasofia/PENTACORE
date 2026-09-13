@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectorRef, effect, untracked } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectorRef, effect, untracked, PLATFORM_ID, HostListener } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -42,6 +42,7 @@ export class TransactionsPage implements OnInit {
   private cdr = inject(ChangeDetectorRef);
   protected brandTheme = inject(BrandThemeService);
   private scrollService = inject(StoreScrollService);
+  private platformId = inject(PLATFORM_ID);
 
   transactions: PaymentApproval[] = [];
   loading = true;
@@ -51,6 +52,18 @@ export class TransactionsPage implements OnInit {
   lastPage = 1;
   totalItemsCount = 0;
   rows = 10;
+  pageLinkSize = 5;
+
+  @HostListener('window:resize')
+  onResize() {
+    this.updatePageLinkSize();
+  }
+
+  private updatePageLinkSize() {
+    if (isPlatformBrowser(this.platformId)) {
+      this.pageLinkSize = window.innerWidth < 640 ? 3 : 5;
+    }
+  }
 
   selectedStatus: PaymentApprovalStatus | null = null;
   selectedTargetType: PaymentApprovalType | null = null;
@@ -110,6 +123,7 @@ export class TransactionsPage implements OnInit {
   }
 
   ngOnInit() {
+    this.updatePageLinkSize();
     this.titleService.setTitle(`Transactions | ${this.brandTheme.companyName()}`);
   }
 

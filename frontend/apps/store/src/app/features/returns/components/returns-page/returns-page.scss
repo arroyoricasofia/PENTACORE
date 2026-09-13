@@ -225,6 +225,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-wrap: nowrap;
   gap: 1.5rem;
   margin-top: 2rem;
   padding: 0.5rem 1rem;
@@ -234,10 +235,12 @@
   width: fit-content;
   margin-left: auto;
   margin-right: auto;
+  white-space: nowrap;
 
   span {
     font-size: 14px;
     font-weight: 600;
     color: var(--p-primary-600);
+    white-space: nowrap;
   }
 }

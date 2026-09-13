@@ -1,5 +1,5 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild, PLATFORM_ID, HostListener } from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -71,8 +71,22 @@ export class ShopPage implements OnInit {
     return this.categories().find(c => c.slug === slug) ?? null;
   });
   private router = inject(Router);
+  private platformId = inject(PLATFORM_ID);
+  pageLinkSize = signal(5);
+
+  @HostListener('window:resize')
+  onResize() {
+    this.updatePageLinkSize();
+  }
+
+  private updatePageLinkSize() {
+    if (isPlatformBrowser(this.platformId)) {
+      this.pageLinkSize.set(window.innerWidth < 640 ? 3 : 5);
+    }
+  }
 
   ngOnInit() {
+    this.updatePageLinkSize();
     this.titleService.setTitle(`Shop Products | ${this.brandThemeService.companyName()}`);
     this.loadCategories();
 

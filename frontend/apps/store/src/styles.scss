@@ -114,6 +114,54 @@ p-iconfield {
       }
     }
   }
+
+  .p-paginator {
+    flex-wrap: nowrap;
+
+    .p-paginator-pages {
+      display: inline-flex;
+      align-items: center;
+      flex-wrap: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      &:has(.p-paginator-current) {
+        flex-direction: column;
+        gap: 0.4rem;
+        align-items: center;
+
+        .p-paginator-current {
+          margin: 0 !important;
+          text-align: center;
+          font-size: 0.8125rem;
+        }
+      }
+
+      .p-paginator-element,
+      .p-paginator-page,
+      .p-paginator-prev,
+      .p-paginator-next,
+      .p-paginator-first,
+      .p-paginator-last {
+        min-width: 2rem;
+        height: 2rem;
+        font-size: 0.8rem;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .p-paginator-element,
+      .p-paginator-page,
+      .p-paginator-prev,
+      .p-paginator-next,
+      .p-paginator-first,
+      .p-paginator-last {
+        min-width: 1.75rem;
+        height: 1.75rem;
+        font-size: 0.75rem;
+      }
+    }
+  }
 }
 
 /* Responsive Breakpoints */
