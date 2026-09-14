@@ -21,12 +21,14 @@ import User from '#models/user'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import File from '#models/file'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class AdjustmentsService {
   constructor(
     protected stocks: StocksService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected filesService: FilesService
   ) {}
 
   async adjustmentsIndex(request: AdjustmentIndexRequest, user: User) {
@@ -101,6 +103,14 @@ export default class AdjustmentsService {
     })
 
     logger.info('Adjustment details fetched successfully', { adjustmentId: adjustment })
+
+    if (adjustmentDetails.attachments) {
+      await Promise.all(
+        adjustmentDetails.attachments.map(async (att) => {
+          att.url = await this.filesService.getUrl(att)
+        })
+      )
+    }
 
     // Manually ensure pivot columns are serialized with the names the frontend expects
     const serialized = adjustmentDetails.serialize()

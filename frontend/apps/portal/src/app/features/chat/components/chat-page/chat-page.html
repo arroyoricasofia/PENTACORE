@@ -184,23 +184,34 @@
                         @if (msg.attachments && msg.attachments.length > 0) {
                           <div class="attachments">
                             @for (att of msg.attachments; track att.id) {
-                              @if (isImageAttachment(att.url)) {
-                                <p-image
-                                  [src]="getAttachmentUrl(att.url)"
-                                  alt="Attachment"
-                                  imageClass="attachment-image"
-                                  [preview]="true"
-                                />
+                              @if (att.url) {
+                                @if (isImageAttachment(att)) {
+                                  <p-image
+                                    [src]="getAttachmentUrl(att.url)"
+                                    [alt]="getFileName(att)"
+                                    imageClass="attachment-image"
+                                    [preview]="true"
+                                  />
+                                } @else {
+                                  <a
+                                    [href]="getAttachmentUrl(att.url)"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    class="attachment-file"
+                                    [download]="getFileName(att)"
+                                  >
+                                    <i class="pi pi-file"></i>
+                                    <span>{{ getFileName(att) }}</span>
+                                  </a>
+                                }
                               } @else {
-                                <a
-                                  [href]="getAttachmentUrl(att.url)"
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  class="attachment-file"
+                                <span
+                                  class="attachment-file disabled"
+                                  title="Attachment link unavailable"
                                 >
-                                  <i class="pi pi-file"></i>
-                                  <span>{{ getFileName(att.url) }}</span>
-                                </a>
+                                  <i [class]="isImageAttachment(att) ? 'pi pi-image' : 'pi pi-file'"></i>
+                                  <span>{{ getFileName(att) }}</span>
+                                </span>
                               }
                             }
                           </div>

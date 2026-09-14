@@ -24,6 +24,7 @@ import { finalize } from 'rxjs';
 import { AuthService } from '../../../../../core/services/auth-service';
 import { HttpErrorResponse } from '@angular/common/http';
 import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
+import { phoneNumberValidator } from '../../../../../shared/validators/phone.validator';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -83,7 +84,7 @@ export class CreateSuppliersPage implements OnInit {
       {
         name: ['', Validators.required],
         type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
-        phone_number: [null],
+        phone_number: ['', [phoneNumberValidator()]],
         email: ['', Validators.email],
         address: this.fb.group({
           addressLine: ['', Validators.required],
@@ -136,6 +137,11 @@ export class CreateSuppliersPage implements OnInit {
       });
   }
 
+  isPhoneInvalid(): boolean {
+    const c = this.supplierForm.get('phone_number');
+    return !!(c && c.invalid && (c.touched || this.isSubmitting));
+  }
+
   onSubmit(): void {
     if (this.supplierForm.invalid) {
       this.supplierForm.markAllAsTouched();
@@ -152,7 +158,7 @@ export class CreateSuppliersPage implements OnInit {
       name: formValue.name,
       type: formValue.type ?? PurchaseOrderType.GENERAL_PURCHASE,
       email: formValue.email || undefined,
-      phone_number: formValue.phone_number?.toString(),
+      phone_number: formValue.phone_number ? String(formValue.phone_number).trim() : undefined,
       address: {
         userId: currentUser?.id ?? '',
         addressLine: (addr?.addressLine || '') as string,

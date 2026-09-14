@@ -41,17 +41,23 @@
         <label class="fieldLabel" for="supplier-phone">
           Phone Number
         </label>
-        <p-inputnumber
+        <input
           id="supplier-phone"
+          pInputText
+          type="tel"
           formControlName="phone_number"
-          [useGrouping]="false"
-          inputStyleClass="fieldInput"
+          placeholder="e.g. +1 555 123 4567 or 0917 123 4567"
+          class="fieldInput"
           [invalid]="
-            supplierForm.hasError('atLeastOneContactRequired') &&
-            (supplierForm.get('email')?.touched || supplierForm.get('phone_number')?.touched)
+            isPhoneInvalid() ||
+            (supplierForm.hasError('atLeastOneContactRequired') &&
+              (supplierForm.get('email')?.touched || supplierForm.get('phone_number')?.touched))
           "
-          (onBlur)="supplierForm.get('phone_number')?.markAsTouched()"
+          (blur)="supplierForm.get('phone_number')?.markAsTouched()"
         />
+        @if (isPhoneInvalid()) {
+          <span class="errorMsg">Please enter a valid phone number.</span>
+        }
       </div>
 
       <div class="formField">

@@ -68,6 +68,7 @@ export interface MappedCustomerDetail {
   type: string;
   companyName: string;
   email: string | null;
+  contactNo: string | null;
   lastOnline: string;
   isInactive: boolean;
   inactivityReason: string | null;
@@ -258,6 +259,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
             type: user.userType === UserType.CUSTOMER ? 'Registered' : 'Guest',
             companyName: profile?.companyName || 'N/A',
             email: user.email || null,
+            contactNo: user.contactNo || null,
             lastOnline: user.lastLoginAt
               ? this.datePipe.transform(user.lastLoginAt, 'MMMM d, y h:mm a') || 'Never'
               : 'Never',

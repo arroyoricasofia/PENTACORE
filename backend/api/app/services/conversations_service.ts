@@ -16,10 +16,14 @@ import FacebookPage from '#models/facebook_page'
 import { inject } from '@adonisjs/core'
 
 import FacebookService from '#services/facebook_service'
+import { FilesService } from '#services/files_service'
 
 @inject()
 export default class ConversationsService {
-  constructor(protected facebook: FacebookService) {}
+  constructor(
+    protected facebook: FacebookService,
+    protected filesService: FilesService
+  ) {}
 
   async list(request: ConversationsIndexRequest) {
     logger.info('Fetching conversations list', request)
@@ -72,7 +76,23 @@ export default class ConversationsService {
             .preload('attachments')
             .orderBy('created_at', 'desc')
             .first()
-          if (msg) latestMessage = msg.toJSON()
+          if (msg) {
+            const msgJson = msg.toJSON()
+            if (msg.attachments && msg.attachments.length > 0) {
+              msgJson.attachments = await Promise.all(
+                msg.attachments.map(async (a) => ({
+                  ...a.toJSON(),
+                  url: a.url || (await this.filesService.getUrl(a)),
+                  name: a.originalFilename || a.key || 'attachment',
+                  originalFilename: a.originalFilename ?? a.key ?? null,
+                  fileType: a.fileType,
+                  mimeType: a.mimeType ?? null,
+                  size: a.size ?? null,
+                }))
+              )
+            }
+            latestMessage = msgJson
+          }
         }
 
         return {

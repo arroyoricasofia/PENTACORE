@@ -18,6 +18,7 @@ import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { finalize } from 'rxjs/operators';
 import { CreateCustomer } from '../../../customers/components/create-customer/create-customer';
+import { phoneNumberValidator } from '../../../../shared/validators/phone.validator';
 import { SelectedItem, SelectItems } from '../select-items/select-items';
 import { CheckboxModule } from 'primeng/checkbox';
 import { FormArray } from '@angular/forms';
@@ -241,7 +242,7 @@ export class CreateQuotationPage implements OnInit {
     warehouseId: ['', Validators.required],
     clientName: ['', Validators.required],
     companyName: [''],
-    contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
+    contactNo: ['', [Validators.required, phoneNumberValidator()]],
     customerEmail: ['', [Validators.required, Validators.email]],
     addressLine: ['', Validators.required],
     cityMunicipality: [null as PsgcCityMunicipality | null, Validators.required],
@@ -637,8 +638,8 @@ export class CreateQuotationPage implements OnInit {
     const c = this.form.get(field);
     if (!c || !c.errors || !c.touched) return '';
     if (c.errors['required']) return 'This field is required.';
-    if (c.errors['pattern']) {
-      if (field === 'contactNo') return 'Enter a valid 10-11 digit number.';
+    if (c.errors['invalidPhone'] || c.errors['pattern']) {
+      if (field === 'contactNo') return 'Please enter a valid phone number.';
     }
     if (c.errors['email']) return 'Enter a valid email address.';
     if (c.errors['min']) return 'Cannot be a negative value.';

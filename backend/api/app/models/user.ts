@@ -5,6 +5,7 @@ import hash from '@adonisjs/core/services/hash'
 import {
   BaseModel,
   beforeCreate,
+  beforeSave,
   column,
   computed,
   hasMany,
@@ -12,6 +13,7 @@ import {
   manyToMany,
   scope,
 } from '@adonisjs/lucid/orm'
+import { isValidPhoneNumber } from '@pentacore/validators'
 import type { HasMany, HasOne, ManyToMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
@@ -42,6 +44,13 @@ const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
 
 export default class User extends compose(BaseModel, AuthFinder) {
   static selfAssignPrimaryKey = true
+
+  @beforeSave()
+  static validateContact(user: User) {
+    if (user.contactNo && !isValidPhoneNumber(user.contactNo)) {
+      throw new Error('Invalid phone number format for user')
+    }
+  }
 
   @column({ isPrimary: true })
   declare id: string

@@ -28,6 +28,7 @@ import {
   ConversationChannel,
   MessageDirection,
   type Meta,
+  AttachmentDto,
 } from '@pentacore/models';
 import { ChatApiService } from '../../services/chat-api';
 import { PermissionAction } from '@pentacore/models';
@@ -439,23 +440,41 @@ export class ChatPage implements OnInit, OnDestroy {
     });
   }
 
-  isImageAttachment(url: string | undefined): boolean {
-    if (!url) return false;
-    const cleanUrl = url.split('?')[0];
+  isImageAttachment(attOrUrl: AttachmentDto | string | undefined): boolean {
+    if (!attOrUrl) return false;
+    if (typeof attOrUrl === 'object') {
+      if (attOrUrl.mimeType?.startsWith('image/')) return true;
+      if (
+        attOrUrl.originalFilename &&
+        /\.(jpg|jpeg|png|gif|webp)$/i.test(attOrUrl.originalFilename)
+      )
+        return true;
+      if (attOrUrl.name && /\.(jpg|jpeg|png|gif|webp)$/i.test(attOrUrl.name)) return true;
+      const url = attOrUrl.url;
+      if (!url) return false;
+      const cleanUrl = url.split('?')[0];
+      return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
+    }
+    const cleanUrl = attOrUrl.split('?')[0];
     return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
   }
 
   getAttachmentUrl(url: string | undefined): string {
     if (!url) return '';
-    if (url.startsWith('http')) return url;
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
     // Prefix with API URL if it's a relative path from the backend
     const baseUrl = environment.apiUrl;
     return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 
-  getFileName(url: string | undefined): string {
-    if (!url) return 'Attachment';
-    const cleanUrl = url.split('?')[0];
+  getFileName(attOrUrl: AttachmentDto | string | undefined): string {
+    if (!attOrUrl) return 'Attachment';
+    if (typeof attOrUrl === 'object') {
+      if (attOrUrl.originalFilename) return attOrUrl.originalFilename;
+      if (attOrUrl.name) return attOrUrl.name;
+      return this.getFileName(attOrUrl.url);
+    }
+    const cleanUrl = attOrUrl.split('?')[0];
     const filename = cleanUrl.split('/').pop();
     return filename ? decodeURIComponent(filename) : 'Attachment';
   }

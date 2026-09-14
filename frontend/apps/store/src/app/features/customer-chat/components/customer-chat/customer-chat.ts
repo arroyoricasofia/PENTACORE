@@ -20,7 +20,12 @@ import { ImageModule } from 'primeng/image';
 import { MessageService } from 'primeng/api';
 import { Router, NavigationStart } from '@angular/router';
 import { Subscription, filter } from 'rxjs';
-import { type ConversationDto, type MessageDto, MessageDirection } from '@pentacore/models';
+import {
+  type ConversationDto,
+  type MessageDto,
+  type AttachmentDto,
+  MessageDirection,
+} from '@pentacore/models';
 import { CustomerChatApiService } from '../../services/customer-chat-api.service';
 import { CustomerChatLauncherService } from '../../services/customer-chat-launcher.service';
 import { TransmitService } from '../../../../core/services/transmit.service';
@@ -317,22 +322,40 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
     this.selectedFiles.splice(index, 1);
   }
 
-  getAttachmentUrl(url: string): string {
+  getAttachmentUrl(url: string | undefined): string {
     if (!url) return '';
-    if (url.startsWith('http')) return url;
+    if (url.startsWith('http://') || url.startsWith('https://')) return url;
     const baseUrl = environment.apiUrl;
     return `${baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl}${url.startsWith('/') ? '' : '/'}${url}`;
   }
 
-  isImageAttachment(url: string): boolean {
-    if (!url) return false;
-    const cleanUrl = url.split('?')[0];
+  isImageAttachment(attOrUrl: AttachmentDto | string | undefined): boolean {
+    if (!attOrUrl) return false;
+    if (typeof attOrUrl === 'object') {
+      if (attOrUrl.mimeType?.startsWith('image/')) return true;
+      if (
+        attOrUrl.originalFilename &&
+        /\.(jpg|jpeg|png|gif|webp)$/i.test(attOrUrl.originalFilename)
+      )
+        return true;
+      if (attOrUrl.name && /\.(jpg|jpeg|png|gif|webp)$/i.test(attOrUrl.name)) return true;
+      const url = attOrUrl.url;
+      if (!url) return false;
+      const cleanUrl = url.split('?')[0];
+      return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
+    }
+    const cleanUrl = attOrUrl.split('?')[0];
     return /\.(jpg|jpeg|png|gif|webp)$/i.test(cleanUrl);
   }
 
-  getFileName(url: string | undefined): string {
-    if (!url) return 'File Attachment';
-    const cleanUrl = url.split('?')[0];
+  getFileName(attOrUrl: AttachmentDto | string | undefined): string {
+    if (!attOrUrl) return 'File Attachment';
+    if (typeof attOrUrl === 'object') {
+      if (attOrUrl.originalFilename) return attOrUrl.originalFilename;
+      if (attOrUrl.name) return attOrUrl.name;
+      return this.getFileName(attOrUrl.url);
+    }
+    const cleanUrl = attOrUrl.split('?')[0];
     const filename = cleanUrl.split('/').pop();
     return filename ? decodeURIComponent(filename) : 'File Attachment';
   }

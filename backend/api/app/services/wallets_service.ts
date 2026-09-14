@@ -71,13 +71,14 @@ export default class WalletsService {
     amount: number,
     proofUrl: string | null = null,
     channel?: PaymentChannel,
-    destination?: PaymentDestination
+    destination?: PaymentDestination,
+    customReferenceId?: string
   ) {
     paymentLogger.info(
       { userId, amount, proofUrl, channel, destination },
       'Initiating manual wallet top-up'
     )
-    const referenceId = `topup-${randomUUID()}`
+    const referenceId = customReferenceId || `topup-${randomUUID()}`
 
     const approval = await this.paymentApprovals.createForWalletCashIn({
       userId,

@@ -38,6 +38,7 @@ type VariationWithCustomerDiscounts = Variation & {
   customerProductDiscounts?: CustomerProductDiscount[] | CustomerProductDiscount | null;
 };
 import { CustomerOrderCreateRequest, UpdateCustomerRequest } from '@pentacore/validators';
+import { isValidPhoneNumber } from '../../../../shared/validators/phone.validator';
 import { OrdersApiService } from '../../../orders/services/orders-api.service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { getPaymentMethodIcon } from '../../../../shared/utils/payment';
@@ -423,7 +424,11 @@ export class CheckoutPage implements OnInit {
     if (this.checkoutStore.isSavingAddress())
       return 'Please wait while your address is being saved.';
     if (!this.userEmail()?.trim()) return 'Please provide an email address.';
-    if (!this.userPhone()?.trim()) return 'Please provide a phone number.';
+    const phone = this.userPhone()?.trim();
+    if (!phone) return 'Please provide a phone number.';
+    if (!isValidPhoneNumber(phone)) {
+      return 'Please enter a valid phone number.';
+    }
     if (!this.userAddress()?.trim()) return 'Please enter a shipping address.';
     if (
       this.checkoutStore.fulfillmentMethod() === DeliveryMethod.PICKUP &&
@@ -444,6 +449,11 @@ export class CheckoutPage implements OnInit {
       return `Insufficient E-Wallet balance (Short by ₱${this.walletDeficitAmount().toFixed(2)}). Please top up or select Manual Payment.`;
     }
     return null;
+  });
+
+  isPhoneInvalid = computed(() => {
+    const phone = this.userPhone()?.trim();
+    return !!(phone && !isValidPhoneNumber(phone));
   });
 
   isCheckoutIncomplete = computed(() => !!this.validationMessage());

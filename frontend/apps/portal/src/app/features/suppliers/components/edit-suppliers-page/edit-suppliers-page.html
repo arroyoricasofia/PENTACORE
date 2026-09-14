@@ -150,11 +150,15 @@
             <input
               pInputText
               id="edit-phone"
-              type="text"
+              type="tel"
               formControlName="phone"
-              placeholder="e.g. +63 912 345 6789"
+              placeholder="e.g. +1 555 123 4567 or 0917 123 4567"
               class="w-full"
+              [class.ng-invalid]="isPhoneInvalid()"
             />
+            @if (isPhoneInvalid()) {
+              <span class="errorMsg">Please enter a valid phone number.</span>
+            }
           </div>
         </div>
       </div>

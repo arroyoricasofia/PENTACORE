@@ -48,6 +48,10 @@
       border-color: var(--p-primary-500);
       box-shadow: var(--pc-focus-ring);
     }
+
+    &.input-error {
+      border-color: var(--p-red-500);
+    }
   }
 
   .section-sub-label {

@@ -68,12 +68,17 @@
         <input
           pInputText
           id="supplierPhone"
-          type="text"
+          type="tel"
           formControlName="phone"
-          placeholder="Enter phone number"
+          placeholder="e.g. +1 555 123 4567 or 0917 123 4567"
           class="formInput"
-          [class.input-invalid]="supplierForm.hasError('atLeastOneContactRequired') && (supplierForm.get('email')?.touched || supplierForm.get('phone')?.touched)"
+          [class.input-invalid]="isPhoneInvalid() || (supplierForm.hasError('atLeastOneContactRequired') && (supplierForm.get('email')?.touched || supplierForm.get('phone')?.touched))"
         />
+        @if (isPhoneInvalid()) {
+          <span class="errorMsg" style="display: block; margin-top: 0.25rem;">
+            Please enter a valid phone number.
+          </span>
+        }
       </div>
     </div>
     @if (supplierForm.hasError('atLeastOneContactRequired') && (supplierForm.get('email')?.touched || supplierForm.get('phone')?.touched || supplierForm.get('name')?.touched)) {

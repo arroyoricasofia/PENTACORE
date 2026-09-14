@@ -47,19 +47,30 @@ export default class AttachmentController {
         folder: 'attachments',
       })
 
+      const url = uploadedFile.url || (await this.filesService.getUrl(uploadedFile))
+
       const updatedMessage = await Message.query()
         .where('id', messageId)
         .preload('attachments')
         .firstOrFail()
 
-      transmit.broadcast(`conversations/${updatedMessage.conversationId}/messages`, {
-        ...updatedMessage.toJSON(),
-        attachments: (updatedMessage.attachments as File[]).map((a) => ({
+      const attachmentsPayload = await Promise.all(
+        (updatedMessage.attachments as File[]).map(async (a) => ({
           id: a.id,
           messageId: String(a.resourceId ?? messageId),
-          url: a.url,
+          url: a.url || (await this.filesService.getUrl(a)),
+          name: a.originalFilename || a.key || 'attachment',
+          originalFilename: a.originalFilename ?? null,
+          fileType: a.fileType,
+          mimeType: a.mimeType ?? null,
+          size: a.size ?? null,
           uploadedAt: a.createdAt.toISO() ?? '',
-        })),
+        }))
+      )
+
+      transmit.broadcast(`conversations/${updatedMessage.conversationId}/messages`, {
+        ...updatedMessage.toJSON(),
+        attachments: attachmentsPayload,
       })
 
       logger.info('Successfully uploaded attachment', { attachmentId: uploadedFile.id })
@@ -67,7 +78,12 @@ export default class AttachmentController {
       return response.ok({
         id: uploadedFile.id,
         messageId: String(uploadedFile.resourceId ?? messageId),
-        url: uploadedFile.url,
+        url,
+        name: uploadedFile.originalFilename || file.clientName,
+        originalFilename: uploadedFile.originalFilename || file.clientName,
+        fileType: uploadedFile.fileType,
+        mimeType: uploadedFile.mimeType ?? null,
+        size: uploadedFile.size ?? null,
         uploadedAt: uploadedFile.createdAt.toISO() ?? '',
       })
     } catch (error) {

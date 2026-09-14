@@ -9,6 +9,7 @@ import {
   hasMany,
   manyToMany,
   beforeCreate,
+  beforeSave,
   afterSave,
   afterDelete,
 } from '@adonisjs/lucid/orm'
@@ -23,12 +24,20 @@ import User from '#models/user'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 import PaymentApproval from '#models/payment_approval'
 import { PortalBadgesService } from '#services/portal_badges_service'
+import { isValidPhoneNumber } from '@pentacore/validators'
 
 export default class CustomerOrder extends CustomerOrderSchema {
   @beforeCreate()
   static assignUuid(customerOrder: CustomerOrder) {
     if (!customerOrder.id) {
       customerOrder.id = randomUUID()
+    }
+  }
+
+  @beforeSave()
+  static validateCustomerPhone(order: CustomerOrder) {
+    if (order.customerPhone && !isValidPhoneNumber(order.customerPhone)) {
+      throw new Error('Invalid customer phone number format')
     }
   }
 

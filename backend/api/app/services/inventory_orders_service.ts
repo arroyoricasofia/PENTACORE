@@ -706,6 +706,28 @@ export default class InventoryOrdersService {
       })
 
       logger.info(`[getInventoryOrder] All relations loaded for order ID: ${inventoryOrderId}`)
+
+      if (order.attachments) {
+        await Promise.all(
+          order.attachments.map(async (att) => {
+            att.url = await this.filesService.getUrl(att)
+          })
+        )
+      }
+      if (order.discrepancyReports) {
+        await Promise.all(
+          order.discrepancyReports.map(async (dr) => {
+            if (dr.attachments) {
+              await Promise.all(
+                dr.attachments.map(async (att) => {
+                  att.url = await this.filesService.getUrl(att)
+                })
+              )
+            }
+          })
+        )
+      }
+
       return order
     } catch (error) {
       logger.error(`[getInventoryOrder] Fatal error for ID ${inventoryOrderId}:`, error)

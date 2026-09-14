@@ -100,7 +100,7 @@ export class DiscrepancyReportsService {
   async getDiscrepancyReport(id: string) {
     logger.info('Fetching discrepancy report details', { id })
 
-    return await DiscrepancyReport.query()
+    const report = await DiscrepancyReport.query()
       .where('id', id)
       .preload('warehouse')
       .preload('creator')
@@ -113,6 +113,16 @@ export class DiscrepancyReportsService {
       })
       .preload('attachments')
       .firstOrFail()
+
+    if (report.attachments) {
+      await Promise.all(
+        report.attachments.map(async (att) => {
+          att.url = await this.filesService.getUrl(att)
+        })
+      )
+    }
+
+    return report
   }
 
   async createDiscrepancyReport(

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { DeliveryMethod, SupplyType } from '@pentacore/models'
 import { CustomerSocialCreateRequestSchema } from '../customer_socials/customer_social_create_request.validator.js'
+import { optionalPhoneValidator } from '../shared/phone.validator.js'
 
 export const QuotationCreateRequestSchema = z.object({
   customerId: z.uuid(),
@@ -22,10 +23,7 @@ export const QuotationCreateRequestSchema = z.object({
     (val) => (val === '' || val === null ? undefined : val),
     z.email().optional()
   ),
-  customerPhone: z.preprocess(
-    (val) => (val === '' || val === null ? undefined : val),
-    z.string().optional()
-  ),
+  customerPhone: optionalPhoneValidator,
   shippingMethod: z.enum(DeliveryMethod),
   deliveryCharge: z.coerce.number().min(0).optional().default(0),
   socials: z.array(CustomerSocialCreateRequestSchema).nullish(),

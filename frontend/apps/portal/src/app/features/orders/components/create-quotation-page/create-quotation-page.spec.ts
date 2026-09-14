@@ -100,6 +100,45 @@ describe('CreateQuotationPage', () => {
     expect(component.isSubmitting()).toBe(false);
   });
 
+  describe('contactNo validation', () => {
+    it('should validate Philippine and international phone formats', () => {
+      fixture.detectChanges();
+      const control = component.form.get('contactNo')!;
+
+      control.setValue('09171234567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+639171234567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('(02) 8123-4567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+1 (415) 555-2671');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+44 7911 123456');
+      expect(control.valid).toBe(true);
+    });
+
+    it('should reject invalid phone numbers and show error message', () => {
+      fixture.detectChanges();
+      const control = component.form.get('contactNo')!;
+      control.markAsTouched();
+
+      control.setValue('12345');
+      expect(control.valid).toBe(false);
+      expect(control.errors?.['invalidPhone']).toBe(true);
+      expect(component.getError('contactNo')).toBe('Please enter a valid phone number.');
+
+      control.setValue('phone123');
+      expect(control.valid).toBe(false);
+
+      control.setValue('00000000000');
+      expect(control.valid).toBe(false);
+    });
+  });
+
   it('should load customer product discounts and update customerDiscountsMap on customer selection', () => {
     fixture.detectChanges();
     const mockGuest: GuestCustomerIndexResponse = {

@@ -96,16 +96,25 @@ export default class MessagesService {
     )
 
     return {
-      messages: messages.map((m) => {
-        const json = m.toJSON()
-        json.attachments = (m.attachments ?? []).map((a) => ({
-          id: a.id,
-          messageId: String(a.resourceId ?? m.id),
-          url: a.url,
-          uploadedAt: a.createdAt?.toISO() ?? '',
-        }))
-        return json
-      }),
+      messages: await Promise.all(
+        messages.map(async (m) => {
+          const json = m.toJSON()
+          json.attachments = await Promise.all(
+            (m.attachments ?? []).map(async (a) => ({
+              id: a.id,
+              messageId: String(a.resourceId ?? m.id),
+              url: a.url || (await this.filesService.getUrl(a)),
+              name: a.originalFilename || a.key || 'attachment',
+              originalFilename: a.originalFilename ?? null,
+              fileType: a.fileType,
+              mimeType: a.mimeType ?? null,
+              size: a.size ?? null,
+              uploadedAt: a.createdAt?.toISO() ?? '',
+            }))
+          )
+          return json
+        })
+      ),
       hasMore,
     }
   }
@@ -151,10 +160,16 @@ export default class MessagesService {
           uploadedBy: sender.id,
           folder: 'attachments',
         })
+        const url = uploaded.url || (await this.filesService.getUrl(uploaded))
         uploadedAttachments.push({
           id: uploaded.id,
           messageId: message.id,
-          url: uploaded.url ?? '',
+          url,
+          name: uploaded.originalFilename || file.clientName,
+          originalFilename: uploaded.originalFilename || file.clientName,
+          fileType: uploaded.fileType,
+          mimeType: uploaded.mimeType ?? null,
+          size: uploaded.size ?? null,
           uploadedAt: uploaded.createdAt.toISO() ?? '',
         })
       }
@@ -290,12 +305,19 @@ export default class MessagesService {
         isRead: existingMessage.isRead,
         readAt: existingMessage.readAt?.toISO() ?? null,
         createdAt: existingMessage.createdAt?.toISO() ?? '',
-        attachments: existingMessage.attachments.map((a) => ({
-          id: a.id,
-          messageId: String(a.resourceId ?? existingMessage.id),
-          url: a.url ?? '',
-          uploadedAt: a.createdAt?.toISO() ?? '',
-        })),
+        attachments: await Promise.all(
+          existingMessage.attachments.map(async (a) => ({
+            id: a.id,
+            messageId: String(a.resourceId ?? existingMessage.id),
+            url: a.url || (await this.filesService.getUrl(a)),
+            name: a.originalFilename || a.key || 'attachment',
+            originalFilename: a.originalFilename ?? null,
+            fileType: a.fileType,
+            mimeType: a.mimeType ?? null,
+            size: a.size ?? null,
+            uploadedAt: a.createdAt?.toISO() ?? '',
+          }))
+        ),
       }
     }
 
@@ -384,12 +406,19 @@ export default class MessagesService {
       isRead: false,
       readAt: null,
       createdAt: message.createdAt?.toISO() ?? '',
-      attachments: attachments.map((a) => ({
-        id: a.id,
-        messageId: String(a.resourceId ?? message.id),
-        url: a.url ?? '',
-        uploadedAt: a.createdAt?.toISO() ?? '',
-      })),
+      attachments: await Promise.all(
+        attachments.map(async (a) => ({
+          id: a.id,
+          messageId: String(a.resourceId ?? message.id),
+          url: a.url || (await this.filesService.getUrl(a)),
+          name: a.originalFilename || a.key || 'attachment',
+          originalFilename: a.originalFilename ?? null,
+          fileType: a.fileType,
+          mimeType: a.mimeType ?? null,
+          size: a.size ?? null,
+          uploadedAt: a.createdAt?.toISO() ?? '',
+        }))
+      ),
     }
 
     transmit.broadcast(`conversations/${conversationId}/messages`, payload)

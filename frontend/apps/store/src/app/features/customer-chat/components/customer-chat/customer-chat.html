@@ -71,22 +71,29 @@
             @if (msg.attachments && msg.attachments.length > 0) {
               <div class="msg-attachments">
                 @for (att of msg.attachments; track att.id) {
-                  @if (isImageAttachment(att.url)) {
-                    <p-image
-                      [src]="getAttachmentUrl(att.url)"
-                      alt="Attachment"
-                      imageClass="attachment-img"
-                      [preview]="true"
-                    />
+                  @if (att.url) {
+                    @if (isImageAttachment(att)) {
+                      <p-image
+                        [src]="getAttachmentUrl(att.url)"
+                        [alt]="getFileName(att)"
+                        imageClass="attachment-img"
+                        [preview]="true"
+                      />
+                    } @else {
+                      <a
+                        [href]="getAttachmentUrl(att.url)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="attachment-link"
+                        [download]="getFileName(att)"
+                      >
+                        <i class="pi pi-file"></i> {{ getFileName(att) }}
+                      </a>
+                    }
                   } @else {
-                    <a
-                      [href]="getAttachmentUrl(att.url)"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      class="attachment-link"
-                    >
-                      <i class="pi pi-file"></i> {{ getFileName(att.url) }}
-                    </a>
+                    <span class="attachment-link disabled" title="Attachment link unavailable">
+                      <i [class]="isImageAttachment(att) ? 'pi pi-image' : 'pi pi-file'"></i> {{ getFileName(att) }}
+                    </span>
                   }
                 }
               </div>
