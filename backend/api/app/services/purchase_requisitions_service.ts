@@ -139,6 +139,14 @@ export default class PurchaseRequisitionsService {
       durationMs: Date.now() - startedAt,
     })
 
+    if (requisition.purchaseOrder?.inventoryOrder?.attachments) {
+      await Promise.all(
+        requisition.purchaseOrder.inventoryOrder.attachments.map(async (att) => {
+          att.url = await this.filesService.getUrl(att)
+        })
+      )
+    }
+
     return requisition
   }
 
@@ -561,7 +569,7 @@ export default class PurchaseRequisitionsService {
 
     // 3. Save to storage for future requests via FilesService
     try {
-      const fileName = `requisitions/pdfs/${requisitionName}_${DateTime.now().toMillis()}.pdf`
+      const fileName = `purchase-requisitions/pdfs/${requisitionName}_${DateTime.now().toMillis()}.pdf`
       await this.filesService.uploadBuffer(pdfBuffer, fileName, {
         resourceType: FileResourceType.PURCHASE_REQUISITION,
         resourceId: requisitionId,

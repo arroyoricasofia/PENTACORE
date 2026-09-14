@@ -88,7 +88,8 @@ export default class WalletsController {
         validateRequest.data.amount,
         proofUrl,
         validateRequest.data.channel,
-        validateRequest.data.destination
+        validateRequest.data.destination,
+        referenceId
       )
 
       paymentLogger.info(

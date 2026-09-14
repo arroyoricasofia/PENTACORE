@@ -1,5 +1,13 @@
 import { DateTime } from 'luxon'
-import { BaseModel, beforeCreate, belongsTo, column, hasMany, scope } from '@adonisjs/lucid/orm'
+import {
+  BaseModel,
+  beforeCreate,
+  beforeSave,
+  belongsTo,
+  column,
+  hasMany,
+  scope,
+} from '@adonisjs/lucid/orm'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import Address from '#models/address'
 import PurchaseOrder from '#models/purchase_order'
@@ -7,9 +15,17 @@ import { randomUUID } from 'node:crypto'
 import encryption from '@adonisjs/core/services/encryption'
 import { PurchaseOrderType } from '@pentacore/models'
 import PurchaseRequisition from '#models/purchase_requisition'
+import { isValidPhoneNumber } from '@pentacore/validators'
 
 export default class Supplier extends BaseModel {
   static selfAssignPrimaryKey = true
+
+  @beforeSave()
+  static validatePhone(supplier: Supplier) {
+    if (supplier.phoneNumber && !isValidPhoneNumber(supplier.phoneNumber)) {
+      throw new Error('Invalid phone number format for supplier')
+    }
+  }
 
   @column({ isPrimary: true })
   declare id: string

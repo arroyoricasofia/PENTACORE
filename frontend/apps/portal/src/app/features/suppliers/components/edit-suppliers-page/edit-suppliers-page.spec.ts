@@ -89,6 +89,31 @@ describe('EditSuppliersPage', () => {
     expect(component.supplierForm.hasError('atLeastOneContactRequired')).toBe(false);
   });
 
+  it('should validate international phone numbers and reject invalid formats', () => {
+    const phoneControl = component.supplierForm.get('phone')!;
+
+    phoneControl.setValue('+1 (415) 555-2671');
+    expect(phoneControl.valid).toBe(true);
+
+    phoneControl.setValue('+44 7911 123456');
+    expect(phoneControl.valid).toBe(true);
+
+    phoneControl.setValue('09171234567');
+    expect(phoneControl.valid).toBe(true);
+
+    phoneControl.setValue('12345');
+    expect(phoneControl.valid).toBe(false);
+    expect(phoneControl.hasError('invalidPhone')).toBe(true);
+    phoneControl.markAsTouched();
+    expect(component.isPhoneInvalid()).toBe(true);
+
+    phoneControl.setValue('phone123');
+    expect(phoneControl.valid).toBe(false);
+
+    phoneControl.setValue('00000000000');
+    expect(phoneControl.valid).toBe(false);
+  });
+
   it('should conditionally require city and addressLine if province is entered', () => {
     component.supplierForm.get('address')?.patchValue({
       country: 'Philippines',

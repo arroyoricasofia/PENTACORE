@@ -1,13 +1,14 @@
 import { z } from 'zod'
-import {AddressDtoSchema} from "../address/address.validator.js";
-import {PurchaseOrderType} from "@pentacore/models";
+import { AddressDtoSchema } from '../address/address.validator.js'
+import { PurchaseOrderType } from '@pentacore/models'
+import { optionalPhoneValidator } from '../shared/phone.validator.js'
 
 export const UpdateSupplierRequestSchemaRaw = z.object({
-    name: z.string().min(1, 'Name is required').optional(),
-    email: z.email('Invalid email address').optional(),
-    phone_number: z.string().optional(),
-    type: z.enum(PurchaseOrderType).optional(),
-    address: AddressDtoSchema.optional()
+  name: z.string().min(1, 'Name is required').optional(),
+  email: z.email('Invalid email address').optional(),
+  phone_number: optionalPhoneValidator,
+  type: z.enum(PurchaseOrderType).optional(),
+  address: AddressDtoSchema.optional(),
 })
 
 export const UpdateSupplierRequestSchema = UpdateSupplierRequestSchemaRaw.transform((data) => ({

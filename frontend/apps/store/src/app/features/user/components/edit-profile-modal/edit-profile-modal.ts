@@ -13,10 +13,10 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { TextareaModule } from 'primeng/textarea';
-import { InputNumberModule } from 'primeng/inputnumber';
 import { SelectModule } from 'primeng/select';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { UserProfile } from '../user-page/user-page';
+import { phoneNumberValidator } from '../../../../shared/validators/phone.validator';
 
 @Component({
   selector: 'app-edit-profile-modal',
@@ -27,7 +27,6 @@ import { UserProfile } from '../user-page/user-page';
     ButtonModule,
     InputTextModule,
     TextareaModule,
-    InputNumberModule,
     SelectModule,
   ],
   templateUrl: './edit-profile-modal.html',
@@ -41,6 +40,7 @@ export class EditProfileModal implements OnChanges {
 
   form!: FormGroup;
   formSubmitted = false;
+  isSubmitting = false;
 
   cityOptions = ['Mandaluyong', 'Makati', 'Quezon City', 'Manila', 'Pasig'];
   provinceOptions = ['Metro Manila', 'Cebu', 'Davao', 'Laguna', 'Cavite'];
@@ -52,29 +52,34 @@ export class EditProfileModal implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true && this.profile) {
       this.formSubmitted = false;
+      this.isSubmitting = false;
       this.form = this.fb.group({
         fullName: [this.profile.fullName, [Validators.required, Validators.minLength(2)]],
         companyName: [this.profile.companyName, Validators.required],
         email: [this.profile.email, [Validators.required, Validators.email]],
-        mobileNumber: [this.profile.mobileNumber, Validators.required],
-        addressLine: [this.profile.addressLine, Validators.required],
-        city: [this.profile.city, Validators.required],
-        province: [this.profile.province, Validators.required],
+        mobileNumber: [
+          this.profile.mobileNumber || '',
+          [Validators.required, phoneNumberValidator()],
+        ],
+        addressLine: [this.profile.addressLine || ''],
+        city: [this.profile.city || ''],
+        province: [this.profile.province || ''],
       });
     }
   }
 
   isInvalid(field: string): boolean {
     const c = this.form?.get(field);
-    return !!(c && c.invalid && this.formSubmitted);
+    return !!(c && c.invalid && (c.touched || c.dirty || this.formSubmitted));
   }
 
   getError(field: string): string {
     const c = this.form?.get(field);
-    if (!c || !c.errors || !this.formSubmitted) return '';
+    if (!c || !c.errors || !(c.touched || c.dirty || this.formSubmitted)) return '';
     if (c.errors['required']) return 'This field is required.';
     if (c.errors['minlength']) return `Minimum ${c.errors['minlength'].requiredLength} characters.`;
     if (c.errors['email']) return 'Enter a valid email address.';
+    if (c.errors['invalidPhone']) return 'Please enter a valid phone number.';
     return '';
   }
 
@@ -100,6 +105,7 @@ export class EditProfileModal implements OnChanges {
   }
 
   onSave(): void {
+    if (this.isSubmitting) return;
     this.formSubmitted = true;
     if (this.form.invalid) {
       this.messageService.add({
@@ -109,7 +115,13 @@ export class EditProfileModal implements OnChanges {
       });
       return;
     }
-    this.profileSaved.emit(this.form.value as UserProfile);
+
+    this.isSubmitting = true;
+    this.profileSaved.emit({
+      ...this.profile,
+      ...this.form.value,
+    } as UserProfile);
     this.onClose();
+    this.isSubmitting = false;
   }
 }

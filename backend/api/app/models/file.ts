@@ -89,8 +89,9 @@ export default class File extends BaseModel {
 
   getPathOnDisk(): string {
     if (!this.key) return ''
-    if (this.key.includes('/')) {
-      return this.key
+    const cleanKey = this.key.replace(/^\/+/, '')
+    if (cleanKey.includes('/')) {
+      return cleanKey
     }
 
     let folder = this.resourceType.replace(/_/g, '-')
@@ -107,6 +108,9 @@ export default class File extends BaseModel {
       case 'release_form':
         folder = this.fileType === 'pdf' ? 'releases/pdfs' : 'release-forms'
         break
+      case 'delivery_receipt':
+        folder = 'releases/delivery-receipts'
+        break
       case 'customer_order':
         folder = this.fileType === 'pdf' ? 'quotations/pdfs' : 'payment-proofs'
         break
@@ -116,7 +120,19 @@ export default class File extends BaseModel {
       case 'refund_request':
         folder = 'refund-requests'
         break
+      case 'inventory_order':
+        folder = 'inventory-orders'
+        break
+      case 'adjustment':
+        folder = 'adjustments'
+        break
+      case 'discrepancy_report':
+        folder = 'discrepancy-reports'
+        break
+      case 'payment_approval':
+        folder = 'payment-approvals'
+        break
     }
-    return `${folder}/${this.key}`
+    return `${folder}/${cleanKey}`
   }
 }

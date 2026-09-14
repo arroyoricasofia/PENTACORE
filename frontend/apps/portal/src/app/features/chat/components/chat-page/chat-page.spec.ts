@@ -72,4 +72,30 @@ describe('ChatPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  describe('Attachment handling', () => {
+    it('should correctly identify image attachments', () => {
+      expect(component.isImageAttachment({ id: '1', messageId: 'm1', url: 'https://cdn.example.com/attachments/123.jpg', uploadedAt: '' })).toBe(true);
+      expect(component.isImageAttachment({ id: '2', messageId: 'm1', url: 'https://cdn.example.com/attachments/123?sig=abc', mimeType: 'image/png', uploadedAt: '' })).toBe(true);
+      expect(component.isImageAttachment({ id: '3', messageId: 'm1', url: 'https://cdn.example.com/attachments/123', originalFilename: 'photo.webp', uploadedAt: '' })).toBe(true);
+      expect(component.isImageAttachment({ id: '4', messageId: 'm1', url: 'https://cdn.example.com/attachments/doc.pdf', uploadedAt: '' })).toBe(false);
+      expect(component.isImageAttachment(undefined)).toBe(false);
+      expect(component.isImageAttachment('')).toBe(false);
+    });
+
+    it('should resolve attachment filename prioritizing originalFilename and name', () => {
+      expect(component.getFileName({ id: '1', messageId: 'm1', url: 'https://cdn.example.com/attachments/uuid-123.pdf', originalFilename: 'invoice.pdf', uploadedAt: '' })).toBe('invoice.pdf');
+      expect(component.getFileName({ id: '2', messageId: 'm1', url: 'https://cdn.example.com/attachments/uuid-123.pdf', name: 'receipt.pdf', uploadedAt: '' })).toBe('receipt.pdf');
+      expect(component.getFileName({ id: '3', messageId: 'm1', url: 'https://cdn.example.com/attachments/my-doc.docx', uploadedAt: '' })).toBe('my-doc.docx');
+      expect(component.getFileName(undefined)).toBe('Attachment');
+      expect(component.getFileName('')).toBe('Attachment');
+    });
+
+    it('should correctly format attachment URLs', () => {
+      expect(component.getAttachmentUrl('https://nyc3.digitaloceanspaces.com/attachments/123.pdf')).toBe('https://nyc3.digitaloceanspaces.com/attachments/123.pdf');
+      expect(component.getAttachmentUrl('http://localhost:3333/uploads/attachments/123.pdf')).toBe('http://localhost:3333/uploads/attachments/123.pdf');
+      expect(component.getAttachmentUrl('')).toBe('');
+      expect(component.getAttachmentUrl(undefined)).toBe('');
+    });
+  });
 });

@@ -32,9 +32,12 @@ import {
   SupplyType,
   UserType,
   WalletTransactionType,
+  FileResourceType,
+  FileType,
 } from '@pentacore/models'
 import RefundRequest from '#models/refund_request'
 import { PaymentsService } from '#services/payments_service'
+import { FilesService } from '#services/files_service'
 import type {
   PaymentApprovalsDecisionRequest,
   PaymentApprovalsIndexRequest,
@@ -53,7 +56,8 @@ export default class PaymentApprovalsService {
     protected audit: AuditService,
     protected cartItems: CustomerCartItemsService,
     protected payments: PaymentsService,
-    protected stocks: StocksService
+    protected stocks: StocksService,
+    protected filesService: FilesService
   ) {}
   async index(filters: PaymentApprovalsIndexRequest, currentUser?: User) {
     paymentLogger.info({ filters, userId: currentUser?.id }, 'PaymentApprovalsService index called')
@@ -137,6 +141,16 @@ export default class PaymentApprovalsService {
       }
     }
 
+    await Promise.all(
+      approvals.all().map(async (approval) => {
+        if (approval.histories) {
+          await Promise.all(
+            approval.histories.map((history) => this.resolveHistoryProofUrl(history, approval))
+          )
+        }
+      })
+    )
+
     paymentLogger.info(
       { count: approvals.length, meta: approvals.getMeta() },
       'PaymentApprovalsService index completed'
@@ -190,7 +204,48 @@ export default class PaymentApprovalsService {
       approval.$setRelated('customerOrder', order ?? null)
     }
 
+    if (approval.histories) {
+      await Promise.all(
+        approval.histories.map((history) => this.resolveHistoryProofUrl(history, approval))
+      )
+    }
+
     return approval
+  }
+
+  private async resolveHistoryProofUrl(
+    history: PaymentApprovalHistory,
+    approval: PaymentApproval
+  ): Promise<void> {
+    if (history.proofUrl) {
+      history.proofUrl = await this.filesService.getPresignedUrlFromPathOrUrl(history.proofUrl)
+      return
+    }
+
+    const resType =
+      approval.targetType === PaymentApprovalType.WALLET_CASH_IN
+        ? FileResourceType.PAYMENT_APPROVAL
+        : FileResourceType.CUSTOMER_ORDER
+
+    let found = approval.targetId
+      ? await this.filesService.findForResource(
+          resType,
+          approval.targetId,
+          FileType.PAYMENT_RECEIPT
+        )
+      : null
+
+    if (!found && approval.id) {
+      found = await this.filesService.findForResource(
+        FileResourceType.PAYMENT_APPROVAL,
+        approval.id,
+        FileType.PAYMENT_RECEIPT
+      )
+    }
+
+    if (found) {
+      history.proofUrl = await this.filesService.getUrl(found)
+    }
   }
 
   async createForWalletCashIn(metadata: WalletCashInMetadata, actor?: User, ctx?: HttpContext) {

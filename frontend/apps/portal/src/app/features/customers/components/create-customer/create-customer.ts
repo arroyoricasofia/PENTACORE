@@ -22,6 +22,7 @@ import { MessageService, ConfirmationService } from 'primeng/api';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GuestCustomersApiService } from '../../services/guest-customers-api';
 import { AddressApiService } from '../../../../shared/services/address-api';
+import { phoneNumberValidator } from '../../../../shared/validators/phone.validator';
 import { GuestCustomerIndexResponse, User, Psgc, PsgcCityMunicipality } from '@pentacore/models';
 
 @Component({
@@ -65,7 +66,7 @@ export class CreateCustomer implements OnInit {
     lastName: ['', [Validators.required, Validators.minLength(2)]],
     companyName: [''],
     emailAddress: ['', [Validators.required, Validators.email]],
-    contactNo: ['', [Validators.required, Validators.pattern(/^[0-9]{10,11}$/)]],
+    contactNo: ['', [Validators.required, phoneNumberValidator()]],
     addressLine: ['', Validators.required],
     province: [null as Psgc | null],
     cityMunicipality: [null as PsgcCityMunicipality | null, [Validators.required]],
@@ -153,8 +154,8 @@ export class CreateCustomer implements OnInit {
     if (control.errors['email']) return 'Enter a valid email address.';
     if (control.errors['minlength'])
       return `Minimum ${control.errors['minlength'].requiredLength} characters required.`;
-    if (control.errors['pattern']) {
-      if (field === 'contactNo') return 'Enter a valid 10-11 digit phone number.';
+    if (control.errors['invalidPhone'] || control.errors['pattern']) {
+      if (field === 'contactNo') return 'Please enter a valid phone number.';
     }
     return 'Invalid value.';
   }

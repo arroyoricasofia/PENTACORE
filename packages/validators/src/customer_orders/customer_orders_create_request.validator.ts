@@ -1,12 +1,13 @@
 import { z } from 'zod'
 import { DeliveryMethod } from '@pentacore/models'
+import { optionalPhoneValidator } from '../shared/phone.validator.js'
 
 export const CustomerOrderCreateRequestSchema = z.object({
   warehouseId: z.uuid({ message: 'Invalid warehouse ID format' }),
   shippingAddress: z.string(),
   billingAddress: z.string().optional(),
   customerEmail: z.preprocess((val) => (val === '' ? undefined : val), z.email().optional()),
-  customerPhone: z.preprocess((val) => (val === '' ? undefined : val), z.string().optional()),
+  customerPhone: optionalPhoneValidator,
   shippingMethod: z.enum(DeliveryMethod),
   customerCouponId: z.coerce.number().positive().optional(),
   items: z.array(z.object({

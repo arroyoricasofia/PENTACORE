@@ -24,6 +24,7 @@ import { UpdateSupplierRequest } from '@pentacore/validators';
 import { Address, PurchaseOrderType } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { phoneNumberValidator } from '../../../../shared/validators/phone.validator';
 
 @Component({
   selector: 'app-edit-suppliers-page',
@@ -122,7 +123,7 @@ export class EditSuppliersPage implements OnInit {
       {
         name: ['', Validators.required],
         type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
-        phone: [''],
+        phone: ['', [phoneNumberValidator()]],
         email: ['', [Validators.email]],
         address: this.fb.group(
           {
@@ -218,6 +219,11 @@ export class EditSuppliersPage implements OnInit {
       city: cityName,
       addressLine: streetValue,
     });
+  }
+
+  isPhoneInvalid(): boolean {
+    const c = this.supplierForm.get('phone');
+    return !!(c && c.invalid && (c.touched || this.isSubmitting));
   }
 
   hasContactError(): boolean {

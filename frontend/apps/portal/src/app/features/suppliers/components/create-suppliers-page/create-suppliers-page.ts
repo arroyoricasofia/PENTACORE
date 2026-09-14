@@ -23,6 +23,7 @@ import { PurchaseOrderType } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 import {ToastModule} from 'primeng/toast';
+import { phoneNumberValidator } from '../../../../shared/validators/phone.validator';
 
 @Component({
   selector: 'app-create-suppliers-page',
@@ -75,7 +76,7 @@ export class CreateSuppliersPage implements OnInit {
       {
         name: ['', Validators.required],
         type: [PurchaseOrderType.GENERAL_PURCHASE, Validators.required],
-        phone: [''],
+        phone: ['', [phoneNumberValidator()]],
         email: ['', [Validators.email]],
         address: this.fb.group({
           country: ['Philippines', Validators.required],
@@ -86,6 +87,11 @@ export class CreateSuppliersPage implements OnInit {
       },
       {validators: [this.contactValidator]}
     );
+  }
+
+  isPhoneInvalid(): boolean {
+    const c = this.supplierForm.get('phone');
+    return !!(c && c.invalid && (c.touched || this.isSubmitting));
   }
 
   onSubmit(): void {

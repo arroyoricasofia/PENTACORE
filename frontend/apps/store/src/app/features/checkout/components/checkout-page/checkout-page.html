@@ -127,7 +127,13 @@
                     [ngModel]="userPhone()"
                     (ngModelChange)="userPhone.set($event)"
                     placeholder="Phone"
+                    [class.input-error]="isPhoneInvalid()"
                   />
+                  @if (isPhoneInvalid()) {
+                    <small class="text-red-500 text-xs mt-1 block">
+                      Please enter a valid phone number.
+                    </small>
+                  }
                 </div>
               </div>
 

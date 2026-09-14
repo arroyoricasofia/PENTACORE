@@ -33,4 +33,55 @@ describe('CreateCustomer', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  describe('contactNo validation', () => {
+    it('should validate Philippine and international phone formats', () => {
+      const control = component.form.get('contactNo')!;
+
+      control.setValue('09171234567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+639171234567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('(02) 8123-4567');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+1 (415) 555-2671');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+44 7911 123456');
+      expect(control.valid).toBe(true);
+
+      control.setValue('+81 90 1234 5678');
+      expect(control.valid).toBe(true);
+    });
+
+    it('should reject invalid phone numbers', () => {
+      const control = component.form.get('contactNo')!;
+
+      control.setValue('12345');
+      expect(control.valid).toBe(false);
+      expect(control.errors?.['invalidPhone']).toBe(true);
+
+      control.setValue('phone12345');
+      expect(control.valid).toBe(false);
+      expect(control.errors?.['invalidPhone']).toBe(true);
+
+      control.setValue('00000000000');
+      expect(control.valid).toBe(false);
+      expect(control.errors?.['invalidPhone']).toBe(true);
+    });
+
+    it('should return error message when control is touched and phone is invalid', () => {
+      const control = component.form.get('contactNo')!;
+      control.markAsTouched();
+
+      control.setValue('12345');
+      expect(component.getError('contactNo')).toBe('Please enter a valid phone number.');
+
+      control.setValue('');
+      expect(component.getError('contactNo')).toBe('This field is required.');
+    });
+  });
 });

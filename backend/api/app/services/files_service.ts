@@ -106,13 +106,13 @@ export class FilesService {
     const url =
       disk === 'fs' || visibility === 'public' ? await this.resolvePublicUrl(disk, pathOnDisk) : ''
 
-    return await File.create({
+    const fileRecord = await File.create({
       resourceType: options.resourceType,
       resourceId: options.resourceId,
       fileType,
       url,
       disk,
-      key: uniqueName, // Save only the file key itself (filename)
+      key: pathOnDisk, // Save full relative path on disk for accurate cleanup and presigning
       visibility,
       originalFilename: file.clientName,
       size,
@@ -122,6 +122,12 @@ export class FilesService {
       sortOrder: options.sortOrder,
       isDefault: options.isDefault,
     })
+
+    if (!fileRecord.url) {
+      fileRecord.url = await this.getUrl(fileRecord)
+    }
+
+    return fileRecord
   }
 
   private validateVideo(file: MultipartFile): void {
@@ -167,7 +173,7 @@ export class FilesService {
     const size = buffer.length
     const mimeType = options.mimeType || 'application/pdf'
 
-    return await File.create({
+    const fileRecord = await File.create({
       resourceType: options.resourceType,
       resourceId: options.resourceId,
       fileType: options.fileType,
@@ -180,6 +186,12 @@ export class FilesService {
       checksum,
       mimeType,
     })
+
+    if (!fileRecord.url) {
+      fileRecord.url = await this.getUrl(fileRecord)
+    }
+
+    return fileRecord
   }
 
   private async resolvePublicUrl(disk: string, pathOnDisk: string): Promise<string> {
@@ -210,6 +222,8 @@ export class FilesService {
         return 'attachments'
       case FileResourceType.RELEASE_FORM:
         return fileType === FileType.PDF ? 'releases/pdfs' : 'release-forms'
+      case FileResourceType.DELIVERY_RECEIPT:
+        return 'releases/delivery-receipts'
       case FileResourceType.CUSTOMER_ORDER:
         return fileType === FileType.PDF ? 'quotations/pdfs' : 'payment-proofs'
       case FileResourceType.PURCHASE_REQUISITION:
@@ -227,7 +241,7 @@ export class FilesService {
       case FileResourceType.PAYMENT_APPROVAL:
         return 'payment-approvals'
       default:
-        return resourceType.replace(/_/g, '-')
+        return String(resourceType).replace(/_/g, '-')
     }
   }
 
@@ -238,20 +252,111 @@ export class FilesService {
    */
   private isPublicResource(resourceType: FileResourceType): boolean {
     return (
-      resourceType === FileResourceType.PRODUCT || resourceType === FileResourceType.BRAND_ASSET
+      resourceType === FileResourceType.PRODUCT ||
+      resourceType === FileResourceType.BRAND_ASSET ||
+      resourceType === FileResourceType.MESSAGE
     )
   }
 
   async getUrl(file: File): Promise<string> {
-    // fs disk or public file — use stored URL
-    if (!file.disk || file.disk === 'fs' || this.isPublicResource(file.resourceType)) {
-      return file.url || ''
+    const disk = file.disk || env.get('DRIVE_DISK', 'fs')
+
+    // 1. Local disk (fs)
+    if (disk === 'fs') {
+      if (file.url && !file.url.includes('X-Amz-Signature') && !file.url.startsWith('http')) {
+        return file.url
+      }
+      const pathOnDisk = file.getPathOnDisk()?.replace(/^\/+/, '')
+      return pathOnDisk ? `/uploads/${pathOnDisk}` : file.url || ''
     }
 
-    // private Spaces file — generate fresh presigned URL using the reconstructed disk path
-    const pathOnDisk = file.getPathOnDisk()
-    if (!pathOnDisk) return file.url || ''
-    return await drive.use(file.disk as any).getSignedUrl(pathOnDisk, { expiresIn: '30m' })
+    // 2. Spaces/S3 public file with stored permanent URL (not an expiring presigned URL)
+    if (
+      this.isPublicResource(file.resourceType) &&
+      file.visibility === 'public' &&
+      file.url &&
+      !file.url.includes('X-Amz-Signature')
+    ) {
+      return file.url
+    }
+
+    // 3. Public resource — resolve public URL if missing or if it was an expired presigned URL
+    if (this.isPublicResource(file.resourceType) && file.visibility !== 'private') {
+      const pathOnDisk = file.getPathOnDisk()?.replace(/^\/+/, '')
+      if (pathOnDisk) {
+        return await this.resolvePublicUrl(disk, pathOnDisk)
+      }
+    }
+
+    // 4. Private Spaces file or fallback — generate presigned URL
+    const rawPath = file.getPathOnDisk()
+    const pathOnDisk = rawPath ? rawPath.replace(/^\/+/, '') : ''
+    if (!pathOnDisk) {
+      if (file.url) {
+        return await this.getPresignedUrlFromPathOrUrl(file.url)
+      }
+      return ''
+    }
+    try {
+      return await drive.use(disk as any).getSignedUrl(pathOnDisk, { expiresIn: '1d' })
+    } catch (err) {
+      logger.error('Failed to generate signed URL for file %s: %O', file.id, err)
+      return file.url || ''
+    }
+  }
+
+  /**
+   * Generates a fresh presigned URL from a stored URL, presigned URL, or relative path on disk.
+   * If running locally ('fs'), returns a local static URL.
+   * If running on Spaces, extracts the object key (stripping query parameters and bucket prefixes)
+   * and generates a fresh presigned URL valid for 24 hours.
+   */
+  async getPresignedUrlFromPathOrUrl(urlOrPath: string): Promise<string> {
+    if (!urlOrPath) return ''
+
+    const disk = env.get('DRIVE_DISK', 'fs')
+
+    // Local disk (fs)
+    if (disk === 'fs') {
+      if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://')) {
+        return urlOrPath
+      }
+      if (urlOrPath.startsWith('/uploads/')) {
+        return urlOrPath
+      }
+      return `/uploads/${urlOrPath.replace(/^\/+/, '')}`
+    }
+
+    // Cloud disk (spaces / s3)
+    let pathOnDisk = urlOrPath
+    if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://')) {
+      try {
+        const parsed = new URL(urlOrPath)
+        let pathname = parsed.pathname.replace(/^\/+/, '')
+        const bucket = env.get('SPACES_BUCKET', '')
+        if (bucket && pathname.startsWith(`${bucket}/`)) {
+          pathname = pathname.substring(bucket.length + 1)
+        }
+        pathOnDisk = pathname
+      } catch {
+        pathOnDisk = urlOrPath.split('?')[0].replace(/^\/+/, '')
+      }
+    } else {
+      pathOnDisk = urlOrPath.split('?')[0].replace(/^\/+/, '')
+    }
+
+    if (!pathOnDisk) return urlOrPath
+
+    if (pathOnDisk.startsWith('uploads/')) {
+      pathOnDisk = pathOnDisk.substring(8)
+    }
+
+    try {
+      return await drive.use(disk as any).getSignedUrl(pathOnDisk, { expiresIn: '1d' })
+    } catch (err) {
+      logger.error('Failed to generate presigned URL for path %s: %O', pathOnDisk, err)
+      return urlOrPath
+    }
   }
 
   /**
@@ -296,7 +401,16 @@ export class FilesService {
     if (fileType) {
       query.where('fileType', fileType)
     }
-    return query.orderBy('sortOrder', 'asc')
+    const files = await query.orderBy('sortOrder', 'asc')
+    return Promise.all(
+      files.map(async (file) => {
+        if (!file.url || file.visibility === 'private') {
+          const url = await this.getUrl(file)
+          return file.merge({ url })
+        }
+        return file
+      })
+    )
   }
 
   /**

@@ -11,7 +11,12 @@
   [style]="{ width: '500px' }"
 >
   @if (form) {
-    <form [formGroup]="form" class="profile-form">
+    <form
+      [formGroup]="form"
+      class="profile-form"
+      (ngSubmit)="onSave()"
+      (keydown.enter)="$event.preventDefault(); onSave()"
+    >
       <div class="form-card">
         <div class="form-field">
           <label class="field-label" for="fullName">Full Name</label>
@@ -58,12 +63,13 @@
 
         <div class="form-field">
           <label class="field-label" for="mobileNumber">Mobile Number</label>
-          <p-inputNumber
+          <input
+            pInputText
+            type="tel"
             formControlName="mobileNumber"
-            inputId="mobileNumber"
-            [useGrouping]="false"
-            class="w-full"
-            inputStyleClass="text-input text-input--half"
+            id="mobileNumber"
+            class="text-input text-input--half"
+            placeholder="e.g. +1 555 123 4567 or 0917 123 4567"
             [class.input-error]="isInvalid('mobileNumber')"
           />
           @if (isInvalid('mobileNumber')) {

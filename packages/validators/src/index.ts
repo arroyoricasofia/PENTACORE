@@ -67,6 +67,7 @@ export * from './shared/id.validator.js';
 export * from './shared/date_range_request.validator.js';
 export * from './shared/page_request.validator.js';
 export * from './shared/index_page_request.validator.js';
+export * from './shared/phone.validator.js';
 
 // inventory_order
 export * from './inventory_order/inventory_order_item.validator.js';
