@@ -141,13 +141,14 @@
         </div>
       </div>
 
-      <div class="action-buttons">
+      <div class="action-buttons" [class.submitting]="isSubmitting">
         @if (mode === 'add-to-cart') {
           <p-button
             label="Add to Cart"
             icon="pi pi-shopping-cart"
             (click)="onAddToCart()"
-            [disabled]="!authService.hasShoppingAccess()"
+            [loading]="isSubmitting"
+            [disabled]="isSubmitting || !authService.hasShoppingAccess()"
           />
         }
 
@@ -156,7 +157,8 @@
             label="Buy Now"
             severity="secondary"
             (click)="onProceedToCheckout()"
-            [disabled]="!authService.hasShoppingAccess()"
+            [loading]="isSubmitting"
+            [disabled]="isSubmitting || !authService.hasShoppingAccess()"
           />
         }
       </div>

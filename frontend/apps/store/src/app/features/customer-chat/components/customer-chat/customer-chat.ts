@@ -7,6 +7,7 @@ import {
   ElementRef,
   AfterViewChecked,
   ChangeDetectorRef,
+  HostListener,
   effect,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -17,13 +18,14 @@ import { InputTextModule } from 'primeng/inputtext';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { ImageModule } from 'primeng/image';
 import { MessageService } from 'primeng/api';
-import { Subscription } from 'rxjs';
+import { Router, NavigationStart } from '@angular/router';
+import { Subscription, filter } from 'rxjs';
 import { type ConversationDto, type MessageDto, MessageDirection } from '@pentacore/models';
 import { CustomerChatApiService } from '../../services/customer-chat-api.service';
 import { CustomerChatLauncherService } from '../../services/customer-chat-launcher.service';
 import { TransmitService } from '../../../../core/services/transmit.service';
 import { environment } from '../../../../../environments/environment';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 interface ReadReceiptPayload {
   type: 'read_receipt';
@@ -61,6 +63,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   private transmitService = inject(TransmitService);
   private cdr = inject(ChangeDetectorRef);
   private messageService = inject(MessageService);
+  private router = inject(Router);
   protected brandThemeService = inject(BrandThemeService);
 
   @ViewChild('chatBody') chatBody!: ElementRef<HTMLDivElement>;
@@ -87,10 +90,18 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   selectedFiles: File[] = [];
 
   private transmitSub: Subscription | null = null;
+  private routerSub: Subscription | null = null;
   private activeChannel: string | null = null;
   private shouldScrollToBottom = false;
   isLoadingOlderMessages = false;
   private lastHandledOpenRequestId = 0;
+
+  @HostListener('window:popstate')
+  onPopState(): void {
+    if (this.isOpen) {
+      this.closeChat();
+    }
+  }
 
   /** Returns true when the chat body is scrolled within 100px of the bottom. */
   private isNearBottom(): boolean {
@@ -112,6 +123,13 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   ngOnInit(): void {
     this.loadActiveConversation();
+    this.routerSub = this.router.events
+      .pipe(filter((event): event is NavigationStart => event instanceof NavigationStart))
+      .subscribe(() => {
+        if (this.isOpen) {
+          this.closeChat();
+        }
+      });
   }
 
   ngAfterViewChecked(): void {
@@ -124,6 +142,10 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
   ngOnDestroy(): void {
     this.openFromMenuEffect.destroy();
     this.cleanupSubscription();
+    if (this.routerSub) {
+      this.routerSub.unsubscribe();
+      this.routerSub = null;
+    }
   }
 
   toggleChat(): void {
@@ -137,6 +159,7 @@ export class CustomerChat implements OnInit, OnDestroy, AfterViewChecked {
 
   closeChat(): void {
     this.isOpen = false;
+    this.cdr.markForCheck();
   }
 
   private openChat(): void {

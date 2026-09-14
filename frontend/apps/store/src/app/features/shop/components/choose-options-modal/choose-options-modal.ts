@@ -67,6 +67,7 @@ export class ChooseOptionsModal implements OnChanges {
 
   selectedVariation: Variation | null = null;
   quantity = 1;
+  isSubmitting = false;
 
   get productIncrement(): number {
     return this.product?.increment ?? 1;
@@ -112,6 +113,9 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges) {
+    if (changes['visible']?.currentValue === true) {
+      this.isSubmitting = false;
+    }
     if (
       (changes['product'] && this.product) ||
       (changes['visible']?.currentValue === true && this.product)
@@ -166,6 +170,8 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   onAddToCart() {
+    if (this.isSubmitting) return;
+
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
       this.messageService.add({
         severity: 'error',
@@ -174,6 +180,9 @@ export class ChooseOptionsModal implements OnChanges {
       });
       return;
     }
+
+    this.isSubmitting = true;
+
     const specs =
       this.selectedVariation.attributeValues?.map(av => ({
         label: av.attribute?.name || 'Attribute',
@@ -197,6 +206,8 @@ export class ChooseOptionsModal implements OnChanges {
   }
 
   onProceedToCheckout() {
+    if (this.isSubmitting) return;
+
     if (!this.product || !this.selectedVariation || !this.selectedVariation.id) {
       this.messageService.add({
         severity: 'error',
@@ -214,6 +225,8 @@ export class ChooseOptionsModal implements OnChanges {
       });
       return;
     }
+
+    this.isSubmitting = true;
 
     const specs =
       this.selectedVariation.attributeValues?.map(av => ({
@@ -241,5 +254,8 @@ export class ChooseOptionsModal implements OnChanges {
   close() {
     this.visible = false;
     this.visibleChange.emit(false);
+    setTimeout(() => {
+      this.isSubmitting = false;
+    }, 300);
   }
 }
