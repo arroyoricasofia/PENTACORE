@@ -298,6 +298,7 @@ export class BrandThemeService {
     if (typeof faviconData === 'string') {
       const fullUrl = getImageUrl(faviconData);
       this.setLinkTag('shortcut icon', 'image/x-icon', fullUrl);
+      this.setLinkTag('icon', 'image/x-icon', fullUrl);
       return;
     }
 
@@ -337,30 +338,36 @@ export class BrandThemeService {
 
   private setLinkTag(rel: string, type: string, href: string, sizes?: string): void {
     if (typeof document === 'undefined') return;
-    let selector = `link[rel='${rel}']`;
+    const head = document.head || document.getElementsByTagName('head')[0];
+    if (!head) return;
+
+    // Find existing link matching rel and sizes exactly
+    const existingLinks = Array.from(head.querySelectorAll<HTMLLinkElement>('link'));
+    const match = existingLinks.find((l) => {
+      const relAttr = l.getAttribute('rel')?.toLowerCase();
+      const relMatches = relAttr === rel.toLowerCase();
+      const sizeAttr = l.getAttribute('sizes');
+      const sizeMatches = sizes ? sizeAttr === sizes : !sizeAttr;
+      return relMatches && sizeMatches;
+    });
+
+    // Create a new link node and replace to force browser engine reload
+    const newLink = document.createElement('link');
+    newLink.rel = rel;
+    newLink.type = type;
     if (sizes) {
-      selector += `[sizes='${sizes}']`;
-    } else {
-      selector += `:not([sizes])`;
+      newLink.setAttribute('sizes', sizes);
     }
-    let link = document.querySelector<HTMLLinkElement>(selector);
-    if (!link) {
-      link = document.querySelector<HTMLLinkElement>(`link[rel='${rel}']`);
-    }
-    if (!link) {
-      link = document.createElement('link');
-      link.rel = rel;
-      link.type = type;
-      if (sizes) {
-        link.setAttribute('sizes', sizes);
+    newLink.href = href;
+
+    if (match) {
+      if (match.parentNode) {
+        match.parentNode.replaceChild(newLink, match);
+      } else {
+        match.href = href;
       }
-      document.getElementsByTagName('head')[0]?.appendChild(link);
     } else {
-      link.type = type;
-      if (sizes) {
-        link.setAttribute('sizes', sizes);
-      }
+      head.appendChild(newLink);
     }
-    link.href = href;
   }
 }

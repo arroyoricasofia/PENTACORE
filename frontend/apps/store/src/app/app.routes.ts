@@ -9,7 +9,7 @@ export const routes: Routes = [
   {
     path: '',
     component: AuthLayout,
-    resolve: brandSettingsResolver,
+    resolve: { brandSettings: brandSettingsResolver },
     children: [
       { path: 'login', redirectTo: 'auth/login', pathMatch: 'full' },
       { path: 'signup', redirectTo: 'auth/register', pathMatch: 'full' },

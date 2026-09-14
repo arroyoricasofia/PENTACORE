@@ -372,6 +372,13 @@ export class BrandThemeService {
   ): void {
     if (!faviconData) return;
 
+    // Remove any obsolete or non-standard link tags from the DOM (e.g. 64x64)
+    const head = this.document.head || this.document.getElementsByTagName('head')[0];
+    if (head) {
+      const obsoleteLinks = head.querySelectorAll("link[sizes='64x64']");
+      obsoleteLinks.forEach((el) => el.remove());
+    }
+
     if (typeof faviconData === 'string') {
       const fullUrl = getImageUrl(faviconData);
       this.setLinkTag('shortcut icon', 'image/x-icon', fullUrl);
@@ -390,7 +397,7 @@ export class BrandThemeService {
       this.setLinkTag('icon', 'image/x-icon', mainUrl);
     }
 
-    // 2. PNG sizes
+    // 2. Multi-size PNG variants
     if (faviconData.png16?.url) {
       this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.png16.url), '16x16');
     }
@@ -407,38 +414,43 @@ export class BrandThemeService {
       this.setLinkTag('icon', 'image/png', getImageUrl(faviconData.androidChrome512.url), '512x512');
     }
 
-    // 3. Apple Touch Icon
+    // 3. Apple Touch Icon (Safari & Opera Speed Dial)
     if (faviconData.appleTouchIcon?.url) {
       this.setLinkTag('apple-touch-icon', 'image/png', getImageUrl(faviconData.appleTouchIcon.url), '180x180');
     }
   }
 
   private setLinkTag(rel: string, type: string, href: string, sizes?: string): void {
-    let selector = `link[rel='${rel}']`;
+    const head = this.document.head || this.document.getElementsByTagName('head')[0];
+    if (!head) return;
+
+    // Find existing link matching rel and sizes exactly
+    const existingLinks = Array.from(head.querySelectorAll<HTMLLinkElement>('link'));
+    const match = existingLinks.find((l) => {
+      const relAttr = l.getAttribute('rel')?.toLowerCase();
+      const relMatches = relAttr === rel.toLowerCase();
+      const sizeAttr = l.getAttribute('sizes');
+      const sizeMatches = sizes ? sizeAttr === sizes : !sizeAttr;
+      return relMatches && sizeMatches;
+    });
+
+    // Create a new link node and replace to force browser engine reload (Firefox, Safari, Opera)
+    const newLink = this.document.createElement('link');
+    newLink.rel = rel;
+    newLink.type = type;
     if (sizes) {
-      selector += `[sizes='${sizes}']`;
-    } else {
-      selector += `:not([sizes])`;
+      newLink.setAttribute('sizes', sizes);
     }
-    let link = this.document.querySelector<HTMLLinkElement>(selector);
-    if (!link) {
-      // Fallback: try finding any link with just rel if exact size selector didn't match
-      link = this.document.querySelector<HTMLLinkElement>(`link[rel='${rel}']`);
-    }
-    if (!link) {
-      link = this.document.createElement('link');
-      link.rel = rel;
-      link.type = type;
-      if (sizes) {
-        link.setAttribute('sizes', sizes);
+    newLink.href = href;
+
+    if (match) {
+      if (match.parentNode) {
+        match.parentNode.replaceChild(newLink, match);
+      } else {
+        match.href = href;
       }
-      this.document.getElementsByTagName('head')[0]?.appendChild(link);
     } else {
-      link.type = type;
-      if (sizes) {
-        link.setAttribute('sizes', sizes);
-      }
+      head.appendChild(newLink);
     }
-    link.href = href;
   }
 }

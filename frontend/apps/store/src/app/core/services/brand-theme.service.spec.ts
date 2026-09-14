@@ -18,6 +18,7 @@ describe('BrandThemeService SSR & TransferState Integration', () => {
       ico: { url: '/uploads/brand-assets/favicons/store/favicon.ico' },
       png16: { url: '/uploads/brand-assets/favicons/store/favicon-16x16.png' },
       png32: { url: '/uploads/brand-assets/favicons/store/favicon-32x32.png' },
+      png48: { url: '/uploads/brand-assets/favicons/store/favicon-48x48.png' },
       androidChrome192: { url: '/uploads/brand-assets/favicons/store/android-chrome-192x192.png' },
       appleTouchIcon: { url: '/uploads/brand-assets/favicons/store/apple-touch-icon.png' },
     },
@@ -95,6 +96,57 @@ describe('BrandThemeService SSR & TransferState Integration', () => {
       const result = await promise;
       expect(result).toEqual(mockBrandConfig);
       expect(service.companyName()).toBe('Custom Timber Corp');
+    });
+
+    it('should maintain discrete favicon links for Google 48x48, desktop 32x32/16x16, and clean obsolete tags', async () => {
+      // Simulate existing legacy tag in DOM
+      const legacyTag = document.createElement('link');
+      legacyTag.rel = 'icon';
+      legacyTag.setAttribute('sizes', '64x64');
+      legacyTag.href = '/favicon64x64.png';
+      document.head.appendChild(legacyTag);
+
+      TestBed.configureTestingModule({
+        providers: [
+          BrandThemeService,
+          provideHttpClient(),
+          provideHttpClientTesting(),
+          { provide: PLATFORM_ID, useValue: 'browser' },
+        ],
+      });
+
+      service = TestBed.inject(BrandThemeService);
+      httpMock = TestBed.inject(HttpTestingController);
+
+      const promise = firstValueFrom(service.loadBrandSettings());
+      const req = httpMock.expectOne('brand');
+      req.flush(mockBrandConfig);
+      await promise;
+
+      // Verify obsolete 64x64 tag was removed
+      expect(document.querySelector("link[sizes='64x64']")).toBeNull();
+
+      // Verify discrete link tags exist
+      const tag48 = document.querySelector<HTMLLinkElement>("link[rel='icon'][sizes='48x48']");
+      const tag32 = document.querySelector<HTMLLinkElement>("link[rel='icon'][sizes='32x32']");
+      const tag16 = document.querySelector<HTMLLinkElement>("link[rel='icon'][sizes='16x16']");
+      const tag192 = document.querySelector<HTMLLinkElement>("link[rel='icon'][sizes='192x192']");
+      const appleTag = document.querySelector<HTMLLinkElement>("link[rel='apple-touch-icon'][sizes='180x180']");
+
+      expect(tag48).not.toBeNull();
+      expect(tag48?.href).toContain('favicon-48x48.png');
+
+      expect(tag32).not.toBeNull();
+      expect(tag32?.href).toContain('favicon-32x32.png');
+
+      expect(tag16).not.toBeNull();
+      expect(tag16?.href).toContain('favicon-16x16.png');
+
+      expect(tag192).not.toBeNull();
+      expect(tag192?.href).toContain('android-chrome-192x192.png');
+
+      expect(appleTag).not.toBeNull();
+      expect(appleTag?.href).toContain('apple-touch-icon.png');
     });
   });
 });
