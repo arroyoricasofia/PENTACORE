@@ -16,7 +16,7 @@
       <div class="cardTitle">Purchase Order Details</div>
 
       <div class="formRow">
-        <span class="formLabel">Warehouse:</span>
+        <span class="formLabel">Warehouse: <span class="required">*</span></span>
         <div class="field-wrap">
           <p-select
             [options]="warehouseOptions"
@@ -46,7 +46,7 @@
       </div>
 
       <div class="formRow">
-        <span class="formLabel">Purchase Order Type:</span>
+        <span class="formLabel">Purchase Order Type: <span class="required">*</span></span>
         <div class="field-wrap">
           <p-select
             [options]="poTypeOptions"
@@ -63,7 +63,7 @@
       </div>
 
       <div class="formRow">
-        <span class="formLabel">Supplier:</span>
+        <span class="formLabel">Supplier: <span class="required">*</span></span>
         <div class="field-wrap">
           <p-select
             [options]="supplierOptions"
@@ -79,7 +79,7 @@
       </div>
 
       <div class="formRow">
-        <span class="formLabel">Expected Delivery Date:</span>
+        <span class="formLabel">Expected Delivery Date: <span class="required">*</span></span>
         <div class="field-wrap">
           <p-datepicker
             [(ngModel)]="expectedDeliveryDate"
@@ -90,7 +90,13 @@
             [fluid]="true"
             styleClass="w-full"
             [minDate]="today"
+            [invalid]="isDateInvalid"
           />
+          @if (isDateInvalid) {
+            <span class="error-msg">
+              <i class="pi pi-exclamation-circle"></i> Selection is required
+            </span>
+          }
         </div>
       </div>
 
@@ -176,7 +182,7 @@
                   mode="decimal"
                   [minFractionDigits]="2"
                   [maxFractionDigits]="2"
-                  [min]="0.01"
+                  [min]="0"
                   [disabled]="isItemDisabled(item)"
                   prefix="₱ "
                   size="small"

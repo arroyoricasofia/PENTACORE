@@ -19,6 +19,9 @@ describe('QuotationDetailsPage', () => {
         paramMap: {
           get: () => 'test-id',
         },
+        queryParamMap: {
+          get: () => null,
+        },
       },
     };
 

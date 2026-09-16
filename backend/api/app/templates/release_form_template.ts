@@ -24,7 +24,25 @@ function getLogoDataUri(): string {
   return cachedLogoDataUri
 }
 
-export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
+function getUserRole(user?: any): string {
+  if (!user) return ''
+  if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+    return user.roles
+      .map((r: any) => r.roleName || r.name || r.slug || '')
+      .filter(Boolean)
+      .join(', ')
+  }
+  if (user.userType) {
+    return String(user.userType).replace(/_/g, ' ')
+  }
+  return ''
+}
+
+export function generateReleaseFormHtml(
+  releaseForm: ReleaseForm,
+  checkerRoleName?: string,
+  encoderRoleName?: string
+): string {
   const order = releaseForm.customerOrder
   const customerUser = order.customer
   const logoDataUri = getLogoDataUri()
@@ -43,6 +61,11 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
   const checkerName = releaseForm.checker
     ? `${releaseForm.checker.firstName} ${releaseForm.checker.lastName}`.trim().toUpperCase()
     : ''
+
+  const encoderRole =
+    encoderRoleName?.trim().toUpperCase() || getUserRole(releaseForm.releaser).trim().toUpperCase()
+  const checkerRole =
+    checkerRoleName?.trim().toUpperCase() || getUserRole(releaseForm.checker).trim().toUpperCase()
 
   const itemsHtml = releaseForm.items
     .map(
@@ -250,6 +273,12 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
           color: var(--muted);
           margin-top: 4px;
         }
+        .signature-role {
+          font-size: 10px;
+          color: var(--muted);
+          margin-top: 2px;
+          text-transform: uppercase;
+        }
       </style>
     </head>
     <body>
@@ -295,11 +324,11 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
 
       <div class="footer">
         <div class="signature-block">
-          <div class="signature-name text-blue">${checkerName}</div>
+          <div class="signature-name text-blue">${checkerName} - ${checkerRole}</div>
           <div class="signature-title">Check by</div>
         </div>
         <div class="signature-block">
-          <div class="signature-name text-red">${encoderName}</div>
+          <div class="signature-name text-red">${encoderName} - ${encoderRole}</div>
           <div class="signature-title">Prepared by</div>
         </div>
         <div class="signature-block">

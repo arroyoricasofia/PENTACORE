@@ -455,6 +455,10 @@ export class CreatePurchaseOrderPage implements OnInit {
     return this.submitted && !this.selectedWarehouse;
   }
 
+  get isDateInvalid(): boolean {
+    return this.submitted && !this.expectedDeliveryDate;
+  }
+
   get isItemsEmpty(): boolean {
     return this.submitted && this.items.length === 0;
   }
@@ -490,6 +494,7 @@ export class CreatePurchaseOrderPage implements OnInit {
 
     return (
       !!this.selectedWarehouse &&
+      !!this.expectedDeliveryDate &&
       this.items.length > 0 &&
       this.items.every(i => {
         if (isBackorder && this.isItemDisabled(i)) return false;

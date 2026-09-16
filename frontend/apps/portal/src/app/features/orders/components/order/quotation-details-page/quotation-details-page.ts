@@ -235,6 +235,8 @@ export class QuotationDetailsPage implements OnInit {
     this.titleService.setTitle(`Quotation Details | ${this.brandThemeService.companyName()}`);
     this.orderId = this.route.snapshot.paramMap.get('order-id');
 
+    this.showRouteToast();
+
     if (this.orderId) {
       this.fetchQuotation();
     } else {
@@ -242,6 +244,28 @@ export class QuotationDetailsPage implements OnInit {
         severity: 'error',
         summary: 'Error',
         detail: 'Quotation ID not found.',
+      });
+    }
+  }
+
+  private showRouteToast(): void {
+    const toast = this.route.snapshot.queryParamMap?.get('toast');
+    if (toast === 'created') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Quotation Created',
+          detail: 'The quotation has been created successfully.',
+          life: 4000,
+        });
+        this.cdr.markForCheck();
+      }, 300);
+
+      void this.router.navigate([], {
+        relativeTo: this.route,
+        queryParams: { toast: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
       });
     }
   }

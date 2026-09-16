@@ -474,8 +474,8 @@ export class QuotationsService {
 
     const release = await ReleaseForm.query()
       .where('order_id', orderId)
-      .preload('checker')
-      .preload('releaser')
+      .preload('checker', (cq) => cq.preload('roles'))
+      .preload('releaser', (rq) => rq.preload('roles'))
       .preload('customerOrder', (q) => {
         q.preload('customer', (cq) => cq.preload('customerProfile'))
       })

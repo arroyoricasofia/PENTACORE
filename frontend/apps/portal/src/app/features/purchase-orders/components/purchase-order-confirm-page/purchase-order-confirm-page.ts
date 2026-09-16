@@ -406,13 +406,17 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return this.submitted && (!item.amount || item.amount <= 0);
   }
 
+  isPriceInvalid(item: ConfirmItem): boolean {
+    return this.submitted && (item.price === null || item.price === undefined || item.price <= 0);
+  }
+
   get isFormValid(): boolean {
     return (
       !!this.proformaInvoiceNumber.trim() &&
       !!this.expectedArrivalDate &&
       !!this.selectedWarehouseId &&
       this.items.length > 0 &&
-      this.items.every(i => i.amount > 0)
+      this.items.every(i => i.amount > 0 && i.price !== null && i.price !== undefined && i.price > 0)
     );
   }
 

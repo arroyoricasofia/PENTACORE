@@ -777,8 +777,8 @@ export class CustomerOrderReleasesService {
           })
         })
       })
-      .preload('releaser')
-      .preload('checker')
+      .preload('releaser', (rq) => rq.preload('roles'))
+      .preload('checker', (cq) => cq.preload('roles'))
       .firstOrFail()
 
     const releaseName = releaseForm.releaseName || `release-form-${releaseId}`
@@ -890,8 +890,8 @@ export class CustomerOrderReleasesService {
           })
         })
       })
-      .preload('releaser')
-      .preload('checker')
+      .preload('releaser', (rq) => rq.preload('roles'))
+      .preload('checker', (cq) => cq.preload('roles'))
       .firstOrFail()
 
     // Storage path prefix — unchanged from existing convention

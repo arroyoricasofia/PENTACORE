@@ -55,6 +55,7 @@
     "@types/luxon": "^3.7.1",
     "@types/node": "^22.15.18",
     "@types/qrcode": "^1.5.6",
+    "@types/sharp": "^0.32.0",
     "@types/sinon": "^21.0.0",
     "dotenv": "^17.3.1",
     "eslint": "^10.0.2",
@@ -69,8 +70,7 @@
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
     "youch": "^4.1.0",
-    "zod": "^4.3.5",
-    "@types/sharp": "^0.32.0"
+    "zod": "^4.3.5"
   },
   "dependencies": {
     "@adonisjs/ally": "^6.0.0",
@@ -91,6 +91,8 @@
     "@aws-sdk/client-s3": "^3.1073.0",
     "@aws-sdk/s3-request-presigner": "^3.1073.0",
     "@opentelemetry/exporter-logs-otlp-http": "^0.212.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.222.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
     "@pentacore/models": "workspace:*",
     "@pentacore/utils": "workspace:*",
     "@pentacore/validators": "workspace:*",
