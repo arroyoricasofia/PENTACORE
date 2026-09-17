@@ -175,6 +175,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
   /** Confirm Delivery Dialog State */
   confirmDeliveryVisible = false;
+  confirmDeliverySubmitted = false;
   deliveryReceivedBy = '';
   deliveryNotes = '';
   deliveryTargetReleaseId: string | null = null;
@@ -182,6 +183,14 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   deliveryMedia: UploadedMedia[] = [];
   isSubmittingDelivery = false;
   expandedDeliveryImages = new Set<string>();
+
+  get isConfirmDeliveryDisabled(): boolean {
+    return (
+      this.isSubmittingDelivery ||
+      !this.deliveryReceivedBy.trim() ||
+      this.deliveryMedia.length === 0
+    );
+  }
 
   /** Re-dispatch Dialog State */
   redispatchDialogVisible = false;
@@ -240,6 +249,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     this.deliveryTargetDeliveryId = delivery.id;
     this.deliveryReceivedBy = '';
     this.deliveryNotes = '';
+    this.confirmDeliverySubmitted = false;
     this.deliveryMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
     this.deliveryMedia = [];
     this.confirmDeliveryVisible = true;
@@ -297,6 +307,26 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   confirmDeliverySubmit(): void {
     if (!this.order || !this.canManageDeliveries || this.isTransferOrder) return;
 
+    this.confirmDeliverySubmitted = true;
+
+    if (!this.deliveryReceivedBy.trim()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Recipient Required',
+        detail: 'Please enter the name of the person who received the delivery.',
+      });
+      return;
+    }
+
+    if (this.deliveryMedia.length === 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Proof Required',
+        detail: 'Please upload at least one image or video proof before confirming delivery.',
+      });
+      return;
+    }
+
     this.isSubmittingDelivery = true;
 
     // 1. If files are attached, upload them first via FilesService endpoint (/releasing/upload)
@@ -331,6 +361,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
             detail: `Shipment marked as Delivered with proof media.`,
           });
           this.confirmDeliveryVisible = false;
+          this.confirmDeliverySubmitted = false;
           this.targetDeliveryReleaseForm = null;
           this.deliveryMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
           this.deliveryMedia = [];
@@ -876,7 +907,10 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
 
     const hasItems = this.selectedItems.length > 0;
     const hasChecker = !!this.selectedCheckerId;
-    return !hasItems || !hasChecker;
+    const hasMedia = this.releaseMedia.length > 0;
+    const hasDeliveryDetails =
+      !this.isDeliveryOrder || (!!this.courier.trim() && !!this.plateNumber.trim());
+    return !hasItems || !hasChecker || !hasMedia || !hasDeliveryDetails;
   }
 
   onAddToQueue(): void {
@@ -1439,6 +1473,24 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         detail: 'Please upload at least one image or video proof before releasing items.',
       });
       return;
+    }
+    if (this.isDeliveryOrder) {
+      if (!this.courier.trim()) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Courier Required',
+          detail: 'Please enter the courier / driver name for this delivery release.',
+        });
+        return;
+      }
+      if (!this.plateNumber.trim()) {
+        this.messageService.add({
+          severity: 'warn',
+          summary: 'Plate Number Required',
+          detail: 'Please enter the vehicle plate number or info for this delivery release.',
+        });
+        return;
+      }
     }
     if (!this.selectedWarehouseId || !this.orderId) return;
 

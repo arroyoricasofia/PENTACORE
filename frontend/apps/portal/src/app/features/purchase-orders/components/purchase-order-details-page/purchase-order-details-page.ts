@@ -848,7 +848,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
           const url = window.URL.createObjectURL(blob);
           const anchor = document.createElement('a');
           anchor.href = url;
-          const base = this.requisition?.name || 'purchase-requisition';
+          const base = (this.requisition?.name || 'purchase-request').replace(/^PO-/i, 'PR-');
           anchor.download =
             downloadType === 'receipt' ? `${base}_transaction_receipt.pdf` : `${base}.pdf`;
           anchor.click();

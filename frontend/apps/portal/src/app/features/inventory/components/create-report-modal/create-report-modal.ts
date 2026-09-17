@@ -23,6 +23,7 @@ import { type StockMovementReportParamsRaw } from '@pentacore/validators';
 import { CategoriesStore } from '../../../categories/categories/categories-store';
 import { AuthService } from '../../../../core/services/auth-service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { AccountsApiService } from '../../../accounts/services/accounts-api';
 import {
   PermissionAction,
   type InventoryReportTimeframePreset,
@@ -63,10 +64,14 @@ export class CreateReportModal implements OnInit, OnChanges {
   protected categoriesStore = inject(CategoriesStore);
   protected auth = inject(AuthService);
   private warehouseApi = inject(WarehouseApiService);
+  private accountsApi = inject(AccountsApiService);
 
   format: 'pdf' | 'csv' = 'pdf';
   preset: InventoryReportTimeframePreset = 'custom';
   selectedWarehouseId = 'all';
+  selectedSupervisorId: string | null = null;
+  supervisorOptions = signal<{ label: string; value: string }[]>([]);
+  isLoadingSupervisors = signal<boolean>(false);
   selectedTransactionType = 'all';
   selectedCategoryNode: TreeNode | null = null;
   searchQuery = '';
@@ -102,6 +107,17 @@ export class CreateReportModal implements OnInit, OnChanges {
     return start <= end && start <= todayEnd && end <= todayEnd;
   }
 
+  get isSupervisorValid(): boolean {
+    if (this.format === 'pdf' && this.selectedWarehouseId && this.selectedWarehouseId !== 'all') {
+      return !!this.selectedSupervisorId;
+    }
+    return true;
+  }
+
+  get isFormValid(): boolean {
+    return this.isDateRangeValid && this.isSupervisorValid;
+  }
+
   onStartDateChange(date: Date | null): void {
     this.customStartDate = date;
     if (date && date > this.today) {
@@ -122,6 +138,50 @@ export class CreateReportModal implements OnInit, OnChanges {
     }
   }
 
+  onWarehouseChange(warehouseId: string): void {
+    this.selectedWarehouseId = warehouseId;
+    this.selectedSupervisorId = null;
+    if (warehouseId && warehouseId !== 'all') {
+      this.loadSupervisorsForWarehouse(warehouseId);
+    } else {
+      this.supervisorOptions.set([]);
+    }
+  }
+
+  loadSupervisorsForWarehouse(warehouseId: string): void {
+    this.isLoadingSupervisors.set(true);
+    this.supervisorOptions.set([]);
+
+    this.accountsApi
+      .getAccounts({
+        role: ['warehouse-supervisor'],
+        warehouses: [warehouseId],
+        pageSize: 100,
+        page: 1,
+      })
+      .subscribe({
+        next: (res) => {
+          const list = (res.data ?? []).map((u) => ({
+            label: u.name || `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.email,
+            value: u.id!,
+          }));
+          this.supervisorOptions.set(list);
+          this.isLoadingSupervisors.set(false);
+
+          if (this.selectedSupervisorId && !list.some((s) => s.value === this.selectedSupervisorId)) {
+            this.selectedSupervisorId = null;
+          } else if (!this.selectedSupervisorId && list.length === 1) {
+            this.selectedSupervisorId = list[0].value;
+          }
+        },
+        error: (err) => {
+          console.error('CreateReportModal: Failed to load warehouse supervisors', err);
+          this.supervisorOptions.set([]);
+          this.isLoadingSupervisors.set(false);
+        },
+      });
+  }
+
   availableWarehouses = signal<{ id: string; name: string }[]>([]);
 
   readonly formatOptions = [
@@ -139,9 +199,15 @@ export class CreateReportModal implements OnInit, OnChanges {
       if (!this.customStartDate || !this.customEndDate) {
         this.resetDateRange();
       }
+      if (this.selectedWarehouseId && this.selectedWarehouseId !== 'all') {
+        this.loadSupervisorsForWarehouse(this.selectedWarehouseId);
+      }
     }
     if (changes['currentWarehouseId'] && this.currentWarehouseId) {
       this.selectedWarehouseId = this.currentWarehouseId;
+      if (this.selectedWarehouseId && this.selectedWarehouseId !== 'all') {
+        this.loadSupervisorsForWarehouse(this.selectedWarehouseId);
+      }
     }
     if (changes['warehouses'] && this.warehouses?.length > 0) {
       this.updateWarehouseList(this.warehouses);
@@ -190,6 +256,13 @@ export class CreateReportModal implements OnInit, OnChanges {
     } else if (options.length > 0) {
       this.selectedWarehouseId = options[0].id;
     }
+
+    if (this.selectedWarehouseId && this.selectedWarehouseId !== 'all') {
+      this.loadSupervisorsForWarehouse(this.selectedWarehouseId);
+    } else {
+      this.supervisorOptions.set([]);
+      this.selectedSupervisorId = null;
+    }
   }
 
   onClose(): void {
@@ -197,7 +270,7 @@ export class CreateReportModal implements OnInit, OnChanges {
   }
 
   onGenerate(): void {
-    if (!this.isDateRangeValid) {
+    if (!this.isFormValid) {
       return;
     }
 
@@ -218,6 +291,9 @@ export class CreateReportModal implements OnInit, OnChanges {
     const params: Partial<StockMovementReportParamsRaw> = {
       preset: 'custom',
       warehouseId: this.selectedWarehouseId || 'all',
+      ...(this.selectedWarehouseId !== 'all' && this.selectedSupervisorId
+        ? { supervisorId: this.selectedSupervisorId }
+        : {}),
       ...(this.customStartDate ? { startDate: this.customStartDate.toISOString() } : {}),
       ...(this.customEndDate ? { endDate: this.customEndDate.toISOString() } : {}),
       ...(this.reportType === 'movements' && this.selectedTransactionType !== 'all'

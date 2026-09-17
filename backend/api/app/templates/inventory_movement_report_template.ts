@@ -45,6 +45,10 @@ export interface InventoryMovementReportTemplateData {
     fullName: string
     roleName?: string
   }
+  supervisor?: {
+    fullName: string
+    roleName?: string
+  }
 }
 
 function formatNumber(num: number): string {
@@ -707,17 +711,23 @@ export function generateInventoryMovementReportHtml(
 
       <!-- Sign-Off & Approvals -->
       <div class="report-bottom-section">
-        <div class="signoff-section">
+        <div class="signoff-section" style="${data.supervisor ? 'grid-template-columns: repeat(3, 1fr);' : 'grid-template-columns: repeat(2, 1fr); max-width: 600px; margin-left: auto; margin-right: auto;'}">
           <div class="signoff-box">
             <div class="signoff-name">${data.actor.fullName}</div>
             <div class="signoff-role">Prepared By${data.actor.roleName ? ` (${data.actor.roleName})` : ''}</div>
             <div class="signoff-date">Date: ${DateTime.now().toFormat('yyyy-LL-dd')}</div>
           </div>
+          ${
+            data.supervisor
+              ? `
           <div class="signoff-box">
-            <div class="signoff-name">&nbsp;</div>
-            <div class="signoff-role">Warehouse Supervisor</div>
+            <div class="signoff-name">${data.supervisor.fullName}</div>
+            <div class="signoff-role">${data.supervisor.roleName || 'Warehouse Supervisor'}</div>
             <div class="signoff-date">Date: ________________________</div>
           </div>
+          `
+              : ''
+          }
           <div class="signoff-box">
             <div class="signoff-name">Armand De Jesus</div>
             <div class="signoff-role">Owner</div>

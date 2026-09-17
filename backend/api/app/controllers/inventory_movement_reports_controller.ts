@@ -53,7 +53,7 @@ export default class InventoryMovementReportsController {
    */
   async pdf({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Generating stock movement report PDF', request.qs())
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_REPORTS_CREATE)
 
     const parseResult = StockMovementReportParamsSchema.safeParse(request.qs())
     if (!parseResult.success) {
@@ -80,7 +80,7 @@ export default class InventoryMovementReportsController {
    */
   async export({ logger, request, response, auth, bouncer }: HttpContext) {
     logger.trace('Exporting stock movement report CSV', request.qs())
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_REPORTS_CREATE)
 
     const parseResult = StockMovementReportParamsSchema.safeParse(request.qs())
     if (!parseResult.success) {

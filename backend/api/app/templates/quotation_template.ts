@@ -331,14 +331,18 @@ export function generateQuotationHtml(
     <div class="info-left">
       <div class="info-date">${dateStr}</div>
       ${newBadgeHtml ? `<div>${newBadgeHtml}</div>` : ''}
-      ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
       <div class="client-name">${clientName}</div>
+      ${companyName ? `<div class="font-bold">${companyName}</div>` : ''}
       ${phone ? `<div>${phone}</div>` : ''}
       ${address ? `<div>${address}</div>` : ''}
     </div>
     <div class="info-right">
-      <div class="sales-manager">SALES MANAGER:</div>
-      ${salesManagerDisplay ? `<div class="sales-manager-name">${salesManagerDisplay}</div>` : ''}
+      ${
+        salesManagerDisplay
+          ? `<div class="sales-manager">SALES MANAGER:</div>
+      <div class="sales-manager-name">${salesManagerDisplay}</div>`
+          : ''
+      }
     </div>
   </div>
 

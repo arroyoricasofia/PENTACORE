@@ -794,6 +794,25 @@ export class InventoryReportsService {
       logger.warn('Failed to resolve custom store logo for PDF: %O', err)
     }
 
+    let supervisorData: { fullName: string; roleName?: string } | undefined
+    if (params.supervisorId) {
+      try {
+        const supervisorUser = await User.find(params.supervisorId)
+        if (supervisorUser) {
+          const supFullName =
+            `${supervisorUser.firstName || ''} ${supervisorUser.lastName || ''}`.trim() ||
+            supervisorUser.email ||
+            'Warehouse Supervisor'
+          supervisorData = {
+            fullName: supFullName,
+            roleName: 'Warehouse Supervisor',
+          }
+        }
+      } catch (err) {
+        logger.warn('Failed to load supervisor for inventory report PDF: %O', err)
+      }
+    }
+
     const templateData: InventoryReportTemplateData = {
       companyName,
       logoDataUri,
@@ -808,6 +827,7 @@ export class InventoryReportsService {
         fullName: actorFullName,
         roleName: actorRole,
       },
+      supervisor: supervisorData,
     }
 
     const htmlContent = generateInventoryReportHtml(templateData)

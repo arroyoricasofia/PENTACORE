@@ -819,6 +819,25 @@ export class InventoryMovementReportsService {
       transactionTypeScope = params.transactionType.replace(/_/g, ' ')
     }
 
+    let supervisorData: { fullName: string; roleName?: string } | undefined
+    if (params.supervisorId) {
+      try {
+        const supervisorUser = await User.find(params.supervisorId)
+        if (supervisorUser) {
+          const supFullName =
+            `${supervisorUser.firstName || ''} ${supervisorUser.lastName || ''}`.trim() ||
+            supervisorUser.email ||
+            'Warehouse Supervisor'
+          supervisorData = {
+            fullName: supFullName,
+            roleName: 'Warehouse Supervisor',
+          }
+        }
+      } catch (err) {
+        logger.warn('Failed to load supervisor for movement report PDF: %O', err)
+      }
+    }
+
     const templateData: InventoryMovementReportTemplateData = {
       companyName,
       logoDataUri,
@@ -832,6 +851,7 @@ export class InventoryMovementReportsService {
         fullName: actorFullName,
         roleName: actorRole,
       },
+      supervisor: supervisorData,
     }
 
     const htmlContent = generateInventoryMovementReportHtml(templateData)

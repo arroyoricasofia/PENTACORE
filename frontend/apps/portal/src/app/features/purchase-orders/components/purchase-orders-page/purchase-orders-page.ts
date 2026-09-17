@@ -277,8 +277,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     > = {
       'requisition-created': {
         severity: 'success',
-        summary: 'Requisition Created',
-        detail: 'The purchase requisition was created successfully.',
+        summary: 'Request Created',
+        detail: 'The purchase request was created successfully.',
       },
       'purchase-order-created': {
         severity: 'success',
@@ -287,8 +287,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       },
       'requisition-cancelled': {
         severity: 'info',
-        summary: 'Requisition Cancelled',
-        detail: 'The requisition was cancelled successfully.',
+        summary: 'Request Cancelled',
+        detail: 'The request was cancelled successfully.',
       },
     };
 

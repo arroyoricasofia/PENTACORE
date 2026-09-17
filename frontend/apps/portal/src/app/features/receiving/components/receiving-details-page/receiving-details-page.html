@@ -9,17 +9,6 @@
       />
       <p>Receiving Details</p>
     </div>
-    @if (order && order.status === OrderStatus.COMPLETED && order.purchaseRequisitionId) {
-      <p-button
-        label="Download Transaction Receipt"
-        icon="pi pi-file-pdf"
-        severity="secondary"
-        [outlined]="true"
-        size="small"
-        [loading]="isDownloadingReceipt"
-        (onClick)="onDownloadReceipt()"
-      />
-    }
   </div>
 
   @if (order && !isLoading) {
@@ -586,17 +575,6 @@
             severity="success"
             [loading]="isFinalizing"
             (onClick)="onFinalize()"
-          />
-        }
-
-        @if (order.status === OrderStatus.COMPLETED && order.purchaseRequisitionId) {
-          <p-button
-            label="Download Transaction Receipt"
-            icon="pi pi-file-pdf"
-            severity="secondary"
-            [outlined]="true"
-            [loading]="isDownloadingReceipt"
-            (onClick)="onDownloadReceipt()"
           />
         }
       </div>
