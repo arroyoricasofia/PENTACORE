@@ -1,6 +1,8 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type PurchaseRequisition from '#models/purchase_requisition'
+import type User from '#models/user'
+import { DateTime } from 'luxon'
 
 let cachedLogoDataUri: string | null = null
 
@@ -23,16 +25,63 @@ function getLogoDataUri(): string {
   return cachedLogoDataUri
 }
 
-export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition): string {
-  const logoDataUri = getLogoDataUri()
-  const dateCreated = requisition.createdAt
-    ? requisition.createdAt.toFormat('d-MMM-yy').toUpperCase()
-    : ''
+function fmt(n: number): string {
+  return n.toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })
+}
 
-  const rawName = requisition.name || 'N/A'
-  const prNumber = requisition.name
-    ? `PR# ${rawName.replace(/^(PO-|PR-|PO#\s*|PR#\s*)/i, '')}`
-    : 'N/A'
+function getUserRole(user?: any): string {
+  if (!user) return ''
+  if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+    const roleNames = user.roles
+      .map((r: any) => r.roleName || r.name || r.slug || '')
+      .filter(Boolean)
+    if (roleNames.length > 0) return roleNames.join(', ')
+  }
+  if (
+    user.roleAssignments &&
+    Array.isArray(user.roleAssignments) &&
+    user.roleAssignments.length > 0
+  ) {
+    const roleNames = user.roleAssignments
+      .map((ra: any) => ra.role?.roleName || ra.role?.name || '')
+      .filter(Boolean)
+    if (roleNames.length > 0) return roleNames.join(', ')
+  }
+  if (user.role?.roleName || user.roleName) return user.role?.roleName || user.roleName
+  if (user.userType) {
+    const typeStr = String(user.userType).toLowerCase()
+    if (typeStr === 'root') return 'Root Administrator'
+    if (typeStr === 'system_admin') return 'System Administrator'
+    if (typeStr === 'warehouse_supervisor') return 'Warehouse Supervisor'
+    if (typeStr === 'warehouse_checker') return 'Warehouse Checker'
+    if (typeStr === 'staff') return 'Warehouse Staff'
+    if (typeStr === 'employee') return 'Employee'
+    return String(user.userType).replace(/_/g, ' ')
+  }
+  return ''
+}
+
+function formatUserWithRole(user?: any, fallbackName?: string, fallbackRole?: string): string {
+  if (!user) {
+    if (fallbackName && fallbackRole) return `${fallbackName} - ${fallbackRole}`
+    return fallbackName || 'N/A'
+  }
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || fallbackName || ''
+  const role = getUserRole(user) || fallbackRole || ''
+  if (name && role) return `${name} - ${role}`
+  return name || fallbackName || 'N/A'
+}
+
+export function generatePurchaseRequisitionHtml(
+  requisition: PurchaseRequisition,
+  downloader?: User
+): string {
+  const logoDataUri = getLogoDataUri()
+
+  const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
 
   const itemsHtml = requisition.items
     .map(
@@ -40,7 +89,6 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
     <tr${idx % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">${item.amount}</td>
       <td class="td-unit">${item.variation?.product?.measurement || 'pcs'}</td>
-      <td class="td-sku">${item.variation?.sku || 'N/A'}</td>
       <td>${item.variation?.product?.name || 'Unknown Product'} — ${item.variation?.name || 'Unknown Variant'}</td>
     </tr>
   `
@@ -55,12 +103,19 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
     <tr${(itemCount + idx) % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">&nbsp;</td>
       <td class="td-unit">&nbsp;</td>
-      <td class="td-sku">&nbsp;</td>
       <td>&nbsp;</td>
     </tr>
   `
     )
     .join('')
+
+  const totalUnits = requisition.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
+  const totalPrice =
+    Number(requisition.totalAmount) ||
+    requisition.items.reduce(
+      (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
+      0
+    )
 
   return `
     <!DOCTYPE html>
@@ -193,7 +248,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         table {
           width: 100%;
           border-collapse: collapse;
-          margin-bottom: 20px;
+          margin-bottom: 12px;
         }
         th, td {
           border: 1px solid var(--line);
@@ -220,10 +275,51 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           text-align: center;
           font-weight: bold;
         }
-        .td-sku {
-          width: 160px;
+        .bottom-section {
+          display: flex;
+          justify-content: flex-end;
+          margin-top: 10px;
+          margin-bottom: 20px;
+        }
+        .totals-side {
+          width: 260px;
           font-size: 11px;
+        }
+        .totals-table {
+          width: 100%;
+          border-collapse: collapse;
+          border: 1px solid #d7d7d7;
+          border-radius: 3px;
+          overflow: hidden;
+          margin-bottom: 0;
+        }
+        .totals-table td {
+          padding: 6px 10px;
+          border: none;
+          border-bottom: 1px solid #e6e6e6;
+        }
+        .totals-table tr:last-child td {
+          border-bottom: none;
+        }
+        .totals-table .label-cell {
+          text-align: right;
           font-weight: bold;
+          padding-right: 12px;
+          color: var(--muted);
+        }
+        .totals-table .val-cell {
+          text-align: right;
+          width: 110px;
+          font-weight: bold;
+        }
+        .totals-table .grand {
+          background: var(--brand);
+          color: #fff;
+          font-weight: bold;
+          font-size: 12px;
+        }
+        .totals-table .grand.label-cell {
+          color: #fff;
         }
         .footer {
           display: flex;
@@ -249,6 +345,36 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           color: var(--muted);
           margin-top: 4px;
         }
+        .sig-footer {
+          display: flex;
+          justify-content: flex-start;
+          gap: 40px;
+          margin-top: 24px;
+          padding-top: 8px;
+          border-top: 1px solid #d7d7d7;
+        }
+        .sig-block {
+          min-width: 200px;
+        }
+        .sig-label {
+          font-size: 10px;
+          font-weight: bold;
+          color: var(--muted);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-bottom: 6px;
+        }
+        .sig-line {
+          border-bottom: 1px solid var(--line);
+          min-height: 28px;
+          margin-bottom: 4px;
+        }
+        .sig-name {
+          font-weight: bold;
+          font-size: 12px;
+          text-transform: uppercase;
+          color: var(--ink);
+        }
       </style>
     </head>
     <body>
@@ -265,12 +391,8 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
 
       <div class="info-section">
         <div class="info-left">
-           <div class="info-date">${dateCreated}</div>
-           <div><strong style="font-size: 14px;">PENTACORE</strong></div>
-           <div class="pr-number">${prNumber}</div>
-        </div>
-        <div class="info-right">
-           <div class="system-tag">Pentacore System</div>
+           <div class="info-date">Date: ${dateToday}</div>
+           <div class="po-number">PR#: ${requisition.name || 'N/A'}</div>
         </div>
       </div>
 
@@ -290,7 +412,6 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           <tr>
             <th class="td-qty">QTY</th>
             <th class="td-unit">UNIT</th>
-            <th class="td-sku">SKU</th>
             <th>DESCRIPTION</th>
           </tr>
         </thead>
@@ -299,6 +420,64 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           ${emptyRowsHtml}
         </tbody>
       </table>
+
+      <div class="bottom-section">
+        <div class="totals-side">
+          <table class="totals-table">
+            <tr>
+              <td class="label-cell">TOTAL UNITS</td>
+              <td class="val-cell">${totalUnits}</td>
+            </tr>
+            <tr>
+              <td class="label-cell grand">TOTAL PRICE</td>
+              <td class="val-cell grand">₱${fmt(totalPrice)}</td>
+            </tr>
+          </table>
+        </div>
+      </div>
+
+      ${(() => {
+        const creatorUser = (requisition as any).creator
+        const checkerLabel = 'Checker'
+        const preparerLabel = 'Preparer'
+        const checkerDisplay = formatUserWithRole(creatorUser, 'Purchasing Staff', checkerLabel)
+
+        // Determine if downloader is the same person as the creator
+        const creatorId = creatorUser?.id
+        const downloaderId = (downloader as any)?.id
+        const isSamePerson =
+          downloader && creatorId && downloaderId && String(creatorId) === String(downloaderId)
+
+        if (isSamePerson || !downloader) {
+          // Only one block — Prepared By (the creator / no separate downloader)
+          return `
+        <div class="sig-footer">
+          <div class="sig-block">
+            <div class="sig-label">Prepared By</div>
+            <div class="sig-line"></div>
+            <div class="sig-name">${checkerDisplay}</div>
+          </div>
+        </div>
+          `
+        } else {
+          // Two blocks — Checker (creator) and Preparer (downloader)
+          const preparerDisplay = formatUserWithRole(downloader as any, 'Staff', preparerLabel)
+          return `
+        <div class="sig-footer">
+          <div class="sig-block">
+            <div class="sig-label">Checker</div>
+            <div class="sig-line"></div>
+            <div class="sig-name">${checkerDisplay}</div>
+          </div>
+          <div class="sig-block">
+            <div class="sig-label">Preparer</div>
+            <div class="sig-line"></div>
+            <div class="sig-name">${preparerDisplay}</div>
+          </div>
+        </div>
+          `
+        }
+      })()}
 
     </body>
     </html>

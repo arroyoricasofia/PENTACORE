@@ -238,6 +238,7 @@ $md: 768px;
 
 .sidebar-submenu {
   background-color: rgba(0, 0, 0, 0.1);
+  animation: submenuSlideDown 0.18s ease-out;
 
   .sidebar-item {
     padding-left: 0.75rem;
@@ -246,6 +247,17 @@ $md: 768px;
     .sidebar-item-text {
       font-size: 14px;
     }
+  }
+}
+
+@keyframes submenuSlideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 

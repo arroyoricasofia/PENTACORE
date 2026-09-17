@@ -1,6 +1,8 @@
-import { Component, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { filter } from 'rxjs';
 import { AuthService } from '../../../core/services/auth-service';
 import { BrandThemeService } from '../../../core/services/brand-theme.service';
 import { BadgeCountersService } from '../../../core/services/badge-counters.service';
@@ -39,9 +41,21 @@ export class Sidebar implements OnInit {
   private router = inject(Router);
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
+  private destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
     this.badgeCounters.refresh();
+
+    this.updateOpenMenusBasedOnRoute(this.router.url);
+
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe((event: NavigationEnd) => {
+        this.updateOpenMenusBasedOnRoute(event.urlAfterRedirects || event.url);
+      });
   }
 
   menuItems: MenuItem[] = this.filterMenuItems([
@@ -287,13 +301,88 @@ export class Sidebar implements OnInit {
   }
 
   toggleMenuItem(item: MenuItem) {
-    if (!this.isSidebarCollapsed && item.children) {
-      this.menuItems.forEach(menuItem => {
-        menuItem.isActive = menuItem === item;
-      });
-
-      item.isOpen = !item.isOpen;
+    if (!this.isSidebarCollapsed) {
+      if (item.children) {
+        const willOpen = !item.isOpen;
+        this.menuItems.forEach(menuItem => {
+          if (menuItem !== item) {
+            menuItem.isOpen = false;
+            menuItem.isActive = false;
+          }
+        });
+        item.isOpen = willOpen;
+        item.isActive = willOpen;
+      } else {
+        this.menuItems.forEach(menuItem => {
+          menuItem.isOpen = false;
+          menuItem.isActive = menuItem === item;
+        });
+      }
     }
+  }
+
+  onChildItemClick(parent: MenuItem, _child: MenuItem) {
+    this.menuItems.forEach(menuItem => {
+      if (menuItem !== parent) {
+        menuItem.isOpen = false;
+        menuItem.isActive = false;
+      }
+    });
+    parent.isOpen = true;
+    parent.isActive = true;
+  }
+
+  onFooterActionClick() {
+    this.menuItems.forEach(menuItem => {
+      menuItem.isOpen = false;
+      menuItem.isActive = false;
+    });
+  }
+
+  private updateOpenMenusBasedOnRoute(url: string): void {
+    if (!url) return;
+    const currentUrlTree = this.router.parseUrl(url);
+    const primaryPath =
+      '/' +
+      (currentUrlTree.root.children['primary']?.segments.map(s => s.path).join('/') || '');
+
+    let matchedParent: MenuItem | null = null;
+
+    for (const parent of this.menuItems) {
+      if (parent.children && parent.children.length > 0) {
+        const hasActiveChild = parent.children.some(child => {
+          if (!child.routerLink) return false;
+          const linkStr =
+            typeof child.routerLink === 'string'
+              ? child.routerLink
+              : Array.isArray(child.routerLink)
+              ? child.routerLink.join('/')
+              : '';
+          if (!linkStr) return false;
+          const cleanLink = linkStr.startsWith('/') ? linkStr : '/' + linkStr;
+
+          if (child.exact) {
+            return primaryPath === cleanLink;
+          }
+          return primaryPath === cleanLink || primaryPath.startsWith(cleanLink + '/');
+        });
+
+        if (hasActiveChild) {
+          matchedParent = parent;
+          break;
+        }
+      }
+    }
+
+    this.menuItems.forEach(item => {
+      if (item.children) {
+        const isMatched = matchedParent === item;
+        item.isOpen = isMatched;
+        item.isActive = isMatched;
+      } else {
+        item.isActive = !matchedParent && !!item.routerLink;
+      }
+    });
   }
 
   onLogout() {

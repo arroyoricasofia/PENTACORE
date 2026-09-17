@@ -528,7 +528,8 @@ export default class PurchaseRequisitionsService {
 
   async downloadRequisition(
     requisitionId: string,
-    type?: 'requisition' | 'receipt'
+    type?: 'requisition' | 'receipt',
+    downloader?: User
   ): Promise<{ pdfBuffer: Buffer; requisitionName: string }> {
     logger.info(
       'Processing download request for purchase requisition ID: %s (type: %s)',
@@ -545,6 +546,9 @@ export default class PurchaseRequisitionsService {
           })
         })
       })
+      .preload('creator', (creatorQuery) => {
+        creatorQuery.preload('roles')
+      })
       .preload('creator', (cq) => cq.preload('roles'))
       .preload('warehouse')
       .preload('supplier')
@@ -552,6 +556,9 @@ export default class PurchaseRequisitionsService {
         poQuery.preload('supplier')
         poQuery.preload('inventoryOrder', (ioQuery) => {
           ioQuery.preload('items')
+          ioQuery.preload('creator', (cq) => cq.preload('roles'))
+          ioQuery.preload('verifier', (vq) => vq.preload('roles'))
+          ioQuery.preload('staff', (sq) => sq.preload('roles'))
           ioQuery.preload('creator', (cq) => cq.preload('roles'))
           ioQuery.preload('verifier', (vq) => vq.preload('roles'))
           ioQuery.preload('staff', (sq) => sq.preload('roles'))
@@ -635,7 +642,7 @@ export default class PurchaseRequisitionsService {
     )
     const pdfBuffer = isReceipt
       ? await this.generateTransactionReceiptBuffer(requisition)
-      : await this.generateRequisitionBuffer(requisition)
+      : await this.generateRequisitionBuffer(requisition, downloader)
 
     // 3. Save to storage for future requests via FilesService
     try {
@@ -698,8 +705,11 @@ export default class PurchaseRequisitionsService {
     }
   }
 
-  private async generateRequisitionBuffer(requisition: PurchaseRequisition): Promise<Buffer> {
-    const htmlContent = generatePurchaseRequisitionHtml(requisition)
+  private async generateRequisitionBuffer(
+    requisition: PurchaseRequisition,
+    downloader?: User
+  ): Promise<Buffer> {
+    const htmlContent = generatePurchaseRequisitionHtml(requisition, downloader)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,

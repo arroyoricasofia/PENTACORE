@@ -679,7 +679,9 @@
                   </p>
                   <div class="deliveryDispatchGrid">
                     <div class="deliveryDispatchField">
-                      <p class="deliveryDispatchFieldLabel">Courier Name</p>
+                      <p class="deliveryDispatchFieldLabel">
+                        Courier Name <span class="requiredAsterisk">*</span>
+                      </p>
                       <input
                         type="text"
                         pInputText
@@ -690,7 +692,9 @@
                       />
                     </div>
                     <div class="deliveryDispatchField">
-                      <p class="deliveryDispatchFieldLabel">Plate Number / Vehicle Info</p>
+                      <p class="deliveryDispatchFieldLabel">
+                        Plate Number / Vehicle Info <span class="requiredAsterisk">*</span>
+                      </p>
                       <input
                         type="text"
                         pInputText
@@ -905,15 +909,25 @@
     </div>
 
     <div class="deliveryFormField">
-      <p class="deliveryFormLabel">Received By / Recipient Name</p>
+      <p class="deliveryFormLabel">
+        Received By / Recipient Name <span class="requiredAsterisk">*</span>
+      </p>
       <input
         type="text"
         pInputText
         [(ngModel)]="deliveryReceivedBy"
         placeholder="e.g. Name of Receiving Officer or Customer"
         class="deliveryInput"
+        [class.ng-invalid]="confirmDeliverySubmitted && !deliveryReceivedBy.trim()"
+        [class.ng-dirty]="confirmDeliverySubmitted && !deliveryReceivedBy.trim()"
         [disabled]="isSubmittingDelivery"
       />
+      @if (confirmDeliverySubmitted && !deliveryReceivedBy.trim()) {
+        <small class="fieldError">
+          <i class="pi pi-exclamation-circle"></i>
+          Received By / Recipient Name is required.
+        </small>
+      }
     </div>
 
     <div class="deliveryFormField">
@@ -929,7 +943,9 @@
     </div>
 
     <div class="deliveryFormField">
-      <p class="deliveryFormLabel">Delivery Images / Media</p>
+      <p class="deliveryFormLabel">
+        Delivery Images / Media <span class="requiredAsterisk">*</span>
+      </p>
       <p class="uploadHintText">
         Upload photos of signed delivery receipt, customer handover, or parcel on-site (JPG, PNG, WEBP, MP4).
       </p>
@@ -954,7 +970,11 @@
           </div>
         }
 
-        <label class="addImageBox" [class.disabled]="isSubmittingDelivery">
+        <label
+          class="addImageBox"
+          [class.disabled]="isSubmittingDelivery"
+          [class.hasError]="confirmDeliverySubmitted && deliveryMedia.length === 0"
+        >
           <div class="addImageContent">
             <i class="pi pi-camera"></i>
             <span>Add Image</span>
@@ -969,6 +989,12 @@
           />
         </label>
       </div>
+      @if (confirmDeliverySubmitted && deliveryMedia.length === 0) {
+        <small class="fieldError">
+          <i class="pi pi-exclamation-circle"></i>
+          Please upload at least one image or video proof of delivery.
+        </small>
+      }
     </div>
   </div>
 
@@ -987,6 +1013,7 @@
         severity="success"
         (click)="confirmDeliverySubmit()"
         [loading]="isSubmittingDelivery"
+        [disabled]="isConfirmDeliveryDisabled"
       />
     </div>
   </ng-template>

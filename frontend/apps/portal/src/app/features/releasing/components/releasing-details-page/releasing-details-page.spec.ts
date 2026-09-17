@@ -132,6 +132,7 @@ describe('ReleasingDetailsPage', () => {
 
     component.deliveryReceivedBy = 'Marcus Doe';
     component.deliveryNotes = 'Signed paper DR';
+    component.deliveryMedia = [{ file: new File([''], 'proof.jpg', { type: 'image/jpeg' }), preview: '', isVideo: false }];
     component.confirmDeliverySubmit();
 
     expect(releasingApiMock.confirmDelivery).toHaveBeenCalledWith('order-123', {
@@ -139,7 +140,7 @@ describe('ReleasingDetailsPage', () => {
       deliveryNotes: 'Signed paper DR',
       releaseId: 'rel-1',
       deliveryId: 101,
-      evidenceFileIds: [],
+      evidenceFileIds: ['file-123'],
     });
     expect(component.confirmDeliveryVisible).toBe(false);
   });

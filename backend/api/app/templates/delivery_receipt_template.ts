@@ -412,6 +412,10 @@ export function generateDeliveryReceiptHtml(
           <td class="label-cell">TOTAL</td>
           <td class="val-cell">${fmt(subtotal)}</td>
         </tr>
+        <tr style="display: none;">
+          <td class="label-cell">ADVANCE PAYMENT</td>
+          <td class="val-cell">-</td>
+        </tr>
         <tr>
           <td class="label-cell grand">GRAND TOTAL</td>
           <td class="val-cell grand">${fmt(total)}</td>

@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type ReleaseForm from '#models/release_form'
+import { DateTime } from 'luxon'
 
 let cachedLogoDataUri: string | null = null
 
@@ -106,6 +107,7 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
     })
     .join('')
 
+  const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
   const itemCount = releaseForm.items.length
   const emptyRowsCount = Math.max(0, 10 - itemCount)
   const emptyRowsHtml = Array.from({ length: emptyRowsCount })
@@ -326,15 +328,15 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
 
       <div class="info-section">
         <div class="info-left">
-           <div class="order-date">${orderDate}</div>
-           <div><span class="status-new">NEW</span></div>
+           <div class="order-date">Order Date: <strong>${orderDate}</strong></div>
            <div class="customer-name">${customerName}</div>
            <div class="font-bold">${phone}</div>
            <div class="font-bold">${address}</div>
         </div>
         <div class="info-right">
-           <div class="rf-number">RF# ${releaseForm.releaseName}</div>
-           <div class="po-number">${orderNumber}</div>
+           <div class="order-date">Date: ${dateToday}</div>
+           <div class="rf-number">RF#: ${releaseForm.releaseName}</div>
+           <div class="po-number">PO#: ${orderNumber}</div>
         </div>
       </div>
 

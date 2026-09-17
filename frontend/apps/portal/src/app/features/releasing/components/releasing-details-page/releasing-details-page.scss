@@ -1034,6 +1034,20 @@
     }
   }
 
+  &.hasError {
+    border-color: #ef4444;
+    background-color: #fef2f2;
+    color: #dc2626;
+
+    .addImageContent i {
+      color: #dc2626;
+    }
+
+    .addImageContent span {
+      color: #b91c1c;
+    }
+  }
+
   &.disabled {
     opacity: 0.5;
     cursor: not-allowed;
@@ -1122,6 +1136,25 @@
   letter-spacing: 0.02em;
 }
 
+.requiredAsterisk {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.fieldError {
+  color: #dc2626;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+  font-weight: 500;
+
+  i {
+    font-size: 0.75rem;
+  }
+}
+
 .uploadHintText {
   font-size: 0.76rem;
   color: #6b7280;
@@ -1131,6 +1164,10 @@
 .deliveryInput {
   width: 100%;
   font-size: 0.85rem;
+
+  &.ng-invalid.ng-dirty {
+    border-color: #ef4444;
+  }
 }
 
 .deliveryTextarea {

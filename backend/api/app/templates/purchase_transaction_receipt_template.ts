@@ -42,6 +42,21 @@ function getUserRole(user?: any): string {
       return roleNames.join(', ')
     }
   }
+  if (
+    user.roleAssignments &&
+    Array.isArray(user.roleAssignments) &&
+    user.roleAssignments.length > 0
+  ) {
+    const roleNames = user.roleAssignments
+      .map((ra: any) => ra.role?.roleName || ra.role?.name || '')
+      .filter(Boolean)
+    if (roleNames.length > 0) {
+      return roleNames.join(', ')
+    }
+  }
+  if (user.role?.roleName || user.roleName) {
+    return user.role?.roleName || user.roleName
+  }
   if (user.userType) {
     const typeStr = String(user.userType).toLowerCase()
     if (typeStr === 'root') return 'Root Administrator'
@@ -55,14 +70,18 @@ function getUserRole(user?: any): string {
   return ''
 }
 
-function formatUserWithRole(user?: any, fallbackName = '', fallbackRole = ''): string {
+function formatUserWithRole(user?: any, fallbackName?: string, fallbackRole?: string): string {
   if (!user) {
-    if (fallbackName && fallbackRole) return `${fallbackName} - ${fallbackRole}`
-    return fallbackName || fallbackRole || 'N/A'
+    if (fallbackName && fallbackRole) {
+      return `${fallbackName} - ${fallbackRole}`
+    }
+    return fallbackName || 'N/A'
   }
-  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || fallbackName
-  const role = getUserRole(user) || fallbackRole
-  if (name && role) return `${name} - ${role}`
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || fallbackName || ''
+  const role = getUserRole(user) || fallbackRole || ''
+  if (name && role) {
+    return `${name} - ${role}`
+  }
   return name || role || 'N/A'
 }
 

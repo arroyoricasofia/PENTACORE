@@ -288,7 +288,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async download({ logger, params, request, response, bouncer }: HttpContext) {
+  async download({ auth, logger, params, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_READ)
     const startedAt = Date.now()
     logger.trace('Purchase requisition PDF download request received', { id: params.id })
@@ -305,10 +305,21 @@ export default class PurchaseRequisitionsController {
 
     const type = request.input('type') as 'requisition' | 'receipt' | undefined
 
+    // Load the downloader's roles so the template can render "Name - Role"
+    const downloader = auth.user
+    if (downloader) {
+      try {
+        await downloader.load('roles')
+      } catch {
+        // roles not critical — proceed without them
+      }
+    }
+
     try {
       const { pdfBuffer, requisitionName } = await this.requisitions.downloadRequisition(
         validateId.data,
-        type
+        type,
+        downloader
       )
 
       response.header('Content-Type', 'application/pdf')

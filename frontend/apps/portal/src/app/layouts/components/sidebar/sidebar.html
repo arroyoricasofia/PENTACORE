@@ -49,6 +49,7 @@
                     routerLinkActive="active-route"
                     [routerLinkActiveOptions]="{ exact: child.exact ?? false }"
                     class="sidebar-item sidebar-subitem"
+                    (click)="onChildItemClick(item, child)"
                   >
                     <i [class]="child.icon"></i>
                     <span class="sidebar-item-text">{{ child.label }}</span>
@@ -75,6 +76,7 @@
           [routerLink]="['/settings']"
           routerLinkActive="active-route"
           [routerLinkActiveOptions]="{ exact: false }"
+          (click)="onFooterActionClick()"
         >
           <i class="pi pi-fw pi-cog"></i>
           @if (!isSidebarCollapsed) {
