@@ -833,15 +833,21 @@ export class CreateQuotationPage implements OnInit {
     const doStoreQuotation = (customerId: string) => {
       req.customerId = customerId;
       this.quotationsApi.store(req).subscribe({
-        next: () => {
+        next: (res) => {
           this.messageService.add({
             severity: 'success',
             summary: 'Quotation Created',
             detail: 'The quotation has been created successfully.',
             life: 4000,
           });
+          const resObj = res as { id?: string; data?: { id?: string } };
+          const createdOrderId = resObj?.id || resObj?.data?.id;
           setTimeout(() => {
-            this.router.navigate(['orders']);
+            if (createdOrderId) {
+              this.router.navigate(['/orders', createdOrderId]);
+            } else {
+              this.router.navigate(['/orders']);
+            }
           }, 1500);
         },
         error: (err: HttpErrorResponse) => {

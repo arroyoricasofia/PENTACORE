@@ -12,11 +12,55 @@
 .pageTitle {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem;
+
+  .titleLeft {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
 
   p {
     font-size: 22px;
     font-weight: 600;
+  }
+}
+
+.awaitingDispatchBanner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.875rem;
+  background: #fffbeb;
+  border: 1px solid #fef3c7;
+  border-left: 4px solid #f59e0b;
+  border-radius: 8px;
+  padding: 0.875rem 1.25rem;
+  margin-bottom: 0.5rem;
+
+  .bannerIcon {
+    font-size: 1.25rem;
+    color: #d97706;
+    margin-top: 0.125rem;
+    flex-shrink: 0;
+  }
+
+  .bannerContent {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+
+  .bannerTitle {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #92400e;
+  }
+
+  .bannerDescription {
+    font-size: 0.82rem;
+    color: #b45309;
+    line-height: 1.4;
   }
 }
 

@@ -48,7 +48,6 @@
             <p-button
               label="Request Return/Refund"
               icon="pi pi-backward"
-
               [outlined]="true"
               severity="warn"
               size="small"
@@ -57,35 +56,42 @@
           }
           @if (
             (status === CustomerOrderStatus.PENDING_PAYMENT ||
-              status === CustomerOrderStatus.PENDING) &&
+              status === CustomerOrderStatus.PENDING ||
+              status === 'Payment Resubmission' ||
+              status === CustomerOrderStatus.PAYMENT_RESUBMISSION ||
+              isPaymentForResubmission) &&
             !isPaymentUnderReview &&
-            !isPaymentForResubmission &&
             isQuotation &&
             authService.hasPermission(PermissionAction.QUOTATION_MANAGE)
           ) {
             <p-button
-              label="Submit Payment Details"
+              [label]="isPaymentForResubmission || status === 'Payment Resubmission' || status === CustomerOrderStatus.PAYMENT_RESUBMISSION ? 'Resubmit Payment Details' : 'Submit Payment Details'"
               icon="pi pi-upload"
-              severity="success"
+              [severity]="isPaymentForResubmission || status === 'Payment Resubmission' || status === CustomerOrderStatus.PAYMENT_RESUBMISSION ? 'warn' : 'success'"
               size="small"
               (click)="showSubmitPaymentProof()"
             />
           }
-          @if (isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION) {
-            <p-message
-              severity="warn"
-              text="Payment proof resubmission requested. Waiting for customer to re-upload clear proof."
-              styleClass="p-2 m-0"
-            />
-          } @else if (isPaymentUnderReview) {
-            <p-message
-              severity="info"
-              [text]="isCustomerOrder ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
-              styleClass="p-2 m-0"
-            />
-          }
         </div>
       </div>
+
+      @if (isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION || status === 'Payment Resubmission') {
+        <div class="status-notice-banner">
+          <p-message
+            severity="warn"
+            [text]="latestResubmissionNote ? 'Payment proof resubmission requested: ' + latestResubmissionNote : 'Payment proof resubmission requested. You or the customer can re-upload a clear proof of payment.'"
+            styleClass="w-full"
+          />
+        </div>
+      } @else if (isPaymentUnderReview) {
+        <div class="status-notice-banner">
+          <p-message
+            severity="info"
+            [text]="isCustomerOrder ? 'Payment is pending verification.' : 'Payment image submitted and is pending approval.'"
+            styleClass="w-full"
+          />
+        </div>
+      }
 
       <div class="order-meta-grid">
         <div class="meta-item">
@@ -259,7 +265,7 @@
 </ng-template>
 
 <p-dialog
-  header="Submit Payment Proof"
+  [header]="isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION || status === 'Payment Resubmission' ? 'Resubmit Payment Proof' : 'Submit Payment Proof'"
   [(visible)]="submitPaymentProofVisible"
   [modal]="true"
   [style]="{ width: '520px' }"
@@ -386,17 +392,76 @@
     @if (selectedPaymentDestination()) {
       <div class="field">
         <span class="font-semibold block mb-2 text-sm">Step 3: Payment Proof Image <span class="text-red-500">*</span></span>
-        <p-fileupload
-          mode="basic"
-          chooseLabel="Choose Image"
-          chooseIcon="pi pi-image"
-          accept="image/*"
-          [maxFileSize]="5000000"
-          (onSelect)="onFileSelected($event)"
-        />
-        @if (selectedFile) {
-          <div class="mt-2 text-sm text-green-600">
-            <i class="pi pi-check-circle mr-1"></i> {{ selectedFile.name }}
+
+        @if (!selectedFile()) {
+          <div
+            class="border-2 border-dashed border-gray-300 hover:border-blue-500 hover:bg-blue-50/50 rounded-xl p-4 flex flex-col items-center justify-center cursor-pointer transition-all text-center gap-1.5 bg-gray-50/60"
+            (click)="proofFileInp.click()"
+            (keydown.enter)="proofFileInp.click()"
+            (keydown.space)="proofFileInp.click()"
+            role="button"
+            tabindex="0"
+          >
+            <input
+              type="file"
+              #proofFileInp
+              (change)="onFileSelected($event)"
+              accept="image/png,image/jpeg,image/webp,.jpg,.jpeg,.png,.webp"
+              hidden
+            />
+            <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-600 mb-0.5">
+              <i class="pi pi-cloud-upload text-xl"></i>
+            </div>
+            <span class="text-sm font-semibold text-gray-700">Click to upload proof of payment</span>
+            <span class="text-xs text-gray-400">Supported: JPG, PNG, WEBP (Max 5MB)</span>
+          </div>
+        } @else {
+          <div class="p-3 border border-gray-200 rounded-xl bg-white shadow-xs flex items-center gap-3">
+            <div class="relative w-16 h-16 rounded-lg overflow-hidden border border-gray-200 flex-shrink-0 bg-gray-100">
+              @if (proofPreviewUrl(); as previewUrl) {
+                <p-image
+                  [src]="previewUrl"
+                  alt="Payment proof preview"
+                  [preview]="true"
+                  imageClass="w-full h-full object-cover"
+                  styleClass="w-full h-full block"
+                />
+              }
+            </div>
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-bold text-gray-800 truncate mb-0.5" [title]="selectedFile()?.name">
+                {{ selectedFile()?.name }}
+              </p>
+              <div class="flex items-center gap-2 text-[11px] text-gray-500">
+                <span>{{ (selectedFile()!.size / (1024 * 1024)) | number: '1.2-2' }} MB</span>
+                <span class="text-green-600 font-semibold flex items-center gap-1">
+                  <i class="pi pi-check-circle text-[10px]"></i> Ready
+                </span>
+              </div>
+            </div>
+            <div class="flex items-center gap-1">
+              <input
+                type="file"
+                #changeProofFileInp
+                (change)="onFileSelected($event)"
+                accept="image/png,image/jpeg,image/webp,.jpg,.jpeg,.png,.webp"
+                hidden
+              />
+              <p-button
+                label="Change"
+                size="small"
+                [text]="true"
+                severity="secondary"
+                (click)="changeProofFileInp.click()"
+              />
+              <p-button
+                icon="pi pi-trash"
+                size="small"
+                [text]="true"
+                severity="danger"
+                (click)="clearSelectedProof()"
+              />
+            </div>
           </div>
         }
       </div>
@@ -410,10 +475,11 @@
       (click)="submitPaymentProofVisible = false"
     />
     <p-button
-      label="Submit"
+      [label]="isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION || status === 'Payment Resubmission' ? 'Resubmit Proof' : 'Submit'"
       icon="pi pi-check"
+      [severity]="isPaymentForResubmission || status === CustomerOrderStatus.PAYMENT_RESUBMISSION || status === 'Payment Resubmission' ? 'warn' : 'primary'"
       [loading]="submittingProof"
-      [disabled]="!selectedFile || !selectedChannelOption() || !selectedPaymentDestination()"
+      [disabled]="!selectedFile() || !selectedChannelOption() || !selectedPaymentDestination()"
       (click)="submitPaymentProof()"
     />
   </ng-template>
@@ -504,28 +570,93 @@
       </div>
     </div>
 
-    <!-- Reason -->
+    <!-- Reason Select -->
     <div class="field">
-      <span class="font-semibold block mb-2">Reason for Return/Refund</span>
+      <label for="refundReasonSelect" class="font-semibold block mb-2">Reason for Request <span class="text-red-500">*</span></label>
+      <p-select
+        id="refundReasonSelect"
+        [options]="refundReasonsList"
+        optionLabel="label"
+        optionValue="value"
+        [(ngModel)]="selectedReason"
+        placeholder="Select a reason"
+        styleClass="w-full"
+      />
+    </div>
+
+    <!-- Description -->
+    <div class="field">
+      <label for="refundDescriptionText" class="font-semibold block mb-2">Description</label>
       <textarea
+        id="refundDescriptionText"
         pTextarea
-        [(ngModel)]="refundReason"
+        [(ngModel)]="refundDescription"
         rows="3"
         class="w-full text-sm"
-        placeholder="Provide the reason for the return or refund request..."
+        placeholder="Provide additional details or explanation for the return or refund request..."
       ></textarea>
     </div>
 
-    <!-- Notes -->
+    <!-- Evidence Files (Images / Videos) -->
     <div class="field">
-      <span class="font-semibold block mb-2">Internal Notes (Optional)</span>
-      <textarea
-        pTextarea
-        [(ngModel)]="refundNotes"
-        rows="2"
-        class="w-full text-sm"
-        placeholder="Add internal staff notes regarding this refund..."
-      ></textarea>
+      <span class="font-semibold block mb-1">Proof Media (Images / Videos)</span>
+      <p class="text-xs text-gray-500 mb-2">
+        Attach photo or video evidence (e.g. damaged goods, wrong items received, customer photos). Max 8 files.
+      </p>
+
+      <div class="evidence-upload-container">
+        <div class="images-preview-grid">
+          @for (file of uploadedRefundFiles(); track file.id; let idx = $index) {
+            <div class="preview-card" [class.is-uploading]="file.uploading">
+              @if (file.isVideo) {
+                <video [src]="getImageUrl(file.url)" class="preview-media" muted playsinline></video>
+                <span class="video-badge"><i class="pi pi-play-circle"></i></span>
+              } @else {
+                <img [src]="getImageUrl(file.url)" [alt]="file.name" class="preview-media" />
+              }
+              @if (file.uploading) {
+                <div class="upload-overlay">
+                  <i class="pi pi-spin pi-spinner text-white text-lg"></i>
+                </div>
+              } @else {
+                <button
+                  type="button"
+                  class="btn-remove-file"
+                  (click)="removeRefundFile(idx)"
+                  aria-label="Remove file"
+                  title="Remove file"
+                >
+                  <i class="pi pi-times"></i>
+                </button>
+              }
+            </div>
+          }
+
+          @if (uploadedRefundFiles().length < 8) {
+            <div
+              class="upload-trigger-box"
+              (click)="refundFileInp.click()"
+              (keydown.enter)="refundFileInp.click()"
+              (keydown.space)="refundFileInp.click()"
+              role="button"
+              tabindex="0"
+              aria-label="Add photos or videos"
+            >
+              <input
+                type="file"
+                #refundFileInp
+                (change)="onRefundFilesSelected($event)"
+                multiple
+                accept="image/png,image/jpeg,image/webp,video/mp4,video/quicktime,video/webm"
+                hidden
+              />
+              <i class="pi pi-cloud-upload text-xl text-gray-400"></i>
+              <span class="upload-trigger-text">Upload Proof</span>
+              <span class="upload-trigger-sub">JPG, PNG, MP4 (max 8)</span>
+            </div>
+          }
+        </div>
+      </div>
     </div>
   </div>
 
@@ -542,6 +673,7 @@
         icon="pi pi-check"
         severity="warn"
         [loading]="submittingRefund"
+        [disabled]="!selectedReason || uploadingRefundFiles() || submittingRefund"
         (click)="submitRefundRequest()"
       />
     </div>

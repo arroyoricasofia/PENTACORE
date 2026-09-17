@@ -9,8 +9,10 @@ import { AuthService } from '../../../../core/services/auth-service';
 describe('OrdersDashboardPage', () => {
   let component: OrdersDashboardPage;
   let fixture: ComponentFixture<OrdersDashboardPage>;
+  let badgeCountFn: ReturnType<typeof signal<(key?: string) => number>>;
 
   beforeEach(async () => {
+    badgeCountFn = signal((_key?: string) => 0);
     await TestBed.configureTestingModule({
       imports: [OrdersDashboardPage],
       providers: [
@@ -38,7 +40,7 @@ describe('OrdersDashboardPage', () => {
           provide: BadgeCountersService,
           useValue: {
             refresh: vi.fn(),
-            getBadgeCount: vi.fn().mockReturnValue(0),
+            getBadgeCount: vi.fn().mockImplementation((key?: string) => badgeCountFn()(key)),
             counts: signal(null),
           },
         },
@@ -61,4 +63,28 @@ describe('OrdersDashboardPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should compute authorizedItems from ATTENTION_REGISTRY with permission check', () => {
+    const items = component.authorizedItems();
+    expect(items.length).toBe(component.ATTENTION_REGISTRY.length);
+    const orderItem = items.find(i => i.id === 'orders');
+    expect(orderItem).toBeDefined();
+    expect(orderItem?.badgeKey).toBe('store.orders');
+  });
+
+  it('should map badge counts using BadgeCountersService', () => {
+    badgeCountFn.set((key?: string) => {
+      if (key === 'store.orders') return 5;
+      if (key === 'store.paymentApprovals') return 2;
+      return 0;
+    });
+
+    const items = component.itemsWithCounts();
+    const orderItem = items.find(i => i.id === 'orders');
+    expect(orderItem?.count).toBe(5);
+
+    const paymentItem = items.find(i => i.id === 'payments');
+    expect(paymentItem?.count).toBe(2);
+  });
 });
+

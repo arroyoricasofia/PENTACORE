@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { PaymentApprovalsApiService } from '../../services/payment-approvals.api';
 import { PaymentApprovalsPage } from './payment-approvals-page';
 import { ConfirmationService, MessageService } from 'primeng/api';
+import { PaymentApprovalStatus } from '@pentacore/models';
 
 describe('PaymentApprovalsPage', () => {
   let component: PaymentApprovalsPage;
@@ -34,4 +35,17 @@ describe('PaymentApprovalsPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should format enum strings correctly', () => {
+    expect(component.formatEnum('BANK_TRANSFER')).toBe('Bank Transfer');
+    expect(component.formatEnum('CUSTOMER_ORDER_PAYMENT')).toBe('Customer Order Payment');
+  });
+
+  it('should return appropriate severity for payment approval statuses', () => {
+    expect(component.statusSeverity(PaymentApprovalStatus.APPROVED)).toBe('success');
+    expect(component.statusSeverity(PaymentApprovalStatus.REJECTED)).toBe('danger');
+    expect(component.statusSeverity(PaymentApprovalStatus.PENDING)).toBe('warn');
+    expect(component.statusSeverity(PaymentApprovalStatus.FOR_RESUBMISSION)).toBe('warn');
+  });
 });
+

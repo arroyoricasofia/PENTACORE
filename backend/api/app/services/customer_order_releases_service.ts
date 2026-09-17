@@ -4,21 +4,25 @@ import {
 } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
 import CustomerOrder from '#models/customer_order'
+import InventoryOrder from '#models/inventory_order'
 import {
   CustomerOrderStatus,
   WarehouseReleaseQueueStatus,
   SupplyType,
   StockMovementTransaction,
   StockMovementReference,
-  FileResourceType,
-  FileType,
   type WarehouseReleaseQueueDto,
   UserType,
   PermissionAction,
   WarehouseScope,
+  DeliveryStatus,
+  InventoryOrderStatus,
+  InventoryOrderType,
+  CustomerOrderReleaseStatus,
 } from '@pentacore/models'
 import WarehouseReleaseQueue from '#models/warehouse_release_queue'
 import ReleaseForm from '#models/release_form'
+import Delivery from '#models/delivery'
 import StocksService from '#services/stocks_service'
 import ReleaseItem from '#models/release_item'
 import OrderStatusHistory from '#models/order_status_history'
@@ -26,19 +30,16 @@ import db from '@adonisjs/lucid/services/db'
 import { inject } from '@adonisjs/core'
 import { Exception } from '@adonisjs/core/exceptions'
 import { DateTime } from 'luxon'
-import puppeteer from 'puppeteer'
-import { generateReleaseFormHtml } from '#templates/release_form_template'
-import { generateDeliveryReceiptHtml } from '#templates/delivery_receipt_template'
 import { NotificationsService } from '#services/notifications_service'
-import transmit from '@adonisjs/transmit/services/main'
-import drive from '@adonisjs/drive/services/main'
-import { buffer as streamToBuffer } from 'node:stream/consumers'
 import AuditService from '#services/audit_service'
 import User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 import { FilesService } from '#services/files_service'
 import WarehousesService from './warehouses_service.ts'
 import { AuthService } from './auth_service.ts'
+import { ReleasingPdfService } from '#services/releasing_pdf_service'
+import { WarehouseReleaseQueueService } from '#services/warehouse_release_queue_service'
+import { ReleasingDeliveriesService } from '#services/releasing_deliveries_service'
 
 @inject()
 export class CustomerOrderReleasesService {
@@ -47,13 +48,11 @@ export class CustomerOrderReleasesService {
     protected audit: AuditService,
     protected stocks: StocksService,
     protected filesService: FilesService,
-    protected warehouses: WarehousesService
+    protected warehouses: WarehousesService,
+    protected pdfService: ReleasingPdfService,
+    protected queueService: WarehouseReleaseQueueService,
+    protected deliveriesService: ReleasingDeliveriesService
   ) {}
-
-  private isPdfBuffer(value: Buffer): boolean {
-    if (!value.length) return false
-    return value.subarray(0, 4).toString('utf8') === '%PDF'
-  }
 
   async index(request: CustomerOrderReleaseIndex) {
     logger.info('Requesting to CustomerOrderReleasesService', request)
@@ -62,6 +61,8 @@ export class CustomerOrderReleasesService {
       .preload('customer')
       .preload('statusHistory', (q) => q.orderBy('created_at', 'desc').limit(5))
       .preload('warehouse')
+      .preload('items')
+      .preload('releaseForms')
 
     if (request.warehouseId) {
       query.where('warehouse_id', request.warehouseId)
@@ -173,7 +174,129 @@ export class CustomerOrderReleasesService {
 
     logger.info('Successfully fetched customer orders for releases, applying pagination')
     const paginated = await query.paginate(request.page, request.pageSize)
-    return paginated.toJSON()
+    const result = paginated.toJSON()
+
+    // If not filtering specifically by queue status, also fetch matching Transfer Orders
+    if (!request.queueStatus) {
+      const invOrdersQuery = InventoryOrder.query()
+        .where('type', InventoryOrderType.TRANSFER)
+        .preload('warehouse', (whQuery) => whQuery.preload('address'))
+        .preload('transferOrder', (toQuery) =>
+          toQuery.preload('fromWarehouse', (fwhQuery) => fwhQuery.preload('address'))
+        )
+        .preload('items')
+        .preload('releaseForms')
+
+      if (request.warehouseId) {
+        invOrdersQuery.whereHas('transferOrder', (toQuery) => {
+          toQuery.where('from_warehouse_id', request.warehouseId!)
+        })
+      }
+
+      if (request.query) {
+        const q = request.query
+        invOrdersQuery.where((builder) => {
+          builder
+            .whereILike('name', `%${q}%`)
+            .orWhereHas('warehouse', (whQuery) => {
+              whQuery.whereILike('name', `%${q}%`)
+            })
+            .orWhereHas('releaseForms', (rfQuery) => {
+              rfQuery.whereRaw('release_number::text ILIKE ?', [`%${q}%`])
+            })
+        })
+      }
+
+      if (request.range?.fromDate) {
+        invOrdersQuery.where('created_at', '>=', request.range.fromDate)
+      }
+      if (request.range?.toDate) {
+        invOrdersQuery.where('created_at', '<=', request.range.toDate)
+      }
+
+      let includeTransfers = true
+      if (request.status && request.status.length > 0) {
+        const mappedInvStatuses: InventoryOrderStatus[] = []
+        if (
+          request.status.includes(CustomerOrderStatus.FOR_DELIVERY) ||
+          request.status.includes(CustomerOrderStatus.FOR_PICKUP) ||
+          request.status.includes(CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY) ||
+          request.status.includes(CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP)
+        ) {
+          mappedInvStatuses.push(InventoryOrderStatus.PENDING)
+        }
+        if (request.status.includes(CustomerOrderStatus.IN_TRANSIT)) {
+          mappedInvStatuses.push(InventoryOrderStatus.SHIPPED)
+        }
+        if (
+          request.status.includes(CustomerOrderStatus.COMPLETED) ||
+          request.status.includes(CustomerOrderStatus.DELIVERED)
+        ) {
+          mappedInvStatuses.push(InventoryOrderStatus.RECEIVED, InventoryOrderStatus.COMPLETED)
+        }
+        if (mappedInvStatuses.length > 0) {
+          invOrdersQuery.whereIn('status', mappedInvStatuses)
+        } else {
+          includeTransfers = false
+        }
+      } else {
+        invOrdersQuery.whereIn('status', [
+          InventoryOrderStatus.PENDING,
+          InventoryOrderStatus.SHIPPED,
+          InventoryOrderStatus.RECEIVED,
+          InventoryOrderStatus.COMPLETED,
+        ])
+      }
+
+      if (includeTransfers) {
+        invOrdersQuery.orderBy('created_at', 'desc')
+        const transferOrders = await invOrdersQuery
+
+        const serializedTransferOrders = transferOrders.map((to) => {
+          const mappedStatus =
+            to.status === InventoryOrderStatus.PENDING
+              ? 'for delivery'
+              : to.status === InventoryOrderStatus.SHIPPED
+                ? 'in transit'
+                : to.status === InventoryOrderStatus.RECEIVED
+                  ? 'delivered'
+                  : to.status === InventoryOrderStatus.COMPLETED
+                    ? 'completed'
+                    : 'cancelled'
+
+          return {
+            id: to.id,
+            trackingIdNumber: to.name,
+            trackingId: to.name || `TO-${to.id}`,
+            orderType: 'transfer',
+            customer: {
+              id: to.warehouseId,
+              firstName: 'Transfer to',
+              lastName: to.warehouse?.name || 'Destination Warehouse',
+            },
+            warehouseId: to.transferOrder?.fromWarehouseId,
+            warehouse: to.transferOrder?.fromWarehouse,
+            destinationWarehouse: to.warehouse,
+            shippingAddress:
+              to.warehouse?.address?.addressLine || to.warehouse?.name || 'Warehouse Transfer',
+            latestStatus: mappedStatus,
+            status: mappedStatus,
+            items: to.items,
+            releaseForms: to.releaseForms,
+            createdAt: to.createdAt,
+            isPaymentApproved: true,
+            shippingMethod: 'delivery',
+          }
+        })
+
+        if (request.page === 1) {
+          result.data = [...serializedTransferOrders, ...result.data]
+          result.meta.total = Number(result.meta.total) + serializedTransferOrders.length
+        }
+      }
+    }
+
+    return result
   }
 
   async createReleaseForm(
@@ -188,7 +311,25 @@ export class CustomerOrderReleasesService {
       .where('id', request.customerOrderId)
       .preload('items')
       .preload('statusHistory', (query) => query.orderBy('created_at', 'desc'))
-      .firstOrFail()
+      .first()
+
+    if (!order) {
+      const invOrder = await InventoryOrder.query()
+        .where('id', request.customerOrderId)
+        .preload('transferOrder', (toQuery) => toQuery.preload('fromWarehouse'))
+        .preload('warehouse')
+        .preload('items', (iQuery) =>
+          iQuery.preload('variation', (vQuery) => vQuery.preload('product'))
+        )
+        .preload('releaseForms', (rfQuery) => rfQuery.preload('items'))
+        .first()
+
+      if (invOrder && invOrder.type === InventoryOrderType.TRANSFER) {
+        return await this.createTransferOrderReleaseForm(invOrder, request, userId, actor, ctx)
+      }
+
+      throw new Exception('Order not found', { status: 404 })
+    }
 
     if (!order.isPaymentApproved) {
       throw new Exception('Cannot create release form before payment approval')
@@ -331,6 +472,8 @@ export class CustomerOrderReleasesService {
         // We select candidate receipt lines (inventory_order_items) for the same
         // variation and warehouse, lock them FOR UPDATE to avoid concurrent allocation
         // races, then consume available received quantities.
+        const savepointName = `alloc_sp_${itemId}_${Date.now()}`
+        await trx.rawQuery(`SAVEPOINT ${savepointName}`)
         try {
           const receiptRowsResult = await trx.rawQuery(
             `SELECT ioi.id, COALESCE(ioi.received, ioi.expected_amount, 0) as received, ioi.variation_id
@@ -340,7 +483,7 @@ export class CustomerOrderReleasesService {
                AND io.type = 'purchase'
                AND ioi.variation_id = ?
              ORDER BY ioi.created_at ASC
-             FOR UPDATE`,
+             FOR UPDATE OF ioi`,
             [request.warehouseId, orderItem.variationId]
           )
 
@@ -351,7 +494,7 @@ export class CustomerOrderReleasesService {
             if (remaining <= 0) break
             // compute already allocated quantity for this receipt
             const allocSumRes = await trx.rawQuery(
-              'SELECT COALESCE(SUM(quantity), 0) as allocated FROM release_allocations WHERE inventory_order_item_id = ? FOR SHARE',
+              'SELECT COALESCE(SUM(quantity), 0) as allocated FROM release_allocations WHERE inventory_order_item_id = ?',
               [r.id]
             )
             const allocated = Number(allocSumRes.rows?.[0]?.allocated ?? 0)
@@ -425,7 +568,10 @@ export class CustomerOrderReleasesService {
               }
             }
           }
+
+          await trx.rawQuery(`RELEASE SAVEPOINT ${savepointName}`)
         } catch (err) {
+          await trx.rawQuery(`ROLLBACK TO SAVEPOINT ${savepointName}`)
           logger.warn(
             { err },
             'Allocation attempt failed while creating release form; continuing without allocations'
@@ -442,61 +588,59 @@ export class CustomerOrderReleasesService {
 
       const isFullyFulfilled = order.items.every((item) => item.releasedQuantity >= item.quantity)
 
-      if (isFullyFulfilled) {
-        const latestStatus = await OrderStatusHistory.query({ client: trx })
-          .where('order_id', order.id)
-          .orderBy('created_at', 'desc')
-          .first()
+      const latestStatus = await OrderStatusHistory.query({ client: trx })
+        .where('order_id', order.id)
+        .orderBy('created_at', 'desc')
+        .first()
 
-        if (latestStatus) {
-          let newStatusVal: CustomerOrderStatus | null = null
+      if (latestStatus) {
+        let newStatusVal: CustomerOrderStatus | null = null
 
-          if (latestStatus.status === CustomerOrderStatus.FOR_DELIVERY) {
-            newStatusVal = CustomerOrderStatus.IN_TRANSIT
-          } else if (latestStatus.status === CustomerOrderStatus.FOR_PICKUP) {
-            newStatusVal = CustomerOrderStatus.COMPLETED
-          }
+        if (latestStatus.status === CustomerOrderStatus.FOR_DELIVERY) {
+          newStatusVal = CustomerOrderStatus.IN_TRANSIT
+        } else if (latestStatus.status === CustomerOrderStatus.FOR_PICKUP && isFullyFulfilled) {
+          newStatusVal = CustomerOrderStatus.COMPLETED
+        }
 
-          if (newStatusVal) {
-            const newStatus = new OrderStatusHistory()
-            newStatus.orderId = order.id
-            newStatus.status = newStatusVal
-            newStatus.useTransaction(trx)
-            await newStatus.save()
+        if (newStatusVal) {
+          const newStatus = new OrderStatusHistory()
+          newStatus.orderId = order.id
+          newStatus.status = newStatusVal
+          newStatus.useTransaction(trx)
+          await newStatus.save()
 
-            logger.info(
-              'Order %s fully fulfilled. Status updated from %s to %s',
-              order.id,
-              latestStatus.status,
-              newStatusVal
-            )
+          logger.info(
+            'Order %s status updated from %s to %s',
+            order.id,
+            latestStatus.status,
+            newStatusVal
+          )
 
-            // Send customer notification for release transitions
-            if (order.userId) {
-              const trackingId = order.trackingId
-              if (newStatusVal === CustomerOrderStatus.IN_TRANSIT) {
-                this.notifications
-                  .create({
-                    userId: order.userId,
-                    title: 'Order Out for Delivery',
-                    content: `Your order ${trackingId} has been released and is out for delivery! Please prepare to receive it today.`,
-                    actionUrl: `/account/orders/${order.id}/details`,
-                    notificationType: 'ORDER_IN_TRANSIT',
-                  })
-                  .catch((err) => logger.error({ err }, 'Failed to send in-transit notification'))
-              } else if (newStatusVal === CustomerOrderStatus.COMPLETED) {
-                this.notifications
-                  .create({
-                    userId: order.userId,
-                    title: 'Order Completed',
-                    content: `Your order ${trackingId} has been successfully picked up. Thank you for your purchase!`,
-                    actionUrl: `/account/orders/${order.id}/details`,
-                    notificationType: 'ORDER_COMPLETED',
-                  })
-                  .catch((err) =>
-                    logger.error({ err }, 'Failed to send order-completed notification')
-                  )
-              }
+          // Send customer notification for release transitions
+          if (order.userId) {
+            const trackingId = order.trackingId
+            if (newStatusVal === CustomerOrderStatus.IN_TRANSIT) {
+              this.notifications
+                .create({
+                  userId: order.userId,
+                  title: 'Order Out for Delivery',
+                  content: `Your order ${trackingId} has been released and is out for delivery! Please prepare to receive it today.`,
+                  actionUrl: `/account/orders/${order.id}/details`,
+                  notificationType: 'ORDER_IN_TRANSIT',
+                })
+                .catch((err) => logger.error({ err }, 'Failed to send in-transit notification'))
+            } else if (newStatusVal === CustomerOrderStatus.COMPLETED) {
+              this.notifications
+                .create({
+                  userId: order.userId,
+                  title: 'Order Completed',
+                  content: `Your order ${trackingId} has been successfully picked up. Thank you for your purchase!`,
+                  actionUrl: `/account/orders/${order.id}/details`,
+                  notificationType: 'ORDER_COMPLETED',
+                })
+                .catch((err) =>
+                  logger.error({ err }, 'Failed to send order-completed notification')
+                )
             }
           }
         }
@@ -521,6 +665,17 @@ export class CustomerOrderReleasesService {
 
       logger.info('Release form creation workflow completed successfully for order %s', order.id)
 
+      if (order.shippingMethod !== 'pickup') {
+        const delivery = new Delivery()
+        delivery.releaseId = releaseForm.id
+        delivery.status = DeliveryStatus.IN_TRANSIT
+        delivery.note = 'Items released from warehouse and out for delivery'
+        delivery.courier = request.courier?.trim() || null
+        delivery.plate = (request.plateNumber || request.plate)?.trim() || null
+        delivery.useTransaction(trx)
+        await delivery.save()
+      }
+
       if (actor) {
         await this.audit.log(actor, {
           event: 'customer_order.release_form_created',
@@ -541,34 +696,224 @@ export class CustomerOrderReleasesService {
       return releaseForm
     })
 
-    // Generate and save PDF after transaction is completed
-    try {
-      this.downloadReleaseForm(result.id).catch((err) => {
-        logger.error('Failed to pre-generate PDF for release form %s', result.id, err)
-      })
-    } catch (err) {
-      logger.error('Error initiating PDF pre-generation for release form %s', result.id, err)
-    }
-
-    try {
-      this.downloadDeliveryReceiptPdf(result.id).catch((err) => {
-        logger.error(
-          'Failed to pre-generate delivery receipt PDF for release form %s',
-          result.id,
-          err
-        )
-      })
-    } catch (err) {
-      logger.error(
-        'Error initiating delivery receipt PDF pre-generation for release form %s',
-        result.id,
-        err
-      )
-    }
+    // Note: PDFs are generated on-demand when downloaded/printed to avoid CPU blocking on release creation
 
     // Broadcast update AFTER transaction is committed
     if (request.warehouseId) {
-      await this.broadcastQueueUpdate(request.warehouseId)
+      await this.queueService.broadcastQueueUpdate(request.warehouseId)
+    }
+
+    return result
+  }
+
+  async createTransferOrderReleaseForm(
+    order: InventoryOrder,
+    request: CreateCustomerOrderReleaseRequest,
+    userId: string,
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    if (!order.transferOrder) {
+      throw new Exception('Transfer order details not found', { status: 400 })
+    }
+
+    const fromWarehouseId = order.transferOrder.fromWarehouseId
+    if (fromWarehouseId !== request.warehouseId) {
+      throw new Exception(
+        'Release warehouse ID does not match the origin warehouse of this transfer order',
+        { status: 400 }
+      )
+    }
+
+    if (
+      order.status !== InventoryOrderStatus.PENDING &&
+      order.status !== InventoryOrderStatus.SHIPPED
+    ) {
+      throw new Exception('Transfer order must be pending or shipped to create a release form', {
+        status: 400,
+      })
+    }
+
+    await this.assertCheckerIsEligible(request.checkedBy, request.warehouseId)
+
+    if (!order.items || order.items.length === 0) {
+      await order.load('items', (iQuery) =>
+        iQuery.preload('variation', (vQuery) => vQuery.preload('product'))
+      )
+    }
+
+    const itemsToRelease = Object.entries(request.items)
+      .map(([itemIdStr, qty]) => ({ itemId: Number(itemIdStr), releaseQty: Number(qty) }))
+      .filter((i) => i.releaseQty > 0)
+
+    if (itemsToRelease.length === 0) {
+      throw new Exception('At least one item must have a quantity greater than zero to release', {
+        status: 400,
+      })
+    }
+
+    const result = await db.transaction(async (trx) => {
+      logger.info(
+        'Starting transaction for creating transfer order release form for ID: %s',
+        order.id
+      )
+
+      const now = DateTime.now()
+      const startOfCurrentMonth = now.startOf('month')
+
+      const maxReleaseForm = await ReleaseForm.query({ client: trx })
+        .where('created_at', '>=', startOfCurrentMonth.toSQL())
+        .orderBy('release_number', 'desc')
+        .first()
+
+      const releaseNumber = maxReleaseForm ? maxReleaseForm.releaseNumber + 1 : 1
+      const month = now.toFormat('MM')
+      const year = now.toFormat('yyyy')
+      const formattedNum = String(releaseNumber).padStart(3, '0')
+      const releaseName = `REL-${month}-${year}-${formattedNum}`
+
+      const releaseForm = new ReleaseForm()
+      releaseForm.inventoryOrderId = order.id
+      releaseForm.orderId = null
+      releaseForm.warehouseId = request.warehouseId
+      releaseForm.releaseNumber = releaseNumber
+      releaseForm.releaseName = releaseName
+      releaseForm.releasedBy = userId
+      releaseForm.checkedBy = request.checkedBy
+      releaseForm.useTransaction(trx)
+      await releaseForm.save()
+
+      logger.info('Created transfer release form %s (%s)', releaseForm.id, releaseName)
+
+      // Calculate previously released quantity per inventory order item inside transaction
+      const existingReleases = await ReleaseForm.query({ client: trx })
+        .where('inventory_order_id', order.id)
+        .whereNot('status', CustomerOrderReleaseStatus.CANCELLED)
+        .preload('items')
+
+      const alreadyReleasedByItemId = new Map<number, number>()
+      for (const rf of existingReleases) {
+        for (const item of rf.items || []) {
+          if (item.inventoryOrderItemId) {
+            const cur = alreadyReleasedByItemId.get(item.inventoryOrderItemId) ?? 0
+            alreadyReleasedByItemId.set(item.inventoryOrderItemId, cur + item.quantity)
+          }
+        }
+      }
+
+      // Enforce full transfer dispatch: items to be transferred cannot be less than what is specified to be sent.
+      for (const orderItem of order.items) {
+        const alreadyReleased = alreadyReleasedByItemId.get(orderItem.id) ?? 0
+        const remainingQty = orderItem.expectedAmount - alreadyReleased
+
+        if (remainingQty > 0) {
+          const itemsMap = request.items as Record<string | number, number>
+          const submittedQty = itemsMap[orderItem.id] ?? itemsMap[String(orderItem.id)]
+          if (submittedQty === undefined || submittedQty === null) {
+            throw new Exception(
+              `Transfer orders must be released in full. Missing item ID ${orderItem.id} with ${remainingQty} units remaining to be transferred.`,
+              { status: 400 }
+            )
+          }
+
+          const parsedQty = Number(submittedQty)
+          if (parsedQty < remainingQty) {
+            throw new Exception(
+              `Transfer order items cannot be released with less than the specified quantity. Item ID ${orderItem.id} requires releasing all ${remainingQty} units (attempted: ${parsedQty}).`,
+              { status: 400 }
+            )
+          }
+
+          if (parsedQty > remainingQty) {
+            throw new Exception(
+              `Cannot release ${parsedQty} for Item ID ${orderItem.id}. Only ${remainingQty} remaining.`,
+              { status: 400 }
+            )
+          }
+        }
+      }
+
+      // Ensure no unrecognized items are present in request.items
+      for (const [itemIdStr] of Object.entries(request.items)) {
+        const itemId = Number(itemIdStr)
+        const exists = order.items.some((i) => i.id === itemId)
+        if (!exists) {
+          throw new Exception(`Item ID ${itemId} does not belong to Transfer Order ${order.id}`, {
+            status: 400,
+          })
+        }
+      }
+
+      for (const orderItem of order.items) {
+        const alreadyReleased = alreadyReleasedByItemId.get(orderItem.id) ?? 0
+        const releaseQty = orderItem.expectedAmount - alreadyReleased
+        if (releaseQty <= 0) continue
+
+        // 1. Deduct stock from origin warehouse and consume FIFO batches
+        await this.stocks.updateStock(
+          fromWarehouseId,
+          orderItem.variationId,
+          -releaseQty,
+          orderItem.supply ?? SupplyType.GOOD,
+          StockMovementTransaction.TRANSFER,
+          StockMovementReference.TransferOrder,
+          order.name || `TO-${order.id}`,
+          trx
+        )
+
+        // 2. Unreserve stock from origin warehouse
+        await this.stocks.unreserveStock(fromWarehouseId, orderItem.variationId, releaseQty, trx, {
+          allowPartial: true,
+        })
+
+        // 3. Create ReleaseItem
+        const formItem = new ReleaseItem()
+        formItem.releaseFormId = releaseForm.id
+        formItem.inventoryOrderItemId = orderItem.id
+        formItem.orderItemId = null
+        formItem.quantity = releaseQty
+        formItem.useTransaction(trx)
+        await formItem.save()
+      }
+
+      // Update Transfer Order status to SHIPPED
+      order.useTransaction(trx).status = InventoryOrderStatus.SHIPPED
+      await order.save()
+
+      // Create Delivery record in IN_TRANSIT status
+      const delivery = new Delivery()
+      delivery.releaseId = releaseForm.id
+      delivery.status = DeliveryStatus.IN_TRANSIT
+      delivery.note = `Transfer items released from ${order.transferOrder.fromWarehouse?.name || 'origin'} to ${order.warehouse?.name || 'destination'}`
+      delivery.courier = request.courier?.trim() || null
+      delivery.plate = (request.plateNumber || request.plate)?.trim() || null
+      delivery.useTransaction(trx)
+      await delivery.save()
+
+      if (actor) {
+        await this.audit.log(actor, {
+          event: 'transfer_order.release_form_created',
+          auditableType: 'ReleaseForm',
+          auditableId: releaseForm.id,
+          newValues: releaseForm.toJSON(),
+          ctx,
+        })
+      }
+
+      await trx.commit()
+
+      const fileIds = [...(request.evidenceFileIds ?? []), ...(request.imageFileIds ?? [])]
+      if (fileIds.length > 0) {
+        await this.filesService.associateFiles(fileIds, releaseForm.id, userId)
+      }
+
+      return releaseForm
+    })
+
+    // Note: PDFs are generated on-demand when downloaded/printed to avoid CPU blocking on release creation
+
+    if (request.warehouseId) {
+      await this.queueService.broadcastQueueUpdate(request.warehouseId)
     }
 
     return result
@@ -605,6 +950,12 @@ export class CustomerOrderReleasesService {
           .preload('checker', (cq) => cq.preload('roles'))
           .preload('imagesRelation')
           .preload('videosRelation')
+          .preload('deliveries', (deliveryQuery) => {
+            deliveryQuery
+              .preload('imagesRelation')
+              .preload('videosRelation')
+              .orderBy('created_at', 'desc')
+          })
           .preload('items', (itemQuery) => {
             itemQuery.preload('orderItem', (orderItemQuery) => {
               orderItemQuery.preload('variation', (variationQuery) => {
@@ -616,23 +967,274 @@ export class CustomerOrderReleasesService {
           })
           .orderBy('created_at', 'desc')
       })
-      .firstOrFail()
+      .first()
+
+    if (!order) {
+      const invOrder = await InventoryOrder.query()
+        .where((q) => {
+          if (isUuid) {
+            q.where('id', orderId)
+          } else {
+            q.where('name', orderId)
+          }
+        })
+        .where('type', InventoryOrderType.TRANSFER)
+        .preload('warehouse', (whQuery) => whQuery.preload('address'))
+        .preload('transferOrder', (toQuery) =>
+          toQuery.preload('fromWarehouse', (fwhQuery) => fwhQuery.preload('address'))
+        )
+        .preload('items', (itemsQuery) => {
+          itemsQuery.preload('variation', (variationQuery) => {
+            variationQuery.preload('product', (productQuery) => {
+              productQuery.preload('category')
+            })
+          })
+        })
+        .preload('releaseForms', (releaseQuery) => {
+          releaseQuery
+            .preload('releaser', (rq) => rq.preload('roles'))
+            .preload('checker', (cq) => cq.preload('roles'))
+            .preload('imagesRelation')
+            .preload('videosRelation')
+            .preload('deliveries', (deliveryQuery) => {
+              deliveryQuery
+                .preload('imagesRelation')
+                .preload('videosRelation')
+                .orderBy('created_at', 'desc')
+            })
+            .preload('items', (itemQuery) => {
+              itemQuery.preload('inventoryOrderItem', (ioiQuery) => {
+                ioiQuery.preload('variation', (variationQuery) => {
+                  variationQuery.preload('product', (productQuery) => {
+                    productQuery.preload('category')
+                  })
+                })
+              })
+            })
+            .orderBy('created_at', 'desc')
+        })
+        .first()
+
+      if (!invOrder) {
+        throw new Exception('Order not found', { status: 404 })
+      }
+
+      if (invOrder.releaseForms) {
+        const urlPromises: Promise<void>[] = []
+        for (const form of invOrder.releaseForms) {
+          if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
+            for (const f of form.imagesRelation) {
+              urlPromises.push(
+                this.filesService.getUrl(f).then((url) => {
+                  f.url = url
+                })
+              )
+            }
+          }
+          if (form.videosRelation && Array.isArray(form.videosRelation)) {
+            for (const f of form.videosRelation) {
+              urlPromises.push(
+                this.filesService.getUrl(f).then((url) => {
+                  f.url = url
+                })
+              )
+            }
+          }
+          if (form.deliveries && Array.isArray(form.deliveries)) {
+            for (const del of form.deliveries) {
+              if (del.imagesRelation && Array.isArray(del.imagesRelation)) {
+                for (const f of del.imagesRelation) {
+                  urlPromises.push(
+                    this.filesService.getUrl(f).then((url) => {
+                      f.url = url
+                    })
+                  )
+                }
+              }
+              if (del.videosRelation && Array.isArray(del.videosRelation)) {
+                for (const f of del.videosRelation) {
+                  urlPromises.push(
+                    this.filesService.getUrl(f).then((url) => {
+                      f.url = url
+                    })
+                  )
+                }
+              }
+            }
+          }
+        }
+        if (urlPromises.length > 0) {
+          await Promise.all(urlPromises)
+        }
+      }
+
+      // Calculate released quantity per inventory order item
+      const releasedMap = new Map<number, number>()
+      for (const rf of invOrder.releaseForms || []) {
+        if (rf.status === CustomerOrderReleaseStatus.CANCELLED) continue
+        for (const ri of rf.items || []) {
+          if (ri.inventoryOrderItemId) {
+            const c = releasedMap.get(ri.inventoryOrderItemId) ?? 0
+            releasedMap.set(ri.inventoryOrderItemId, c + ri.quantity)
+          }
+        }
+      }
+
+      const mappedStatus =
+        invOrder.status === InventoryOrderStatus.PENDING
+          ? 'for delivery'
+          : invOrder.status === InventoryOrderStatus.SHIPPED
+            ? 'in transit'
+            : invOrder.status === InventoryOrderStatus.RECEIVED
+              ? 'delivered'
+              : invOrder.status === InventoryOrderStatus.COMPLETED
+                ? 'completed'
+                : 'cancelled'
+
+      const mappedItems = invOrder.items.map((item) => {
+        const releasedQty = releasedMap.get(item.id) ?? 0
+        return {
+          id: item.id,
+          variationId: item.variationId,
+          quantity: item.expectedAmount,
+          allocatedQuantity: item.expectedAmount,
+          releasedQuantity: releasedQty,
+          variation: item.variation,
+          unitPrice: '0.00',
+          discountTotal: '0.00',
+        }
+      })
+
+      const releaseFormsJson = invOrder.releaseForms.map((rf) => {
+        const rfJson = rf.toJSON() as any
+        rfJson.items = (rf.items || []).map((ri) => ({
+          id: ri.id,
+          quantity: ri.quantity,
+          orderItem: ri.inventoryOrderItem
+            ? {
+                id: ri.inventoryOrderItem.id,
+                variationId: ri.inventoryOrderItem.variationId,
+                quantity: ri.inventoryOrderItem.expectedAmount,
+                variation: ri.inventoryOrderItem.variation,
+              }
+            : null,
+        }))
+        if (rf.imagesRelation && Array.isArray(rf.imagesRelation)) {
+          rfJson.images = rf.imagesRelation.map((f: any) => ({
+            id: f.id,
+            url: f.url,
+            imageUrl: f.url,
+            order: f.sortOrder ?? 0,
+          }))
+        }
+        if (rf.videosRelation && Array.isArray(rf.videosRelation)) {
+          rfJson.videos = rf.videosRelation.map((f: any) => ({
+            id: f.id,
+            url: f.url,
+            order: f.sortOrder ?? 0,
+          }))
+        }
+        if (rf.deliveries && Array.isArray(rf.deliveries)) {
+          rfJson.deliveries = rf.deliveries.map((del) => {
+            const delJson = del.toJSON() as any
+            if (del.imagesRelation && Array.isArray(del.imagesRelation)) {
+              delJson.images = del.imagesRelation.map((f: any) => ({
+                id: f.id,
+                url: f.url,
+                imageUrl: f.url,
+                order: f.sortOrder ?? 0,
+              }))
+            }
+            if (del.videosRelation && Array.isArray(del.videosRelation)) {
+              delJson.videos = del.videosRelation.map((f: any) => ({
+                id: f.id,
+                url: f.url,
+                order: f.sortOrder ?? 0,
+              }))
+            }
+            return delJson
+          })
+        }
+        return rfJson
+      })
+
+      return {
+        id: invOrder.id,
+        trackingIdNumber: invOrder.name,
+        trackingId: invOrder.name || `TO-${invOrder.id}`,
+        orderType: 'transfer',
+        customer: {
+          id: invOrder.warehouseId,
+          firstName: 'Transfer to',
+          lastName: invOrder.warehouse?.name || 'Destination Warehouse',
+        },
+        warehouseId: invOrder.transferOrder?.fromWarehouseId,
+        warehouse: invOrder.transferOrder?.fromWarehouse,
+        destinationWarehouse: invOrder.warehouse,
+        shippingAddress:
+          invOrder.warehouse?.address?.addressLine ||
+          invOrder.warehouse?.name ||
+          'Warehouse Transfer',
+        latestStatus: mappedStatus,
+        status: mappedStatus,
+        isPaymentApproved: true,
+        shippingMethod: 'delivery',
+        items: mappedItems,
+        releaseForms: releaseFormsJson,
+        queue: null,
+        createdAt: invOrder.createdAt,
+      }
+    }
 
     logger.info(`Successfully fetched release details for order ID: ${orderId}`)
 
     // Resolve image and video URLs on Lucid model instances before serialization
     if (order.releaseForms) {
+      const urlPromises: Promise<void>[] = []
       for (const form of order.releaseForms) {
         if (form.imagesRelation && Array.isArray(form.imagesRelation)) {
           for (const f of form.imagesRelation) {
-            f.url = await this.filesService.getUrl(f)
+            urlPromises.push(
+              this.filesService.getUrl(f).then((url) => {
+                f.url = url
+              })
+            )
           }
         }
         if (form.videosRelation && Array.isArray(form.videosRelation)) {
           for (const f of form.videosRelation) {
-            f.url = await this.filesService.getUrl(f)
+            urlPromises.push(
+              this.filesService.getUrl(f).then((url) => {
+                f.url = url
+              })
+            )
           }
         }
+        if (form.deliveries && Array.isArray(form.deliveries)) {
+          for (const del of form.deliveries) {
+            if (del.imagesRelation && Array.isArray(del.imagesRelation)) {
+              for (const f of del.imagesRelation) {
+                urlPromises.push(
+                  this.filesService.getUrl(f).then((url) => {
+                    f.url = url
+                  })
+                )
+              }
+            }
+            if (del.videosRelation && Array.isArray(del.videosRelation)) {
+              for (const f of del.videosRelation) {
+                urlPromises.push(
+                  this.filesService.getUrl(f).then((url) => {
+                    f.url = url
+                  })
+                )
+              }
+            }
+          }
+        }
+      }
+      if (urlPromises.length > 0) {
+        await Promise.all(urlPromises)
       }
     }
 
@@ -654,6 +1256,25 @@ export class CustomerOrderReleasesService {
             url: f.url,
             order: f.sortOrder ?? 0,
           }))
+        }
+        if (form.deliveries && Array.isArray(form.deliveries)) {
+          for (const del of form.deliveries) {
+            if (del.imagesRelation && Array.isArray(del.imagesRelation)) {
+              del.images = del.imagesRelation.map((f: any) => ({
+                id: f.id,
+                url: f.url,
+                imageUrl: f.url,
+                order: f.sortOrder ?? 0,
+              }))
+            }
+            if (del.videosRelation && Array.isArray(del.videosRelation)) {
+              del.videos = del.videosRelation.map((f: any) => ({
+                id: f.id,
+                url: f.url,
+                order: f.sortOrder ?? 0,
+              }))
+            }
+          }
         }
       }
     }
@@ -759,467 +1380,108 @@ export class CustomerOrderReleasesService {
     }
   }
 
+  // --- Delegated PDF Downloads ---
   async downloadReleaseForm(
     releaseId: string
   ): Promise<{ pdfBuffer: Buffer; releaseName: string }> {
-    logger.info('Processing download request for release form ID: %s', releaseId)
-
-    const releaseForm = await ReleaseForm.query()
-      .where('id', releaseId)
-      .preload('customerOrder', (query) => {
-        query.preload('customer')
-      })
-      .preload('warehouse')
-      .preload('items', (query) => {
-        query.preload('orderItem', (oi) => {
-          oi.preload('variation', (v) => {
-            v.preload('product')
-          })
-        })
-      })
-      .preload('releaser')
-      .preload('checker')
-      .firstOrFail()
-
-    const releaseName = releaseForm.releaseName || `release-form-${releaseId}`
-
-    const existingPdf = await this.filesService.findForResource(
-      FileResourceType.RELEASE_FORM,
-      releaseId,
-      FileType.PDF
-    )
-    if (existingPdf) {
-      try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
-        if (exists) {
-          logger.info('Serving existing PDF from storage for release ID: %s', releaseId)
-          const pdfStream = await drive
-            .use(existingPdf.disk as any)
-            .getStream(existingPdf.getPathOnDisk())
-          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
-
-          if (this.isPdfBuffer(pdfBuffer)) {
-            return { pdfBuffer, releaseName }
-          }
-
-          logger.warn(
-            'Stored PDF is invalid/corrupt for release ID: %s. Regenerating release form PDF.',
-            releaseId
-          )
-        } else {
-          logger.warn(
-            'PDF path exists in DB but file not found on disk for release ID: %s',
-            releaseId
-          )
-        }
-      } catch (err) {
-        logger.error('Error reading PDF from storage for release ID: %s', releaseId, err)
-      }
-    }
-
-    // 2. Generate PDF if it doesn't exist or failed to load from storage
-    logger.info('Generating new PDF for release ID: %s', releaseId)
-    const pdfBuffer = await this.generateReleaseFormBuffer(releaseForm)
-
-    // 3. Save to storage for future requests via FilesService
-    try {
-      const fileName = `releases/pdfs/${releaseName}_${DateTime.now().toMillis()}.pdf`
-      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
-        resourceType: FileResourceType.RELEASE_FORM,
-        resourceId: releaseId,
-        fileType: FileType.PDF,
-      })
-      logger.info('Saved generated PDF to storage: %s', fileName)
-    } catch (err) {
-      logger.error('Failed to save generated PDF to storage for release ID: %s', releaseId, err)
-      // We still return the buffer even if storage fails
-    }
-
-    return { pdfBuffer, releaseName }
-  }
-
-  private async generateReleaseFormBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
-    const htmlContent = generateReleaseFormHtml(releaseForm)
-
-    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    }
-    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
-      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
-    } else {
-      launchOptions.channel = 'chrome'
-    }
-
-    const browser = await puppeteer.launch(launchOptions)
-
-    try {
-      const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
-
-      const pdfBuffer = await page.pdf({
-        format: 'A4',
-        landscape: true,
-        printBackground: true,
-      })
-
-      logger.info('Successfully generated PDF buffer for release ID: %s', releaseForm.id)
-      return Buffer.from(pdfBuffer)
-    } finally {
-      await browser.close()
-    }
+    return this.pdfService.downloadReleaseForm(releaseId)
   }
 
   async downloadDeliveryReceiptPdf(
     releaseId: string
   ): Promise<{ pdfBuffer: Buffer; releaseName: string }> {
-    logger.info('Processing delivery receipt download request for release ID: %s', releaseId)
-
-    const releaseForm = await ReleaseForm.query()
-      .where('id', releaseId)
-      .preload('customerOrder', (query) => {
-        query.preload('customer', (customerQuery) => {
-          customerQuery.preload('customerProfile')
-        })
-      })
-      .preload('warehouse')
-      .preload('items', (query) => {
-        query.preload('orderItem', (oi) => {
-          oi.preload('variation', (v) => {
-            v.preload('product', (pq) => pq.preload('category'))
-          })
-        })
-      })
-      .preload('releaser')
-      .preload('checker')
-      .firstOrFail()
-
-    // Storage path prefix — unchanged from existing convention
-    const releaseName = releaseForm.releaseName
-      ? `${releaseForm.releaseName}-delivery-receipt`
-      : `delivery-receipt-${releaseId}`
-
-    // Download-facing filename: DR-MM-YYYY-NNN
-    const downloadName = releaseForm.createdAt
-      ? `DR-${releaseForm.createdAt.toFormat('MM')}-${releaseForm.createdAt.toFormat('yyyy')}-${String(releaseForm.releaseNumber).padStart(3, '0')}`
-      : `DR-${releaseId}`
-
-    const existingPdf = await this.filesService.findForResource(
-      FileResourceType.DELIVERY_RECEIPT,
-      releaseId,
-      FileType.PDF
-    )
-    if (existingPdf) {
-      try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
-        if (exists) {
-          logger.info(
-            'Serving existing delivery receipt PDF from storage for release ID: %s',
-            releaseId
-          )
-          const pdfStream = await drive
-            .use(existingPdf.disk as any)
-            .getStream(existingPdf.getPathOnDisk())
-          const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
-
-          if (this.isPdfBuffer(pdfBuffer)) {
-            return { pdfBuffer, releaseName: downloadName } // ← must say downloadName
-          }
-
-          logger.warn(
-            'Stored delivery receipt PDF is invalid/corrupt for release ID: %s. Regenerating.',
-            releaseId
-          )
-        } else {
-          logger.warn(
-            'Delivery receipt PDF path exists in DB but file not found on disk for release ID: %s',
-            releaseId
-          )
-        }
-      } catch (err) {
-        logger.error(
-          'Error reading delivery receipt PDF from storage for release ID: %s',
-          releaseId,
-          err
-        )
-      }
-    }
-
-    logger.info('Generating new delivery receipt PDF for release ID: %s', releaseId)
-    const pdfBuffer = await this.generateDeliveryReceiptBuffer(releaseForm)
-
-    try {
-      const fileName = `releases/delivery-receipts/${releaseName}_${DateTime.now().toMillis()}.pdf`
-      await this.filesService.uploadBuffer(pdfBuffer, fileName, {
-        resourceType: FileResourceType.DELIVERY_RECEIPT,
-        resourceId: releaseId,
-        fileType: FileType.PDF,
-      })
-      logger.info('Saved generated delivery receipt PDF to storage: %s', fileName)
-    } catch (err) {
-      logger.error(
-        'Failed to save generated delivery receipt PDF to storage for release ID: %s',
-        releaseId,
-        err
-      )
-    }
-
-    return { pdfBuffer, releaseName: downloadName } // ← must say downloadName
+    return this.pdfService.downloadDeliveryReceiptPdf(releaseId)
   }
 
-  private async generateDeliveryReceiptBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
-    const preparedByName = releaseForm.releaser
-      ? `${releaseForm.releaser.firstName} ${releaseForm.releaser.lastName}`.trim().toUpperCase()
-      : undefined
-    const checkByName = releaseForm.checker
-      ? `${releaseForm.checker.firstName} ${releaseForm.checker.lastName}`.trim().toUpperCase()
-      : undefined
-
-    let salesManagerName: string | undefined
-    try {
-      const auditLog = await db
-        .from('audit_logs')
-        .where('event', 'quotation.created')
-        .where('auditable_type', 'CustomerOrder')
-        .where('auditable_id', releaseForm.customerOrder.id)
-        .first()
-
-      if (auditLog?.actor_id) {
-        const salesManagerUser = await User.find(auditLog.actor_id)
-        if (salesManagerUser) {
-          salesManagerName = `${salesManagerUser.firstName} ${salesManagerUser.lastName}`.trim()
-        }
-      }
-    } catch {
-      // Ignore if audit log lookup fails, falls back to ONLINE ORDER
-    }
-
-    const htmlContent = generateDeliveryReceiptHtml(
-      releaseForm,
-      preparedByName,
-      checkByName,
-      salesManagerName
-    )
-
-    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
-      headless: true,
-      args: ['--no-sandbox', '--disable-setuid-sandbox'],
-    }
-    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
-      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
-    } else {
-      launchOptions.channel = 'chrome'
-    }
-
-    const browser = await puppeteer.launch(launchOptions)
-
-    try {
-      const page = await browser.newPage()
-      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
-
-      const pdfBuffer = await page.pdf({
-        width: '210mm',
-        height: '297mm',
-        landscape: false,
-        printBackground: true,
-      })
-
-      logger.info(
-        'Successfully generated delivery receipt PDF buffer for release ID: %s',
-        releaseForm.id
-      )
-      return Buffer.from(pdfBuffer)
-    } finally {
-      await browser.close()
-    }
-  }
-
+  // --- Delegated Warehouse Release Queue ---
   async addToQueue(orderNumber: number, warehouseId: string, actor?: User, ctx?: HttpContext) {
-    logger.info('adding order %d to %s queue', orderNumber, warehouseId)
-
-    const order = await CustomerOrder.query()
-      .where('trackingIdNumber', orderNumber)
-      .preload('statusHistory', (query) => query.orderBy('created_at', 'desc'))
-      .firstOrFail()
-
-    if (!order.isPaymentApproved) {
-      throw new Exception('Cannot queue order before payment approval')
-    }
-
-    if (
-      order.status !== CustomerOrderStatus.FOR_PICKUP &&
-      order.status !== CustomerOrderStatus.FOR_DELIVERY &&
-      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP &&
-      order.status !== CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY
-    ) {
-      throw new Exception('Only FOR_PICKUP, FOR_DELIVERY, or PARTIALLY_READY orders can be queued')
-    }
-
-    if (order.warehouseId !== null && order.warehouseId !== warehouseId) {
-      logger.warn('Order number %d does not belong to warehouse %s', orderNumber, warehouseId)
-      throw new Exception(`Order number ${orderNumber} does not belong to warehouse ${warehouseId}`)
-    }
-
-    const activeQueue = await WarehouseReleaseQueue.query()
-      .where('customer_order_tracking_id', orderNumber)
-      .whereIn('status', [
-        WarehouseReleaseQueueStatus.WAITING,
-        WarehouseReleaseQueueStatus.PROCESSING,
-      ])
-      .first()
-
-    if (activeQueue) {
-      throw new Exception(`Order is already in the queue line.`)
-    }
-
-    const newQueue = await WarehouseReleaseQueue.create({
-      warehouseId: warehouseId,
-      customerOrderTrackingId: orderNumber,
-      status: WarehouseReleaseQueueStatus.WAITING,
-    })
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'release_queue.added',
-        auditableType: 'WarehouseReleaseQueue',
-        auditableId: newQueue.id.toString(),
-        newValues: newQueue.toJSON(),
-        ctx,
-      })
-    }
-
-    await this.broadcastQueueUpdate(warehouseId)
+    return this.queueService.addToQueue(orderNumber, warehouseId, actor, ctx)
   }
 
   async beginProcessing(queueId: number, actor?: User, ctx?: HttpContext) {
-    logger.info('beginning processing for queue %d', queueId)
-
-    const queue = await WarehouseReleaseQueue.findOrFail(queueId)
-    const oldValues = queue.toJSON()
-
-    queue.status = WarehouseReleaseQueueStatus.PROCESSING
-    queue.startedAt = DateTime.now()
-    await queue.save()
-    logger.info('successfully started processing for queue %d', queueId)
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'release_queue.processing_started',
-        auditableType: 'WarehouseReleaseQueue',
-        auditableId: queue.id.toString(),
-        oldValues,
-        newValues: queue.toJSON(),
-        ctx,
-      })
-    }
-
-    await this.broadcastQueueUpdate(queue.warehouseId)
+    return this.queueService.beginProcessing(queueId, actor, ctx)
   }
 
   async cancelProcessing(queueId: number, actor?: User, ctx?: HttpContext) {
-    logger.info('cancelling queue for %d', queueId)
-
-    const queue = await WarehouseReleaseQueue.findOrFail(queueId)
-    const oldValues = queue.toJSON()
-
-    queue.status = WarehouseReleaseQueueStatus.WAITING
-    await queue.save()
-    logger.info('successfully cancelled processing for %d', queueId)
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'release_queue.processing_cancelled',
-        auditableType: 'WarehouseReleaseQueue',
-        auditableId: queue.id.toString(),
-        oldValues,
-        newValues: queue.toJSON(),
-        ctx,
-      })
-    }
-
-    await this.broadcastQueueUpdate(queue.warehouseId)
+    return this.queueService.cancelProcessing(queueId, actor, ctx)
   }
 
   async cancelQueue(queueId: number, actor?: User, ctx?: HttpContext) {
-    logger.info('cancelling queue for %d', queueId)
-
-    const queue = await WarehouseReleaseQueue.findOrFail(queueId)
-    const oldValues = queue.toJSON()
-
-    queue.status = WarehouseReleaseQueueStatus.SKIPPED
-    await queue.save()
-    logger.info('successfully cancelled queue for %d', queueId)
-
-    if (actor) {
-      await this.audit.log(actor, {
-        event: 'release_queue.cancelled',
-        auditableType: 'WarehouseReleaseQueue',
-        auditableId: queue.id.toString(),
-        oldValues,
-        newValues: queue.toJSON(),
-        ctx,
-      })
-    }
-
-    await this.broadcastQueueUpdate(queue.warehouseId)
+    return this.queueService.cancelQueue(queueId, actor, ctx)
   }
 
   async getQueue(warehouseId: string): Promise<WarehouseReleaseQueueDto[]> {
-    logger.info('Retrieving warehouse queue for %s', warehouseId)
-
-    const queue = await WarehouseReleaseQueue.query()
-      .where('warehouse_id', warehouseId)
-      .andWhereIn('status', [
-        WarehouseReleaseQueueStatus.WAITING,
-        WarehouseReleaseQueueStatus.PROCESSING,
-      ])
-      .preload('order', (q) => {
-        q.preload('customer')
-      })
-      .orderBy('position', 'asc')
-
-    logger.info('Successfully retrieved warehouse queue for %s', warehouseId)
-    return queue.map((entry) => ({
-      id: entry.id,
-      warehouseId: entry.warehouseId,
-      customerOrderTrackingId: entry.customerOrderTrackingId,
-      customerName: entry.order
-        ? `${entry.order.customer.firstName} ${entry.order.customer.lastName}`
-        : 'Unknown',
-      trackingId:
-        entry.order?.trackingId ?? `ORD-${String(entry.customerOrderTrackingId).padStart(6, '0')}`,
-      status: entry.status as WarehouseReleaseQueueStatus,
-      position: entry.position,
-      startedAt: entry.startedAt?.toISO() ?? null,
-      completedAt: entry.completedAt?.toISO() ?? null,
-      createdAt: entry.createdAt?.toISO() ?? '',
-      updatedAt: entry.updatedAt?.toISO() ?? '',
-    }))
+    return this.queueService.getQueue(warehouseId)
   }
 
-  private async broadcastQueueUpdate(warehouseId: string) {
-    try {
-      const queue = await this.getQueue(warehouseId)
+  // --- Delegated Delivery Lifecycle & Restocking ---
+  async confirmDelivery(
+    orderId: string,
+    request: {
+      note?: string | null
+      receivedBy?: string | null
+      deliveryNotes?: string | null
+      releaseId?: string | null
+      deliveryId?: number | null
+      evidenceFileIds?: string[]
+    },
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    const { orderId: resOrderId } = await this.deliveriesService.confirmDelivery(
+      orderId,
+      request,
+      actor,
+      ctx
+    )
+    return await this.getOrderReleases(resOrderId)
+  }
 
-      // Transmit payload must not include undefined values.
-      const broadcastQueue: Array<Record<string, string | number | null>> = queue.map((entry) => ({
-        id: entry.id,
-        warehouseId: entry.warehouseId,
-        customerOrderTrackingId: entry.customerOrderTrackingId,
-        customerName: entry.customerName ?? null,
-        trackingId: entry.trackingId ?? null,
-        status: entry.status,
-        position: entry.position,
-        startedAt: entry.startedAt,
-        completedAt: entry.completedAt,
-        createdAt: entry.createdAt,
-        updatedAt: entry.updatedAt,
-      }))
+  async cancelDeliveryTransit(
+    deliveryId: number,
+    request: { reason: string; note?: string | null },
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    const { orderId } = await this.deliveriesService.cancelDeliveryTransit(
+      deliveryId,
+      request,
+      actor,
+      ctx
+    )
+    return await this.getOrderReleases(orderId)
+  }
 
-      transmit.broadcast(`releasing/queue/${warehouseId}`, broadcastQueue as any)
-      logger.info('Broadcasted queue update for warehouse %s via Transmit', warehouseId)
-    } catch (err) {
-      logger.error('Failed to broadcast queue update for warehouse %s', warehouseId, err)
-    }
+  async redispatchDelivery(
+    deliveryId: number,
+    request?: { courier?: string | null; note?: string | null },
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    const { orderId } = await this.deliveriesService.redispatchDelivery(
+      deliveryId,
+      request,
+      actor,
+      ctx
+    )
+    return await this.getOrderReleases(orderId)
+  }
+
+  async updateWhereabouts(
+    deliveryId: number,
+    request: { note: string; status?: DeliveryStatus },
+    actor?: User,
+    ctx?: HttpContext
+  ) {
+    return await this.deliveriesService.updateWhereabouts(deliveryId, request, actor, ctx)
+  }
+
+  async returnDeliveryToWarehouse(deliveryId: number, actor?: User, ctx?: HttpContext) {
+    const { orderId } = await this.deliveriesService.returnDeliveryToWarehouse(
+      deliveryId,
+      actor,
+      ctx
+    )
+    return await this.getOrderReleases(orderId)
   }
 }

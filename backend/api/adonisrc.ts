@@ -74,7 +74,10 @@ export default defineConfig({
     () => import('@adonisjs/drive/drive_provider'),
     () => import('@adonisjs/cache/cache_provider'),
     () => import('@adonisjs/shield/shield_provider'),
-    () => import('@adonisjs/otel/otel_provider'),
+    {
+      file: () => import('@adonisjs/otel/otel_provider'),
+      environment: ['web'],
+    },
     () => import('@adonisjs/bouncer/bouncer_provider'),
     () => import('@adonisjs/transmit/transmit_provider'),
     () => import('@adonisjs/mail/mail_provider'),

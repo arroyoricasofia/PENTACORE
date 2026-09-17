@@ -1,9 +1,10 @@
-import { Title } from '@angular/platform-browser';
+import { Title, DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { Component, inject, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { SkeletonModule } from 'primeng/skeleton';
@@ -29,10 +30,12 @@ import {
   PurchaseOrderType,
   SupplyType,
   UserType,
+  User,
 } from '@pentacore/models';
 import type { PurchaseRequisitionUpdateRequest } from '@pentacore/validators';
 import { catchError, finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { getImageUrl } from '../../../../core/services/get-image-url';
 
 interface DisplayItem {
   readonly id: number;
@@ -45,6 +48,10 @@ interface DisplayItem {
   readonly price: number;
   readonly totalPrice: number;
   readonly confirmedAmount?: number;
+  readonly receivedGood?: number;
+  readonly damaged?: number;
+  readonly semiDamaged?: number;
+  readonly shortage?: number;
 }
 
 interface EditableItem {
@@ -81,6 +88,7 @@ interface SelectOption {
     SelectModule,
     DatePickerModule,
     TextareaModule,
+    DialogModule,
     SelectFromInventoryModal,
   ],
   providers: [MessageService, ConfirmationService],
@@ -100,6 +108,13 @@ export class PurchaseOrderDetailsPage implements OnInit {
   protected authService = inject(AuthService);
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
+  private sanitizer = inject(DomSanitizer);
+
+  safePreviewUrl: SafeResourceUrl | null = null;
+  previewUrl = '';
+  previewType = '';
+  previewTitle = '';
+  showPreviewModal = false;
 
   readonly PermissionAction = PermissionAction;
   readonly RequisitionStatus = PurchaseRequisitionStatus;
@@ -110,6 +125,8 @@ export class PurchaseOrderDetailsPage implements OnInit {
   requisition: PurchaseRequisition | null = null;
   items: DisplayItem[] = [];
   totalUnits = 0;
+  totalConfirmedUnits = 0;
+  totalReceivedUnits = 0;
   grandTotal = 0;
 
   // Edit Mode state
@@ -196,7 +213,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle(`Purchase Order Details | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Purchase Request Details | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
 
     if (this.requisitionId) {
@@ -298,12 +315,27 @@ export class PurchaseOrderDetailsPage implements OnInit {
       return;
     }
 
+    const isConfirmed = this.requisition.status !== PurchaseRequisitionStatus.PENDING;
     const inventoryOrderItems = this.requisition.purchaseOrder?.inventoryOrder?.items || [];
 
     this.items = this.requisition.items.map(item => {
       const ioItem = inventoryOrderItems.find(i => i.variationId === item.variationId);
       const price = Number(item.price) || 0;
       const amount = Number(item.amount) || 0;
+      const confirmedAmount = ioItem?.expectedAmount ?? ioItem?.amount ?? (isConfirmed ? amount : undefined);
+      const effectiveQty = isConfirmed && confirmedAmount != null ? confirmedAmount : amount;
+      const receivedGood =
+        ioItem?.received ??
+        (this.requisition?.status === PurchaseRequisitionStatus.COMPLETED
+          ? (confirmedAmount ?? amount)
+          : undefined);
+      const damaged =
+        (Number(ioItem?.receivedDamaged) || 0) + (Number(ioItem?.receivedSemiDamaged) || 0);
+      const shortage =
+        confirmedAmount != null && receivedGood != null
+          ? Math.max(0, confirmedAmount - (receivedGood + damaged))
+          : 0;
+
       return {
         id: item.id,
         variationId: item.variationId,
@@ -313,12 +345,17 @@ export class PurchaseOrderDetailsPage implements OnInit {
         unit: item.variation?.product?.measurement || 'pcs',
         amount,
         price,
-        totalPrice: amount * price,
-        confirmedAmount: ioItem?.expectedAmount ?? ioItem?.amount ?? item.amount,
+        totalPrice: effectiveQty * price,
+        confirmedAmount,
+        receivedGood,
+        damaged,
+        shortage,
       };
     });
 
     this.totalUnits = this.items.reduce((sum, item) => sum + item.amount, 0);
+    this.totalConfirmedUnits = this.items.reduce((sum, item) => sum + (item.confirmedAmount ?? item.amount), 0);
+    this.totalReceivedUnits = this.items.reduce((sum, item) => sum + (item.receivedGood ?? 0), 0);
     this.grandTotal =
       Number(this.requisition.totalAmount ?? this.requisition.total_amount) ||
       this.items.reduce((sum, item) => sum + item.totalPrice, 0);
@@ -519,6 +556,10 @@ export class PurchaseOrderDetailsPage implements OnInit {
     switch (status) {
       case PurchaseRequisitionStatus.PENDING:
         return 'Pending';
+      case PurchaseRequisitionStatus.ORDERED:
+        return 'Ordered';
+      case PurchaseRequisitionStatus.RECEIVED:
+        return 'Received';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'Completed';
       case PurchaseRequisitionStatus.CANCELLED:
@@ -532,6 +573,10 @@ export class PurchaseOrderDetailsPage implements OnInit {
     switch (status) {
       case PurchaseRequisitionStatus.PENDING:
         return 'statusPending';
+      case PurchaseRequisitionStatus.ORDERED:
+        return 'statusOrdered';
+      case PurchaseRequisitionStatus.RECEIVED:
+        return 'statusReceived';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'statusCompleted';
       case PurchaseRequisitionStatus.CANCELLED:
@@ -614,15 +659,123 @@ export class PurchaseOrderDetailsPage implements OnInit {
   getAttachment(): { name: string; url: string } | null {
     const order = this.requisition?.purchaseOrder?.inventoryOrder as unknown as Record<string, unknown> | undefined;
     const attachments = (order?.['attachments'] || order?.['files']) as
-      | { name?: string; fileUrl?: string; url?: string; path?: string }[]
+      | { name?: string; originalFilename?: string; fileUrl?: string; url?: string; path?: string; key?: string }[]
       | undefined;
     if (!attachments || attachments.length === 0) return null;
     const file = attachments[0];
-    const url = file.fileUrl || file.url || (file.path ? `/uploads/${file.path}` : '');
+    const rawUrl = file.fileUrl || file.url || (file.key ? `/uploads/${file.key}` : '') || (file.path ? `/uploads/${file.path}` : '');
+    if (!rawUrl) return null;
     return {
-      name: file.name || 'Proforma Invoice Attachment',
-      url: url || '#',
+      name: file.originalFilename || file.name || file.key || 'Proforma Invoice Attachment',
+      url: getImageUrl(rawUrl),
     };
+  }
+
+  previewAttachmentFile(url: string, name: string): void {
+    if (!url) return;
+    const fullUrl = getImageUrl(url);
+    this.previewUrl = fullUrl;
+    this.safePreviewUrl = this.sanitizer.bypassSecurityTrustResourceUrl(fullUrl);
+    this.previewType = this.getFileType(name);
+    this.previewTitle = name;
+    this.showPreviewModal = true;
+    this.cdr.detectChanges();
+  }
+
+  getFileType(filename: string): 'image' | 'video' | 'pdf' | 'other' {
+    const ext = filename.split('.').pop()?.toLowerCase() || '';
+    if (['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext)) return 'image';
+    if (['mp4', 'webm', 'ogg', 'mov'].includes(ext)) return 'video';
+    if (ext === 'pdf') return 'pdf';
+    return 'other';
+  }
+
+  getAttachmentIcon(filename: string): string {
+    const type = this.getFileType(filename);
+    if (type === 'image') return 'pi pi-image';
+    if (type === 'video') return 'pi pi-video';
+    if (type === 'pdf') return 'pi pi-file-pdf';
+    return 'pi pi-file';
+  }
+
+  hasProformaDetails(): boolean {
+    if (!this.requisition) return false;
+    return (
+      this.requisition.status === PurchaseRequisitionStatus.ORDERED ||
+      this.requisition.status === PurchaseRequisitionStatus.RECEIVED ||
+      this.requisition.status === PurchaseRequisitionStatus.COMPLETED
+    );
+  }
+
+  hasReceivingDetails(): boolean {
+    if (!this.requisition) return false;
+    return (
+      this.requisition.status === PurchaseRequisitionStatus.RECEIVED ||
+      this.requisition.status === PurchaseRequisitionStatus.COMPLETED
+    );
+  }
+
+  getInventoryOrderId(): string | null {
+    return (
+      this.requisition?.purchaseOrder?.inventoryOrder?.id ||
+      this.requisition?.purchaseOrder?.inventoryOrderId ||
+      null
+    );
+  }
+
+  getReceivingStatus(): string {
+    const raw = this.requisition?.purchaseOrder?.inventoryOrder?.receivingStatus;
+    if (!raw) return 'VERIFIED';
+    return String(raw).toUpperCase();
+  }
+
+  getReceivingStatusClass(): string {
+    const status = this.getReceivingStatus();
+    switch (status) {
+      case 'FULL':
+        return 'statusFull';
+      case 'SHORTAGE':
+        return 'statusShortage';
+      case 'OVERAGE':
+        return 'statusOverage';
+      case 'DAMAGED':
+      case 'MULTIPLE_DISCREPANCIES':
+        return 'statusDamaged';
+      default:
+        return 'statusVerified';
+    }
+  }
+
+  getDateReceived(): string | null {
+    return (this.requisition?.purchaseOrder?.inventoryOrder?.receivedAt as unknown as string) || null;
+  }
+
+  getReceivedPallets(): number | string {
+    const p = this.requisition?.purchaseOrder?.inventoryOrder?.receivedPallets;
+    return p !== null && p !== undefined ? p : 'N/A';
+  }
+
+  getReceivingStaff(): string {
+    const staff = this.requisition?.purchaseOrder?.inventoryOrder?.staff as User[] | null | undefined;
+    if (staff && staff.length > 0) {
+      return staff
+        .map((s: User) => `${s.firstName || ''} ${s.lastName || ''}`.trim())
+        .filter(Boolean)
+        .join(', ');
+    }
+    return 'Warehouse Dock Team';
+  }
+
+  getVerifiedBy(): string {
+    const verifier = this.requisition?.purchaseOrder?.inventoryOrder?.verifier;
+    if (verifier?.firstName || verifier?.lastName) {
+      return `${verifier.firstName ?? ''} ${verifier.lastName ?? ''}`.trim();
+    }
+    return 'Warehouse Supervisor';
+  }
+
+  getDateVerified(): string | null {
+    return (this.requisition?.purchaseOrder?.inventoryOrder?.completedAt as unknown as string) || null;
   }
 
   onCancelRequisition(): void {
@@ -674,12 +827,15 @@ export class PurchaseOrderDetailsPage implements OnInit {
     }
   }
 
-  onDownloadPdf(): void {
+  onDownloadPdf(type?: 'requisition' | 'receipt'): void {
     if (!this.requisitionId || this.isDownloading) return;
+
+    const isCompleted = this.requisition?.status === PurchaseRequisitionStatus.COMPLETED;
+    const downloadType = type ?? (isCompleted ? 'receipt' : 'requisition');
 
     this.isDownloading = true;
     this.apiService
-      .downloadRequisition(this.requisitionId)
+      .downloadRequisition(this.requisitionId, downloadType)
       .pipe(
         timeout(30000),
         finalize(() => {
@@ -692,7 +848,9 @@ export class PurchaseOrderDetailsPage implements OnInit {
           const url = window.URL.createObjectURL(blob);
           const anchor = document.createElement('a');
           anchor.href = url;
-          anchor.download = `${this.requisition?.name || 'purchase-requisition'}.pdf`;
+          const base = this.requisition?.name || 'purchase-requisition';
+          anchor.download =
+            downloadType === 'receipt' ? `${base}_transaction_receipt.pdf` : `${base}.pdf`;
           anchor.click();
           window.URL.revokeObjectURL(url);
         },

@@ -149,8 +149,7 @@
               </button>
 
               @if (
-                (item.status === PaymentApprovalStatus.PENDING ||
-                  item.status === PaymentApprovalStatus.FOR_RESUBMISSION) &&
+                item.status === PaymentApprovalStatus.PENDING &&
                 authService.hasPermission(PermissionAction.PAYMENT_APPROVAL_MANAGE)
               ) {
                 <button pButton size="small" severity="success" (click)="approve(item)">

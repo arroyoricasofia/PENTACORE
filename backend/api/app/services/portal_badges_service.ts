@@ -44,7 +44,15 @@ export class PortalBadgesService {
     const accessContext = await AuthService.getAccessContext(user.id, user.userType)
     const permissions = new Set<string>(accessContext.permissions)
 
-    const isGlobalWarehouse = isRootOrSystemAdmin || user.warehouseScope === WarehouseScope.ALL
+    const isAdministratorOrOwner =
+      accessContext.roles.some(
+        (r) => r.toLowerCase() === 'administrator' || r.toLowerCase() === 'owner'
+      ) ||
+      accessContext.highestRank >= 90 ||
+      permissions.has('*')
+
+    const isGlobalWarehouse =
+      isRootOrSystemAdmin || isAdministratorOrOwner || user.warehouseScope === WarehouseScope.ALL
     const accessibleWarehouseIds = isGlobalWarehouse ? [] : accessContext.warehouseIds || []
 
     const warehouseKey = isGlobalWarehouse ? 'all' : [...accessibleWarehouseIds].sort().join(',')
@@ -58,6 +66,7 @@ export class PortalBadgesService {
         return this.computeBadgeCounts({
           user,
           isRootOrSystemAdmin,
+          isAdministratorOrOwner,
           isGlobalWarehouse,
           accessibleWarehouseIds,
           permissions,
@@ -69,11 +78,18 @@ export class PortalBadgesService {
   private async computeBadgeCounts(params: {
     user: User
     isRootOrSystemAdmin: boolean
+    isAdministratorOrOwner: boolean
     isGlobalWarehouse: boolean
     accessibleWarehouseIds: string[]
     permissions: Set<string>
   }): Promise<PortalBadgeCountsDto> {
-    const { isRootOrSystemAdmin, isGlobalWarehouse, accessibleWarehouseIds, permissions } = params
+    const {
+      isRootOrSystemAdmin,
+      isAdministratorOrOwner,
+      isGlobalWarehouse,
+      accessibleWarehouseIds,
+      permissions,
+    } = params
 
     const targetWarehousesSubquery = isGlobalWarehouse
       ? `SELECT id FROM warehouses WHERE is_active = true AND deleted_at IS NULL`
@@ -176,16 +192,53 @@ export class PortalBadgesService {
         SELECT tw.id AS warehouse_id, (
           SELECT COUNT(*)::int
           FROM customer_orders co
-          WHERE co.warehouse_id = tw.id
-            AND COALESCE(
-              co.latest_status,
+          WHERE (co.warehouse_id = tw.id OR co.warehouse_id IS NULL)
+            AND (
+              -- 1. Pending payment proof submission (Quotations in pending payment / pending)
               (
-                SELECT osh.status FROM order_status_histories osh
-                WHERE osh.order_id = co.id
-                ORDER BY osh.created_at DESC, osh.id DESC
-                LIMIT 1
+                COALESCE(
+                  co.latest_status,
+                  (
+                    SELECT osh.status FROM order_status_histories osh
+                    WHERE osh.order_id = co.id
+                    ORDER BY osh.created_at DESC, osh.id DESC
+                    LIMIT 1
+                  )
+                ) IN ('pending payment', 'pending')
+                AND co.is_direct_checkout IS NOT TRUE
               )
-            ) IN ('cancel requested', 'awaiting stock', 'failed transit')
+              OR
+              -- 2. Pending payment resubmission
+              (
+                COALESCE(
+                  co.latest_status,
+                  (
+                    SELECT osh.status FROM order_status_histories osh
+                    WHERE osh.order_id = co.id
+                    ORDER BY osh.created_at DESC, osh.id DESC
+                    LIMIT 1
+                  )
+                ) = 'payment resubmission'
+                OR EXISTS (
+                  SELECT 1 FROM payment_approvals pa
+                  WHERE pa.target_id = co.id::text
+                    AND LOWER(pa.status) = 'for_resubmission'
+                )
+              )
+              OR
+              -- 3. Actionable fulfillment / order exceptions
+              (
+                COALESCE(
+                  co.latest_status,
+                  (
+                    SELECT osh.status FROM order_status_histories osh
+                    WHERE osh.order_id = co.id
+                    ORDER BY osh.created_at DESC, osh.id DESC
+                    LIMIT 1
+                  )
+                ) IN ('cancel requested', 'awaiting stock', 'failed transit')
+              )
+            )
         ) AS count
         FROM target_warehouses tw
       ),
@@ -210,7 +263,7 @@ export class PortalBadgesService {
       )
       SELECT
         (SELECT COUNT(*)::int FROM payment_approvals 
-         WHERE status IN ('pending', 'FOR_RESUBMISSION')) AS "paymentApprovals",
+         WHERE LOWER(status) = 'pending') AS "paymentApprovals",
 
         (SELECT COUNT(*)::int FROM refund_requests 
          WHERE status IN ('pending', 'under_review', 'awaiting_return', 'awaiting_payout')) AS "refundRequests",
@@ -234,6 +287,57 @@ export class PortalBadgesService {
         COALESCE((SELECT SUM(discrepancies)::int FROM warehouse_breakdown), 0) AS "totalDiscrepancies",
         COALESCE((SELECT SUM(critical_stock)::int FROM warehouse_breakdown), 0) AS "totalCriticalStock",
         COALESCE((SELECT SUM(actionable_orders)::int FROM warehouse_breakdown), 0) AS "totalActionableOrders",
+
+        (
+          SELECT COUNT(*)::int
+          FROM customer_orders co
+          WHERE (
+            -- 1. Pending payment proof submission (Quotations in pending payment / pending)
+            (
+              COALESCE(
+                co.latest_status,
+                (
+                  SELECT osh.status FROM order_status_histories osh
+                  WHERE osh.order_id = co.id
+                  ORDER BY osh.created_at DESC, osh.id DESC
+                  LIMIT 1
+                )
+              ) IN ('pending payment', 'pending')
+              AND co.is_direct_checkout IS NOT TRUE
+            )
+            OR
+            -- 2. Pending payment resubmission
+            (
+              COALESCE(
+                co.latest_status,
+                (
+                  SELECT osh.status FROM order_status_histories osh
+                  WHERE osh.order_id = co.id
+                  ORDER BY osh.created_at DESC, osh.id DESC
+                  LIMIT 1
+                )
+              ) = 'payment resubmission'
+              OR EXISTS (
+                SELECT 1 FROM payment_approvals pa
+                WHERE pa.target_id = co.id::text
+                  AND LOWER(pa.status) = 'for_resubmission'
+              )
+            )
+            OR
+            -- 3. Actionable fulfillment / order exceptions
+            (
+              COALESCE(
+                co.latest_status,
+                (
+                  SELECT osh.status FROM order_status_histories osh
+                  WHERE osh.order_id = co.id
+                  ORDER BY osh.created_at DESC, osh.id DESC
+                  LIMIT 1
+                )
+              ) IN ('cancel requested', 'awaiting stock', 'failed transit')
+            )
+          )
+        ) AS "storeWideActionableOrders",
 
         COALESCE(
           (SELECT jsonb_object_agg(
@@ -259,8 +363,12 @@ export class PortalBadgesService {
 
     // Permission evaluation helpers
     const hasPerm = (actions: PermissionAction[]): boolean => {
-      if (isRootOrSystemAdmin) return true
-      return actions.some((act) => permissions.has(act))
+      if (isRootOrSystemAdmin || isAdministratorOrOwner || permissions.has('*')) return true
+      return actions.some((act) => {
+        if (permissions.has(act)) return true
+        const [resource] = act.split(':')
+        return permissions.has(`${resource}:*`)
+      })
     }
 
     // Permission checks per domain
@@ -295,10 +403,12 @@ export class PortalBadgesService {
     const canReadAdjustments = hasPerm([
       PermissionAction.ADJUSTMENT_READ,
       PermissionAction.ADJUSTMENT_APPROVE,
+      PermissionAction.ADJUSTMENT_CREATE,
     ])
     const canReadDiscrepancies = hasPerm([
       PermissionAction.DISCREPANCIES_READ,
       PermissionAction.DISCREPANCIES_APPROVE,
+      PermissionAction.DISCREPANCIES_CREATE,
     ])
     const canReadInventory = hasPerm([PermissionAction.INVENTORY_READ])
     const canReadChat = hasPerm([
@@ -314,7 +424,20 @@ export class PortalBadgesService {
     const adjustments = canReadAdjustments ? Number(row.totalAdjustments ?? 0) : 0
     const discrepancies = canReadDiscrepancies ? Number(row.totalDiscrepancies ?? 0) : 0
     const criticalStock = canReadInventory ? Number(row.totalCriticalStock ?? 0) : 0
-    const actionableOrders = canReadOrders ? Number(row.totalActionableOrders ?? 0) : 0
+
+    // Store-wide actionable orders for roles managing orders store-wide (e.g. Sales Manager, Administrator)
+    const hasStoreOrderAccess =
+      isRootOrSystemAdmin ||
+      isAdministratorOrOwner ||
+      isGlobalWarehouse ||
+      permissions.has('orders:*') ||
+      permissions.has('*')
+
+    const actionableOrders = canReadOrders
+      ? Number(
+          (hasStoreOrderAccess ? row.storeWideActionableOrders : row.totalActionableOrders) ?? 0
+        )
+      : 0
 
     const paymentApprovals = canReadPaymentApprovals ? Number(row.paymentApprovals ?? 0) : 0
     const requests = canReadRefunds ? Number(row.refundRequests ?? 0) : 0

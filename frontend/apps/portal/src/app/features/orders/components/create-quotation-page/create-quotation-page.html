@@ -1,4 +1,5 @@
   <p-toast position="top-right" />
+  <p-confirmdialog />
 
   <div class="quotation-container">
     <div class="page-header">
@@ -468,7 +469,7 @@
             <span class="total-label">VAT (12%)</span>
             <span class="total-value">₱ {{ vat | number: '1.2-2' }}</span>
           </div>
-          <div class="total-row">
+          <div class="total-row" [hidden]="true">
             <span class="total-label">SALES INVOICE TAX</span>
             <span class="total-value">—</span>
           </div>

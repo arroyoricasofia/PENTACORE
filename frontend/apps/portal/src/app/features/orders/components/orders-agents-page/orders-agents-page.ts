@@ -469,7 +469,7 @@ export class OrdersAgentsPage implements OnInit, OnDestroy {
   }
 
   onViewOrder(orderId: string): void {
-    this.router.navigate(['orders', orderId]);
+    this.router.navigate(['/orders', orderId]);
   }
 
   getAgentDisplayName(order: CustomerOrder): string {

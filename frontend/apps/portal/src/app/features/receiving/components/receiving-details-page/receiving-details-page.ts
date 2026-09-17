@@ -19,6 +19,7 @@ import { AuthService } from '../../../../core/services/auth-service';
 
 import { InventoryOrderApiService } from '../../services/inventory-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { PurchaseRequisitionsApiService } from '../../../purchase-orders/services/purchase-requisitions-api.service';
 import {
   InventoryItem,
   SelectFromInventoryModal,
@@ -65,6 +66,7 @@ interface OrderInfo {
   expectedPallets?: number | null;
   receivedPallets?: number | null;
   discrepancyReports?: ExtendedDiscrepancyReport[];
+  purchaseRequisitionId?: string | null;
 }
 
 interface EditableOrderItem {
@@ -126,6 +128,7 @@ export class ReceivingDetailsPage implements OnInit {
 
   private inventoryOrderApi = inject(InventoryOrderApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private purchaseRequisitionsApi = inject(PurchaseRequisitionsApiService);
   protected authService = inject(AuthService);
   private cdr = inject(ChangeDetectorRef);
   private sanitizer = inject(DomSanitizer);
@@ -147,6 +150,7 @@ export class ReceivingDetailsPage implements OnInit {
   loadError: string | null = null;
   editSubmitted = false;
   isCancellingOrder = false;
+  isDownloadingReceipt = false;
 
   // New flags for refinement
   isEditing = false;
@@ -182,9 +186,16 @@ export class ReceivingDetailsPage implements OnInit {
     return this.order?.type === InventoryOrderType.RETURN;
   }
 
+  get isTransferOrder(): boolean {
+    return this.order?.type === InventoryOrderType.TRANSFER || this.order?.mode === 'TO';
+  }
+
+  get isTransferAwaitingDispatch(): boolean {
+    return this.isTransferOrder && this.order?.status === InventoryOrderStatus.PENDING;
+  }
+
   get canEditOrder(): boolean {
     return (
-      !this.isViewOnly &&
       !this.isReturnOrder &&
       this.order?.status === InventoryOrderStatus.PENDING &&
       !this.isLoading &&
@@ -202,17 +213,20 @@ export class ReceivingDetailsPage implements OnInit {
   }
 
   get canConfirmOrder(): boolean {
+    if (this.isEditing || !this.order) {
+      return false;
+    }
+    if (this.isTransferOrder) {
+      return this.order.status === InventoryOrderStatus.SHIPPED;
+    }
     return (
-      !this.isViewOnly &&
-      !this.isEditing &&
-      (this.order?.status === InventoryOrderStatus.PENDING ||
-        this.order?.status === InventoryOrderStatus.SHIPPED)
+      this.order.status === InventoryOrderStatus.PENDING ||
+      this.order.status === InventoryOrderStatus.SHIPPED
     );
   }
 
   get canCancelOrder(): boolean {
     return (
-      !this.isViewOnly &&
       !this.isReturnOrder &&
       !this.isEditing &&
       !this.isSavingEdits &&
@@ -224,6 +238,9 @@ export class ReceivingDetailsPage implements OnInit {
 
   get statusLabel(): string {
     if (!this.order) return '';
+    if (this.isTransferAwaitingDispatch) {
+      return 'Pending Dispatch';
+    }
     const base = this.getStatusLabel(this.order.status);
     if (this.order.status === InventoryOrderStatus.COMPLETED && this.order.receivingStatus) {
       return `${base} - ${this.getReceivingStatusLabel(this.order.receivingStatus)}`;
@@ -339,6 +356,7 @@ export class ReceivingDetailsPage implements OnInit {
       receivingStatus: order.receivingStatus ?? null,
       expectedPallets: order.expectedPallets,
       receivedPallets: order.receivedPallets,
+      purchaseRequisitionId: order.purchaseOrder?.purchaseRequisitionId ?? null,
     };
 
     this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
@@ -559,6 +577,7 @@ export class ReceivingDetailsPage implements OnInit {
 
   onEdit(): void {
     this.isEditing = true;
+    this.isViewOnly = false;
     this.hasChanges = false;
   }
 
@@ -910,6 +929,40 @@ export class ReceivingDetailsPage implements OnInit {
     this.previewTitle = name;
     this.showPreviewModal = true;
     this.cdr.detectChanges();
+  }
+
+  onDownloadReceipt(): void {
+    const requisitionId = this.order?.purchaseRequisitionId;
+    if (!requisitionId || this.isDownloadingReceipt) return;
+
+    this.isDownloadingReceipt = true;
+    this.purchaseRequisitionsApi
+      .downloadRequisition(requisitionId, 'receipt')
+      .pipe(
+        timeout(30000),
+        finalize(() => {
+          this.isDownloadingReceipt = false;
+          this.cdr.detectChanges();
+        })
+      )
+      .subscribe({
+        next: (blob: Blob) => {
+          const url = window.URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = url;
+          const base = this.order?.name || 'receiving-order';
+          anchor.download = `${base}_transaction_receipt.pdf`;
+          anchor.click();
+          window.URL.revokeObjectURL(url);
+        },
+        error: (err: unknown) => {
+          let detail = 'Failed to download transaction receipt.';
+          if ((err as { name?: string })?.name === 'TimeoutError') {
+            detail = 'The receipt generation timed out. Please try again.';
+          }
+          this.messageService.add({ severity: 'error', summary: 'Error', detail });
+        },
+      });
   }
 }
 

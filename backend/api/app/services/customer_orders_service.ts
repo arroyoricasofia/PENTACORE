@@ -21,6 +21,8 @@ import WalletTransaction from '#models/wallet_transaction'
 import Address from '#models/address'
 import PsgcCityMunicipality from '#models/psgc_city_municipality'
 
+import Delivery from '#models/delivery'
+
 import {
   CustomerOrderStatus,
   CustomerProductDiscountStatus,
@@ -35,6 +37,8 @@ import {
   PaymentChannel,
   PaymentDestination,
   DeliveryMethod,
+  UserType,
+  DeliveryStatus,
 } from '@pentacore/models'
 import {
   CustomerOrderIndexRequest,
@@ -120,7 +124,74 @@ export class CustomerOrdersService {
       })
       .preload('paymentApprovals', (q) => q.orderBy('created_at', 'desc').limit(1))
       .preload('customer', (q) => q.preload('customerProfile'))
-      .orderBy('created_at', 'desc')
+
+    const isCustomer =
+      user.userType === UserType.CUSTOMER ||
+      user.userType === UserType.GUEST_CUSTOMER ||
+      Boolean(request.userId)
+
+    if (isCustomer) {
+      query.orderBy('customer_orders.created_at', 'desc')
+    } else {
+      query
+        .orderByRaw(
+          `
+          CASE
+            -- Tier 1: Payment Under Review & Payment Resubmission
+            WHEN (
+              SELECT LOWER(pa.status)
+              FROM payment_approvals pa
+              WHERE pa.target_id = customer_orders.id::text
+                AND pa.target_type IN ('${PaymentApprovalType.CUSTOMER_ORDER_PAYMENT}', '${PaymentApprovalType.QUOTATION_PAYMENT}')
+              ORDER BY pa.created_at DESC, pa.id DESC
+              LIMIT 1
+            ) IN ('pending', 'for_resubmission')
+            OR COALESCE(customer_orders.latest_status, '') = '${CustomerOrderStatus.PAYMENT_RESUBMISSION}'
+            THEN 1
+
+            -- Tier 2: Pending Payment
+            WHEN COALESCE(customer_orders.latest_status, '') IN (
+              '${CustomerOrderStatus.PENDING_PAYMENT}',
+              '${CustomerOrderStatus.PENDING}'
+            ) THEN 2
+
+            -- Tier 3: Ready for Fulfillment
+            WHEN COALESCE(customer_orders.latest_status, '') IN (
+              '${CustomerOrderStatus.AWAITING_STOCK}',
+              '${CustomerOrderStatus.FOR_PICKUP}',
+              '${CustomerOrderStatus.PARTIALLY_READY_FOR_PICKUP}',
+              '${CustomerOrderStatus.FOR_DELIVERY}',
+              '${CustomerOrderStatus.PARTIALLY_READY_FOR_DELIVERY}'
+            ) THEN 3
+
+            -- Tier 4: In Transit & Requests
+            WHEN COALESCE(customer_orders.latest_status, '') IN (
+              '${CustomerOrderStatus.IN_TRANSIT}',
+              '${CustomerOrderStatus.CANCEL_REQUESTED}',
+              '${CustomerOrderStatus.FOR_RETURN}'
+            ) THEN 4
+
+            -- Tier 5: Delivered & Completed
+            WHEN COALESCE(customer_orders.latest_status, '') IN (
+              '${CustomerOrderStatus.DELIVERED}',
+              '${CustomerOrderStatus.PARTIALLY_COMPLETED}',
+              '${CustomerOrderStatus.COMPLETED}'
+            ) THEN 5
+
+            -- Tier 6: Closed / Inactive
+            WHEN COALESCE(customer_orders.latest_status, '') IN (
+              '${CustomerOrderStatus.CANCELLED}',
+              '${CustomerOrderStatus.RETURNED}',
+              '${CustomerOrderStatus.PARTIALLY_RETURNED}',
+              '${CustomerOrderStatus.FAILED_TRANSIT}'
+            ) THEN 6
+
+            ELSE 7
+          END ASC
+        `
+        )
+        .orderBy('customer_orders.created_at', 'desc')
+    }
 
     if (request.userId) {
       query.where('user_id', request.userId)
@@ -804,6 +875,14 @@ export class CustomerOrdersService {
             })
           })
         })
+        .preload('releaseForms', (rfQuery) => {
+          rfQuery
+            .orderBy('created_at', 'desc')
+            .preload('deliveries', (dQuery) => dQuery.orderBy('created_at', 'desc'))
+            .preload('items')
+            .preload('releaser')
+            .preload('checker')
+        })
 
       if (userId) {
         query.where('user_id', userId)
@@ -884,7 +963,7 @@ export class CustomerOrdersService {
 
           logger.info('Employee updating order status to %s', data.status)
           await OrderStatusHistory.create(
-            { orderId: trxOrder.id, status: data.status },
+            { orderId: trxOrder.id, status: data.status, notes: data.notes ?? null },
             { client: trx }
           )
 
@@ -908,6 +987,79 @@ export class CustomerOrdersService {
                 notificationType: 'ORDER_COMPLETED',
               })
               .catch((err) => logger.error({ err }, 'Failed to send order completed notification'))
+          } else if (data.status === CustomerOrderStatus.FOR_DELIVERY) {
+            await trxOrder.load('releaseForms', (rq) => rq.preload('deliveries'))
+            if (trxOrder.releaseForms) {
+              for (const rf of trxOrder.releaseForms) {
+                const activeDelivery = rf.deliveries.find(
+                  (d) => d.status === DeliveryStatus.IN_TRANSIT
+                )
+                if (activeDelivery) {
+                  activeDelivery.status = DeliveryStatus.FOR_REDELIVERY
+                  activeDelivery.note = data.notes ?? 'Transit cancelled / returned for redelivery'
+                  activeDelivery.useTransaction(trx)
+                  await activeDelivery.save()
+                } else if (rf.deliveries.length > 0) {
+                  const newDel = new Delivery()
+                  newDel.releaseId = rf.id
+                  newDel.status = DeliveryStatus.FOR_REDELIVERY
+                  newDel.note = data.notes ?? 'Returned for redelivery'
+                  newDel.useTransaction(trx)
+                  await newDel.save()
+                }
+              }
+            }
+
+            if (trxOrder.userId) {
+              const forDeliveryNoticeContent = data.notes
+                ? `Delivery for your order ${trxOrder.trackingId} was rescheduled: ${data.notes}. Our team will re-dispatch your package soon.`
+                : `Delivery for your order ${trxOrder.trackingId} was not completed and has been returned for rescheduled delivery.`
+              this.notifications
+                .create({
+                  userId: trxOrder.userId,
+                  title: 'Delivery Rescheduled',
+                  content: forDeliveryNoticeContent,
+                  actionUrl: `/account/orders/${trxOrder.id}/details`,
+                  notificationType: 'ORDER_FOR_DELIVERY',
+                })
+                .catch((err) =>
+                  logger.error({ err }, 'Failed to send delivery rescheduled notification')
+                )
+            }
+          } else if (data.status === CustomerOrderStatus.IN_TRANSIT) {
+            await trxOrder.load('releaseForms', (rq) => rq.preload('deliveries'))
+            if (trxOrder.releaseForms) {
+              for (const rf of trxOrder.releaseForms) {
+                const existing = rf.deliveries.find(
+                  (d) => d.status === DeliveryStatus.FOR_REDELIVERY
+                )
+                if (existing) {
+                  existing.status = DeliveryStatus.IN_TRANSIT
+                  existing.note = data.notes ?? 'Re-dispatched for delivery'
+                  existing.useTransaction(trx)
+                  await existing.save()
+                } else if (rf.deliveries.length === 0) {
+                  const newDel = new Delivery()
+                  newDel.releaseId = rf.id
+                  newDel.status = DeliveryStatus.IN_TRANSIT
+                  newDel.note = data.notes ?? 'Dispatched for delivery'
+                  newDel.useTransaction(trx)
+                  await newDel.save()
+                }
+              }
+            }
+
+            if (trxOrder.userId) {
+              this.notifications
+                .create({
+                  userId: trxOrder.userId,
+                  title: 'Order Out for Delivery',
+                  content: `Your order ${trxOrder.trackingId} is out for delivery! Please prepare to receive it today.`,
+                  actionUrl: `/account/orders/${trxOrder.id}/details`,
+                  notificationType: 'ORDER_IN_TRANSIT',
+                })
+                .catch((err) => logger.error({ err }, 'Failed to send in-transit notification'))
+            }
           }
 
           if (data.status === CustomerOrderStatus.CANCELLED) {

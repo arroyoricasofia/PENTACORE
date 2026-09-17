@@ -140,7 +140,7 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
 
 <figure>
   <img src={require('./img/inventory-management/po-02.png').default} alt="PO Details" />
-  <figcaption align="center"><i>Figure 11: Purchase Order Details.</i></figcaption>
+  <figcaption align="center"><i>Figure 11: Purchase Request Details.</i></figcaption>
 </figure>
 
 #### Stock Transfers
@@ -183,14 +183,17 @@ Open the **Dashboard** to view high-level operational KPIs, daily sales revenue,
 2. **Stock Movement Audit Report:** Open **Inventory → Movements** and click **Create Report** next to the date filters. Filter by transaction type (Purchases, Sales, Transfers, Returns, Adjustments) and download an audit trail with reference codes (`PO-XXXXXX`, `ORD-XXXXXX`, `TO-XXXXXX`, `ADJ-XXXXXX`, etc.) and supervisor verification blocks.
 
 #### Warehouse Receiving & Releasing
-1. **Receiving:** Go to **Receiving**, select the inbound PO or Transfer, verify items into `Good` or `Damaged`, and click **Confirm Receiving**.
+1. **Receiving:** Go to **Receiving**, select the inbound PO or Transfer, verify items into `Good` or `Damaged`, log any transit discrepancies, and complete two-stage dock intake and supervisor finalization.
 
 <figure>
   <img src={require('./img/inventory-management/receiving-01.png').default} alt="Receiving" />
   <figcaption align="center"><i>Figure 14: Receiving.</i></figcaption>
 </figure>
 
-2. **Releasing:** Go to **Release Forms**, review order items set for pickup or delivery dispatch, and click **Confirm Release**.
+2. **Releasing & Queue Management:** Go to **Releasing**, select the facility, move orders from the live queue into **Processing**, verify picked items, and assign the supervisor checker.
+3. **Outbound Deliveries & Whereabouts:** For delivery orders, capture the **Courier / Driver Name**, **Vehicle Plate Number**, and pre-departure cargo photos. Track real-time whereabouts (`In Transit`, `For Re-delivery`, `Delivered`, `Cancelled`).
+4. **Proof of Delivery (POD):** When cargo reaches the customer destination, click **Mark Delivered**, record the receiving person's name, remarks, and upload mandatory proof media (signed Delivery Receipt or site photo).
+5. **Transit Exceptions & Re-dispatch:** If delivery fails en route, click **Cancel Transit** with standard cancellation reasons (e.g. *Customer Unreachable*, *Road Inaccessible*, *Breakdown*). Manage held cargo by either re-dispatching (**Set In Transit**) or returning goods to stock shelves (**Return Items to Warehouse**).
 
 ---
 

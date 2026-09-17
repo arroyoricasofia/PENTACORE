@@ -348,7 +348,7 @@ export class AuthService {
     })
   }
 
-  async sendVerificationEmail(user: User, frontendUrl: string) {
+  async sendVerificationEmail(user: User, frontendUrl?: string) {
     // Reuse an existing, still-valid token to prevent spam
     const hasValidToken =
       user.emailVerificationToken !== null &&
@@ -362,18 +362,32 @@ export class AuthService {
       await user.save()
     }
 
-    const base = (frontendUrl || env.get('FRONTEND_URL')).replace(/\/+$/, '')
+    const isEmployee =
+      user.userType === UserType.EMPLOYEE ||
+      user.userType === UserType.SYSTEM_ADMIN ||
+      user.userType === UserType.ROOT
+
+    let targetBaseUrl = frontendUrl
+    if (!targetBaseUrl) {
+      if (isEmployee) {
+        targetBaseUrl = env.get('PORTAL_URL') || 'http://localhost:4201'
+      } else {
+        targetBaseUrl = env.get('FRONTEND_URL') || 'http://localhost:4200'
+      }
+    }
+
+    const base = targetBaseUrl.replace(/\/+$/, '')
     const verifyUrl = `${base}/auth/verify-email?token=${user.emailVerificationToken}`
 
     await this.emailQueue.enqueue({
       type: 'email_verification',
       recipient: user.email,
-      payload: { verifyUrl, firstName: user.firstName },
+      payload: { verifyUrl, firstName: user.firstName, isEmployee },
       priority: 2,
       idempotencyKey: `email_verification:${user.emailVerificationToken}`,
     })
 
-    logger.info('Verification email queued', { email: user.email })
+    logger.info('Verification email queued', { email: user.email, isEmployee, verifyUrl })
   }
 
   async verifyEmail(token: string) {

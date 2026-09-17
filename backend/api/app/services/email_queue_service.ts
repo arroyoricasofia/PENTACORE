@@ -13,7 +13,7 @@ type EmailParams = { subject: string; html: string }
 
 type PayloadMap = {
   password_reset: { resetUrl: string; firstName: string }
-  email_verification: { verifyUrl: string; firstName: string }
+  email_verification: { verifyUrl: string; firstName: string; isEmployee?: boolean }
   order_ready_for_pickup: {
     firstName: string
     trackingId: string
@@ -45,8 +45,30 @@ const handlers: { [K in EmailJobType]: (payload: PayloadMap[K]) => EmailParams }
   }),
 
   email_verification: (p) => ({
-    subject: 'Verify your email address',
-    html: `
+    subject: p.isEmployee ? 'Verify your Pentacore Employee Account' : 'Verify your email address',
+    html: p.isEmployee
+      ? `
+      <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1e293b;line-height:1.5">
+        <div style="text-align:center;padding:16px 0">
+          <h2 style="color:#0f172a;margin-bottom:8px">Welcome to Pentacore Staff Portal</h2>
+          <p style="color:#475569;font-size:0.95rem">Employee Account Verification</p>
+        </div>
+        <p>Hi ${p.firstName},</p>
+        <p>An employee account has been created for you on the Pentacore Employee Portal. Please verify your email address to activate your account and access your staff dashboard.</p>
+        <div style="text-align:center;margin:28px 0">
+          <a href="${p.verifyUrl}"
+             style="display:inline-block;padding:12px 32px;background:#2563eb;color:#fff;border-radius:8px;text-decoration:none;font-weight:600;font-size:1rem;">
+            Verify Employee Account
+          </a>
+        </div>
+        <p style="color:#64748b;font-size:0.85rem">
+          This verification link expires in 24 hours. Once verified, you can sign in directly to the Employee Portal.
+        </p>
+        <p style="margin-top:1.5rem;color:#94a3b8;font-size:0.8rem;border-top:1px solid #e2e8f0;padding-top:12px">
+          If you did not expect this invitation or believe this is an error, please contact your system administrator.
+        </p>
+      </div>`
+      : `
       <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
         <h2>Verify your email</h2>
         <p>Hi ${p.firstName},</p>

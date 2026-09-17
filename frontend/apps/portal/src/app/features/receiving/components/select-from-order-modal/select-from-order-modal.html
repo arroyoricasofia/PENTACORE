@@ -51,7 +51,7 @@
             />
           </th>
           <th class="colProduct">Product</th>
-          <th class="colQty">Expected Qty</th>
+          <th class="colQty">Quantities</th>
           @if (isTransferOrder) {
             <th class="colSupply">Supply Type</th>
           }
@@ -100,7 +100,15 @@
                 </div>
               </td>
               <td class="colQty">
-                <span class="qtyText">{{ item.amount }} {{ item.unit }}</span>
+                <div style="display: flex; flex-direction: column; gap: 2px;">
+                  <span class="qtyText">Expected: {{ item.amount }} {{ item.unit }}</span>
+                  <span style="font-size: 0.75rem; font-weight: 500;" [style.color]="(item.good || 0) > 0 ? '#15803d' : '#dc2626'">
+                    Received: {{ item.good || 0 }} {{ item.unit }}
+                    @if ((item.good || 0) === 0) {
+                      <span> (0 received)</span>
+                    }
+                  </span>
+                </div>
               </td>
               @if (isTransferOrder) {
                 <td class="colSupply">

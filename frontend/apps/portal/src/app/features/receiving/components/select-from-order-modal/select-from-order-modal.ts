@@ -25,6 +25,7 @@ export interface OrderModalItem {
   sku: string;
   unit: string;
   amount: number;
+  good?: number;
   supplyType: SupplyType;
   receivingType?: ReceivingType;
   selected?: boolean;

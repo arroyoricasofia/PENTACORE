@@ -26,6 +26,7 @@ import logger from '@adonisjs/core/services/logger'
 import InventoryOrder from '#models/inventory_order'
 import File from '#models/file'
 import AuditService from '#services/audit_service'
+import SupplierStockService from '#services/supplier_stock_service'
 import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -35,7 +36,8 @@ export default class PurchaseOrdersService {
     protected stocks: StocksService,
     protected budgeting: BudgetingService,
     protected inventoryOrders: InventoryOrdersService,
-    protected audit: AuditService
+    protected audit: AuditService,
+    protected supplierStockService: SupplierStockService
   ) {}
 
   async createPurchaseOrder(
@@ -114,11 +116,44 @@ export default class PurchaseOrdersService {
         { client: trx }
       )
 
-      requisition.status = PurchaseRequisitionStatus.COMPLETED
+      // Persist any confirmed line prices and recompute requisition total amount
+      await requisition.load('items')
+      let updatedTotalAmount = 0
+      for (const reqItem of requisition.items) {
+        const confirmedItem = request.items.find((i) => i.variationId === reqItem.variationId)
+        if (confirmedItem) {
+          if (confirmedItem.price !== undefined && Number(confirmedItem.price) > 0) {
+            reqItem.price = Number(confirmedItem.price).toString()
+            reqItem.useTransaction(trx)
+            await reqItem.save()
+
+            if (requisition.supplierId) {
+              await this.supplierStockService.upsertSupplierStockFromPo(
+                reqItem.variationId,
+                requisition.supplierId,
+                Number(confirmedItem.price),
+                userId,
+                trx
+              )
+            }
+          }
+          const unitPrice = Number(reqItem.price) || 0
+          const confirmedQty = Number(confirmedItem.amount) || 0
+          updatedTotalAmount += confirmedQty * unitPrice
+        } else {
+          updatedTotalAmount += Number(reqItem.amount || 0) * (Number(reqItem.price) || 0)
+        }
+      }
+
+      if (updatedTotalAmount > 0) {
+        requisition.totalAmount = updatedTotalAmount.toString()
+      }
+
+      requisition.status = PurchaseRequisitionStatus.ORDERED
       requisition.useTransaction(trx)
       await requisition.save()
 
-      logger.info('Source purchase requisition marked as completed', {
+      logger.info('Source purchase requisition marked as ordered', {
         purchaseRequisitionId: request.purchaseRequisitionId,
         purchaseOrderId: purchaseOrder.id,
       })

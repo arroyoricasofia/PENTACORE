@@ -149,7 +149,10 @@ export default class TransferOrdersController {
       if (message.startsWith('Insufficient')) {
         return response.status(422).send({ message })
       }
-      return response.internalServerError({ message: 'Failed to confirm transfer order' })
+      const status = (error as any)?.status || 400
+      return response
+        .status(status)
+        .send({ message: message || 'Failed to confirm transfer order' })
     }
   }
 }

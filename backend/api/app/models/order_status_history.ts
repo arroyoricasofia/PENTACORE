@@ -1,11 +1,14 @@
 import { OrderStatusHistorySchema } from '#database/schema'
-import { belongsTo, afterCreate, afterSave, afterDelete } from '@adonisjs/lucid/orm'
+import { column, belongsTo, afterCreate, afterSave, afterDelete } from '@adonisjs/lucid/orm'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import CustomerOrder from '#models/customer_order'
 import { PortalBadgesService } from '#services/portal_badges_service'
 import db from '@adonisjs/lucid/services/db'
 
 export default class OrderStatusHistory extends OrderStatusHistorySchema {
+  @column()
+  declare notes: string | null
+
   @belongsTo(() => CustomerOrder, {
     foreignKey: 'order_id',
   })

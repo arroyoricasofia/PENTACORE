@@ -6,7 +6,10 @@
   padding-bottom: 5rem;
 }
 
-// ── Page Title ─────────────────────────────────────────────
+.required {
+  color: var(--p-red-300);
+}
+
 .pageTitle {
   display: flex;
   align-items: center;
@@ -313,10 +316,22 @@
   width: 130px !important;
 }
 
+::ng-deep .priceInput {
+  width: 140px !important;
+  text-align: right;
+}
+
 .amount-field {
   display: flex;
   flex-direction: column;
   align-items: center;
+  gap: 0.25rem;
+}
+
+.price-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
   gap: 0.25rem;
 }
 

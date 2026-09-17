@@ -410,6 +410,9 @@ export class RefundRequestsService {
       order.status !== CustomerOrderStatus.FOR_RETURN &&
       order.status !== CustomerOrderStatus.PARTIALLY_RETURNED
 
+    const isStaffActor =
+      !!actor && actor.userType !== UserType.CUSTOMER && actor.userType !== UserType.GUEST_CUSTOMER
+
     if (isPreReceipt) {
       if (!order.isPaymentApproved) {
         throw new Error(
@@ -422,35 +425,33 @@ export class RefundRequestsService {
         throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
       }
 
-      // Enforce 7-day refund window from the time the order was delivered or completed
-      const refundWindowDays = 7
-      const eligibleHistoryEntry = order.statusHistory
-        .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
-        .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
-        .at(0)
+      // Enforce 7-day refund window and mandatory evidence files for customer self-service requests
+      if (!isStaffActor) {
+        const refundWindowDays = 7
+        const eligibleHistoryEntry = order.statusHistory
+          .filter((h) => allowedStatuses.includes(h.status as CustomerOrderStatus))
+          .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
+          .at(0)
 
-      if (eligibleHistoryEntry?.createdAt) {
-        const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
-        if (daysSinceEligible > refundWindowDays) {
+        if (eligibleHistoryEntry?.createdAt) {
+          const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
+          if (daysSinceEligible > refundWindowDays) {
+            throw new Error(
+              `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
+            )
+          }
+        }
+
+        // Require at least one evidence file (image or video) for post-receipt refunds
+        if (!request.evidenceFileIds || request.evidenceFileIds.length === 0) {
           throw new Error(
-            `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`
+            'At least one image or video proof is required for post-receipt refund requests.'
           )
         }
       }
-
-      // Require at least one evidence file (image or video) for post-receipt refunds
-      if (!request.evidenceFileIds || request.evidenceFileIds.length === 0) {
-        throw new Error(
-          'At least one image or video proof is required for post-receipt refund requests.'
-        )
-      }
     }
     let targetCustomerId = customerId
-    if (
-      actor &&
-      actor.userType !== UserType.CUSTOMER &&
-      actor.userType !== UserType.GUEST_CUSTOMER
-    ) {
+    if (isStaffActor) {
       if (!order.userId) {
         throw new Error('The target order does not have an associated customer ID.')
       }

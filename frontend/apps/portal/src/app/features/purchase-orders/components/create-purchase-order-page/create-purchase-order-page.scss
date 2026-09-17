@@ -363,6 +363,10 @@
   white-space: nowrap;
 }
 
+.required {
+  color: var(--p-red-300);
+}
+
 @media (max-width: 1024px) {
   .formRow {
     flex-direction: column;

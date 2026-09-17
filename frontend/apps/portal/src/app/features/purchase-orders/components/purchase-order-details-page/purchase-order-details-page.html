@@ -6,7 +6,7 @@
       icon="pi pi-angle-left"
       (click)="isEditing ? cancelEditing() : navigateBack()"
     />
-    <p>{{ isEditing ? 'Edit Purchase Order' : 'Purchase Order Details' }}</p>
+    <p>{{ isEditing ? 'Edit Purchase Request' : 'Purchase Request Details' }}</p>
   </div>
 
   @if (isLoading) {
@@ -268,9 +268,13 @@
           <thead>
             <tr class="tableHeaderRow">
               <th class="colProduct">Item</th>
-              <th class="colAmount">Requested Qty</th>
-              @if (requisition.status === RequisitionStatus.COMPLETED) {
-                <th class="colConfirmed">Confirmed Qty</th>
+              <th class="colAmount">Requested</th>
+              @if (hasProformaDetails()) {
+                <th class="colConfirmed">Confirmed</th>
+              }
+              @if (hasReceivingDetails()) {
+                <th class="colReceived">Received Good</th>
+                <th class="colDiscrepancy">Discrepancy</th>
               }
               <th class="colUnit">Unit</th>
               <th class="colUnitPrice">Unit Price</th>
@@ -290,9 +294,23 @@
                 <td class="colAmount">
                   <span class="viewValue">{{ item.amount }}</span>
                 </td>
-                @if (requisition.status === RequisitionStatus.COMPLETED) {
+                @if (hasProformaDetails()) {
                   <td class="colConfirmed">
-                    <span class="viewValue">{{ item.confirmedAmount }}</span>
+                    <span class="viewValue">{{ item.confirmedAmount ?? item.amount }}</span>
+                  </td>
+                }
+                @if (hasReceivingDetails()) {
+                  <td class="colReceived">
+                    <span class="viewValue font-bold text-success">{{ item.receivedGood ?? item.confirmedAmount ?? item.amount }}</span>
+                  </td>
+                  <td class="colDiscrepancy">
+                    @if ((item.damaged || 0) > 0 || (item.shortage || 0) > 0) {
+                      <span class="discrepancyBadge">
+                        {{ item.damaged ? item.damaged + ' dmg' : '' }}{{ item.damaged && item.shortage ? ', ' : '' }}{{ item.shortage ? item.shortage + ' short' : '' }}
+                      </span>
+                    } @else {
+                      <span class="text-muted">—</span>
+                    }
                   </td>
                 }
                 <td class="colUnit">{{ item.unit }}</td>
@@ -306,17 +324,21 @@
             }
             @if (items.length === 0) {
               <tr>
-                <td [attr.colspan]="requisition.status === RequisitionStatus.COMPLETED ? 6 : 5" class="emptyItemsRow">
+                <td [attr.colspan]="hasReceivingDetails() ? 8 : (hasProformaDetails() ? 6 : 5)" class="emptyItemsRow">
                   <span>No items in this requisition.</span>
                 </td>
               </tr>
             }
             @if (items.length > 0) {
               <tr class="summaryRow">
-                <td class="summaryLabel">Total</td>
+                <td class="summaryLabel">TOTAL</td>
                 <td class="summaryValue colAmount">{{ totalUnits }} units</td>
-                @if (requisition.status === RequisitionStatus.COMPLETED) {
-                  <td class="colConfirmed"></td>
+                @if (hasProformaDetails()) {
+                  <td class="summaryValue colConfirmed">{{ totalConfirmedUnits }} units</td>
+                }
+                @if (hasReceivingDetails()) {
+                  <td class="summaryValue colReceived font-bold text-success">{{ totalReceivedUnits }} units</td>
+                  <td class="colDiscrepancy"></td>
                 }
                 <td class="colUnit"></td>
                 <td class="colUnitPrice"></td>
@@ -328,7 +350,7 @@
       }
     </div>
 
-    @if (!isEditing && requisition.status === RequisitionStatus.COMPLETED) {
+    @if (!isEditing && hasProformaDetails()) {
       <div class="proformaCard">
         <div class="cardTitle">
           {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice' : 'Order Reference' }}
@@ -381,13 +403,95 @@
             <div class="detailRow">
               <span class="detailLabel">Invoice Attachment:</span>
               <div class="field-wrap w-full">
-                @if (getAttachment()) {
-                  <a [href]="getAttachment()?.url" target="_blank" class="viewValue attachmentBadge">
-                    <i class="pi pi-file-pdf"></i> {{ getAttachment()?.name }}
-                  </a>
+                @if (getAttachment(); as att) {
+                  <div
+                    class="viewValue attachmentBadge"
+                    (click)="previewAttachmentFile(att.url, att.name)"
+                    role="button"
+                    tabindex="0"
+                    (keydown.enter)="previewAttachmentFile(att.url, att.name)"
+                  >
+                    <i [class]="getAttachmentIcon(att.name)"></i> {{ att.name }}
+                  </div>
                 } @else {
                   <span class="viewValue text-gray-500">No attachment uploaded</span>
                 }
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (!isEditing && hasReceivingDetails()) {
+      <div class="receivingCard">
+        <div class="cardHeaderRow">
+          <div class="cardTitle">Receiving & Intake Verification</div>
+          @if (getInventoryOrderId()) {
+            <a
+              class="receivingLink"
+              [routerLink]="['/receiving', getInventoryOrderId(), 'details']"
+            >
+              <i class="pi pi-external-link"></i> View Inbound Receiving Record
+            </a>
+          }
+        </div>
+
+        <div class="detailsGrid">
+          <div class="detailRow">
+            <span class="detailLabel">Receiving Condition:</span>
+            <div class="field-wrap w-full">
+              <span class="statusChip" [ngClass]="getReceivingStatusClass()">
+                {{ getReceivingStatus() }}
+              </span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Dock Intake Date:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">
+                @if (getDateReceived()) {
+                  {{ getDateReceived() | date: 'MM/dd/yyyy' }}
+                } @else {
+                  In Progress
+                }
+              </span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Received Pallets:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getReceivedPallets() }}</span>
+            </div>
+          </div>
+
+          <div class="detailRow">
+            <span class="detailLabel">Dock Receiver / Staff:</span>
+            <div class="field-wrap w-full">
+              <span class="viewValue">{{ getReceivingStaff() }}</span>
+            </div>
+          </div>
+
+          @if (requisition.status === RequisitionStatus.COMPLETED) {
+            <div class="detailRow">
+              <span class="detailLabel">Verified & Finalized By:</span>
+              <div class="field-wrap w-full">
+                <span class="viewValue">{{ getVerifiedBy() }}</span>
+              </div>
+            </div>
+
+            <div class="detailRow">
+              <span class="detailLabel">Verification Timestamp:</span>
+              <div class="field-wrap w-full">
+                <span class="viewValue">
+                  @if (getDateVerified()) {
+                    {{ getDateVerified() | date: 'MM/dd/yyyy hh:mm a' }}
+                  } @else {
+                    N/A
+                  }
+                </span>
               </div>
             </div>
           }
@@ -422,7 +526,7 @@
           </div>
         </div>
 
-        @if (!isEditing && requisition.status === RequisitionStatus.COMPLETED) {
+        @if (!isEditing && hasProformaDetails()) {
           <div class="detailRow">
             <span class="detailLabel">Confirmed By:</span>
             <div class="field-wrap w-full">
@@ -487,14 +591,32 @@
         <p-button label="Back" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
 
         <div class="footerActions">
-          <p-button
-            label="Download PDF"
-            icon="pi pi-file-pdf"
-            severity="info"
-            [outlined]="true"
-            [loading]="isDownloading"
-            (onClick)="onDownloadPdf()"
-          />
+          @if (requisition.status === RequisitionStatus.COMPLETED) {
+            <p-button
+              label="Download Transaction Receipt"
+              icon="pi pi-file-pdf"
+              severity="success"
+              [loading]="isDownloading"
+              (onClick)="onDownloadPdf('receipt')"
+            />
+            <p-button
+              label="Download Requisition"
+              icon="pi pi-download"
+              severity="secondary"
+              [outlined]="true"
+              [disabled]="isDownloading"
+              (onClick)="onDownloadPdf('requisition')"
+            />
+          } @else {
+            <p-button
+              label="Download PDF"
+              icon="pi pi-file-pdf"
+              severity="info"
+              [outlined]="true"
+              [loading]="isDownloading"
+              (onClick)="onDownloadPdf('requisition')"
+            />
+          }
 
           @if (requisition.status === RequisitionStatus.PENDING) {
             @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
@@ -543,3 +665,33 @@
 
 <p-confirmdialog />
 <p-toast />
+
+<!-- Attachment Preview Dialog -->
+<p-dialog
+  [(visible)]="showPreviewModal"
+  [header]="previewTitle"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '700px', maxWidth: '96vw' }"
+  styleClass="previewDialog"
+  appendTo="body"
+>
+  <div class="previewContent" style="display: flex; justify-content: center; align-items: center; min-height: 200px; background: #000000; border-radius: 6px; padding: 1rem; position: relative; overflow: hidden;">
+    @if (previewType === 'image') {
+      <img [src]="safePreviewUrl" alt="Preview" style="max-width: 100%; max-height: 70vh; object-fit: contain;" />
+    } @else if (previewType === 'video') {
+      <video [src]="safePreviewUrl" controls autoplay style="max-width: 100%; max-height: 70vh; object-fit: contain;"></video>
+    } @else if (previewType === 'pdf') {
+      <iframe [src]="safePreviewUrl" style="width: 100%; height: 70vh; border: none; background: #ffffff;"></iframe>
+    } @else {
+      <div class="otherPreview" style="text-align: center; color: #ffffff; padding: 2rem;">
+        <i class="pi pi-file" style="font-size: 3rem; color: #a1a1aa; margin-bottom: 1rem"></i>
+        <p style="margin-bottom: 1.5rem;">Preview not available for this file type.</p>
+        <a [href]="previewUrl" target="_blank" style="display: inline-flex; align-items: center; gap: 0.5rem; background: #3b82f6; color: #ffffff; padding: 0.5rem 1rem; border-radius: 6px; text-decoration: none; font-weight: 500;">
+          <i class="pi pi-download"></i> Download File
+        </a>
+      </div>
+    }
+  </div>
+</p-dialog>

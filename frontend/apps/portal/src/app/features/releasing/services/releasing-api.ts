@@ -3,8 +3,12 @@ import { HttpClient } from '@angular/common/http';
 import {
   CreateCustomerOrderReleaseRequest,
   CustomerOrderReleaseIndex,
+  ConfirmDeliveryRequest,
+  UpdateDeliveryWhereaboutsRequest,
+  CancelDeliveryTransitRequest,
+  RedispatchDeliveryRequest,
 } from '@pentacore/validators';
-import { CustomerOrder, Meta, ReleaseForm, User, WarehouseReleaseQueueDto } from '@pentacore/models';
+import { CustomerOrder, Delivery, Meta, ReleaseForm, User, WarehouseReleaseQueueDto } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 import { TransmitService } from '../../../shared/services/transmit.service';
@@ -42,6 +46,12 @@ export class ReleasingApiService {
     formData.append('warehouseId', dto.warehouseId);
     formData.append('checkedBy', dto.checkedBy);
     formData.append('items', JSON.stringify(dto.items));
+    if (dto.courier) {
+      formData.append('courier', dto.courier);
+    }
+    if (dto.plateNumber || dto.plate) {
+      formData.append('plateNumber', (dto.plateNumber || dto.plate)!);
+    }
 
     if (evidence.length > 0) {
       evidence.forEach(file => formData.append('evidence', file));
@@ -88,4 +98,46 @@ export class ReleasingApiService {
   getEligibleCheckers(warehouseId: string): Observable<User[]> {
     return this.http.get<User[]>(`${this.base}/warehouse/${warehouseId}/checkers`);
   }
+
+  uploadDeliveryProof(file: File): Observable<{ url: string; fileId: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return this.http.post<{ url: string; fileId: string }>(`${this.base}/upload`, formData);
+  }
+
+  confirmDelivery(
+    orderId: string,
+    payload: ConfirmDeliveryRequest
+  ): Observable<CustomerOrder> {
+    return this.http.post<CustomerOrder>(`${this.base}/order/${orderId}/confirm-delivery`, payload);
+  }
+
+  cancelDeliveryTransit(
+    deliveryId: number,
+    payload: CancelDeliveryTransitRequest
+  ): Observable<CustomerOrder> {
+    return this.http.post<CustomerOrder>(`${this.base}/delivery/${deliveryId}/cancel-transit`, payload);
+  }
+
+  redispatchDelivery(
+    deliveryId: number,
+    payload?: RedispatchDeliveryRequest
+  ): Observable<CustomerOrder> {
+    return this.http.post<CustomerOrder>(`${this.base}/delivery/${deliveryId}/redispatch`, payload || {});
+  }
+
+  returnDeliveryToWarehouse(
+    deliveryId: number
+  ): Observable<CustomerOrder> {
+    return this.http.post<CustomerOrder>(`${this.base}/delivery/${deliveryId}/return-to-warehouse`, {});
+  }
+
+  updateWhereabouts(
+    deliveryId: number,
+    payload: UpdateDeliveryWhereaboutsRequest
+  ): Observable<Delivery> {
+    return this.http.patch<Delivery>(`${this.base}/delivery/${deliveryId}/whereabouts`, payload);
+  }
 }
+
+

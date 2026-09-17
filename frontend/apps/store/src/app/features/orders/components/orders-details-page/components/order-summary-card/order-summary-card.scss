@@ -1,0 +1,116 @@
+$tablet: 768px;
+
+/* Bottom Section */
+.bottom-section {
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 1rem;
+
+  @media (max-width: $tablet) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.card-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--p-grey-100, #f1f5f9);
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.75rem;
+
+  .card-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--p-grey-800, #1e293b);
+    display: flex;
+    align-items: center;
+  }
+}
+
+.customer-card {
+  .customer-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--p-grey-900, #0f172a);
+  }
+
+  .contact-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1rem;
+    font-size: 0.825rem;
+    color: var(--p-grey-600, #475569);
+    .contact-item { display: inline-flex; align-items: center; }
+  }
+
+  .shipping-info-block {
+    background: var(--p-grey-50, #f8fafc);
+    border: 1px solid var(--p-grey-200, #e2e8f0);
+    border-radius: 8px;
+    padding: 0.75rem 0.9rem;
+
+    .shipping-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: var(--p-grey-500, #64748b);
+      display: flex;
+      align-items: center;
+    }
+
+    .shipping-address-text {
+      font-size: 0.85rem;
+      color: var(--p-grey-800, #1e293b);
+      line-height: 1.45;
+    }
+  }
+}
+
+.summary-card {
+  .summary-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.875rem;
+
+    &.border-top-dashed {
+      border-top: 1px dashed var(--p-grey-200, #e2e8f0);
+    }
+
+    &.total-row {
+      margin-top: 0.25rem;
+      padding-top: 0.5rem;
+    }
+  }
+
+  .divider {
+    border: 0;
+    border-top: 1px solid var(--p-grey-200, #e2e8f0);
+    margin: 0.6rem 0;
+  }
+
+  .paid-by {
+    font-size: 0.8rem;
+    color: var(--p-grey-600, #475569);
+    display: flex;
+    align-items: center;
+  }
+
+  .refund-action {
+    ::ng-deep .p-button.p-button-link {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-decoration: underline;
+      color: var(--p-red-600, #dc2626);
+      &:hover { color: var(--p-red-800, #991b1b); }
+    }
+  }
+}

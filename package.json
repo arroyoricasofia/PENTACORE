@@ -26,6 +26,9 @@
   },
   "dependencies": {
     "@google/gemini-cli": "^0.33.1",
+    "@opentelemetry/exporter-logs-otlp-http": "^0.212.0",
+    "@opentelemetry/exporter-metrics-otlp-http": "^0.222.0",
+    "@opentelemetry/exporter-trace-otlp-http": "^0.222.0",
     "chart.js": "^4.5.1",
     "quill": "2.0.3",
     "zod": "^4.3.5"

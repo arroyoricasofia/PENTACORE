@@ -232,7 +232,7 @@ export class PaymentApprovalsPage implements OnInit {
   public formatEnum(value: string): string {
     return value
       .split('_')
-      .map(chunk => chunk[0].toUpperCase() + chunk.slice(1))
+      .map(chunk => (chunk ? chunk[0].toUpperCase() + chunk.slice(1).toLowerCase() : ''))
       .join(' ');
   }
 }

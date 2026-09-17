@@ -16,25 +16,37 @@ import { ImageModule } from 'primeng/image';
 import { MenuModule } from 'primeng/menu';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
+import { DialogModule } from 'primeng/dialog';
+import { RadioButtonModule } from 'primeng/radiobutton';
+import { TextareaModule } from 'primeng/textarea';
+import { InputTextModule } from 'primeng/inputtext';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
-import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 
 import {
   CustomerOrder,
   CustomerOrderStatus,
+  CustomerOrderReleaseStatus,
   ReleaseForm,
+  Delivery,
+  DeliveryStatus,
   User,
   Warehouse,
   WarehouseReleaseQueueDto,
   WarehouseReleaseQueueStatus,
   PermissionAction,
 } from '@pentacore/models';
-import { Subject, takeUntil } from 'rxjs';
+import { Subject, takeUntil, finalize, forkJoin, of, switchMap } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 import { isImageFile } from '../../../../shared/utils/file-validation';
+
+interface ReleasingOrder extends CustomerOrder {
+  orderType?: string;
+  name?: string;
+}
 
 interface ReleasingItem {
   id: number;
@@ -74,6 +86,11 @@ interface UploadedMedia {
     MenuModule,
     MessageModule,
     SkeletonModule,
+    DialogModule,
+    RadioButtonModule,
+    TextareaModule,
+    InputTextModule,
+    ProgressSpinnerModule,
   ],
   providers: [MessageService],
   templateUrl: './releasing-details-page.html',
@@ -87,7 +104,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
   private apiService = inject(ReleasingApiService);
   private warehouseApi = inject(WarehouseApiService);
-  private customerOrdersApi = inject(CustomerOrdersApiService);
   private cdr = inject(ChangeDetectorRef);
   protected authService = inject(AuthService);
   protected readonly brandThemeService = inject(BrandThemeService);
@@ -113,55 +129,456 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   releaseMedia: UploadedMedia[] = [];
   expandedHistoryImages = new Set<string>();
   deliveryReceiptMenuItemsMap: Record<string, MenuItem[]> = {};
+  downloadingReceiptIds = new Set<string>();
+  downloadingDeliveryReceiptIds = new Set<string>();
 
   warehouseStaff: User[] = [];
   selectedCheckerId: string | null = null;
   isReleasing = false;
 
-  /** Active queue entry for this order (if any) */
-  activeQueueEntry: WarehouseReleaseQueueDto | null = null;
+  /** Cancel Transit Dialog State */
+  cancelTransitVisible = false;
+  selectedCancelReason = 'Customer unreachable / gate closed';
+  cancelReasonNote = '';
+  submittingCancelTransit = false;
 
-  get canMarkDelivered(): boolean {
+  readonly customerCancelReasonOptions: string[] = [
+    'Customer unreachable / gate closed',
+    'Customer requested reschedule',
+    'Inaccessible address / road blocked',
+    'Vehicle breakdown / weather delay',
+    'Delivery time window expired',
+    'Other reason',
+  ];
+
+  readonly transferCancelReasonOptions: string[] = [
+    'Destination warehouse dock full / bay congested',
+    'Destination warehouse requested reschedule / cutoff reached',
+    'Transfer vehicle breakdown / mechanical issue',
+    'Severe weather / road impassable',
+    'Shipment recalled to origin warehouse',
+    'Other transfer reason',
+  ];
+
+  get cancelReasonOptions(): string[] {
+    return this.isTransferOrder
+      ? this.transferCancelReasonOptions
+      : this.customerCancelReasonOptions;
+  }
+
+  get isOtherCancelReason(): boolean {
     return (
-      this.order?.status === CustomerOrderStatus.IN_TRANSIT &&
-      this.authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+      this.selectedCancelReason === 'Other reason' ||
+      this.selectedCancelReason === 'Other transfer reason'
     );
   }
 
-  onMarkDelivered(): void {
-    if (!this.order) return;
+  /** Confirm Delivery Dialog State */
+  confirmDeliveryVisible = false;
+  deliveryReceivedBy = '';
+  deliveryNotes = '';
+  deliveryTargetReleaseId: string | null = null;
+  deliveryTargetDeliveryId: number | null = null;
+  deliveryMedia: UploadedMedia[] = [];
+  isSubmittingDelivery = false;
+  expandedDeliveryImages = new Set<string>();
 
-    this.confirmationService.confirm({
-      header: 'Confirm Delivery',
-      message: `Are you sure you want to mark order #${this.order.trackingId} as Delivered?`,
-      icon: 'pi pi-truck',
-      acceptLabel: 'Mark Delivered',
-      rejectLabel: 'Cancel',
-      acceptButtonStyleClass: 'p-button-success',
-      accept: () => {
-        this.loading = true;
-        this.customerOrdersApi
-          .update(this.order!.id, { status: CustomerOrderStatus.DELIVERED })
-          .subscribe({
-            next: () => {
-              this.messageService.add({
-                severity: 'success',
-                summary: 'Order Delivered',
-                detail: `Order #${this.order!.trackingId} is now marked as Delivered.`,
-              });
-              this.loading = false;
-              if (this.orderId) this.loadOrderDetails(this.orderId);
-            },
-            error: (err: { error?: { message?: string } }) => {
-              this.loading = false;
-              this.messageService.add({
-                severity: 'error',
-                summary: 'Update Failed',
-                detail: err.error?.message || 'Could not update order status to Delivered.',
-              });
-              this.cdr.markForCheck();
-            },
+  /** Re-dispatch Dialog State */
+  redispatchDialogVisible = false;
+  targetRedispatchDelivery: Delivery | null = null;
+  targetRedispatchReleaseForm: ReleaseForm | null = null;
+  redispatchCourier = '';
+  redispatchPlate = '';
+  redispatchNote = '';
+  isSubmittingRedispatch = false;
+
+  /** Delivery dispatch details for release form */
+  courier = '';
+  plateNumber = '';
+
+  readonly DeliveryStatus = DeliveryStatus;
+  readonly CustomerOrderReleaseStatus = CustomerOrderReleaseStatus;
+
+  /** Active queue entry for this order (if any) */
+  activeQueueEntry: WarehouseReleaseQueueDto | null = null;
+
+  readonly CustomerOrderStatus = CustomerOrderStatus;
+
+  get isInTransit(): boolean {
+    return this.order?.status === CustomerOrderStatus.IN_TRANSIT;
+  }
+
+  get isReadyForRedispatch(): boolean {
+    return this.order?.status === CustomerOrderStatus.FOR_DELIVERY && this.isFullyReleased;
+  }
+
+  get canManageDeliveries(): boolean {
+    if (this.isReadOnly || this.isRefundOrCancelled || !this.hasListWarehouseFilter) {
+      return false;
+    }
+    if (!this.authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+      return false;
+    }
+    if (!this.order?.warehouseId) {
+      return true;
+    }
+    const filterWarehouseId = this.route.snapshot.queryParamMap.get('warehouseId');
+    if (filterWarehouseId && filterWarehouseId !== this.order.warehouseId) {
+      return false;
+    }
+    return this.authService.hasWarehouseScope(this.order.warehouseId);
+  }
+
+  targetDeliveryReleaseForm: ReleaseForm | null = null;
+  targetCancelDelivery: Delivery | null = null;
+  targetCancelReleaseForm: ReleaseForm | null = null;
+
+  onMarkDelivered(releaseForm: ReleaseForm, delivery: Delivery): void {
+    if (!this.order || !this.canManageDeliveries || this.isTransferOrder) return;
+    this.targetDeliveryReleaseForm = releaseForm;
+    this.deliveryTargetReleaseId = releaseForm.id;
+    this.deliveryTargetDeliveryId = delivery.id;
+    this.deliveryReceivedBy = '';
+    this.deliveryNotes = '';
+    this.deliveryMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
+    this.deliveryMedia = [];
+    this.confirmDeliveryVisible = true;
+  }
+
+  onDeliveryFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files?.length) return;
+
+    const files = Array.from(input.files);
+    const validExtensions = ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'avi', 'mkv', 'webm'];
+    const maxImgSize = 5 * 1024 * 1024;
+    const maxVidSize = 20 * 1024 * 1024;
+
+    for (const file of files) {
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      if (!validExtensions.includes(ext)) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Invalid File',
+          detail: `File ${file.name} is not supported. Use JPG, PNG, WEBP or MP4.`,
+        });
+        continue;
+      }
+
+      const isVideo = file.type.startsWith('video/') || ['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext);
+      const maxSize = isVideo ? maxVidSize : maxImgSize;
+
+      if (file.size > maxSize) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'File Too Large',
+          detail: `${file.name} exceeds the ${isVideo ? '20MB' : '5MB'} limit.`,
+        });
+        continue;
+      }
+
+      const preview = window.URL.createObjectURL(file);
+      this.deliveryMedia.push({ file, preview, isVideo });
+    }
+
+    input.value = '';
+    this.cdr.markForCheck();
+  }
+
+  removeDeliveryMedia(index: number): void {
+    const item = this.deliveryMedia[index];
+    if (item) {
+      window.URL.revokeObjectURL(item.preview);
+      this.deliveryMedia.splice(index, 1);
+      this.cdr.markForCheck();
+    }
+  }
+
+  confirmDeliverySubmit(): void {
+    if (!this.order || !this.canManageDeliveries || this.isTransferOrder) return;
+
+    this.isSubmittingDelivery = true;
+
+    // 1. If files are attached, upload them first via FilesService endpoint (/releasing/upload)
+    const uploadObservables = this.deliveryMedia.map(m =>
+      this.apiService.uploadDeliveryProof(m.file)
+    );
+
+    const uploadStream$ = uploadObservables.length > 0 ? forkJoin(uploadObservables) : of([]);
+
+    uploadStream$
+      .pipe(
+        switchMap(uploadedFiles => {
+          const evidenceFileIds = uploadedFiles.map(f => f.fileId);
+          return this.apiService.confirmDelivery(this.order!.id, {
+            receivedBy: this.deliveryReceivedBy.trim() || null,
+            deliveryNotes: this.deliveryNotes.trim() || null,
+            releaseId: this.deliveryTargetReleaseId,
+            deliveryId: this.deliveryTargetDeliveryId,
+            evidenceFileIds,
           });
+        }),
+        finalize(() => {
+          this.isSubmittingDelivery = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Delivery Confirmed',
+            detail: `Shipment marked as Delivered with proof media.`,
+          });
+          this.confirmDeliveryVisible = false;
+          this.targetDeliveryReleaseForm = null;
+          this.deliveryMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
+          this.deliveryMedia = [];
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Confirmation Failed',
+            detail: err?.error?.message || 'Could not confirm delivery.',
+          });
+        },
+      });
+  }
+
+
+  toggleDeliveryImages(key: string): void {
+    if (this.expandedDeliveryImages.has(key)) {
+      this.expandedDeliveryImages.delete(key);
+    } else {
+      this.expandedDeliveryImages.add(key);
+    }
+  }
+
+  isDeliveryImagesExpanded(key: string): boolean {
+    return this.expandedDeliveryImages.has(key);
+  }
+
+  getDeliveryStatusSeverity(
+    status?: DeliveryStatus | string
+  ): 'success' | 'info' | 'warn' | 'danger' | 'secondary' {
+    switch (status) {
+      case DeliveryStatus.DELIVERED:
+        return 'success';
+      case DeliveryStatus.IN_TRANSIT:
+        return 'info';
+      case DeliveryStatus.FOR_REDELIVERY:
+        return 'warn';
+      case DeliveryStatus.CANCELLED:
+        return 'danger';
+      default:
+        return 'secondary';
+    }
+  }
+
+  getDeliveryStatusLabel(status?: DeliveryStatus | string): string {
+    switch (status) {
+      case DeliveryStatus.DELIVERED:
+        return 'Delivered';
+      case DeliveryStatus.IN_TRANSIT:
+        return 'In Transit';
+      case DeliveryStatus.FOR_REDELIVERY:
+        return 'For Re-delivery';
+      case DeliveryStatus.CANCELLED:
+        return 'Cancelled';
+      default:
+        return status ? String(status) : 'Pending';
+    }
+  }
+
+  getDeliveryStatusStyle(status?: DeliveryStatus | string): Record<string, string> {
+    switch (status) {
+      case DeliveryStatus.DELIVERED:
+        return {
+          backgroundColor: '#dcfce7',
+          color: '#15803d',
+          border: '1.5px solid #86efac',
+          borderRadius: '1rem',
+          fontSize: '0.75rem',
+          fontWeight: '600',
+          padding: '0.2rem 0.65rem',
+        };
+      case DeliveryStatus.IN_TRANSIT:
+        return {
+          backgroundColor: '#e0f2fe',
+          color: '#0369a1',
+          border: '1.5px solid #bae6fd',
+          borderRadius: '1rem',
+          fontSize: '0.75rem',
+          fontWeight: '600',
+          padding: '0.2rem 0.65rem',
+        };
+      case DeliveryStatus.FOR_REDELIVERY:
+        return {
+          backgroundColor: '#fef3c7',
+          color: '#b45309',
+          border: '1.5px solid #fde68a',
+          borderRadius: '1rem',
+          fontSize: '0.75rem',
+          fontWeight: '600',
+          padding: '0.2rem 0.65rem',
+        };
+      case DeliveryStatus.CANCELLED:
+        return {
+          backgroundColor: '#fee2e2',
+          color: '#b91c1c',
+          border: '1.5px solid #fca5a5',
+          borderRadius: '1rem',
+          fontSize: '0.75rem',
+          fontWeight: '600',
+          padding: '0.2rem 0.65rem',
+        };
+      default:
+        return {
+          backgroundColor: '#f1f5f9',
+          color: '#475569',
+          border: '1.5px solid #cbd5e1',
+          borderRadius: '1rem',
+          fontSize: '0.75rem',
+          fontWeight: '600',
+          padding: '0.2rem 0.65rem',
+        };
+    }
+  }
+
+  onCancelTransit(delivery: Delivery, releaseForm: ReleaseForm): void {
+    if (!this.canManageDeliveries) return;
+    this.targetCancelDelivery = delivery;
+    this.targetCancelReleaseForm = releaseForm;
+    this.selectedCancelReason = this.cancelReasonOptions[0];
+    this.cancelReasonNote = '';
+    this.cancelTransitVisible = true;
+  }
+
+  confirmCancelTransit(): void {
+    if (!this.targetCancelDelivery || !this.canManageDeliveries) return;
+
+    const defaultOther = this.isTransferOrder ? 'Other transfer issue' : 'Other delivery issue';
+    const reason = this.isOtherCancelReason
+      ? (this.cancelReasonNote.trim() || defaultOther)
+      : this.selectedCancelReason;
+    const note = this.cancelReasonNote.trim() || null;
+
+    this.submittingCancelTransit = true;
+    this.apiService
+      .cancelDeliveryTransit(this.targetCancelDelivery.id, {
+        reason,
+        note,
+      })
+      .pipe(
+        finalize(() => {
+          this.submittingCancelTransit = false;
+          this.cancelTransitVisible = false;
+          this.targetCancelDelivery = null;
+          this.targetCancelReleaseForm = null;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'info',
+            summary: 'Transit Cancelled',
+            detail: this.isTransferOrder
+              ? 'Transfer shipment transit has been cancelled and marked for re-dispatch.'
+              : 'Shipment transit has been cancelled and marked for re-delivery.',
+          });
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Cancellation Failed',
+            detail: err?.error?.message || 'Could not cancel transit.',
+          });
+        },
+      });
+  }
+
+  onRedispatchDelivery(delivery: Delivery, releaseForm: ReleaseForm): void {
+    if (!this.canManageDeliveries) return;
+    this.targetRedispatchDelivery = delivery;
+    this.targetRedispatchReleaseForm = releaseForm;
+    this.redispatchCourier = delivery.courier || '';
+    this.redispatchPlate = delivery.plate || '';
+    this.redispatchNote = '';
+    this.redispatchDialogVisible = true;
+  }
+
+  confirmRedispatchSubmit(): void {
+    if (!this.targetRedispatchDelivery || !this.canManageDeliveries) return;
+
+    this.isSubmittingRedispatch = true;
+    const releaseTitle =
+      this.targetRedispatchReleaseForm?.releaseName ||
+      `Release #${this.targetRedispatchReleaseForm?.releaseNumber || ''}`;
+
+    this.apiService
+      .redispatchDelivery(this.targetRedispatchDelivery.id, {
+        courier: this.redispatchCourier.trim() || null,
+        note: this.redispatchNote.trim() || null,
+      })
+      .pipe(
+        finalize(() => {
+          this.isSubmittingRedispatch = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: () => {
+          this.messageService.add({
+            severity: 'success',
+            summary: this.isTransferOrder ? 'Transfer In Transit' : 'Shipment Out for Delivery',
+            detail: `Shipment ${releaseTitle} is now In Transit.`,
+          });
+          this.redispatchDialogVisible = false;
+          this.targetRedispatchDelivery = null;
+          this.targetRedispatchReleaseForm = null;
+          if (this.orderId) this.loadOrderDetails(this.orderId);
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Re-dispatch Failed',
+            detail: err?.error?.message || 'Could not re-dispatch delivery.',
+          });
+        },
+      });
+  }
+
+  onReturnToWarehouse(delivery: Delivery): void {
+    if (!this.canManageDeliveries) return;
+    this.confirmationService.confirm({
+      header: 'Return Items to Warehouse',
+      message: `Return all items back to warehouse stock and cancel this release form? The items will be restocked and reserved for future dispatch.`,
+      icon: 'pi pi-undo',
+      acceptLabel: 'Return & Restock',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-danger',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => {
+        this.apiService.returnDeliveryToWarehouse(delivery.id).subscribe({
+          next: () => {
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Items Returned to Warehouse',
+              detail: 'Release form has been cancelled and items restocked to warehouse inventory.',
+            });
+            if (this.orderId) this.loadOrderDetails(this.orderId);
+          },
+          error: (err: { error?: { message?: string } }) => {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Return Failed',
+              detail: err?.error?.message || 'Could not return items to warehouse.',
+            });
+          },
+        });
       },
     });
   }
@@ -176,11 +593,6 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     if (this.orderId) {
       this.loadOrderDetails(this.orderId);
     }
-  }
-
-  ngOnDestroy(): void {
-    this.destroy$.next();
-    this.destroy$.complete();
   }
 
   loadWarehouses(): void {
@@ -247,6 +659,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: order => {
+          if (!order) {
+            this.isLoading = false;
+            this.loading = false;
+            this.cdr.detectChanges();
+            return;
+          }
           this.order = order;
           this.releaseHistory = order.releaseForms || [];
           this.buildReceiptMenuItems();
@@ -264,18 +682,22 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
                 q.status === WarehouseReleaseQueueStatus.PROCESSING
             ) ?? null;
 
-          this.releasingItems = (order.items || []).map(item => ({
-            id: item.id,
-            variationId: item.variationId,
-            productName: item.variation?.product?.name || 'Unknown',
-            variant: item.variation?.name || 'Default',
-            sku: item.variation?.sku || 'N/A',
-            totalUnits: item.quantity,
-            releasedAlready: item.releasedQuantity || 0,
-            releaseQuantity: null,
-            selected: false,
-            uom: item.variation?.product?.category?.measurement || 'units',
-          }));
+          const isTransfer = (order as ReleasingOrder).orderType === 'transfer';
+          this.releasingItems = (order.items || []).map(item => {
+            const remaining = Math.max(0, item.quantity - (item.releasedQuantity || 0));
+            return {
+              id: item.id,
+              variationId: item.variationId,
+              productName: item.variation?.product?.name || 'Unknown',
+              variant: item.variation?.name || 'Default',
+              sku: item.variation?.sku || 'N/A',
+              totalUnits: item.quantity,
+              releasedAlready: item.releasedQuantity || 0,
+              releaseQuantity: isTransfer ? remaining : null,
+              selected: isTransfer ? remaining > 0 : false,
+              uom: item.variation?.product?.category?.measurement || 'units',
+            };
+          });
 
           this.isLoading = false;
           this.loading = false;
@@ -406,6 +828,33 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     return this.order.shippingMethod || 'N/A';
   }
 
+  get isDeliveryOrder(): boolean {
+    return (
+      this.order?.shippingMethod?.toLowerCase() !== 'pickup' &&
+      this.order?.status !== CustomerOrderStatus.FOR_PICKUP
+    );
+  }
+
+  get isTransferOrder(): boolean {
+    return (this.order as ReleasingOrder | null)?.orderType === 'transfer';
+  }
+
+  get formattedOrderId(): string {
+    if (!this.order) return '';
+    const o = this.order as ReleasingOrder;
+    if (o.orderType === 'transfer') {
+      return o.trackingId || (o.trackingIdNumber != null ? String(o.trackingIdNumber) : '') || o.name || (o.id ? `TO-${o.id}` : '');
+    }
+    if (o.trackingId) {
+      return o.trackingId;
+    }
+    if (o.trackingIdNumber != null) {
+      const val = String(o.trackingIdNumber);
+      return val.startsWith('ORD-') || val.startsWith('TO-') ? val : `ORD-${val.padStart(6, '0')}`;
+    }
+    return o.id ? `ORD-${o.id}` : '';
+  }
+
   get isFullyReleased(): boolean {
     return this.releasingItems.every(i => i.releasedAlready >= i.totalUnits);
   }
@@ -415,6 +864,9 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   get canRelease(): boolean {
+    if (this.isTransferOrder) {
+      return true;
+    }
     return this.activeQueueEntry?.status === WarehouseReleaseQueueStatus.PROCESSING;
   }
 
@@ -552,18 +1004,20 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
         },
       ];
 
-      this.deliveryReceiptMenuItemsMap[h.id] = [
-        {
-          label: 'Download',
-          icon: 'pi pi-download',
-          command: () => this.onDownloadDeliveryReceipt(h.id),
-        },
-        {
-          label: 'Print',
-          icon: 'pi pi-print',
-          command: () => this.onPrintDeliveryReceipt(h.id),
-        },
-      ];
+      if (!this.isTransferOrder) {
+        this.deliveryReceiptMenuItemsMap[h.id] = [
+          {
+            label: 'Download',
+            icon: 'pi pi-download',
+            command: () => this.onDownloadDeliveryReceipt(h.id),
+          },
+          {
+            label: 'Print',
+            icon: 'pi pi-print',
+            command: () => this.onPrintDeliveryReceipt(h.id),
+          },
+        ];
+      }
     });
   }
 
@@ -581,121 +1035,203 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onDownloadReceipt(releaseId: string): void {
+    if (this.downloadingReceiptIds.has(releaseId)) return;
     const history = this.releaseHistory.find(h => h.id === releaseId);
     const fileName = history?.releaseName || `Release-${releaseId}`;
 
-    this.apiService.downloadPdf(releaseId).subscribe(blob => {
-      if (!blob.size) {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Invalid File',
-          detail: 'The release form file is empty.',
-        });
-        return;
-      }
-
-      const fileBlob =
-        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(fileBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${fileName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+    this.downloadingReceiptIds.add(releaseId);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Downloading PDF',
+      detail: `Preparing ${fileName}.pdf...`,
     });
+    this.cdr.markForCheck();
+
+    this.apiService
+      .downloadPdf(releaseId)
+      .pipe(
+        finalize(() => {
+          this.downloadingReceiptIds.delete(releaseId);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: blob => {
+          if (!blob.size) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Invalid File',
+              detail: 'The release form file is empty.',
+            });
+            return;
+          }
+
+          const fileBlob =
+            blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(fileBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${fileName}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Download Complete',
+            detail: `${fileName}.pdf downloaded successfully.`,
+          });
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to download release form PDF.',
+          });
+        },
+      });
   }
 
   onPrintReceipt(releaseId: string): void {
-    this.apiService.downloadPdf(releaseId).subscribe(
-      blob => {
-        if (!blob.size) {
+    if (this.downloadingReceiptIds.has(releaseId)) return;
+    this.downloadingReceiptIds.add(releaseId);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Preparing Print',
+      detail: 'Fetching release form PDF for printing...',
+    });
+    this.cdr.markForCheck();
+
+    this.apiService
+      .downloadPdf(releaseId)
+      .pipe(
+        finalize(() => {
+          this.downloadingReceiptIds.delete(releaseId);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: blob => {
+          if (!blob.size) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Invalid File',
+              detail: 'The release form file is empty and cannot be printed.',
+            });
+            return;
+          }
+
+          const fileBlob =
+            blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(fileBlob);
+          const iframe = document.createElement('iframe');
+          iframe.style.position = 'fixed';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          iframe.src = url;
+          document.body.appendChild(iframe);
+
+          let cleanedUp = false;
+          const cleanup = () => {
+            if (cleanedUp) {
+              return;
+            }
+            cleanedUp = true;
+
+            if (iframe.parentNode) {
+              document.body.removeChild(iframe);
+            }
+            window.URL.revokeObjectURL(url);
+          };
+
+          iframe.onload = () => {
+            const frameWindow = iframe.contentWindow;
+            if (!frameWindow) {
+              cleanup();
+              return;
+            }
+
+            frameWindow.addEventListener('afterprint', cleanup, { once: true });
+            frameWindow.addEventListener('pagehide', cleanup, { once: true });
+
+            setTimeout(() => {
+              frameWindow.focus();
+              frameWindow.print();
+            }, 250);
+          };
+
+          setTimeout(cleanup, 120000);
+        },
+        error: () => {
           this.messageService.add({
             severity: 'error',
-            summary: 'Invalid File',
-            detail: 'The release form file is empty and cannot be printed.',
+            summary: 'Error',
+            detail: 'Failed to retrieve release form PDF for printing.',
           });
-          return;
-        }
-
-        const fileBlob =
-          blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-        const url = window.URL.createObjectURL(fileBlob);
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.src = url;
-        document.body.appendChild(iframe);
-
-        let cleanedUp = false;
-        const cleanup = () => {
-          if (cleanedUp) {
-            return;
-          }
-          cleanedUp = true;
-
-          if (iframe.parentNode) {
-            document.body.removeChild(iframe);
-          }
-          window.URL.revokeObjectURL(url);
-        };
-
-        iframe.onload = () => {
-          const frameWindow = iframe.contentWindow;
-          if (!frameWindow) {
-            cleanup();
-            return;
-          }
-
-          frameWindow.addEventListener('afterprint', cleanup, { once: true });
-          frameWindow.addEventListener('pagehide', cleanup, { once: true });
-
-          setTimeout(() => {
-            frameWindow.focus();
-            frameWindow.print();
-          }, 250);
-        };
-
-        setTimeout(cleanup, 120000);
-      },
-      () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to retrieve release form PDF for printing.',
-        });
-      }
-    );
+        },
+      });
   }
 
   onDownloadDeliveryReceipt(releaseId: string): void {
+    if (this.isTransferOrder) return;
+    if (this.downloadingDeliveryReceiptIds.has(releaseId)) return;
     const history = this.releaseHistory.find(h => h.id === releaseId);
     const fileName = this.buildDeliveryReceiptFileName(history, releaseId);
 
-    this.apiService.downloadDeliveryReceiptPdf(releaseId).subscribe(blob => {
-      if (!blob.size) {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Invalid File',
-          detail: 'The delivery receipt file is empty.',
-        });
-        return;
-      }
-
-      const fileBlob =
-        blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-      const url = window.URL.createObjectURL(fileBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${fileName}.pdf`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      window.URL.revokeObjectURL(url);
+    this.downloadingDeliveryReceiptIds.add(releaseId);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Downloading PDF',
+      detail: `Preparing ${fileName}.pdf...`,
     });
+    this.cdr.markForCheck();
+
+    this.apiService
+      .downloadDeliveryReceiptPdf(releaseId)
+      .pipe(
+        finalize(() => {
+          this.downloadingDeliveryReceiptIds.delete(releaseId);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: blob => {
+          if (!blob.size) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Invalid File',
+              detail: 'The delivery receipt file is empty.',
+            });
+            return;
+          }
+
+          const fileBlob =
+            blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(fileBlob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${fileName}.pdf`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Download Complete',
+            detail: `${fileName}.pdf downloaded successfully.`,
+          });
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to download delivery receipt PDF.',
+          });
+        },
+      });
   }
 
   private buildDeliveryReceiptFileName(history: ReleaseForm | undefined, releaseId: string): string {
@@ -704,63 +1240,82 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onPrintDeliveryReceipt(releaseId: string): void {
-    this.apiService.downloadDeliveryReceiptPdf(releaseId).subscribe(
-      blob => {
-        if (!blob.size) {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Invalid File',
-            detail: 'The delivery receipt file is empty and cannot be printed.',
-          });
-          return;
-        }
+    if (this.isTransferOrder) return;
+    if (this.downloadingDeliveryReceiptIds.has(releaseId)) return;
+    this.downloadingDeliveryReceiptIds.add(releaseId);
+    this.messageService.add({
+      severity: 'info',
+      summary: 'Preparing Print',
+      detail: 'Fetching delivery receipt PDF for printing...',
+    });
+    this.cdr.markForCheck();
 
-        const fileBlob =
-          blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
-        const url = window.URL.createObjectURL(fileBlob);
-        const iframe = document.createElement('iframe');
-        iframe.style.position = 'fixed';
-        iframe.style.width = '0';
-        iframe.style.height = '0';
-        iframe.style.border = '0';
-        iframe.src = url;
-        document.body.appendChild(iframe);
-
-        let cleanedUp = false;
-        const cleanup = () => {
-          if (cleanedUp) return;
-          cleanedUp = true;
-          if (iframe.parentNode) document.body.removeChild(iframe);
-          window.URL.revokeObjectURL(url);
-        };
-
-        iframe.onload = () => {
-          const frameWindow = iframe.contentWindow;
-          if (!frameWindow) {
-            cleanup();
+    this.apiService
+      .downloadDeliveryReceiptPdf(releaseId)
+      .pipe(
+        finalize(() => {
+          this.downloadingDeliveryReceiptIds.delete(releaseId);
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: blob => {
+          if (!blob.size) {
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Invalid File',
+              detail: 'The delivery receipt file is empty and cannot be printed.',
+            });
             return;
           }
-          frameWindow.addEventListener('afterprint', cleanup, { once: true });
-          frameWindow.addEventListener('pagehide', cleanup, { once: true });
-          setTimeout(() => {
-            frameWindow.focus();
-            frameWindow.print();
-          }, 250);
-        };
 
-        setTimeout(cleanup, 120000);
-      },
-      () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Error',
-          detail: 'Failed to retrieve delivery receipt PDF for printing.',
-        });
-      }
-    );
+          const fileBlob =
+            blob.type === 'application/pdf' ? blob : new Blob([blob], { type: 'application/pdf' });
+          const url = window.URL.createObjectURL(fileBlob);
+          const iframe = document.createElement('iframe');
+          iframe.style.position = 'fixed';
+          iframe.style.width = '0';
+          iframe.style.height = '0';
+          iframe.style.border = '0';
+          iframe.src = url;
+          document.body.appendChild(iframe);
+
+          let cleanedUp = false;
+          const cleanup = () => {
+            if (cleanedUp) return;
+            cleanedUp = true;
+            if (iframe.parentNode) document.body.removeChild(iframe);
+            window.URL.revokeObjectURL(url);
+          };
+
+          iframe.onload = () => {
+            const frameWindow = iframe.contentWindow;
+            if (!frameWindow) {
+              cleanup();
+              return;
+            }
+            frameWindow.addEventListener('afterprint', cleanup, { once: true });
+            frameWindow.addEventListener('pagehide', cleanup, { once: true });
+            setTimeout(() => {
+              frameWindow.focus();
+              frameWindow.print();
+            }, 250);
+          };
+
+          setTimeout(cleanup, 120000);
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to retrieve delivery receipt PDF for printing.',
+          });
+        },
+      });
   }
 
   selectAll(): void {
+    if (this.isTransferOrder) return;
     this.releasingItems.forEach(item => {
       if (item.totalUnits > item.releasedAlready) {
         item.selected = true;
@@ -770,6 +1325,7 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   deselectAll(): void {
+    if (this.isTransferOrder) return;
     this.releasingItems.forEach(item => {
       item.selected = false;
       item.releaseQuantity = null;
@@ -777,6 +1333,11 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   }
 
   onItemSelectionChange(item: ReleasingItem): void {
+    if (this.isTransferOrder) {
+      item.selected = true;
+      item.releaseQuantity = Math.max(0, item.totalUnits - item.releasedAlready);
+      return;
+    }
     if (item.selected) {
       item.releaseQuantity = item.totalUnits - item.releasedAlready;
     } else {
@@ -817,6 +1378,8 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
   private resetForm(): void {
     this.selectedCheckerId = null;
     this.releaseMedia = [];
+    this.courier = '';
+    this.plateNumber = '';
     this.cdr.detectChanges();
   }
 
@@ -879,9 +1442,20 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
     }
     if (!this.selectedWarehouseId || !this.orderId) return;
 
+    const deliveryDetails = this.isDeliveryOrder
+      ? [
+          this.courier.trim() ? `Courier: ${this.courier.trim()}` : null,
+          this.plateNumber.trim() ? `Plate: ${this.plateNumber.trim()}` : null,
+        ]
+          .filter(Boolean)
+          .join(' | ')
+      : null;
+
+    const deliveryNote = deliveryDetails ? ` (${deliveryDetails})` : '';
+
     this.confirmationService.confirm({
       header: 'Confirm Release',
-      message: `Are you sure you want to release ${selected.length} item(s)? This action will reduce inventory levels.`,
+      message: `Are you sure you want to release ${selected.length} item(s)${deliveryNote}? This action will reduce inventory levels.`,
       icon: 'pi pi-exclamation-triangle',
       acceptButtonProps: {
         severity: 'primary',
@@ -892,15 +1466,26 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       },
       accept: () => {
         const items: Record<string, number> = {};
-        selected.forEach(i => {
-          items[String(i.id)] = i.releaseQuantity || 0;
-        });
+        if (this.isTransferOrder) {
+          this.releasingItems.forEach(i => {
+            const remaining = Math.max(0, i.totalUnits - i.releasedAlready);
+            if (remaining > 0) {
+              items[String(i.id)] = remaining;
+            }
+          });
+        } else {
+          selected.forEach(i => {
+            items[String(i.id)] = i.releaseQuantity || 0;
+          });
+        }
 
         const dto = {
           customerOrderId: this.order!.id,
           warehouseId: this.selectedWarehouseId!,
           checkedBy: this.selectedCheckerId!,
           items,
+          courier: this.isDeliveryOrder ? (this.courier.trim() || null) : null,
+          plateNumber: this.isDeliveryOrder ? (this.plateNumber.trim() || null) : null,
         };
 
         const evidence = this.releaseMedia.map(m => m.file);
@@ -935,4 +1520,12 @@ export class ReleasingDetailsPage implements OnInit, OnDestroy {
       queryParams: this.route.snapshot.queryParams,
     });
   }
+
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+    this.releaseMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
+    this.deliveryMedia.forEach(m => window.URL.revokeObjectURL(m.preview));
+  }
 }
+

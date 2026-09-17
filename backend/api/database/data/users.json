@@ -1,43 +1,43 @@
 [
   {
     "email": "owner@gmail.com",
-    "firstName": "Company",
-    "lastName": "Owner",
+    "firstName": "Armand",
+    "lastName": "De Jesus",
     "role": "owner",
     "warehouseScope": "all"
   },
   {
     "email": "ricasofiaarroyo@gmail.com",
-    "firstName": "Portal",
-  "lastName": "Admin",
+    "firstName": "Rica Sofia",
+    "lastName": "Arroyo",
     "role": "administrator",
     "warehouseScope": "all"
   },
   {
     "email": "warehouse1supervisor@gmail.com",
-    "firstName": "Warehouse",
-    "lastName": "Supervisor",
+    "firstName": "Arman",
+    "lastName": "Santos",
     "role": "warehouse supervisor",
     "warehouseScope": "Bulacan Warehouse"
   },
   {
     "email": "warehouse2supervisor@gmail.com",
-    "firstName": "Warehouse",
-    "lastName": "Supervisor 2",
+    "firstName": "Lucio",
+    "lastName": "Bautista",
     "role": "warehouse supervisor",
     "warehouseScope": "Cavite Warehouse"
   },
   {
     "email": "salesmanager@gmail.com",
-    "firstName": "Test",
-    "lastName": "Manager",
+    "firstName": "Miguel",
+    "lastName": "Manalo",
     "role": "sales manager",
     "warehouseScope": "Bulacan Warehouse"
   },
   {
     "email": "asstadmin@gmail.com",
-    "firstName": "Assistant",
-    "lastName": "Admin",
+    "firstName": "Janna",
+    "lastName": "Bautista",
     "role": "assistant administrator",
     "warehouseScope": "Bulacan Warehouse"
   }

@@ -384,7 +384,7 @@ export function generateQuotationHtml(
           <td class="label-cell">DELIVERY CHARGE</td>
           <td class="val-cell">${shippingAmount > 0 ? fmt(shippingAmount) : '-'}</td>
         </tr>
-        <tr>
+        <tr style="display: none;">
           <td class="label-cell">ADVANCE PAYMENT</td>
           <td class="val-cell">-</td>
         </tr>
@@ -392,7 +392,7 @@ export function generateQuotationHtml(
           <td class="label-cell">VAT INCLUSIVE</td>
           <td class="val-cell">${fmt(vatAmount)}</td>
         </tr>
-        <tr>
+        <tr style="display: none;">
           <td class="label-cell">SI/TAX</td>
           <td class="val-cell">-</td>
         </tr>
@@ -405,7 +405,6 @@ export function generateQuotationHtml(
   </div>
 
   <div class="terms-section">
-    <p>Very Truly Yours,</p>
     <br>
     <p><strong>REMARKS:</strong></p>
     <p>a. Quotation are valid for 3 days only.</p>

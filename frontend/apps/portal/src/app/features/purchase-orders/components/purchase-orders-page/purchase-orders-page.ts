@@ -80,6 +80,8 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   tabs: StatusTab[] = [
     { label: 'All', value: 'all' },
     { label: 'Pending', value: 'pending' },
+    { label: 'Ordered', value: 'ordered' },
+    { label: 'Received', value: 'received' },
     { label: 'Completed', value: 'completed' },
     { label: 'Cancelled', value: 'cancelled' },
   ];
@@ -207,6 +209,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     switch (status) {
       case PurchaseRequisitionStatus.PENDING:
         return 'Pending';
+      case PurchaseRequisitionStatus.ORDERED:
+        return 'Ordered';
+      case PurchaseRequisitionStatus.RECEIVED:
+        return 'Received';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'Completed';
       case PurchaseRequisitionStatus.CANCELLED:
@@ -220,6 +226,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     switch (status) {
       case PurchaseRequisitionStatus.PENDING:
         return 'statusPending';
+      case PurchaseRequisitionStatus.ORDERED:
+        return 'statusOrdered';
+      case PurchaseRequisitionStatus.RECEIVED:
+        return 'statusReceived';
       case PurchaseRequisitionStatus.COMPLETED:
         return 'statusCompleted';
       case PurchaseRequisitionStatus.CANCELLED:
@@ -233,8 +243,12 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     switch (status) {
       case PurchaseRequisitionStatus.PENDING:
         return 'dotYellow';
+      case PurchaseRequisitionStatus.ORDERED:
+        return 'dotBlue';
+      case PurchaseRequisitionStatus.RECEIVED:
+        return 'dotPurple';
       case PurchaseRequisitionStatus.COMPLETED:
-        return 'dotGrey';
+        return 'dotGreen';
       case PurchaseRequisitionStatus.CANCELLED:
         return 'dotRed';
       default:

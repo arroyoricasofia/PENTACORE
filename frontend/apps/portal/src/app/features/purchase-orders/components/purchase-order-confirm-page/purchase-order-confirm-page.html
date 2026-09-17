@@ -3,7 +3,7 @@
 <div class="confirmPage">
   <div class="pageTitle">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="navigateBack()" />
-    <p>Confirm Purchase Order</p>
+    <p>Confirm Purchase Request</p>
   </div>
 
   @if (isLoading) {
@@ -118,7 +118,22 @@
                 </td>
                 <td class="colUnit">{{ item.unit }}</td>
                 <td class="colUnitPrice">
-                  <span class="viewValue">₱{{ item.price | number: '1.2-2' }}</span>
+                  <div class="price-field">
+                    <p-inputnumber
+                      [(ngModel)]="item.price"
+                      mode="decimal"
+                      [minFractionDigits]="2"
+                      [maxFractionDigits]="2"
+                      [min]="0"
+                      prefix="₱ "
+                      size="small"
+                      inputStyleClass="priceInput"
+                      [invalid]="isPriceInvalid(item)"
+                    />
+                    @if (isPriceInvalid(item)) {
+                      <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Invalid </span>
+                    }
+                  </div>
                 </td>
                 <td class="colTotalPrice">
                   <span class="viewValue itemTotalPrice">₱{{ ((item.amount || 0) * (item.price || 0)) | number: '1.2-2' }}</span>
@@ -170,6 +185,7 @@
           <div class="detailRow">
             <span class="detailLabel">
               {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference Name:' }}
+              <span class="required">*</span>
             </span>
             <div class="field-wrap">
               <input
@@ -186,7 +202,7 @@
           </div>
 
           <div class="detailRow">
-            <span class="detailLabel">Confirmed Delivery Date:</span>
+            <span class="detailLabel">Confirmed Delivery Date: <span class="required">*</span></span>
             <div class="field-wrap">
               <p-datepicker
                 [(ngModel)]="expectedArrivalDate"
@@ -203,10 +219,8 @@
             </div>
           </div>
 
-
-
           <div class="detailRow">
-            <span class="detailLabel">Expected Pallets:</span>
+            <span class="detailLabel">Expected Pallets: <span class="required">*</span></span>
             <div class="field-wrap">
               <p-inputnumber
                 [(ngModel)]="expectedPallets"
@@ -297,7 +311,7 @@
       <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
       @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
         <p-button
-          label="Create Purchase Order"
+          label="Confirm"
           severity="primary"
           icon="pi pi-check"
           (onClick)="onConfirm()"

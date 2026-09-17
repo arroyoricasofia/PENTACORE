@@ -24,32 +24,69 @@ function getLogoDataUri(): string {
   return cachedLogoDataUri
 }
 
+function getUserRole(user?: any): string {
+  if (!user) return ''
+  if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+    return user.roles
+      .map((r: any) => r.roleName || r.name || r.slug || '')
+      .filter(Boolean)
+      .join(', ')
+  }
+  if (user.userType) {
+    return String(user.userType).replace(/_/g, ' ')
+  }
+  return ''
+}
+
 export function generateDeliveryReceiptHtml(
   release: ReleaseForm,
   preparedByName?: string,
   checkByName?: string,
-  salesManagerName?: string
+  salesManagerName?: string,
+  preparedByRole?: string,
+  checkByRole?: string
 ): string {
-  const preparedBy = preparedByName?.trim().toUpperCase() || ''
-  const checkBy = checkByName?.trim().toUpperCase() || ''
+  const preparedBy =
+    preparedByName?.trim().toUpperCase() ||
+    (release.releaser
+      ? `${release.releaser.firstName} ${release.releaser.lastName}`.trim().toUpperCase()
+      : '')
+  const checkBy =
+    checkByName?.trim().toUpperCase() ||
+    (release.checker
+      ? `${release.checker.firstName} ${release.checker.lastName}`.trim().toUpperCase()
+      : '')
+  const preparedRole =
+    preparedByRole?.trim().toUpperCase() || getUserRole(release.releaser).trim().toUpperCase()
+  const checkRole =
+    checkByRole?.trim().toUpperCase() || getUserRole(release.checker).trim().toUpperCase()
   const salesManager = salesManagerName?.trim().toUpperCase() || 'ONLINE ORDER'
   const logoDataUri = getLogoDataUri()
 
   const order = release.customerOrder
-  const customer = order.customer
+  const invOrder = release.inventoryOrder
+  const customer = order?.customer
   const profile = customer?.customerProfile
 
   const companyName = profile?.companyName?.toUpperCase() || ''
   const clientName = customer
     ? `${customer.firstName} ${customer.lastName}`.trim().toUpperCase()
-    : 'GUEST CUSTOMER'
-  const phone = order.customerPhone || ''
-  const address = order.shippingAddress || ''
+    : invOrder
+      ? `TRANSFER TO: ${invOrder.warehouse?.name || 'DESTINATION WAREHOUSE'}`.toUpperCase()
+      : 'GUEST CUSTOMER'
+  const phone = order?.customerPhone || ''
+  const address =
+    order?.shippingAddress ||
+    invOrder?.warehouse?.address?.addressLine ||
+    invOrder?.warehouse?.name ||
+    ''
   const dateStr = release.createdAt
     ? DateTime.fromISO(release.createdAt.toString()).toFormat('dd-MMM-yy').toUpperCase()
     : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
 
-  const trackingId = order.trackingIdNumber || `ORD-${order.trackingIdNumber}`
+  const trackingId = order?.trackingIdNumber
+    ? order.trackingIdNumber || `ORD-${order.trackingIdNumber}`
+    : invOrder?.name || (invOrder?.id ? `TO-${invOrder.id}` : 'N/A')
 
   const releaseItems = release.items || []
 
@@ -63,14 +100,19 @@ export function generateDeliveryReceiptHtml(
 
   const itemRowsHtml = releaseItems
     .map((releaseItem, idx) => {
-      const orderItem = (releaseItem as any).orderItem
+      const orderItem = (releaseItem as any).orderItem || (releaseItem as any).inventoryOrderItem
       const name = orderItem?.variation?.name || 'N/A'
-      const measurement = orderItem?.variation?.product?.category?.measurement || 'pcs'
+      const measurement =
+        orderItem?.variation?.product?.category?.measurement ||
+        orderItem?.variation?.product?.measurement ||
+        'pcs'
 
       const qty = releaseItem.quantity || 0
-      const unitPrice = Number.parseFloat(orderItem?.unitPrice || '0')
+      const unitPrice = Number.parseFloat(
+        orderItem?.unitPrice || orderItem?.variation?.buyingPrice || '0'
+      )
 
-      const orderedQty = orderItem?.quantity || 1
+      const orderedQty = orderItem?.quantity || orderItem?.expectedAmount || 1
       const orderDiscountTotal = Number.parseFloat(orderItem?.discountTotal || '0')
       const discountPerUnit = orderedQty > 0 ? orderDiscountTotal / orderedQty : 0
 
@@ -308,6 +350,7 @@ export function generateDeliveryReceiptHtml(
     .sig-block { width: 30%; }
     .sig-name  { font-weight: bold; color: var(--brand-dark); min-height: 25px; margin-bottom: 2px; font-size: 10px; display: flex; align-items: flex-end; justify-content: center; }
     .sig-label { font-weight: bold; font-size: 9px; border-top: 1px solid var(--line); padding-top: 4px; color: var(--muted); }
+    .sig-role  { font-size: 8.5px; color: var(--muted); margin-top: 2px; text-transform: uppercase; }
     .sig-blue  { color: var(--brand); }
   </style>
 </head>
@@ -383,11 +426,11 @@ export function generateDeliveryReceiptHtml(
 
   <div class="footer">
     <div class="sig-block">
-      <div class="sig-name">${checkBy}</div>
+      <div class="sig-name">${checkBy} - ${checkRole}</div>
       <div class="sig-label">Check by</div>
     </div>
     <div class="sig-block">
-      <div class="sig-name sig-blue">${preparedBy}</div>
+      <div class="sig-name sig-blue">${preparedBy} - ${preparedRole}</div>
       <div class="sig-label">Prepared by</div>
     </div>
     <div class="sig-block">

@@ -20,13 +20,20 @@ import {
   SupplyType,
   WarehouseScope,
   FileResourceType,
+  DeliveryStatus,
+  CustomerOrderReleaseStatus,
+  PurchaseRequisitionStatus,
 } from '@pentacore/models'
 import { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import logger from '@adonisjs/core/services/logger'
+import app from '@adonisjs/core/services/app'
 import User from '#models/user'
 import File from '#models/file'
 import db from '@adonisjs/lucid/services/db'
 import InventoryOrder from '#models/inventory_order'
+import PurchaseRequisition from '#models/purchase_requisition'
+import ReleaseForm from '#models/release_form'
+import Delivery from '#models/delivery'
 import Variation from '#models/variation'
 import DiscrepancyReport from '#models/discrepancy_report'
 import DiscrepancyReportItem from '#models/discrepancy_report_item'
@@ -346,6 +353,47 @@ export default class InventoryOrdersService {
 
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
     const oldValues = order.toJSON()
+
+    if (order.status === InventoryOrderStatus.COMPLETED) {
+      throw new Exception('Order has already been completed and finalized', { status: 400 })
+    }
+
+    if (order.type === InventoryOrderType.TRANSFER) {
+      if (order.status !== InventoryOrderStatus.SHIPPED) {
+        throw new Exception(
+          'Transfer order has not been dispatched from the origin warehouse. Receiving cannot be initiated until the shipment is in transit.',
+          { status: 400 }
+        )
+      }
+
+      const activeRelease = await ReleaseForm.query()
+        .where('inventory_order_id', order.id)
+        .whereNot('status', CustomerOrderReleaseStatus.CANCELLED)
+        .first()
+
+      if (!activeRelease) {
+        throw new Exception(
+          'Transfer order must be released and shipped from the origin warehouse before receiving can be confirmed',
+          { status: 400 }
+        )
+      }
+
+      const activeDelivery = await Delivery.query()
+        .where('release_id', activeRelease.id)
+        .whereNot('status', DeliveryStatus.CANCELLED)
+        .first()
+
+      if (
+        !activeDelivery ||
+        (activeDelivery.status !== DeliveryStatus.IN_TRANSIT &&
+          activeDelivery.status !== DeliveryStatus.DELIVERED)
+      ) {
+        throw new Exception(
+          'Transfer order shipment is not yet in transit. Receiving cannot be initiated until the origin warehouse has dispatched the shipment.',
+          { status: 400 }
+        )
+      }
+    }
     try {
       if (order.type === InventoryOrderType.PURCHASE) {
         await order.load('purchaseOrder')
@@ -607,6 +655,48 @@ export default class InventoryOrdersService {
       }
       await order.save()
 
+      if (order.type === InventoryOrderType.PURCHASE) {
+        await order.load('purchaseOrder')
+        if (order.purchaseOrder?.purchaseRequisitionId) {
+          const requisition = await PurchaseRequisition.find(
+            order.purchaseOrder.purchaseRequisitionId,
+            { client: trx }
+          )
+          if (requisition) {
+            requisition.status = PurchaseRequisitionStatus.RECEIVED
+            requisition.useTransaction(trx)
+            await requisition.save()
+            logger.info('Linked purchase requisition marked as received', {
+              purchaseRequisitionId: requisition.id,
+              inventoryOrderId: order.id,
+            })
+          }
+        }
+      }
+
+      // Automatically confirm any in-transit deliveries and complete release forms for transfer orders
+      if (order.type === InventoryOrderType.TRANSFER) {
+        await order.load('warehouse')
+        const releaseForms = await ReleaseForm.query({ client: trx })
+          .where('inventory_order_id', order.id)
+          .preload('deliveries')
+
+        for (const rf of releaseForms) {
+          if (rf.status === CustomerOrderReleaseStatus.CANCELLED) continue
+          for (const del of rf.deliveries || []) {
+            if (del.status === DeliveryStatus.IN_TRANSIT) {
+              del.status = DeliveryStatus.DELIVERED
+              del.note = `Confirmed upon receipt at ${order.warehouse?.name || 'destination warehouse'}`
+              del.useTransaction(trx)
+              await del.save()
+            }
+          }
+          rf.status = CustomerOrderReleaseStatus.COMPLETED
+          rf.useTransaction(trx)
+          await rf.save()
+        }
+      }
+
       if (attachmentIds && attachmentIds.length > 0) {
         await this.filesService.associateFiles(attachmentIds, order.id, userId)
       }
@@ -739,8 +829,25 @@ export default class InventoryOrdersService {
     logger.info(`Deleting inventory order with ID: ${inventoryOrderId}`)
     const order = await InventoryOrder.findOrFail(inventoryOrderId)
 
-    if (order.status === InventoryOrderStatus.COMPLETED) {
-      throw new Error('Cannot delete a completed inventory order')
+    if (
+      order.status === InventoryOrderStatus.COMPLETED ||
+      order.status === InventoryOrderStatus.SHIPPED ||
+      order.status === InventoryOrderStatus.RECEIVED
+    ) {
+      throw new Exception(`Cannot delete an inventory order in ${order.status} status`, {
+        status: 400,
+      })
+    }
+
+    const activeReleaseForm = await ReleaseForm.query()
+      .where('inventory_order_id', order.id)
+      .whereNot('status', CustomerOrderReleaseStatus.CANCELLED)
+      .first()
+    if (activeReleaseForm) {
+      throw new Exception(
+        'Cannot delete transfer order with active release forms. Cancel or return shipments first.',
+        { status: 400 }
+      )
     }
 
     const trx = await db.transaction()
@@ -773,6 +880,25 @@ export default class InventoryOrdersService {
             requestedUnreserve: item.expectedAmount,
             actualUnreserved: unreserved,
           })
+        }
+      }
+
+      if (order.type === InventoryOrderType.PURCHASE) {
+        await order.load('purchaseOrder')
+        if (order.purchaseOrder?.purchaseRequisitionId) {
+          const requisition = await PurchaseRequisition.find(
+            order.purchaseOrder.purchaseRequisitionId,
+            { client: trx }
+          )
+          if (requisition && requisition.status === PurchaseRequisitionStatus.ORDERED) {
+            requisition.status = PurchaseRequisitionStatus.PENDING
+            requisition.useTransaction(trx)
+            await requisition.save()
+            logger.info('Reverted purchase requisition status to pending after order deletion', {
+              purchaseRequisitionId: requisition.id,
+              inventoryOrderId: order.id,
+            })
+          }
         }
       }
 
@@ -1086,28 +1212,65 @@ export default class InventoryOrdersService {
       // 2. Origin warehouse stock decreases (if TRANSFER)
       if (order.type === InventoryOrderType.TRANSFER && order.transferOrder) {
         const fromWarehouseId = order.transferOrder.fromWarehouseId
-        for (const item of order.items) {
-          // Unreserve expected amount from origin
-          await this.stocks.unreserveStock(
-            fromWarehouseId,
-            item.variationId,
-            item.expectedAmount,
-            trx
-          )
+        const releaseForms = await ReleaseForm.query({ client: trx })
+          .where('inventory_order_id', order.id)
+          .whereNot('status', CustomerOrderReleaseStatus.CANCELLED)
+          .preload('items')
 
-          // Deduct total received amount from origin
-          const totalReceived = item.received || 0
-          if (totalReceived > 0) {
-            await this.stocks.updateStock(
+        const hasReleaseForms = releaseForms.length > 0
+
+        // If transfer order was processed through releasing, origin stock was already
+        // unreserved and deducted upon dispatch. Only execute fallback deduction if no releases exist.
+        if (!hasReleaseForms) {
+          for (const item of order.items) {
+            // Unreserve expected amount from origin
+            await this.stocks.unreserveStock(
               fromWarehouseId,
               item.variationId,
-              -totalReceived,
-              item.supply,
-              StockMovementTransaction.TRANSFER,
-              StockMovementReference.TransferOrder,
-              order.name || `TO-${String(order.transferOrder.id).padStart(6, '0')}`,
+              item.expectedAmount,
               trx
             )
+
+            // Deduct total received amount from origin
+            const totalReceived = item.received || 0
+            if (totalReceived > 0) {
+              await this.stocks.updateStock(
+                fromWarehouseId,
+                item.variationId,
+                -totalReceived,
+                item.supply,
+                StockMovementTransaction.TRANSFER,
+                StockMovementReference.TransferOrder,
+                order.name || `TO-${String(order.transferOrder.id).padStart(6, '0')}`,
+                trx
+              )
+            }
+          }
+        } else {
+          // If releases were made, unreserve any remaining unreleased portion of expected stock
+          // so origin warehouse reservations are completely cleared upon finalization.
+          const totalReleasedByItemId = new Map<number, number>()
+          for (const rf of releaseForms) {
+            for (const ri of rf.items || []) {
+              if (ri.inventoryOrderItemId) {
+                const cur = totalReleasedByItemId.get(ri.inventoryOrderItemId) ?? 0
+                totalReleasedByItemId.set(ri.inventoryOrderItemId, cur + ri.quantity)
+              }
+            }
+          }
+
+          for (const item of order.items) {
+            const releasedQty = totalReleasedByItemId.get(item.id) ?? 0
+            const unreleasedReserved = Math.max(0, item.expectedAmount - releasedQty)
+            if (unreleasedReserved > 0) {
+              await this.stocks.unreserveStock(
+                fromWarehouseId,
+                item.variationId,
+                unreleasedReserved,
+                trx,
+                { allowPartial: true }
+              )
+            }
           }
         }
       }
@@ -1157,11 +1320,54 @@ export default class InventoryOrdersService {
       order.useTransaction(trx).status = InventoryOrderStatus.COMPLETED
       await order.save()
 
+      let finalizedRequisitionId: string | null = null
+      if (order.type === InventoryOrderType.PURCHASE) {
+        if (!order.purchaseOrder) {
+          await order.load('purchaseOrder')
+        }
+        if (order.purchaseOrder?.purchaseRequisitionId) {
+          finalizedRequisitionId = order.purchaseOrder.purchaseRequisitionId
+          const requisition = await PurchaseRequisition.find(finalizedRequisitionId, {
+            client: trx,
+          })
+          if (requisition) {
+            requisition.status = PurchaseRequisitionStatus.COMPLETED
+            requisition.useTransaction(trx)
+            await requisition.save()
+            logger.info('Linked purchase requisition marked as completed', {
+              purchaseRequisitionId: requisition.id,
+              inventoryOrderId: order.id,
+            })
+          }
+        }
+      }
+
       await trx.commit()
       logger.info('Inventory order finalized successfully', {
         inventoryOrderId,
         durationMs: Date.now() - startedAt,
       })
+
+      if (finalizedRequisitionId) {
+        import('#services/purchase_requisitions_service')
+          .then(({ default: PurchaseRequisitionsService }) => {
+            app.container.make(PurchaseRequisitionsService).then((prService) => {
+              prService.generateReceiptPdf(finalizedRequisitionId!).catch((err) => {
+                logger.error(
+                  'Failed to pre-generate transaction receipt PDF for requisition %s',
+                  finalizedRequisitionId,
+                  err
+                )
+              })
+            })
+          })
+          .catch((err) => {
+            logger.error(
+              'Failed to load PurchaseRequisitionsService for receipt pre-generation',
+              err
+            )
+          })
+      }
 
       if (actor) {
         await this.audit.log(actor, {

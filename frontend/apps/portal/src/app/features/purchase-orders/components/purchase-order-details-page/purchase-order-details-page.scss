@@ -32,6 +32,7 @@
 
 .infoCard,
 .proformaCard,
+.receivingCard,
 .trackingCard,
 .section {
   padding: 1rem 1.25rem;
@@ -39,6 +40,7 @@
 
 .infoCard,
 .proformaCard,
+.receivingCard,
 .trackingCard {
   display: flex;
   flex-direction: column;
@@ -95,6 +97,13 @@
   border-radius: 6px;
   font-size: 0.82rem;
   font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+
+  &:hover {
+    background: #dbeafe;
+    border-color: #93c5fd;
+  }
 }
 
 .noteText {
@@ -145,14 +154,80 @@
   color: #92400e;
 }
 
+.statusOrdered {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.statusReceived {
+  background: #f5f3ff;
+  color: #6d28d9;
+}
+
 .statusCompleted {
-  background: #dbeafe;
-  color: #1e3a8a;
+  background: #dcfce7;
+  color: #15803d;
 }
 
 .statusCancelled {
   background: #fee2e2;
   color: #991b1b;
+}
+
+.statusFull {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.statusShortage,
+.statusDamaged {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.statusOverage {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.statusVerified {
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.cardHeaderRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  .cardTitle {
+    margin-bottom: 0;
+  }
+}
+
+.receivingLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: #2563eb;
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+    color: #1d4ed8;
+  }
+}
+
+.discrepancyBadge {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.76rem;
+  font-weight: 600;
 }
 
 .detailsGrid {
@@ -351,8 +426,9 @@
 }
 
 .colAmount,
-.colConfirmed {
-  width: 14%;
+.colConfirmed,
+.colReceived,
+.colDiscrepancy {
   text-align: center;
 }
 

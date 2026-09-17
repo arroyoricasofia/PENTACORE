@@ -800,6 +800,36 @@ export class CustomerSocialSchema extends BaseModel {
   declare userId: string | null
 }
 
+export class DeliverySchema extends BaseModel {
+  static $columns = [
+    'courier',
+    'createdAt',
+    'id',
+    'note',
+    'plate',
+    'releaseId',
+    'status',
+    'updatedAt',
+  ] as const
+  $columns = DeliverySchema.$columns
+  @column()
+  declare courier: string | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare note: string | null
+  @column()
+  declare plate: string | null
+  @column()
+  declare releaseId: string
+  @column()
+  declare status: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
 export class DiscrepancyReportItemSchema extends BaseModel {
   static $columns = [
     'createdAt',
@@ -1378,12 +1408,14 @@ export class OAuthProviderSchema extends BaseModel {
 }
 
 export class OrderStatusHistorySchema extends BaseModel {
-  static $columns = ['createdAt', 'id', 'orderId', 'status'] as const
+  static $columns = ['createdAt', 'id', 'notes', 'orderId', 'status'] as const
   $columns = OrderStatusHistorySchema.$columns
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare notes: string | null
   @column()
   declare orderId: string
   @column()
@@ -2055,6 +2087,7 @@ export class ReleaseFormSchema extends BaseModel {
     'checkedBy',
     'createdAt',
     'id',
+    'inventoryOrderId',
     'notes',
     'orderId',
     'releaseName',
@@ -2070,6 +2103,8 @@ export class ReleaseFormSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
   declare id: string
+  @column()
+  declare inventoryOrderId: string | null
   @column()
   declare notes: string | null
   @column()
@@ -2087,12 +2122,20 @@ export class ReleaseFormSchema extends BaseModel {
 }
 
 export class ReleaseItemSchema extends BaseModel {
-  static $columns = ['id', 'orderItemId', 'quantity', 'releaseFormId'] as const
+  static $columns = [
+    'id',
+    'inventoryOrderItemId',
+    'orderItemId',
+    'quantity',
+    'releaseFormId',
+  ] as const
   $columns = ReleaseItemSchema.$columns
   @column({ isPrimary: true })
   declare id: number
   @column()
-  declare orderItemId: number
+  declare inventoryOrderItemId: number | null
+  @column()
+  declare orderItemId: number | null
   @column()
   declare quantity: number
   @column()

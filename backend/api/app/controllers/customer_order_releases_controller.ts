@@ -4,12 +4,19 @@ import { CustomerOrderReleasesService } from '#services/customer_order_releases_
 import {
   CustomerOrderReleaseIndexSchema,
   CreateCustomerOrderReleaseRequestSchema,
+  ConfirmDeliveryRequestSchema,
+  UpdateDeliveryWhereaboutsRequestSchema,
+  CancelDeliveryTransitRequestSchema,
+  RedispatchDeliveryRequestSchema,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { WarehouseReleaseQueueDto, FileResourceType, FileType } from '@pentacore/models'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction } from '@pentacore/models'
 import { FilesService } from '#services/files_service'
+import CustomerOrder from '#models/customer_order'
+import InventoryOrder from '#models/inventory_order'
+import Delivery from '#models/delivery'
 
 @inject()
 export default class CustomerOrderReleasesController {
@@ -148,7 +155,6 @@ export default class CustomerOrderReleasesController {
       )
     }
 
-    const evidenceFileIds: string[] = []
     for (const file of evidenceFiles) {
       if (!file.isValid) continue
 
@@ -162,16 +168,23 @@ export default class CustomerOrderReleasesController {
           `${fileType === FileType.VIDEO ? 'Video' : 'Image'} file exceeds the ${maxSizeMb}MB limit.`
         )
       }
-
-      const uploadedFile = await this.filesService.uploadMultipart(file, {
-        resourceType: FileResourceType.RELEASE_FORM,
-        resourceId: null,
-        fileType,
-        uploadedBy: user.id,
-        folder: 'release-forms',
-      })
-      evidenceFileIds.push(uploadedFile.id)
     }
+
+    const validFiles = evidenceFiles.filter((f) => f.isValid)
+    const uploadedFiles = await Promise.all(
+      validFiles.map((file) => {
+        const ext = (file.extname ?? '').toLowerCase()
+        const fileType = VIDEO_EXTS.has(ext) ? FileType.VIDEO : FileType.IMAGE
+        return this.filesService.uploadMultipart(file, {
+          resourceType: FileResourceType.RELEASE_FORM,
+          resourceId: null,
+          fileType,
+          uploadedBy: user.id,
+          folder: 'release-forms',
+        })
+      })
+    )
+    const evidenceFileIds = uploadedFiles.map((f) => f.id)
 
     const releaseForm = await this.customerOrderReleases.createReleaseForm(
       { ...validateRequest.data, evidenceFileIds },
@@ -326,5 +339,238 @@ export default class CustomerOrderReleasesController {
 
     const staff = await this.customerOrderReleases.getEligibleCheckers(validateId.data)
     return response.ok({ data: staff })
+  }
+
+  async uploadDeliveryProof({ logger, request, response, auth, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    logger.trace('CustomerOrderReleasesController uploadDeliveryProof called')
+
+    const file = request.file('file', {
+      size: '25mb',
+      extnames: ['jpg', 'jpeg', 'png', 'webp', 'mp4', 'mov', 'webm'],
+    })
+
+    if (!file) {
+      return response.badRequest({ message: 'File is required' })
+    }
+
+    if (!file.isValid) {
+      return response.badRequest({ message: file.errors })
+    }
+
+    try {
+      const uploadedFile = await this.filesService.uploadMultipart(file, {
+        resourceType: FileResourceType.DELIVERY_RECEIPT,
+        resourceId: null,
+        uploadedBy: auth.user!.id,
+      })
+      return response.created({ url: uploadedFile.url, fileId: uploadedFile.id })
+    } catch (error) {
+      logger.error('Failed to upload delivery proof file', { error })
+      return response.internalServerError({ message: 'Unable to upload delivery proof file' })
+    }
+  }
+
+  async confirmDelivery({ logger, params, request, auth, response, bouncer }: HttpContext) {
+    const orderId = params.id
+    logger.trace('Confirming delivery for order %s', orderId)
+
+    const order = await CustomerOrder.query().where('id', orderId).select('warehouse_id').first()
+    let warehouseId = order?.warehouseId
+    if (!warehouseId) {
+      const invOrder = await InventoryOrder.query()
+        .where('id', orderId)
+        .select('warehouse_id')
+        .first()
+      warehouseId = invOrder?.warehouseId
+    }
+
+    if (warehouseId) {
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('warehouseAction', warehouseId, PermissionAction.RELEASING_MANAGE)
+    } else {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    }
+
+    const payload = request.body()
+    const validateRequest = ConfirmDeliveryRequestSchema.safeParse(payload)
+    if (!validateRequest.success) {
+      logger.warn('Invalid confirm delivery request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const user = auth.user!
+    const evidenceFileIds = [
+      ...(validateRequest.data.evidenceFileIds ?? []),
+      ...(validateRequest.data.imageFileIds ?? []),
+    ]
+
+    const updatedOrder = await this.customerOrderReleases.confirmDelivery(
+      orderId,
+      { ...validateRequest.data, evidenceFileIds },
+      user
+    )
+
+    return response.ok(updatedOrder)
+  }
+
+  async updateWhereabouts({ logger, params, request, auth, response, bouncer }: HttpContext) {
+    const deliveryId = Number(params.id)
+    if (Number.isNaN(deliveryId)) {
+      return response.badRequest('Invalid delivery ID parameter')
+    }
+
+    logger.trace('Updating whereabouts for delivery %d', deliveryId)
+
+    const deliveryRecord = await Delivery.query()
+      .where('id', deliveryId)
+      .preload('releaseForm', (rf) => rf.preload('customerOrder'))
+      .first()
+
+    const warehouseId =
+      deliveryRecord?.releaseForm?.warehouseId ||
+      deliveryRecord?.releaseForm?.customerOrder?.warehouseId
+
+    if (warehouseId) {
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('warehouseAction', warehouseId, PermissionAction.RELEASING_MANAGE)
+    } else {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    }
+
+    const validateRequest = UpdateDeliveryWhereaboutsRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid update whereabouts request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const user = auth.user!
+    const delivery = await this.customerOrderReleases.updateWhereabouts(
+      deliveryId,
+      validateRequest.data,
+      user
+    )
+
+    return response.ok(delivery)
+  }
+
+  async cancelTransit({ logger, params, request, auth, response, bouncer }: HttpContext) {
+    const deliveryId = Number(params.id)
+    if (Number.isNaN(deliveryId)) {
+      return response.badRequest('Invalid delivery ID parameter')
+    }
+
+    logger.trace('Cancelling transit for delivery %d', deliveryId)
+
+    const deliveryRecord = await Delivery.query()
+      .where('id', deliveryId)
+      .preload('releaseForm', (rf) => rf.preload('customerOrder'))
+      .first()
+
+    const warehouseId =
+      deliveryRecord?.releaseForm?.warehouseId ||
+      deliveryRecord?.releaseForm?.customerOrder?.warehouseId
+
+    if (warehouseId) {
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('warehouseAction', warehouseId, PermissionAction.RELEASING_MANAGE)
+    } else {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    }
+
+    const validateRequest = CancelDeliveryTransitRequestSchema.safeParse(request.body())
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid cancel delivery transit request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const user = auth.user!
+    const updatedOrder = await this.customerOrderReleases.cancelDeliveryTransit(
+      deliveryId,
+      validateRequest.data,
+      user
+    )
+
+    return response.ok(updatedOrder)
+  }
+
+  async redispatchDelivery({ logger, params, request, auth, response, bouncer }: HttpContext) {
+    const deliveryId = Number(params.id)
+    if (Number.isNaN(deliveryId)) {
+      return response.badRequest('Invalid delivery ID parameter')
+    }
+
+    logger.trace('Re-dispatching delivery %d', deliveryId)
+
+    const deliveryRecord = await Delivery.query()
+      .where('id', deliveryId)
+      .preload('releaseForm', (rf) => rf.preload('customerOrder'))
+      .first()
+
+    const warehouseId =
+      deliveryRecord?.releaseForm?.warehouseId ||
+      deliveryRecord?.releaseForm?.customerOrder?.warehouseId
+
+    if (warehouseId) {
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('warehouseAction', warehouseId, PermissionAction.RELEASING_MANAGE)
+    } else {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    }
+
+    const validateRequest = RedispatchDeliveryRequestSchema.safeParse(request.body() || {})
+    if (!validateRequest.success) {
+      logger.warn('Invalid redispatch delivery request', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const user = auth.user!
+    const updatedOrder = await this.customerOrderReleases.redispatchDelivery(
+      deliveryId,
+      validateRequest.data,
+      user
+    )
+
+    return response.ok(updatedOrder)
+  }
+
+  async returnToWarehouse({ logger, params, auth, response, bouncer }: HttpContext) {
+    const deliveryId = Number(params.id)
+    if (Number.isNaN(deliveryId)) {
+      return response.badRequest('Invalid delivery ID parameter')
+    }
+
+    logger.trace('Returning delivery %d items to warehouse', deliveryId)
+
+    const deliveryRecord = await Delivery.query()
+      .where('id', deliveryId)
+      .preload('releaseForm', (rf) => rf.preload('customerOrder'))
+      .first()
+
+    const warehouseId =
+      deliveryRecord?.releaseForm?.warehouseId ||
+      deliveryRecord?.releaseForm?.customerOrder?.warehouseId
+
+    if (warehouseId) {
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('warehouseAction', warehouseId, PermissionAction.RELEASING_MANAGE)
+    } else {
+      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RELEASING_MANAGE)
+    }
+
+    const user = auth.user!
+    const updatedOrder = await this.customerOrderReleases.returnDeliveryToWarehouse(
+      deliveryId,
+      user
+    )
+
+    return response.ok(updatedOrder)
   }
 }

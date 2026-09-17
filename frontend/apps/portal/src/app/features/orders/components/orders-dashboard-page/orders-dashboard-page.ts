@@ -19,7 +19,7 @@ export interface AttentionItem {
   description: string;
   icon: string;
   badgeKey: string;
-  permission: PermissionAction;
+  permission: PermissionAction | PermissionAction[];
   routerLink: string;
   actionLabel: string;
   severity: 'danger' | 'warn' | 'info';
@@ -54,10 +54,10 @@ export class OrdersDashboardPage implements OnInit {
     {
       id: 'orders',
       label: 'Customer Orders',
-      description: 'Orders awaiting action (cancellations, awaiting stock, transit failures)',
+      description: 'Orders awaiting payment submission, resubmission, or fulfillment action',
       icon: 'pi pi-shopping-bag',
       badgeKey: 'store.orders',
-      permission: PermissionAction.ORDER_READ,
+      permission: [PermissionAction.ORDER_READ, PermissionAction.ORDER_UPDATE],
       routerLink: '/orders/list',
       actionLabel: 'View Orders',
       severity: 'warn',
@@ -65,10 +65,10 @@ export class OrdersDashboardPage implements OnInit {
     {
       id: 'payments',
       label: 'Payment Approvals',
-      description: 'Customer payment receipts pending review',
+      description: 'Customer payment receipts pending review and verification',
       icon: 'pi pi-verified',
       badgeKey: 'store.paymentApprovals',
-      permission: PermissionAction.PAYMENT_APPROVAL_MANAGE,
+      permission: [PermissionAction.PAYMENT_APPROVAL_MANAGE, PermissionAction.PAYMENT_APPROVAL_READ],
       routerLink: '/payment-approvals',
       actionLabel: 'Review Payments',
       severity: 'warn',
@@ -79,7 +79,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Return and refund requests pending staff action',
       icon: 'pi pi-comments',
       badgeKey: 'store.requests',
-      permission: PermissionAction.REFUND_READ,
+      permission: [PermissionAction.REFUND_READ, PermissionAction.REFUND_APPROVE, PermissionAction.REFUND_MANAGE],
       routerLink: '/requests',
       actionLabel: 'Review Requests',
       severity: 'warn',
@@ -90,7 +90,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Pending customer product discount approvals',
       icon: 'pi pi-tag',
       badgeKey: 'store.customers',
-      permission: PermissionAction.CUSTOMER_DISCOUNT_APPROVE,
+      permission: [PermissionAction.CUSTOMER_DISCOUNT_APPROVE, PermissionAction.CUSTOMER_DISCOUNT_MANAGE],
       routerLink: '/customers',
       actionLabel: 'Review Discounts',
       severity: 'info',
@@ -101,7 +101,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Orders ready for pickup or delivery and active release queues',
       icon: 'pi pi-clipboard',
       badgeKey: 'inventory.releasing',
-      permission: PermissionAction.RELEASING_READ,
+      permission: [PermissionAction.RELEASING_READ, PermissionAction.RELEASING_MANAGE],
       routerLink: '/releasing',
       actionLabel: 'View Releasing',
       severity: 'warn',
@@ -112,7 +112,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Vendor shipments pending check-in and confirmation',
       icon: 'pi pi-truck',
       badgeKey: 'inventory.receiving',
-      permission: PermissionAction.RECEIVING_READ,
+      permission: [PermissionAction.RECEIVING_READ, PermissionAction.RECEIVING_CONFIRM, PermissionAction.RECEIVING_MANAGE],
       routerLink: '/receiving',
       actionLabel: 'View Receiving',
       severity: 'info',
@@ -123,7 +123,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Pending purchase requisitions waiting to be finalized',
       icon: 'pi pi-objects-column',
       badgeKey: 'inventory.ordering',
-      permission: PermissionAction.PROCUREMENT_MANAGE,
+      permission: [PermissionAction.PROCUREMENT_MANAGE, PermissionAction.PROCUREMENT_READ],
       routerLink: '/purchase-orders',
       actionLabel: 'View Purchase Orders',
       severity: 'warn',
@@ -134,7 +134,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Inventory adjustments pending supervisor approval',
       icon: 'pi pi-arrows-alt',
       badgeKey: 'inventory.adjustments',
-      permission: PermissionAction.ADJUSTMENT_READ,
+      permission: [PermissionAction.ADJUSTMENT_READ, PermissionAction.ADJUSTMENT_APPROVE],
       routerLink: '/adjustments',
       actionLabel: 'Review Adjustments',
       severity: 'info',
@@ -145,7 +145,7 @@ export class OrdersDashboardPage implements OnInit {
       description: 'Physical count variances and discrepancy cases requiring action',
       icon: 'pi pi-exclamation-triangle',
       badgeKey: 'inventory.discrepancies',
-      permission: PermissionAction.DISCREPANCIES_READ,
+      permission: [PermissionAction.DISCREPANCIES_READ, PermissionAction.DISCREPANCIES_APPROVE],
       routerLink: '/discrepancies',
       actionLabel: 'View Discrepancies',
       severity: 'danger',
@@ -166,7 +166,10 @@ export class OrdersDashboardPage implements OnInit {
   selectedCategoryId = signal<string>('ALL');
 
   readonly authorizedItems = computed(() =>
-    this.ATTENTION_REGISTRY.filter(item => this.authService.hasPermission(item.permission))
+    this.ATTENTION_REGISTRY.filter(item => {
+      const perms = Array.isArray(item.permission) ? item.permission : [item.permission];
+      return perms.some(p => this.authService.hasPermission(p));
+    })
   );
 
   readonly itemsWithCounts = computed(() =>

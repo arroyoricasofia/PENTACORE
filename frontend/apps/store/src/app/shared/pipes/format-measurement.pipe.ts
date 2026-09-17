@@ -1,19 +1,35 @@
 import { Pipe, PipeTransform } from '@angular/core';
 
+export type MeasurementInput =
+  | string
+  | { name?: string; pluralName?: string; abbreviation?: string }
+  | null
+  | undefined;
+
 @Pipe({
   name: 'formatMeasurement',
   standalone: true,
 })
 export class FormatMeasurementPipe implements PipeTransform {
   transform(
-    unit: string | null | undefined,
+    unit: MeasurementInput,
     increment: number | string | null | undefined = 1,
     showNumber = true
   ): string {
-    if (!unit) return showNumber && Number(increment) > 1 ? `${Number(increment) || 1} ea` : 'ea';
+    const rawUnit =
+      typeof unit === 'string'
+        ? unit
+        : unit?.pluralName || unit?.name || unit?.abbreviation || '';
+
+    if (!rawUnit || typeof rawUnit !== 'string') {
+      return showNumber && Number(increment) > 1 ? `${Number(increment) || 1} ea` : 'ea';
+    }
 
     // Trim whitespace and replace underscores with spaces
-    const cleanUnit = unit.trim().replace(/_/g, ' ');
+    const cleanUnit = rawUnit.trim().replace(/_/g, ' ');
+    if (!cleanUnit) {
+      return showNumber && Number(increment) > 1 ? `${Number(increment) || 1} ea` : 'ea';
+    }
 
     // Coerce increment to a number, defaulting to 1
     const inc = Number(increment) || 1;

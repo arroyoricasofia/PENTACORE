@@ -360,6 +360,11 @@ $md: 768px;
     color: #c2410c;
     border: 1px solid #fed7aa;
   }
+  &.status-redispatch {
+    background: #ecfeff;
+    color: #0891b2;
+    border: 1px solid #a5f3fc;
+  }
   &.status-processing {
     background: var(--p-yellow-50);
     color: var(--p-yellow-300);
@@ -391,6 +396,10 @@ $md: 768px;
   &.dot-orange {
     background: #f97316;
     box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
+  }
+  &.dot-cyan {
+    background: #06b6d4;
+    box-shadow: 0 0 0 3px rgba(6, 182, 212, 0.2);
   }
   &.dot-yellow {
     background: #eab308;

@@ -122,7 +122,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle(`Confirm Purchase Order | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Confirm Purchase Request | ${this.brandThemeService.companyName()}`);
     this.requisitionId = this.route.snapshot.paramMap.get('id');
     this.loadWarehouses();
     if (this.requisitionId) {
@@ -406,13 +406,17 @@ export class PurchaseOrderConfirmPage implements OnInit {
     return this.submitted && (!item.amount || item.amount <= 0);
   }
 
+  isPriceInvalid(item: ConfirmItem): boolean {
+    return this.submitted && (item.price === null || item.price === undefined || item.price <= 0);
+  }
+
   get isFormValid(): boolean {
     return (
       !!this.proformaInvoiceNumber.trim() &&
       !!this.expectedArrivalDate &&
       !!this.selectedWarehouseId &&
       this.items.length > 0 &&
-      this.items.every(i => i.amount > 0)
+      this.items.every(i => i.amount > 0 && i.price !== null && i.price !== undefined && i.price > 0)
     );
   }
 
@@ -434,7 +438,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
         'This will create a new Purchase Order and mark this Requisition as completed. Continue?',
       header: 'Confirm Conversion',
       icon: 'pi pi-check-circle',
-      acceptLabel: 'Confirm Purchase Order',
+      acceptLabel: 'Confirm',
       rejectLabel: 'Cancel',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',

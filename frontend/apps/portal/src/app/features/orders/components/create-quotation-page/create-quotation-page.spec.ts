@@ -12,6 +12,7 @@ import { signal } from '@angular/core';
 import { ConfirmationService } from 'primeng/api';
 import { vi } from 'vitest';
 import {
+  CustomerOrder,
   CustomerProductDiscountStatus,
   GuestCustomerIndexResponse,
   SupplyType,
@@ -29,7 +30,7 @@ describe('CreateQuotationPage', () => {
       getAll: () => of([]),
     };
     const quotationsApiMock = {
-      store: () => of({ success: true }),
+      store: () => of({ data: { id: 'order-123' } } as unknown as { data: CustomerOrder }),
     };
     const authServiceMock = {
       currentUser: signal(null),
