@@ -1,12 +1,12 @@
 ---
 sidebar_position: 4
 title: Procurement Workflow
-description: End-to-end process from replenishment triggers and purchase requisitions through supplier confirmation, warehouse receiving, and live stock finalization
+description: End-to-end process from replenishment triggers and purchase requests through supplier confirmation, warehouse receiving, and live stock finalization
 ---
 
 # End-to-End Procurement Workflow
 
-Pentacore manages stock procurement through a structured, two-track workflow depending on the supplier type and procurement purpose. The system connects inventory monitoring, supplier partner management, purchase requisition drafting, warehouse receiving intake, and supervised stock finalization into a single traceable pipeline.
+Pentacore manages stock procurement through a structured, two-track workflow depending on the supplier type and procurement purpose. The system connects inventory monitoring, supplier partner management, purchase request drafting, warehouse receiving intake, and supervised stock finalization into a single traceable pipeline.
 
 ---
 
@@ -38,15 +38,15 @@ Before starting any procurement activity, the correct **Purchase Order Type** de
 
 ---
 
-### 2. Draft the Purchase Requisition
+### 2. Draft the Purchase request
 
 Navigate to **Procurement → Purchase Orders → Create Purchase Order**.
 
 1. Select the **Purchase Order Type** (`General Purchase` or `Backorder`).
 
 <figure>
-  <img src={require('../img/purchase-orders-page.png').default} alt="Purchase Requisitions and Orders tracking queue" />
-  <figcaption align="center"><i>Figure 1: Purchase Requisitions and Orders tracking queue.</i></figcaption>
+  <img src={require('../img/purchase-orders-page.png').default} alt="Purchase requests and Orders tracking queue" />
+  <figcaption align="center"><i>Figure 1: Purchase requests and Orders tracking queue.</i></figcaption>
 </figure>
 
 2. Select the **Supplier** — filtered automatically to vendors matching the selected PO type.
@@ -62,7 +62,7 @@ Navigate to **Procurement → Purchase Orders → Create Purchase Order**.
 6. Click **Add Items from Inventory / Supplier Stocks** to build the line items:
    - Specify the requested quantity and purchase price for each product variation.
    - **Backorder POs only:** Items with `0` committed supplier stock are disabled and cannot be ordered. Order amounts cannot exceed the vendor's committed quantity.
-7. Click **Submit** to create the Purchase Requisition with status **Pending**.
+7. Click **Submit** to create the Purchase request with status **Pending**.
 
 <figure>
   <img src={require('../img/create-purchase-order-2.png').default} alt="Specifying line item replenishment quantities and purchase pricing" />
@@ -75,37 +75,37 @@ For Backorder orders, always verify that the supplier's committed quantities (`S
 
 ---
 
-### 3. Review, Edit, or Cancel the Requisition
+### 3. Review, Edit, or Cancel the Request
 
-The requisition remains in **Pending** status until it is confirmed with the vendor or cancelled.
+The request remains in **Pending** status until it is confirmed with the vendor or cancelled.
 
-From **Procurement → Purchase Orders**, select the requisition to open its details page.
+From **Procurement → Purchase Orders**, select the request to open its details page.
 
 **Editing:**
 - Click **Edit** to modify the warehouse, supplier, delivery date, notes, or line item quantities and prices.
 - Items and amounts can be added or removed.
-- For Backorder requisitions, vendor commitments are re-verified in real time when editing.
+- For Backorder requests, vendor commitments are re-verified in real time when editing.
 - Click **Save Changes** to apply updates.
 
 **Cancelling:**
-- If the order is no longer needed or the vendor cannot fulfill the request, click **Cancel Requisition**.
+- If the order is no longer needed or the vendor cannot fulfill the request, click **Cancel request**.
 - Cancellation requires confirmation. This action is permanent and cannot be undone.
 
 **Downloading:**
-- Click **Download PDF** to generate and export a printable purchase requisition document for vendor review.
+- Click **Download PDF** to generate and export a printable purchase request document for vendor review.
 
 ---
 
 ### 4. Confirm with Vendor & Create Receiving Order
 
-Once the supplier has reviewed and responded with final terms, navigate to the requisition details and click **Confirm Purchase Order**.
+Once the supplier has reviewed and responded with final terms, navigate to the request details and click **Confirm Purchase Order**.
 
 Enter the following on the confirmation page:
 - **Proforma Invoice Number** (General Purchase) or **Order Reference Number** (Backorder): Mandatory vendor billing identifier.
 - **Expected Arrival Date:** Confirmed delivery date.
 - **Expected Pallets:** Estimated number of pallets.
 - **Attachment:** Upload the scanned vendor invoice or proforma document (optional).
-- **Actual Line Items:** Adjust quantities and prices to match what the vendor has formally confirmed for delivery. Items can be added, changed, or removed from what was originally requisitioned.
+- **Actual Line Items:** Adjust quantities and prices to match what the vendor has formally confirmed for delivery. Items can be added, changed, or removed from what was originally requested.
 
 <figure>
   <img src={require('../img/confirm-purchase-order-1.png').default} alt="Reviewing requested and confirmed line item quantities and pricing" />
@@ -115,7 +115,7 @@ Enter the following on the confirmation page:
 Click **Confirm Purchase Order** to finalize.
 
 What happens:
-- The Purchase Requisition status changes from **Pending** to **Completed**.
+- The Purchase Request status changes from **Pending** to the next stage
 - An official **Purchase Order** is generated and dispatched to the **Receiving** module automatically with status **Pending** (or **For Arrival** once shipped).
 
 <figure>

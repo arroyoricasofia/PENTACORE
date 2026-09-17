@@ -58,7 +58,7 @@ export default class PurchaseOrdersService {
 
     const requisition = await PurchaseRequisition.findOrFail(request.purchaseRequisitionId)
     if (requisition.status !== PurchaseRequisitionStatus.PENDING) {
-      throw new Exception('This purchase requisition has already been processed or cancelled.', {
+      throw new Exception('This purchase request has already been processed or cancelled.', {
         status: 400,
       })
     }

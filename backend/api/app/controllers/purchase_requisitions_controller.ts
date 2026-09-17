@@ -333,7 +333,7 @@ export default class PurchaseRequisitionsController {
       }
 
       return response.internalServerError({
-        message: 'Failed to generate purchase requisition PDF',
+        message: 'Failed to generate purchase request PDF',
         details: error instanceof Error ? error.message : String(error),
       })
     }

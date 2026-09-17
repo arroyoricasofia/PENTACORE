@@ -32,6 +32,40 @@ function formatCurrency(amount: number): string {
   })
 }
 
+function getUserRole(user?: any): string {
+  if (!user) return ''
+  if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
+    const roleNames = user.roles
+      .map((r: any) => r.roleName || r.name || r.slug || '')
+      .filter(Boolean)
+    if (roleNames.length > 0) {
+      return roleNames.join(', ')
+    }
+  }
+  if (user.userType) {
+    const typeStr = String(user.userType).toLowerCase()
+    if (typeStr === 'root') return 'Root Administrator'
+    if (typeStr === 'system_admin') return 'System Administrator'
+    if (typeStr === 'warehouse_supervisor') return 'Warehouse Supervisor'
+    if (typeStr === 'warehouse_checker') return 'Warehouse Checker'
+    if (typeStr === 'staff') return 'Warehouse Staff'
+    if (typeStr === 'employee') return 'Employee'
+    return String(user.userType).replace(/_/g, ' ')
+  }
+  return ''
+}
+
+function formatUserWithRole(user?: any, fallbackName = '', fallbackRole = ''): string {
+  if (!user) {
+    if (fallbackName && fallbackRole) return `${fallbackName} - ${fallbackRole}`
+    return fallbackName || fallbackRole || 'N/A'
+  }
+  const name = `${user.firstName || ''} ${user.lastName || ''}`.trim() || fallbackName
+  const role = getUserRole(user) || fallbackRole
+  if (name && role) return `${name} - ${role}`
+  return name || role || 'N/A'
+}
+
 export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequisition): string {
   const logoDataUri = getLogoDataUri()
   const purchaseOrder = requisition.purchaseOrder
@@ -108,8 +142,7 @@ export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequ
 
   // Discrepancy details block
   const discrepancyReports = inventoryOrder?.discrepancyReports || []
-  const hasDiscrepancies =
-    discrepancyReports.length > 0 || totalDamagedUnits > 0 || totalShortageUnits > 0
+  const hasDiscrepancies = discrepancyReports.length > 0
 
   const discrepancyHtml = hasDiscrepancies
     ? `
@@ -149,21 +182,27 @@ export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequ
     ? inventoryOrder.receivingStatus.toUpperCase()
     : 'VERIFIED'
 
-  const creatorName = requisition.creator
-    ? `${requisition.creator.firstName || ''} ${requisition.creator.lastName || ''}`.trim()
-    : 'Purchasing Staff'
+  const creatorDisplay = formatUserWithRole(
+    requisition.creator,
+    'Purchasing Staff',
+    'Purchasing Staff'
+  )
 
-  const confirmerName = inventoryOrder?.creator
-    ? `${inventoryOrder.creator.firstName || ''} ${inventoryOrder.creator.lastName || ''}`.trim()
-    : creatorName
+  const confirmerDisplay = formatUserWithRole(
+    inventoryOrder?.creator || requisition.creator,
+    'Purchasing Staff',
+    'Purchasing Staff'
+  )
 
-  const verifierName = inventoryOrder?.verifier
-    ? `${inventoryOrder.verifier.firstName || ''} ${inventoryOrder.verifier.lastName || ''}`.trim()
-    : 'Warehouse Supervisor'
+  const verifierDisplay = formatUserWithRole(
+    inventoryOrder?.verifier,
+    'Warehouse Supervisor',
+    'Warehouse Supervisor'
+  )
 
-  const staffNames = inventoryOrder?.staff?.length
-    ? inventoryOrder.staff.map((s) => `${s.firstName} ${s.lastName}`).join(', ')
-    : 'Dock Intake Team'
+  const staffDisplay = inventoryOrder?.staff?.length
+    ? inventoryOrder.staff.map((s) => formatUserWithRole(s, '', 'Warehouse Staff')).join(', ')
+    : 'Dock Intake Team - Warehouse Staff'
 
   return `
     <!DOCTYPE html>
@@ -471,8 +510,8 @@ export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequ
         <div class="header-brand">
           ${logoDataUri ? `<img src="${logoDataUri}" class="logo" alt="Logo" />` : ''}
           <div>
-            <h1 class="company-name">PENTACORE INDUSTRIAL TRADING</h1>
-            <div class="doc-tagline">Official Goods Receiving & Transaction Audit Receipt</div>
+            <h1 class="company-name">PENTACORE</h1>
+            <div class="doc-tagline">Supplies Construction Corporation • Goods Receiving & Transaction Audit Receipt</div>
           </div>
         </div>
         <div class="header-badge">
@@ -569,22 +608,22 @@ export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequ
       <div class="signatures-grid">
         <div class="sig-box">
           <div class="sig-role">Requisition Prepared By</div>
-          <div class="sig-name">${creatorName}</div>
+          <div class="sig-name">${creatorDisplay}</div>
           <div class="sig-date">${dateCreated}</div>
         </div>
         <div class="sig-box">
           <div class="sig-role">Proforma Invoice Confirmed By</div>
-          <div class="sig-name">${confirmerName}</div>
+          <div class="sig-name">${confirmerDisplay}</div>
           <div class="sig-date">${dateCreated}</div>
         </div>
         <div class="sig-box">
           <div class="sig-role">Dock Inspected & Counted By</div>
-          <div class="sig-name">${staffNames}</div>
+          <div class="sig-name">${staffDisplay}</div>
           <div class="sig-date">${dateReceived}</div>
         </div>
         <div class="sig-box">
           <div class="sig-role">Verified & Finalized (Supervisor)</div>
-          <div class="sig-name">${verifierName}</div>
+          <div class="sig-name">${verifierDisplay}</div>
           <div class="sig-date">${dateCompleted}</div>
         </div>
       </div>

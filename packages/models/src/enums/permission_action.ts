@@ -86,4 +86,8 @@ export enum PermissionAction {
     // Brand Management
     BRAND_READ = 'brand:read',
     BRAND_MANAGE = 'brand:manage',
+
+    SALES_AGENT_SALES_READ = 'sales_agents_sales:read',
+    DELIVERY_ZONES_MANAGE = 'delivery_zones:manage',
+    INVENTORY_REPORTS_CREATE = 'inventory_reports:create',
 }

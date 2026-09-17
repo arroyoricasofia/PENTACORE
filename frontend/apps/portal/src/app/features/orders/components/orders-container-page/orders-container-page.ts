@@ -16,3 +16,4 @@ export class OrdersContainerPage {
     { label: 'Delivery Settings', routePath: '/orders/delivery-fees', icon: 'pi pi-truck' },
   ];
 }
+

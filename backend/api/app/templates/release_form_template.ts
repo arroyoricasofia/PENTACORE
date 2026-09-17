@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DateTime } from 'luxon'
 import type ReleaseForm from '#models/release_form'
 
 let cachedLogoDataUri: string | null = null
@@ -79,8 +78,6 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
       : ''
     orderNumber = inventoryOrder.name || `TO-${inventoryOrder.id}`
   }
-
-  const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
 
   const encoderName = releaseForm.releaser
     ? `${releaseForm.releaser.firstName} ${releaseForm.releaser.lastName}`.trim().toUpperCase()
@@ -336,7 +333,6 @@ export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
            <div class="font-bold">${address}</div>
         </div>
         <div class="info-right">
-           <div class="order-date">${dateToday}</div>
            <div class="rf-number">RF# ${releaseForm.releaseName}</div>
            <div class="po-number">${orderNumber}</div>
         </div>

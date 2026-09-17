@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { DateTime } from 'luxon'
 import type PurchaseRequisition from '#models/purchase_requisition'
 
 let cachedLogoDataUri: string | null = null
@@ -29,7 +28,11 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
   const dateCreated = requisition.createdAt
     ? requisition.createdAt.toFormat('d-MMM-yy').toUpperCase()
     : ''
-  const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
+
+  const rawName = requisition.name || 'N/A'
+  const prNumber = requisition.name
+    ? `PR# ${rawName.replace(/^(PO-|PR-|PO#\s*|PR#\s*)/i, '')}`
+    : 'N/A'
 
   const itemsHtml = requisition.items
     .map(
@@ -58,8 +61,6 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
   `
     )
     .join('')
-
-  const totalUnits = requisition.items.reduce((sum, item) => sum + (item.amount ?? 0), 0)
 
   return `
     <!DOCTYPE html>
@@ -160,10 +161,11 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           color: var(--muted);
           margin-bottom: 2px;
         }
-        .po-number {
+        .pr-number {
           font-size: 15px;
           font-weight: bold;
           color: var(--brand-dark);
+          margin-top: 2px;
         }
         .system-tag {
           font-size: 10px;
@@ -223,11 +225,6 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           font-size: 11px;
           font-weight: bold;
         }
-        .totals-row td {
-          font-weight: bold;
-          border-top: 2px solid var(--brand);
-          background: var(--stripe);
-        }
         .footer {
           display: flex;
           justify-content: space-between;
@@ -262,7 +259,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
           <div class="tagline">Supplies Construction Corporation</div>
         </div>
         <div class="header-badge">
-          <span class="doc-type">PURCHASE ORDER</span>
+          <span class="doc-type">PURCHASE REQUEST</span>
         </div>
       </div>
 
@@ -270,10 +267,9 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         <div class="info-left">
            <div class="info-date">${dateCreated}</div>
            <div><strong style="font-size: 14px;">PENTACORE</strong></div>
+           <div class="pr-number">${prNumber}</div>
         </div>
         <div class="info-right">
-           <div class="info-date">${dateToday}</div>
-           <div class="po-number">PO# ${requisition.name || 'N/A'}</div>
            <div class="system-tag">Pentacore System</div>
         </div>
       </div>
@@ -301,12 +297,6 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         <tbody>
           ${itemsHtml}
           ${emptyRowsHtml}
-          <tr class="totals-row">
-            <td class="td-qty">${totalUnits}</td>
-            <td class="td-unit"></td>
-            <td class="td-sku"></td>
-            <td>TOTAL</td>
-          </tr>
         </tbody>
       </table>
 

@@ -13,6 +13,7 @@
     "name": "assistant administrator",
     "rank": 80,
     "permissions": [
+      "inventory_reports:create",
       "inventory:read",
       "inventory:update",
       "orders:read",
@@ -30,6 +31,7 @@
     "rank": 50,
     "permissions": [
       "inventory:read",
+      "inventory_reports:create",
       "inventory:update",
       "orders:read",
       "releasing:read",

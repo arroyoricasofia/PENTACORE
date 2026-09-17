@@ -17,6 +17,7 @@ interface MenuItem {
   isOpen?: boolean;
   isActive?: boolean;
   permission?: PermissionAction;
+  permissions?: PermissionAction[];
   roles?: UserType[];
   badgeKey?: string;
 }
@@ -153,7 +154,11 @@ export class Sidebar implements OnInit {
           icon: 'pi pi-fw pi-shopping-bag',
           routerLink: '/orders/list',
           exact: true,
-          permission: PermissionAction.ORDER_READ,
+          permissions: [
+            PermissionAction.ORDER_READ,
+            PermissionAction.SALES_AGENT_SALES_READ,
+            PermissionAction.DELIVERY_ZONES_MANAGE,
+          ],
           badgeKey: 'store.orders',
         },
         {
@@ -233,6 +238,13 @@ export class Sidebar implements OnInit {
     return items
       .filter(item => {
         if (item.permission && !this.auth.hasPermission(item.permission)) {
+          return false;
+        }
+        if (
+          item.permissions &&
+          item.permissions.length > 0 &&
+          !item.permissions.some(p => this.auth.hasPermission(p))
+        ) {
           return false;
         }
         if (item.roles && item.roles.length > 0) {

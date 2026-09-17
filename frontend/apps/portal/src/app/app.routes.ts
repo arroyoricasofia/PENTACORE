@@ -6,9 +6,9 @@ import { inject } from '@angular/core';
 import { AuthService } from './core/services/auth-service';
 import { authPagesGuard } from './core/guards/auth-pages-guard';
 import { PublicQueuePage } from './features/releasing/components/public-queue-page/public-queue-page';
-import { permissionGuard } from './core/guards/permission-guard';
 import { PermissionAction, UserType } from '@pentacore/models';
 import { roleGuard } from './core/guards/role-guard';
+import { permissionGuard } from './core/guards/permission-guard';
 
 export const routes: Routes = [
   {
@@ -269,3 +269,4 @@ export const routes: Routes = [
     component: NotFound,
   },
 ];
+

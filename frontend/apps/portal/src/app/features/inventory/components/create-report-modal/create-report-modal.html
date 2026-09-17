@@ -83,7 +83,8 @@
       <p-select
         id="reportWarehouse"
         [options]="availableWarehouses()"
-        [(ngModel)]="selectedWarehouseId"
+        [ngModel]="selectedWarehouseId"
+        (ngModelChange)="onWarehouseChange($event)"
         optionLabel="name"
         optionValue="id"
         placeholder="Select Warehouse"
@@ -91,6 +92,41 @@
         appendTo="body"
       />
     </div>
+
+    <!-- Warehouse Supervisor (Required for single warehouse PDF reports) -->
+    @if (selectedWarehouseId && selectedWarehouseId !== 'all') {
+      <div class="formGroup">
+        <label class="formLabel" for="reportSupervisor">
+          Warehouse Supervisor
+          @if (format === 'pdf') {
+            <span class="requiredAsterisk">*</span>
+          }
+        </label>
+        <p-select
+          id="reportSupervisor"
+          [options]="supervisorOptions()"
+          [(ngModel)]="selectedSupervisorId"
+          optionLabel="label"
+          optionValue="value"
+          placeholder="Select Warehouse Supervisor"
+          [filter]="true"
+          filterBy="label"
+          [loading]="isLoadingSupervisors()"
+          styleClass="w-full"
+          appendTo="body"
+        />
+        @if (format === 'pdf' && !selectedSupervisorId && !isLoadingSupervisors() && supervisorOptions().length > 0) {
+          <small class="supervisorValidationHint">
+            Please select a warehouse supervisor for the report sign-off.
+          </small>
+        }
+        @if (!isLoadingSupervisors() && supervisorOptions().length === 0) {
+          <small class="supervisorValidationHint">
+            No warehouse supervisors found for this warehouse.
+          </small>
+        }
+      </div>
+    }
 
     <!-- Movement Type Filter (Movements Report only) -->
     @if (reportType === 'movements') {
@@ -150,7 +186,7 @@
         label="Generate & Download"
         [icon]="format === 'pdf' ? 'pi pi-file-pdf' : 'pi pi-file-excel'"
         severity="primary"
-        [disabled]="!isDateRangeValid"
+        [disabled]="!isFormValid"
         (onClick)="onGenerate()"
       />
     </div>

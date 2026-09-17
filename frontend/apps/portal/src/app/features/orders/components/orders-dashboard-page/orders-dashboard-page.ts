@@ -120,7 +120,7 @@ export class OrdersDashboardPage implements OnInit {
     {
       id: 'ordering',
       label: 'Purchase Orders',
-      description: 'Pending purchase requisitions waiting to be finalized',
+      description: 'Pending purchase requests waiting to be finalized',
       icon: 'pi pi-objects-column',
       badgeKey: 'inventory.ordering',
       permission: [PermissionAction.PROCUREMENT_MANAGE, PermissionAction.PROCUREMENT_READ],

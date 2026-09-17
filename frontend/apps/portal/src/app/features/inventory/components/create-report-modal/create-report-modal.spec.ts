@@ -55,4 +55,28 @@ describe('CreateReportModal', () => {
     component.customStartDate = startDate;
     expect(component.minEndDate).toBe(startDate);
   });
+
+  it('should validate supervisor selection when format is PDF and a specific warehouse is selected', () => {
+    component.format = 'pdf';
+    component.selectedWarehouseId = 'all';
+    expect(component.isSupervisorValid).toBe(true);
+    expect(component.isFormValid).toBe(true);
+
+    component.selectedWarehouseId = 'wh-uuid-1';
+    component.selectedSupervisorId = null;
+    expect(component.isSupervisorValid).toBe(false);
+    expect(component.isFormValid).toBe(false);
+
+    component.selectedSupervisorId = 'user-supervisor-uuid';
+    expect(component.isSupervisorValid).toBe(true);
+    expect(component.isFormValid).toBe(true);
+  });
+
+  it('should not require supervisor selection when format is CSV even for a specific warehouse', () => {
+    component.format = 'csv';
+    component.selectedWarehouseId = 'wh-uuid-1';
+    component.selectedSupervisorId = null;
+    expect(component.isSupervisorValid).toBe(true);
+    expect(component.isFormValid).toBe(true);
+  });
 });

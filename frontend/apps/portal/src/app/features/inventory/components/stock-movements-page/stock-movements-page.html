@@ -72,7 +72,7 @@
         size="small"
         (click)="applyDateFilter()"
       />
-      @if (authService.hasPermission(PermissionAction.INVENTORY_READ)) {
+      @if (authService.hasPermission(PermissionAction.INVENTORY_REPORTS_CREATE)) {
         <p-button
           label="Create Report"
           icon="pi pi-file-export"

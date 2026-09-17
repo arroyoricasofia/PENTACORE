@@ -82,11 +82,22 @@
     }
   }
 
+  .requiredAsterisk {
+    color: var(--p-red-600, #dc2626);
+    margin-left: 0.125rem;
+  }
+
   .dateValidationHint {
     color: var(--p-red-600, #dc2626);
     font-size: 0.75rem;
     line-height: 1.25;
     margin-top: -0.375rem;
+  }
+
+  .supervisorValidationHint {
+    color: var(--p-amber-600, #d97706);
+    font-size: 0.75rem;
+    line-height: 1.25;
   }
 }
 

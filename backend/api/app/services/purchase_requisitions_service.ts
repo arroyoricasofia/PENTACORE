@@ -167,7 +167,7 @@ export default class PurchaseRequisitionsService {
     ctx?: HttpContext
   ) {
     const startedAt = Date.now()
-    const generatedName = `PO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
+    const generatedName = `PR-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
 
     logger.info('Creating purchase requisition', {
       userId,
@@ -545,16 +545,16 @@ export default class PurchaseRequisitionsService {
           })
         })
       })
-      .preload('creator')
+      .preload('creator', (cq) => cq.preload('roles'))
       .preload('warehouse')
       .preload('supplier')
       .preload('purchaseOrder', (poQuery) => {
         poQuery.preload('supplier')
         poQuery.preload('inventoryOrder', (ioQuery) => {
           ioQuery.preload('items')
-          ioQuery.preload('creator')
-          ioQuery.preload('verifier')
-          ioQuery.preload('staff')
+          ioQuery.preload('creator', (cq) => cq.preload('roles'))
+          ioQuery.preload('verifier', (vq) => vq.preload('roles'))
+          ioQuery.preload('staff', (sq) => sq.preload('roles'))
           ioQuery.preload('attachments')
           ioQuery.preload('discrepancyReports', (drQuery) => {
             drQuery.preload('items')
@@ -567,7 +567,12 @@ export default class PurchaseRequisitionsService {
     const isReceipt =
       type === 'receipt' || (!type && requisition.status === PurchaseRequisitionStatus.COMPLETED)
 
-    const baseName = requisition.name || `purchase-requisition-${requisitionId}`
+    const inventoryOrder = requisition.purchaseOrder?.inventoryOrder
+
+    const rawName = requisition.name
+      ? requisition.name.replace(/^PO-/i, 'PR-')
+      : `PR-${requisitionId}`
+    const baseName = rawName
     const documentName = isReceipt ? `${baseName}_transaction_receipt` : baseName
 
     // 1. Check if PDF already exists in storage via FilesService
@@ -582,7 +587,14 @@ export default class PurchaseRequisitionsService {
       return isReceipt ? path.includes('receipt') : !path.includes('receipt')
     })
 
-    if (matchingPdf) {
+    const lastModified = Math.max(
+      requisition.updatedAt ? requisition.updatedAt.toMillis() : 0,
+      requisition.createdAt ? requisition.createdAt.toMillis() : 0,
+      inventoryOrder?.updatedAt ? inventoryOrder.updatedAt.toMillis() : 0,
+      inventoryOrder?.completedAt ? inventoryOrder.completedAt.toMillis() : 0
+    )
+
+    if (matchingPdf && matchingPdf.createdAt && matchingPdf.createdAt.toMillis() >= lastModified) {
       try {
         const exists = await drive.use(matchingPdf.disk as any).exists(matchingPdf.getPathOnDisk())
         if (exists) {

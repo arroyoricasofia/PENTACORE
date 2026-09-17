@@ -19,7 +19,7 @@ export default class ShippingZonesController {
 
   async index({ logger, request, response, bouncer }: HttpContext) {
     logger.trace('ShippingZonesController index called', { qs: request.qs() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateParams = ShippingZoneIndexParamsSchema.safeParse(request.qs())
     if (!validateParams.success) {
@@ -33,14 +33,14 @@ export default class ShippingZonesController {
 
   async getAssignedCities({ logger, response, bouncer }: HttpContext) {
     logger.trace('ShippingZonesController getAssignedCities called')
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
     const assigned = await this.shippingZones.getAssignedCities()
     return response.ok({ data: assigned })
   }
 
   async show({ logger, params, response, bouncer }: HttpContext) {
     logger.trace('ShippingZonesController show called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_READ)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -55,7 +55,7 @@ export default class ShippingZonesController {
   async store(ctx: HttpContext) {
     const { logger, request, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController store called', { body: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateRequest = ShippingZoneCreateRequestSchema.safeParse(request.body())
     if (!validateRequest.success) {
@@ -70,7 +70,7 @@ export default class ShippingZonesController {
   async update(ctx: HttpContext) {
     const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController update called', { params, body: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -96,7 +96,7 @@ export default class ShippingZonesController {
   async destroy(ctx: HttpContext) {
     const { logger, params, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController destroy called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -111,7 +111,7 @@ export default class ShippingZonesController {
   async assignCities(ctx: HttpContext) {
     const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController assignCities called', { params, body: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -137,7 +137,7 @@ export default class ShippingZonesController {
   async setCities(ctx: HttpContext) {
     const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController setCities called', { params, body: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -163,7 +163,7 @@ export default class ShippingZonesController {
   async removeCity(ctx: HttpContext) {
     const { logger, params, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController removeCity called', { params })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {
@@ -187,7 +187,7 @@ export default class ShippingZonesController {
   async updateRates(ctx: HttpContext) {
     const { logger, params, request, response, bouncer, auth } = ctx
     logger.trace('ShippingZonesController updateRates called', { params, body: request.body() })
-    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SETTINGS_UPDATE)
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DELIVERY_ZONES_MANAGE)
 
     const validateId = z.coerce.number().positive().min(1).safeParse(params.id)
     if (!validateId.success) {

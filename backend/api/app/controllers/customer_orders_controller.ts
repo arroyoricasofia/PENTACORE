@@ -22,7 +22,9 @@ export default class CustomerOrdersController {
     logger.trace({ qs: request.qs() }, 'Received request to list customer orders')
     const user = auth.user!
     if (user.userType !== UserType.CUSTOMER && user.userType !== UserType.GUEST_CUSTOMER) {
-      await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ORDER_READ)
+      await bouncer
+        .with(UnifiedPolicy)
+        .authorize('action', [PermissionAction.ORDER_READ, PermissionAction.SALES_AGENT_SALES_READ])
     }
     const validateRequest = CustomerOrderIndexRequestSchema.safeParse(request.qs())
 
