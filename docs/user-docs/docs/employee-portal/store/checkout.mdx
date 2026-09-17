@@ -113,56 +113,133 @@ Clicking **Process Release** opens the **Release Details** page:
   <figcaption align="center"><i>Figure 4: Inspecting and selecting allocated line items for order release.</i></figcaption>
 </figure>
 
-### Step 3: Supervisor Verification & Proof Upload
+### Step 3: Supervisor Verification, Driver Assignment & Proof Upload
 
-To ensure accountability and prevent shipping errors, the system enforces two mandatory prerequisites:
+To ensure accountability, cargo traceability, and prevent shipping errors, the system enforces the following release verification controls:
 
-1. **Warehouse Supervisor Checker:** Select the authorized supervisor or checker who physically verified the packed items from the staff dropdown.
-2. **Media Evidence Upload:** Upload at least one photo or video proof of the loaded parcel/cargo (images up to 5MB, MP4 videos up to 20MB).
+1. **Warehouse Supervisor Checker:** Select the authorized supervisor or checker who physically inspected the picked items from the staff dropdown.
+2. **Delivery Driver & Vehicle Information (for Delivery Orders & Stock Transfers):**
+   - **Courier / Driver Name:** Enter the full name of the in-house logistics driver or third-party courier (e.g. *Transportify*, *Lalamove*).
+   - **Vehicle Plate Number / Info:** Record the vehicle license plate number or carrier vehicle model (e.g. `ABC-1234 (L300 Closed Van)`).
+3. **Media Evidence Upload:** Upload at least one photo or video proof of the packaged parcels or loaded cargo inside the delivery vehicle (images up to 5MB, MP4 videos up to 20MB).
 
 <figure>
-  <img src={require('../img/releasing-confirm-page-2.png').default} alt="Supervisor inspection verification and mandatory parcel cargo media evidence upload" />
-  <figcaption align="center"><i>Figure 5: Supervisor inspection verification and mandatory parcel cargo media evidence upload.</i></figcaption>
+  <img src={require('../img/releasing-confirm-page-2.png').default} alt="Supervisor inspection verification, driver details, and mandatory cargo media evidence upload" />
+  <figcaption align="center"><i>Figure 5: Supervisor inspection verification, driver details, and mandatory cargo media evidence upload.</i></figcaption>
 </figure>
 
 ### Step 4: Confirm Release
 
 Click **Confirm Release** and approve the confirmation dialog. The system executes the following automatically inside an atomic transaction:
 
-- **Inventory Reduction:** Deducts the released quantities from the warehouse stock ledger under a `SALE` transaction.
-- **Unreserves Stock:** Releases the stock reservation hold.
+- **Inventory Reduction:** Deducts the released quantities from the warehouse stock ledger under a `SALE` (or `TRANSFER_OUT`) transaction.
+- **Unreserves Stock:** Releases the stock reservation hold on the fulfilled items.
 - **Queue Finalization:** Marks the queue entry as `COMPLETED` and clears the order from the public TV screen.
 - **Status Progression:**
-  - For **Delivery:** Transitions the order to **In-Transit**.
-  - For **Store Pickup:** Transitions the order to **Completed**.
-- **Customer Notification:** The customer receives a real-time notification that their order is out for delivery or ready/completed.
+  - For **Delivery:** Creates a delivery record with status **In Transit** (`IN_TRANSIT`) and advances the order status to **In-Transit**.
+  - For **Store Pickup:** Transitions the order directly to **Completed** (`DELIVERED`).
+- **Customer Notification:** The customer receives a real-time notification that their order is out for delivery or ready for pickup.
 
 ---
 
 ## 5. Printing Release Slips & Delivery Receipts
 
-Upon release confirmation, two official PDF documents are automatically generated and archived in the order's release history:
+Upon release confirmation, official PDF documents are automatically generated and archived in the order's release history:
 
 ### Release Slip (`REL-MM-YYYY-NNN`)
 An internal warehouse authorization slip recording:
 - Sequential release form number (e.g. `REL-09-2026-004`).
-- Warehouse location and timestamp.
-- Releaser and supervisor checker names with signature lines.
-- Itemized list of released SKUs, quantities, and units of measurement.
+- Origin warehouse facility, customer/transfer destination, and dispatch timestamp.
+- Itemized list of released SKUs, variations, quantities, and units of measurement (UOM).
+- **Staff Signature Blocks (Top-to-Bottom Layout):**
+  - **Releaser:** Role title, full employee name, and signature line.
+  - **Supervisor:** Role title, full supervisor name, and signature line.
+
+:::info Internal Document Scope
+Release Slips are generated for **all** releases, including Customer Sales Deliveries, Store Pickups, and Inter-Warehouse Transfer Orders.
+:::
 
 ### Delivery Receipt (`DR-MM-YYYY-NNN`)
-An external document accompanying the delivery driver or handed to the customer at pickup:
-- Delivery recipient, shipping address, and contact details.
-- Prepared by, checked by, and sales manager signatures.
-- Customer acknowledgement signature line confirming goods received in good condition.
 
-Click the **Download** or **Print** buttons in the Release History section to print copies at any time.
+Click the **Download PDF** or **Print** buttons in the Release Details page to view or print copies at any time.
 
 ---
 
-## 6. Completing Delivery Orders
+## 6. Outbound Delivery Management & Whereabouts Tracking
 
-For orders dispatched via delivery (`In-Transit`):
-1. When delivery confirmation is received from the driver or courier, open the order details.
-2. Click **Mark Delivered**.
-3. Confirm the dialog. The order status updates to **Delivered / Completed**, finalizing the fulfillment cycle.
+Once an order is released for delivery, dispatchers and customer support staff can track its journey in real time from the **Releasing Details** page (`/releasing/:id/details`).
+
+### Delivery Status Reference
+
+| Status | Badge | Description |
+| :--- | :--- | :--- |
+| **In Transit** | Blue | Cargo has departed the warehouse and is en route with the assigned driver. |
+| **For Re-delivery** | Amber | A delivery attempt failed or was cancelled in transit; cargo is held for re-dispatch or warehouse return. |
+| **Delivered** | Green | Handover is completed and verified with mandatory proof media. |
+| **Cancelled** | Red | Delivery was aborted and all released items were returned and restocked to warehouse inventory. |
+
+---
+
+## 7. Delivery Confirmation & Proof of Handover
+
+When the driver completes delivery at the customer's destination:
+
+### Step 1: Open Delivery Details
+1. Navigate to **Releasing** and open the active order from the **Recent Releases** table.
+2. In the **Delivery Information** card, click **Mark Delivered**.
+
+### Step 2: Record Recipient & Upload Proof of Delivery (POD)
+In the confirmation modal, provide the following required handover details:
+
+1. **Received By (Recipient Name):** Enter the full name of the person who physically received and inspected the cargo (e.g., *Juan Dela Cruz - Site Engineer* or *Maria Santos - Authorized Representative*).
+2. **Delivery Remarks:** Enter optional delivery notes (e.g., *"Unloaded at Gate 2 loading dock. Inspected complete and undamaged."*).
+3. **Proof Media Upload (Mandatory):** Upload at least one photo or video capturing the successful handover:
+   - **On-Site Cargo Photo:** Photo of the delivered goods placed at the customer's address or job site.
+   - **Handover Video:** Short video of the cargo handover.
+
+### Step 3: Finalize Delivery
+Click **Confirm Delivery**. The system automatically:
+- Updates the delivery status to **Delivered** (`DELIVERED`).
+- Updates the customer order status to **Completed** (`DELIVERED`).
+- Archives the proof media and recipient details in the permanent release history.
+
+---
+
+## 8. Handling Failed Deliveries & Transit Cancellation
+
+If an unexpected obstacle prevents the driver from completing a delivery while en route, staff can record the incident and place the order on hold.
+
+### Step 1: Cancel Transit
+1. Open the order in **Releasing Details**.
+2. Click **Cancel Transit** in the Delivery card.
+
+### Step 2: Select Cancellation Reason
+Choose the standard category that best describes why the delivery could not be completed:
+
+3. Enter **Cancellation Remarks** detailing the incident and driver's report.
+4. Click **Confirm Cancellation**. The delivery status transitions to **For Re-delivery** (`FOR_REDELIVERY`).
+
+---
+
+## 9. Re-dispatching vs. Warehouse Return & Restock
+
+When an order is in **For Re-delivery** status, warehouse managers have two operational choices:
+
+### Option A: Re-dispatch (Set In Transit)
+Use this option when the order is ready for a new delivery attempt (e.g. next morning, after customer confirms availability, or after transferring cargo to a replacement vehicle).
+
+1. In **Releasing Details**, click **Set In Transit**.
+2. Update or confirm the **Courier / Driver Name** (vehicle plate number remains locked to the original release to preserve audit logs).
+3. Click **Confirm Re-dispatch**.
+4. The delivery status returns to **In Transit**, and a new dispatch entry is logged in the whereabouts timeline.
+
+### Option B: Return Items to Warehouse (Restock)
+Use this option if the customer cancelled the order, refused delivery, or items are to be re delivered at another date
+  - Use this option as well if delivery will be retried with a different vehicle
+
+1. In **Releasing Details**, click **Return Items to Warehouse**.
+2. Confirm the restock dialog.
+3. The system executes a comprehensive inventory and order reversal:
+   - **Inventory Restock:** Credits the released quantities back to the warehouse's physical `Good` inventory balance under a stock movement return entry.
+   - **Stock Reservation:** Reinstates or cleans up inventory reservations in accordance with order state.
+   - **Release Cancellation:** Marks the release form and delivery record as **Cancelled** (`CANCELLED`).

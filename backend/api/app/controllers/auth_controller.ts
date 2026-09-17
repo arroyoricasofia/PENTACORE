@@ -462,7 +462,8 @@ export default class AuthController {
           ctx,
         })
         try {
-          await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
+          const portalUrl = env.get('PORTAL_URL') || 'http://localhost:4201'
+          await this.users.sendVerificationEmail(user, portalUrl)
         } catch (e) {
           logger.error('Failed to send verification email', e)
         }
@@ -832,8 +833,20 @@ export default class AuthController {
       return response.badRequest({ message: 'Email is already verified.' })
     }
 
-    logger.info('Sending verification email for authenticated user', { email: user.email })
-    await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
+    const isEmployee =
+      user.userType === UserType.EMPLOYEE ||
+      user.userType === UserType.SYSTEM_ADMIN ||
+      user.userType === UserType.ROOT
+    const baseUrl = isEmployee
+      ? env.get('PORTAL_URL') || 'http://localhost:4201'
+      : env.get('FRONTEND_URL') || 'http://localhost:4200'
+
+    logger.info('Sending verification email for authenticated user', {
+      email: user.email,
+      isEmployee,
+      baseUrl,
+    })
+    await this.users.sendVerificationEmail(user, baseUrl)
     return response.noContent()
   }
 
@@ -856,9 +869,10 @@ export default class AuthController {
       return response.badRequest({ message: 'Customers must log in to resend verification.' })
     }
 
-    logger.info('Resending verification email', { email })
+    logger.info('Resending verification email for employee', { email })
     try {
-      await this.users.sendVerificationEmail(user, env.get('FRONTEND_URL'))
+      const portalUrl = env.get('PORTAL_URL') || 'http://localhost:4201'
+      await this.users.sendVerificationEmail(user, portalUrl)
     } catch (e) {
       logger.error('Failed to resend verification email', e)
     }

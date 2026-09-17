@@ -24,11 +24,14 @@ import UserLogin from '#models/user_login'
 import { NotificationsService } from '#services/notifications_service'
 import { generateTemporaryPassword } from '#helpers/generate_temporary_password'
 
+import env from '#start/env'
+
 @inject()
 export class EmployeesService {
   constructor(
     protected audit: AuditService,
-    protected notifications: NotificationsService
+    protected notifications: NotificationsService,
+    protected authService: AuthService
   ) {}
 
   async employeesIndex(request: EmployeeIndexRequest, requester?: User) {
@@ -248,6 +251,11 @@ export class EmployeesService {
 
     try {
       const password = generateTemporaryPassword()
+      const role = await Role.findOrFail(request.role, { client: trx })
+      const isGlobalRole =
+        role.rank >= 90 ||
+        role.roleName.toLowerCase() === 'administrator' ||
+        role.roleName.toLowerCase() === 'owner'
 
       const user = await User.create(
         {
@@ -257,12 +265,10 @@ export class EmployeesService {
           password: password,
           userType: UserType.EMPLOYEE,
           normalizedUsername: normalize(request.firstName, request.lastName),
-          warehouseScope: WarehouseScope.SPECIFIC,
+          warehouseScope: isGlobalRole ? WarehouseScope.ALL : WarehouseScope.SPECIFIC,
         },
         { client: trx }
       )
-
-      const role = await Role.findOrFail(request.role, { client: trx })
       await UserRole.create(
         {
           userId: user.id,
@@ -277,6 +283,13 @@ export class EmployeesService {
       await trx.commit()
 
       logger.info('User created successfully', user)
+
+      try {
+        const portalUrl = env.get('PORTAL_URL') || 'http://localhost:4201'
+        await this.authService.sendVerificationEmail(user, portalUrl)
+      } catch (err) {
+        logger.error('Failed to send initial employee verification email', err)
+      }
 
       if (actor) {
         await this.audit.log(actor, {

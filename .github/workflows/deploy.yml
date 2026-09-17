@@ -7,7 +7,7 @@ on:
 
 concurrency:
   group: deploy-production
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   # ── Job 1: Build all Docker images on GitHub's fast runners and push to GHCR ─
@@ -99,10 +99,12 @@ jobs:
               ${{ secrets.DO_USER }}@${{ secrets.DO_HOST }} \
               GITHUB_TOKEN="$GITHUB_TOKEN" GITHUB_ACTOR="$GITHUB_ACTOR" \
               bash << 'EOF'
+            set -euo pipefail
             cd /opt/pentacore
 
-            # Pull latest compose file from git
-            git pull origin main
+            # Fetch and sync latest compose file from git cleanly
+            git fetch origin main
+            git reset --hard origin/main
 
             # Log into GHCR so docker compose pull can access our private images
             echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin

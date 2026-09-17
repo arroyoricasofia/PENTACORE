@@ -110,6 +110,7 @@ export class NotificationsPage implements OnInit {
       case 'ORDER_READY_PICKUP':
       case 'ORDER_PACKED':
       case 'ORDER_IN_TRANSIT':
+      case 'ORDER_FOR_DELIVERY':
       case 'BACKORDER_FULFILLED':
         return 'pi pi-box notification-icon-warning';
       default:

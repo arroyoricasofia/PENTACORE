@@ -1,4 +1,9 @@
 <div class="releasingDetailsPage" [class.contentLoading]="loading">
+  @if (loading && !isLoading) {
+    <div class="topLoadingBar">
+      <div class="topLoadingBarInner"></div>
+    </div>
+  }
   <div class="releasingDetailsHeader">
     <div class="header">
       <p-button
@@ -19,13 +24,13 @@
         <p-skeleton width="6rem" height="1.5rem" borderRadius="1rem" />
       </div>
       <div class="customerBlock">
-        <p-skeleton width="20rem" height="2.5rem" styleClass="mb-2" />
+        <p-skeleton width="20rem" height="2.5rem" class="mb-2" />
         <p-skeleton width="10rem" height="1.5rem" />
       </div>
       <div class="orderDetailsGrid">
         @for (i of [1, 2, 3, 4, 5, 6]; track i) {
           <div class="detailItem">
-            <p-skeleton width="6rem" height="1rem" styleClass="mb-2" />
+            <p-skeleton width="6rem" height="1rem" class="mb-2" />
             <p-skeleton width="12rem" height="1.25rem" />
           </div>
         }
@@ -43,8 +48,8 @@
             <div class="releasingCardTop">
               <p-skeleton width="2rem" height="2rem" />
               <div class="releasingItemInfo">
-                <p-skeleton width="60%" height="1.5rem" styleClass="mb-2" />
-                <p-skeleton width="40%" height="1rem" styleClass="mb-2" />
+                <p-skeleton width="60%" height="1.5rem" class="mb-2" />
+                <p-skeleton width="40%" height="1rem" class="mb-2" />
                 <p-skeleton width="30%" height="1rem" />
               </div>
             </div>
@@ -79,20 +84,8 @@
               {{ order.customer?.firstName }} {{ order.customer?.lastName }}
             </h2>
 
-            @if (order && !isReadOnly && !isRefundOrCancelled) {
+            @if (order && !isReadOnly && !isRefundOrCancelled && !isTransferOrder) {
               <div class="orderInfoActions">
-                @if (canMarkDelivered) {
-                  <div class="markDeliveredBtn">
-                    <p-button
-                      label="Mark as Delivered"
-                      size="small"
-                      severity="success"
-                      icon="pi pi-check-circle"
-                      [loading]="loading"
-                      (click)="onMarkDelivered()"
-                    />
-                  </div>
-                }
                 @if (hasListWarehouseFilter) {
                   @if (isInQueue) {
                     <div class="queueActionsGroup">
@@ -134,16 +127,32 @@
               </div>
             }
           </div>
-          <p class="orderNumber">ORDER # {{ order.trackingId }}</p>
+          <p class="orderNumber">{{ isTransferOrder ? 'TRANSFER ORDER #' : 'ORDER #' }} {{ formattedOrderId }}</p>
         </div>
 
-        @if (order.status === 'in transit') {
+        @if (isInTransit) {
           <div class="inTransitNoticeBanner">
             <i class="pi pi-truck bannerIcon"></i>
             <div class="bannerContent">
               <span class="bannerTitle">Package In Transit (Out for Delivery)</span>
               <span class="bannerDesc">
-                This shipment has been released from the warehouse. When delivered to the customer, click <strong>"Mark as Delivered"</strong> above to record delivery.
+                @if (isTransferOrder) {
+                  This transfer shipment is currently in transit to the destination warehouse. Delivery will be automatically confirmed upon receipt and confirmation by the destination warehouse in Receiving.
+                } @else {
+                  This shipment has been released from the warehouse. When delivered to the customer, click <strong>"Mark as Delivered"</strong> above. If the delivery attempt could not be completed, click <strong>"Cancel Transit"</strong> to return the order to For Delivery.
+                }
+              </span>
+            </div>
+          </div>
+        }
+
+        @if (isReadyForRedispatch) {
+          <div class="forDeliveryReleasedNoticeBanner">
+            <i class="pi pi-info-circle bannerIcon"></i>
+            <div class="bannerContent">
+              <span class="bannerTitle">Ready for Re-Dispatch</span>
+              <span class="bannerDesc">
+                Items for this order have been released from the warehouse. Click <strong>"Set In Transit"</strong> above when the delivery vehicle departs.
               </span>
             </div>
           </div>
@@ -194,6 +203,9 @@
                 <span class="releaseId">{{
                   history.releaseName || 'REL-' + history.releaseNumber
                 }}</span>
+                @if (history.status === CustomerOrderReleaseStatus.CANCELLED) {
+                  <p-tag severity="danger" value="Cancelled / Restocked" />
+                }
                 <span class="releaseDate">{{
                   history.createdAt | date: "MMMM d, yyyy 'at' h:mm a"
                 }}</span>
@@ -204,6 +216,8 @@
                         size="small"
                         severity="secondary"
                         [outlined]="true"
+                        [loading]="downloadingReceiptIds.has(history.id)"
+                        [disabled]="downloadingReceiptIds.has(history.id)"
                         (click)="receiptMenu.toggle($event)"
                       >
                         <i class="pi pi-file-pdf"></i>
@@ -218,24 +232,28 @@
                       />
                     </div>
 
-                    <div class="receiptBtn">
-                      <p-button
-                        size="small"
-                        severity="secondary"
-                        [outlined]="true"
-                        (click)="deliveryReceiptMenu.toggle($event)"
-                      >
-                        <i class="pi pi-receipt"></i>
-                        <span style="margin: 0 0.5rem">Delivery Receipt</span>
-                        <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
-                      </p-button>
-                      <p-menu
-                        #deliveryReceiptMenu
-                        [model]="deliveryReceiptMenuItemsMap[history.id]"
-                        [popup]="true"
-                        appendTo="body"
-                      />
-                    </div>
+                    @if (!isTransferOrder) {
+                      <div class="receiptBtn">
+                        <p-button
+                          size="small"
+                          severity="secondary"
+                          [outlined]="true"
+                          [loading]="downloadingDeliveryReceiptIds.has(history.id)"
+                          [disabled]="downloadingDeliveryReceiptIds.has(history.id)"
+                          (click)="deliveryReceiptMenu.toggle($event)"
+                        >
+                          <i class="pi pi-receipt"></i>
+                          <span style="margin: 0 0.5rem">Delivery Receipt</span>
+                          <i class="pi pi-chevron-down" style="font-size: 0.75rem"></i>
+                        </p-button>
+                        <p-menu
+                          #deliveryReceiptMenu
+                          [model]="deliveryReceiptMenuItemsMap[history.id]"
+                          [popup]="true"
+                          appendTo="body"
+                        />
+                      </div>
+                    }
                   }
                 </div>
               </div>
@@ -313,6 +331,143 @@
                   </div>
                 }
               }
+
+              <!-- Delivery Details & Whereabouts for this Release Form -->
+              @if (history.deliveries && history.deliveries.length > 0) {
+                <div class="deliverySection">
+                  <div class="deliveryHeader">
+                    <div class="deliveryHeaderLeft">
+                      <i class="pi pi-truck deliveryTruckIcon"></i>
+                      <span class="deliverySectionTitle">Delivery Status & Whereabouts</span>
+                    </div>
+                    @if (history.deliveries[0]; as latestDelivery) {
+                      <div class="deliveryHeaderActions">
+                        <p-tag
+                          [severity]="getDeliveryStatusSeverity(latestDelivery.status)"
+                          [value]="getDeliveryStatusLabel(latestDelivery.status)"
+                          [style]="getDeliveryStatusStyle(latestDelivery.status)"
+                        />
+                        @if (canManageDeliveries) {
+                          @if (latestDelivery.status === DeliveryStatus.IN_TRANSIT) {
+                            @if (!isTransferOrder) {
+                              <p-button
+                                size="small"
+                                severity="success"
+                                icon="pi pi-check-circle"
+                                label="Mark Delivered"
+                                (click)="onMarkDelivered(history, latestDelivery)"
+                              />
+                            }
+                            <p-button
+                              size="small"
+                              [outlined]="true"
+                              severity="danger"
+                              icon="pi pi-times-circle"
+                              label="Cancel Transit"
+                              (click)="onCancelTransit(latestDelivery, history)"
+                            />
+                          } @else if (latestDelivery.status === DeliveryStatus.FOR_REDELIVERY || (latestDelivery.status === DeliveryStatus.CANCELLED && history.status !== CustomerOrderReleaseStatus.CANCELLED)) {
+                            <p-button
+                              size="small"
+                              severity="primary"
+                              icon="pi pi-truck"
+                              label="Re-dispatch (Set In Transit)"
+                              (click)="onRedispatchDelivery(latestDelivery, history)"
+                            />
+                            <p-button
+                              size="small"
+                              [outlined]="true"
+                              severity="danger"
+                              icon="pi pi-undo"
+                              label="Return Items to Warehouse"
+                              (click)="onReturnToWarehouse(latestDelivery)"
+                            />
+                          }
+                        }
+                      </div>
+                    }
+                  </div>
+
+                  @for (del of history.deliveries; track del.id) {
+                    <div
+                      class="deliveryRecordCard"
+                      [class.latestRecord]="del.id === history.deliveries[0]?.id"
+                    >
+                      <div class="deliveryRecordHeader">
+                        <div class="deliveryRecordMeta">
+                          <p-tag
+                            [severity]="getDeliveryStatusSeverity(del.status)"
+                            [value]="getDeliveryStatusLabel(del.status)"
+                            [style]="getDeliveryStatusStyle(del.status)"
+                          />
+                          @if (del.courier) {
+                            <span class="deliveryVehicleTag courierTag">
+                              <i class="pi pi-truck"></i>
+                              {{ del.courier }}
+                            </span>
+                          }
+                          @if (del.plate) {
+                            <span class="deliveryVehicleTag plateTag">
+                              <i class="pi pi-id-card"></i>
+                              {{ del.plate }}
+                            </span>
+                          }
+                          <span class="deliveryTimestamp">
+                            {{ del.createdAt | date: "MMMM d, yyyy 'at' h:mm a" }}
+                          </span>
+                        </div>
+                      </div>
+
+                      @if (del.note) {
+                        <div class="deliveryNoteBox">
+                          <i class="pi pi-info-circle deliveryNoteIcon"></i>
+                          <span class="deliveryNoteText">{{ del.note }}</span>
+                        </div>
+                      }
+
+                      <!-- Delivery Proof Images -->
+                      @if (del.images && del.images.length > 0) {
+                        <div class="deliveryPhotosToggleRow">
+                          <p-button
+                            [label]="'Delivery Attachment (' + del.images.length + ')'"
+                            [icon]="
+                              isDeliveryImagesExpanded('delivery-' + del.id)
+                                ? 'pi pi-chevron-up'
+                                : 'pi pi-chevron-down'
+                            "
+                            iconPos="right"
+                            [text]="true"
+                            size="small"
+                            severity="secondary"
+                            styleClass="deliveryProofToggleBtn"
+                            (click)="toggleDeliveryImages('delivery-' + del.id)"
+                          />
+                        </div>
+
+                        @if (isDeliveryImagesExpanded('delivery-' + del.id)) {
+                          <div class="deliveryPhotosSection">
+                            <div class="deliveryPhotosGrid">
+                              @for (img of del.images; track img.id) {
+                                <div class="historyPhotoWrapper">
+                                  <p-image
+                                    [src]="getImageUrl(img.url)"
+                                    alt="Delivery Proof"
+                                    [preview]="true"
+                                    width="70"
+                                    height="70"
+                                    appendTo="body"
+                                    imageStyleClass="historyPhoto"
+                                  />
+                                </div>
+                              }
+                            </div>
+                          </div>
+                        }
+                      }
+                    </div>
+                  }
+                </div>
+              }
             </div>
           }
         </div>
@@ -329,7 +484,7 @@
                   <i class="pi pi-building"></i>
                   <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
                 </div>
-                @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                @if (!isTransferOrder && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
                   <p-button
                     label="Deselect All"
                     severity="secondary"
@@ -359,7 +514,7 @@
                       [(ngModel)]="item.selected"
                       [binary]="true"
                       (onChange)="onItemSelectionChange(item)"
-                      [disabled]="item.releasedAlready >= item.totalUnits || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      [disabled]="isTransferOrder || item.releasedAlready >= item.totalUnits || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
                     />
                   }
                   <div class="releasingItemInfo">
@@ -378,19 +533,27 @@
                 @if (hasListWarehouseFilter && item.totalUnits > item.releasedAlready) {
                   <div class="releasingQty">
                     <span class="releaseQtyLabel">Release Quantity:</span>
-                    <p-inputnumber
-                      [(ngModel)]="item.releaseQuantity"
-                      [min]="1"
-                      [max]="item.totalUnits - item.releasedAlready"
-                      [showButtons]="true"
-                      size="small"
-                      inputStyleClass="qtyInput"
-                      [disabled]="!item.selected || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                    />
-                    <span class="ofUnits"
-                      >of {{ item.totalUnits - item.releasedAlready }}
-                      {{ item.uom | titlecase }} Remaining</span
-                    >
+                    @if (isTransferOrder) {
+                      <span class="fixedTransferQty">
+                        <strong>{{ item.totalUnits - item.releasedAlready }}</strong>
+                        {{ item.uom | titlecase }}
+                      </span>
+                    } @else {
+                      <p-inputnumber
+                        [(ngModel)]="item.releaseQuantity"
+                        [min]="1"
+                        [max]="item.totalUnits - item.releasedAlready"
+                        [showButtons]="true"
+                        size="small"
+                        styleClass="qtyInputNumber"
+                        inputStyleClass="qtyInput"
+                        [disabled]="!item.selected || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      />
+                      <span class="ofUnits"
+                        >of {{ item.totalUnits - item.releasedAlready }}
+                        {{ item.uom | titlecase }} Remaining</span
+                      >
+                    }
                   </div>
                 }
               </div>
@@ -506,6 +669,40 @@
                   </ng-template>
                 </p-select>
               </div>
+
+              <!-- Delivery Dispatch Details (Only for Delivery orders) -->
+              @if (isDeliveryOrder) {
+                <div class="deliveryDispatchSection">
+                  <p class="deliveryDispatchLabel">
+                    <i class="pi pi-truck"></i>
+                    Delivery Details
+                  </p>
+                  <div class="deliveryDispatchGrid">
+                    <div class="deliveryDispatchField">
+                      <p class="deliveryDispatchFieldLabel">Courier Name</p>
+                      <input
+                        type="text"
+                        pInputText
+                        [(ngModel)]="courier"
+                        placeholder="Driver Name or Courier Service"
+                        class="deliveryDispatchInput"
+                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      />
+                    </div>
+                    <div class="deliveryDispatchField">
+                      <p class="deliveryDispatchFieldLabel">Plate Number / Vehicle Info</p>
+                      <input
+                        type="text"
+                        pInputText
+                        [(ngModel)]="plateNumber"
+                        placeholder="e.g. ABC 1234, NFD 9876"
+                        class="deliveryDispatchInput"
+                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
             </div>
 
             <div class="warningBanner">
@@ -534,7 +731,7 @@
                 />
               }
             </div>
-          } @else if (isInQueue) {
+          } @else if (isInQueue && !isTransferOrder) {
             <div class="awaitingDispatchBanner">
               <i class="pi pi-clock"></i>
               <div>
@@ -604,5 +801,307 @@
     }
   }
 </div>
+
+<p-dialog
+  [header]="isTransferOrder ? 'Cancel Transit / Reschedule Transfer' : 'Cancel Transit / Reschedule Delivery'"
+  [(visible)]="cancelTransitVisible"
+  [modal]="true"
+  [style]="{ width: '480px' }"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+>
+  <div class="flex flex-col gap-4 py-2">
+    <div class="p-3 bg-amber-50 border border-amber-200 rounded-lg text-xs text-amber-900 flex items-start gap-2">
+      <i class="pi pi-exclamation-triangle text-amber-600 mt-0.5 text-sm"></i>
+      <div>
+        <strong class="block mb-0.5">
+          Cancel Transit for {{ targetCancelReleaseForm?.releaseName || 'Release #' + (targetCancelReleaseForm?.releaseNumber || '') }}
+        </strong>
+        <span>
+          @if (isTransferOrder) {
+            This transfer shipment will be recalled or rescheduled for transfer dispatch. Please specify the reason for transit cancellation.
+          } @else {
+            This shipment will be returned for re-delivery. Please specify the reason for transit cancellation.
+          }
+        </span>
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <p class="text-xs font-bold uppercase tracking-wider text-gray-700">Cancellation Reason <span class="text-red-500">*</span></p>
+      <div class="flex flex-col gap-2">
+        @for (opt of cancelReasonOptions; track opt; let i = $index) {
+          <div class="flex items-center gap-2">
+            <p-radiobutton
+              [inputId]="'reason_' + i"
+              name="cancelReason"
+              [value]="opt"
+              [(ngModel)]="selectedCancelReason"
+            />
+            <label [for]="'reason_' + i" class="text-xs text-gray-700 cursor-pointer">{{ opt }}</label>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="cancelReasonNotes" class="text-xs font-bold uppercase tracking-wider text-gray-700">
+        {{ isOtherCancelReason ? 'Reason Details' : 'Additional Notes (Optional)' }}
+        @if (isOtherCancelReason) { <span class="text-red-500">*</span> }
+      </label>
+      <textarea
+        pTextarea
+        id="cancelReasonNotes"
+        rows="3"
+        [(ngModel)]="cancelReasonNote"
+        [placeholder]="isTransferOrder ? 'Provide additional details regarding the transfer transit cancellation...' : 'Provide additional details regarding the transit cancellation...'"
+        class="w-full text-xs"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button
+      label="Keep In Transit"
+      icon="pi pi-times"
+      [text]="true"
+      (click)="cancelTransitVisible = false"
+      [disabled]="submittingCancelTransit"
+    />
+    <p-button
+      label="Cancel Transit"
+      icon="pi pi-check"
+      severity="danger"
+      [loading]="submittingCancelTransit"
+      [disabled]="isOtherCancelReason && !cancelReasonNote.trim()"
+      (click)="confirmCancelTransit()"
+    />
+  </ng-template>
+</p-dialog>
+
+<!-- Confirm Delivery Dialog with Proof Media Upload -->
+<p-dialog
+  header="Confirm Delivery"
+  [(visible)]="confirmDeliveryVisible"
+  [modal]="true"
+  [style]="{ width: '560px' }"
+  [closable]="!isSubmittingDelivery"
+  [draggable]="false"
+  [resizable]="false"
+>
+  <div class="confirmDeliveryDialogContent">
+    <div class="confirmDeliveryBanner">
+      <i class="pi pi-truck bannerIcon"></i>
+      <div class="bannerText">
+        <p class="bannerTitle">
+          {{ targetDeliveryReleaseForm?.releaseName || 'Release #' + (targetDeliveryReleaseForm?.releaseNumber || '') }}
+          <span style="font-size: 0.8rem; font-weight: normal; opacity: 0.85;">({{ isTransferOrder ? 'Transfer Order #' : 'Order #' }}{{ formattedOrderId }})</span>
+        </p>
+        <p class="bannerDesc">
+          Upload delivery handover proof and record recipient details to confirm this shipment has been delivered.
+        </p>
+      </div>
+    </div>
+
+    <div class="deliveryFormField">
+      <p class="deliveryFormLabel">Received By / Recipient Name</p>
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="deliveryReceivedBy"
+        placeholder="e.g. Name of Receiving Officer or Customer"
+        class="deliveryInput"
+        [disabled]="isSubmittingDelivery"
+      />
+    </div>
+
+    <div class="deliveryFormField">
+      <p class="deliveryFormLabel">Delivery Remarks / Notes</p>
+      <textarea
+        pTextarea
+        [(ngModel)]="deliveryNotes"
+        rows="3"
+        placeholder="Optional notes on delivery condition, gate drop, or handover notes..."
+        class="deliveryTextarea"
+        [disabled]="isSubmittingDelivery"
+      ></textarea>
+    </div>
+
+    <div class="deliveryFormField">
+      <p class="deliveryFormLabel">Delivery Images / Media</p>
+      <p class="uploadHintText">
+        Upload photos of signed delivery receipt, customer handover, or parcel on-site (JPG, PNG, WEBP, MP4).
+      </p>
+
+      <div class="uploadedImagesRow">
+        @for (media of deliveryMedia; track $index) {
+          <div class="uploadedThumb">
+            @if (media.isVideo) {
+              <video [src]="media.preview" class="preview-video" muted></video>
+              <span class="video-badge"><i class="pi pi-video"></i> Video</span>
+            } @else {
+              <img [src]="media.preview" alt="Delivery Attachment" />
+            }
+            <button
+              type="button"
+              class="removeImgBtn"
+              (click)="removeDeliveryMedia($index)"
+              [disabled]="isSubmittingDelivery"
+            >
+              <i class="pi pi-times"></i>
+            </button>
+          </div>
+        }
+
+        <label class="addImageBox" [class.disabled]="isSubmittingDelivery">
+          <div class="addImageContent">
+            <i class="pi pi-camera"></i>
+            <span>Add Image</span>
+          </div>
+          <input
+            type="file"
+            multiple
+            accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime"
+            (change)="onDeliveryFilesSelected($event)"
+            style="display: none"
+            [disabled]="isSubmittingDelivery"
+          />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialogFooterBtns">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (click)="confirmDeliveryVisible = false"
+        [disabled]="isSubmittingDelivery"
+      />
+      <p-button
+        label="Confirm & Mark Delivered"
+        icon="pi pi-check-circle"
+        severity="success"
+        (click)="confirmDeliverySubmit()"
+        [loading]="isSubmittingDelivery"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Re-dispatch / Set In Transit Dialog -->
+<p-dialog
+  [header]="isTransferOrder ? 'Re-dispatch Transfer Shipment' : 'Re-dispatch Delivery (Set In Transit)'"
+  [(visible)]="redispatchDialogVisible"
+  [modal]="true"
+  [style]="{ width: '520px' }"
+  [closable]="!isSubmittingRedispatch"
+  [draggable]="false"
+  [resizable]="false"
+  appendTo="body"
+>
+  <div class="confirmDeliveryDialogContent">
+    <div class="confirmDeliveryBanner" style="background-color: #eff6ff; border: 1px solid #bfdbfe; border-left-color: #3b82f6;">
+      <i class="pi pi-truck bannerIcon" style="color: #2563eb;"></i>
+      <div class="bannerText">
+        <p class="bannerTitle" style="color: #1e40af;">
+          {{ targetRedispatchReleaseForm?.releaseName || 'Release #' + (targetRedispatchReleaseForm?.releaseNumber || '') }}
+          <span style="font-size: 0.8rem; font-weight: normal; opacity: 0.85;">
+            ({{ isTransferOrder ? 'Transfer Order #' : 'Order #' }}{{ formattedOrderId }})
+          </span>
+        </p>
+        <p class="bannerDesc" style="color: #1d4ed8;">
+          @if (isTransferOrder) {
+            Update or confirm the driver name before re-dispatching this transfer shipment.
+          } @else {
+            Update or confirm the courier / driver name before setting this shipment back into transit.
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="deliveryFormField">
+      <p class="deliveryFormLabel">Courier / Driver Name <span style="color: #ef4444">*</span></p>
+      <input
+        type="text"
+        pInputText
+        [(ngModel)]="redispatchCourier"
+        placeholder="Driver Name or Courier Service e.g. Lalamove, Transportify"
+        class="deliveryInput"
+        [disabled]="isSubmittingRedispatch"
+      />
+    </div>
+
+    @if (redispatchPlate) {
+      <div class="deliveryFormField">
+        <p class="deliveryFormLabel">Vehicle Plate Number</p>
+        <div class="p-2 bg-gray-50 border border-gray-200 rounded text-xs text-gray-700 flex items-center gap-2">
+          <i class="pi pi-id-card text-gray-500"></i>
+          <span class="font-semibold">{{ redispatchPlate }}</span>
+          <span class="text-gray-400 text-[11px] ml-auto">cancel delivery and create new release in case of vehicle changes</span>
+        </div>
+      </div>
+    }
+
+    <div class="deliveryFormField">
+      <p class="deliveryFormLabel">Re-dispatch Remarks / Notes</p>
+      <textarea
+        pTextarea
+        [(ngModel)]="redispatchNote"
+        rows="3"
+        placeholder="Optional notes regarding this re-dispatch attempt..."
+        class="deliveryTextarea"
+        [disabled]="isSubmittingRedispatch"
+      ></textarea>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div class="dialogFooterBtns">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (click)="redispatchDialogVisible = false"
+        [disabled]="isSubmittingRedispatch"
+      />
+      <p-button
+        label="Confirm & Set In Transit"
+        icon="pi pi-truck"
+        severity="primary"
+        (click)="confirmRedispatchSubmit()"
+        [loading]="isSubmittingRedispatch"
+      />
+    </div>
+  </ng-template>
+</p-dialog>
+
+<!-- Processing Release Progress Modal -->
+<p-dialog
+  [(visible)]="isReleasing"
+  [modal]="true"
+  [closable]="false"
+  [draggable]="false"
+  [resizable]="false"
+  [showHeader]="false"
+  [style]="{ width: '22rem', 'border-radius': '12px', overflow: 'hidden' }"
+  styleClass="processingReleaseModal"
+>
+  <div class="processingReleaseContent">
+    <p-progressSpinner
+      styleClass="w-12 h-12"
+      strokeWidth="4"
+      fill="transparent"
+      animationDuration=".8s"
+    />
+    <h3 class="processingTitle">Processing Release</h3>
+    <p class="processingSubtitle">
+      Updating inventory records and generating release documentation...
+    </p>
+  </div>
+</p-dialog>
 
 <p-toast />

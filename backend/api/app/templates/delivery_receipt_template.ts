@@ -64,20 +64,29 @@ export function generateDeliveryReceiptHtml(
   const logoDataUri = getLogoDataUri()
 
   const order = release.customerOrder
-  const customer = order.customer
+  const invOrder = release.inventoryOrder
+  const customer = order?.customer
   const profile = customer?.customerProfile
 
   const companyName = profile?.companyName?.toUpperCase() || ''
   const clientName = customer
     ? `${customer.firstName} ${customer.lastName}`.trim().toUpperCase()
-    : 'GUEST CUSTOMER'
-  const phone = order.customerPhone || ''
-  const address = order.shippingAddress || ''
+    : invOrder
+      ? `TRANSFER TO: ${invOrder.warehouse?.name || 'DESTINATION WAREHOUSE'}`.toUpperCase()
+      : 'GUEST CUSTOMER'
+  const phone = order?.customerPhone || ''
+  const address =
+    order?.shippingAddress ||
+    invOrder?.warehouse?.address?.addressLine ||
+    invOrder?.warehouse?.name ||
+    ''
   const dateStr = release.createdAt
     ? DateTime.fromISO(release.createdAt.toString()).toFormat('dd-MMM-yy').toUpperCase()
     : DateTime.now().toFormat('dd-MMM-yy').toUpperCase()
 
-  const trackingId = order.trackingIdNumber || `ORD-${order.trackingIdNumber}`
+  const trackingId = order?.trackingIdNumber
+    ? order.trackingIdNumber || `ORD-${order.trackingIdNumber}`
+    : invOrder?.name || (invOrder?.id ? `TO-${invOrder.id}` : 'N/A')
 
   const releaseItems = release.items || []
 
@@ -91,14 +100,19 @@ export function generateDeliveryReceiptHtml(
 
   const itemRowsHtml = releaseItems
     .map((releaseItem, idx) => {
-      const orderItem = (releaseItem as any).orderItem
+      const orderItem = (releaseItem as any).orderItem || (releaseItem as any).inventoryOrderItem
       const name = orderItem?.variation?.name || 'N/A'
-      const measurement = orderItem?.variation?.product?.category?.measurement || 'pcs'
+      const measurement =
+        orderItem?.variation?.product?.category?.measurement ||
+        orderItem?.variation?.product?.measurement ||
+        'pcs'
 
       const qty = releaseItem.quantity || 0
-      const unitPrice = Number.parseFloat(orderItem?.unitPrice || '0')
+      const unitPrice = Number.parseFloat(
+        orderItem?.unitPrice || orderItem?.variation?.buyingPrice || '0'
+      )
 
-      const orderedQty = orderItem?.quantity || 1
+      const orderedQty = orderItem?.quantity || orderItem?.expectedAmount || 1
       const orderDiscountTotal = Number.parseFloat(orderItem?.discountTotal || '0')
       const discountPerUnit = orderedQty > 0 ? orderDiscountTotal / orderedQty : 0
 

@@ -89,6 +89,7 @@ export class ReceivingPage implements OnInit, OnDestroy {
    * enum constants (e.g. `OrderStatus.PENDING`) instead of string literals.
    */
   readonly OrderStatus = InventoryOrderStatus;
+  readonly OrderType = InventoryOrderType;
   readonly PermissionAction = PermissionAction;
 
   /** NOTE: Backend `InventoryOrderApiService.getAll()` returns a plain `InventoryOrder[]`
@@ -256,9 +257,13 @@ export class ReceivingPage implements OnInit, OnDestroy {
   }
 
   onViewDetails(order: InventoryOrder): void {
-    this.router.navigate(['/receiving', order.id, 'details'], {
-      queryParams: { view: 'true' },
-    });
+    const isFinished =
+      order.status === InventoryOrderStatus.COMPLETED ||
+      order.status === InventoryOrderStatus.CANCELLED;
+    this.router.navigate(
+      ['/receiving', order.id, 'details'],
+      isFinished ? { queryParams: { view: 'true' } } : undefined
+    );
   }
 
   /**
@@ -389,7 +394,27 @@ export class ReceivingPage implements OnInit, OnDestroy {
     }
   }
 
+  /**
+   * Receiving can only be initiated if:
+   * - For Purchase Orders & Returns: status is PENDING or SHIPPED.
+   * - For Transfer Orders: the origin warehouse has already released and dispatched
+   *   the shipment (status must be SHIPPED / in transit). Pending transfer orders
+   *   are awaiting dispatch from the origin warehouse and cannot be received yet.
+   */
+  canInitiateReceiving(order: InventoryOrder): boolean {
+    if (order.type === InventoryOrderType.TRANSFER) {
+      return order.status === InventoryOrderStatus.SHIPPED;
+    }
+    return (
+      order.status === InventoryOrderStatus.PENDING ||
+      order.status === InventoryOrderStatus.SHIPPED
+    );
+  }
+
   getCombinedStatusLabel(order: InventoryOrder): string {
+    if (order.type === InventoryOrderType.TRANSFER && order.status === InventoryOrderStatus.PENDING) {
+      return 'Pending Dispatch';
+    }
     const base = this.getStatusLabel(order.status);
     if (order.status === InventoryOrderStatus.COMPLETED && order.receivingStatus) {
       return `${base} - ${this.getReceivingStatusLabel(order.receivingStatus)}`;

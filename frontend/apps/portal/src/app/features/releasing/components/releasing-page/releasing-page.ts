@@ -23,9 +23,11 @@ import { TagModule } from 'primeng/tag';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { SkeletonModule } from 'primeng/skeleton';
 import { MessageModule } from 'primeng/message';
-import { MessageService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
+import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 import {
   CustomerOrder,
   CustomerOrderStatus,
@@ -37,6 +39,15 @@ import {
 import { Subject, takeUntil, finalize } from 'rxjs';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+
+export interface ReleasingOrderListItem extends CustomerOrder {
+  orderType?: string;
+  name?: string;
+}
+
+export interface ReleasingQueueListItem extends Omit<WarehouseReleaseQueueDto, 'customerOrderTrackingId'> {
+  customerOrderTrackingId?: string | number;
+}
 
 @Component({
   selector: 'app-releasing-page',
@@ -57,8 +68,9 @@ import {BrandThemeService} from '../../../../core/services/brand-theme.service';
     ProgressSpinnerModule,
     SkeletonModule,
     MessageModule,
+    ConfirmDialogModule,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './releasing-page.html',
   styleUrl: './releasing-page.scss',
 })
@@ -67,6 +79,8 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   private router = inject(Router);
   private apiService = inject(ReleasingApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private customerOrdersApi = inject(CustomerOrdersApiService);
+  private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private route = inject(ActivatedRoute);
   private cdr = inject(ChangeDetectorRef);
@@ -95,6 +109,7 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
   loading = false;
   queueLoading = false;
   addingToQueueTrackingId: number | null = null;
+  markingInTransitTrackingId: number | null = null;
   apiError: string | null = null;
   queue: WarehouseReleaseQueueDto[] = [];
 
@@ -462,10 +477,14 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
       )
       .subscribe({
         next: () => {
+          const displayId =
+            String(trackingId).startsWith('TO-') || String(trackingId).startsWith('ORD-')
+              ? String(trackingId)
+              : `ORD-${trackingId}`;
           this.messageService.add({
             severity: 'success',
             summary: 'Added to Queue',
-            detail: `Order ORD-${trackingId} has been added to the release queue.`,
+            detail: `Order ${displayId} has been added to the release queue.`,
             life: 3000,
           });
           this.refreshQueue();
@@ -499,6 +518,30 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     });
   }
 
+  isFullyReleased(order: CustomerOrder): boolean {
+    if (!order.items || order.items.length === 0) {
+      return !!order.releaseForms?.length;
+    }
+    return order.items.every(i => (i.releasedQuantity ?? 0) >= i.quantity);
+  }
+
+  isReadyForRedispatch(order: CustomerOrder): boolean {
+    return order.status === CustomerOrderStatus.FOR_DELIVERY && this.isFullyReleased(order);
+  }
+
+  canRedispatchOrder(order: CustomerOrder): boolean {
+    if (this.loading || this.queueLoading) {
+      return false;
+    }
+    if (!this.selectedWarehouseId) {
+      return false;
+    }
+    if (order.warehouseId && order.warehouseId !== this.selectedWarehouseId) {
+      return false;
+    }
+    return this.isReadyForRedispatch(order);
+  }
+
   canAddToQueue(status: CustomerOrderStatus | string | null): boolean {
     return (
       status === CustomerOrderStatus.FOR_PICKUP ||
@@ -508,7 +551,11 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     );
   }
 
-  canAddToQueueForOrder(order: CustomerOrder): boolean {
+  canAddToQueueForOrder(order: ReleasingOrderListItem | null | undefined): boolean {
+    if (!order) return false;
+    if (order.orderType === 'transfer') {
+      return false;
+    }
     if (this.loading || this.queueLoading) {
       return false;
     }
@@ -521,7 +568,72 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
     if (order.warehouseId && order.warehouseId !== this.selectedWarehouseId) {
       return false;
     }
+    if (this.isFullyReleased(order)) {
+      return false;
+    }
     return this.canAddToQueue(order.status);
+  }
+
+  onMarkInTransit(order: CustomerOrder): void {
+    const trackingId = this.getFormattedOrderId(order);
+    this.confirmationService.confirm({
+      header: 'Confirm Re-Dispatch',
+      message: `Set Order #${trackingId} in transit? The customer will receive an Out for Delivery notification.`,
+      icon: 'pi pi-truck',
+      acceptLabel: 'Set In Transit',
+      rejectLabel: 'Cancel',
+      acceptButtonStyleClass: 'p-button-primary',
+      accept: () => {
+        this.markingInTransitTrackingId = order.trackingIdNumber;
+        this.customerOrdersApi
+          .update(order.id, { status: CustomerOrderStatus.IN_TRANSIT })
+          .subscribe({
+            next: () => {
+              this.messageService.add({
+                severity: 'success',
+                summary: 'Order In Transit',
+                detail: `Order #${trackingId} has been set in transit.`,
+              });
+              this.markingInTransitTrackingId = null;
+              this.loadOrders();
+            },
+            error: (err: { error?: { message?: string } }) => {
+              this.markingInTransitTrackingId = null;
+              this.messageService.add({
+                severity: 'error',
+                summary: 'Failed to Update Order',
+                detail: err?.error?.message || 'Could not set order in transit.',
+              });
+            },
+          });
+      },
+    });
+  }
+
+  getFormattedOrderId(order: ReleasingOrderListItem | null | undefined): string {
+    if (!order) return '';
+    if (order.orderType === 'transfer') {
+      return order.trackingId || (order.trackingIdNumber != null ? String(order.trackingIdNumber) : '') || order.name || (order.id ? `TO-${order.id}` : '');
+    }
+    if (order.trackingId) {
+      return order.trackingId;
+    }
+    if (order.trackingIdNumber != null) {
+      const val = String(order.trackingIdNumber);
+      return val.startsWith('ORD-') || val.startsWith('TO-') ? val : `ORD-${val.padStart(6, '0')}`;
+    }
+    return order.id ? `ORD-${order.id}` : '';
+  }
+
+  getFormattedQueueOrderId(item: ReleasingQueueListItem | null | undefined): string {
+    if (!item) return '';
+    const id = item.customerOrderTrackingId;
+    if (!id) return '';
+    const str = String(id);
+    if (str.startsWith('ORD-') || str.startsWith('TO-')) {
+      return str;
+    }
+    return `ORD-${str.padStart(6, '0')}`;
   }
 
   getFulfillmentLabel(order: CustomerOrder): string {

@@ -21,21 +21,35 @@ import {
   CustomerOrder,
   CustomerOrderItem,
   CustomerOrderStatus,
+  Delivery,
+  DeliveryStatus,
   PaymentApprovalStatus,
   PaymentChannel,
   PaymentDestination,
+  ReleaseForm,
 } from '@pentacore/models';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { getDefaultPrice } from '../../../../shared/utils/get-default-price';
-import { ImageModule } from 'primeng/image';
-import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
+import { OrderTrackingCardComponent, MilestoneStep } from './components/order-tracking-card/order-tracking-card';
+import { OrderPaymentSubmissionComponent } from './components/order-payment-submission/order-payment-submission';
+import { OrderItemCardComponent } from './components/order-item-card/order-item-card';
+import { OrderInfoCardComponent } from './components/order-info-card/order-info-card';
+import { OrderSummaryCardComponent } from './components/order-summary-card/order-summary-card';
 
 @Component({
   selector: 'app-orders-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, ImageModule, FormatMeasurementPipe],
+  imports: [
+    CommonModule,
+    ButtonModule,
+    OrderTrackingCardComponent,
+    OrderPaymentSubmissionComponent,
+    OrderItemCardComponent,
+    OrderInfoCardComponent,
+    OrderSummaryCardComponent,
+  ],
   templateUrl: './orders-details-page.html',
   styleUrl: './orders-details-page.scss',
 })
@@ -152,9 +166,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   private popstateGuard: (() => void) | null = null;
 
   constructor() {
-    // Wait for auth to fully initialize (CSRF + /auth/status) before fetching.
-    // This prevents a race where the component fires its API call before the
-    // session cookie / CSRF token is ready, which causes a spurious 401 flash.
     effect(() => {
       if (this.authService.initialAppLoaded()) {
         untracked(() => {
@@ -168,11 +179,9 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   ngOnInit() {
     this.titleService.setTitle(`Order Details | ${this.brandThemeService.companyName()}`);
 
-    // Detect a successful payment return from the /checkout/callback trampoline.
     if (isPlatformBrowser(this.platformId)) {
       const qp = this.route.snapshot.queryParams;
       if (qp['paymentSuccess'] === 'true') {
-        // 1. Show success toast
         this.messageService.add({
           severity: 'success',
           summary: 'Payment Confirmed!',
@@ -180,19 +189,9 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
           life: 6000,
         });
 
-        // 2. Clean the URL — remove ?paymentSuccess=true without re-navigating.
-        //    Use window.history directly (NOT Angular's Location.replaceState) to
-        //    avoid triggering Angular's router, which would cause route.params to
-        //    re-emit and fire a second fetchOrderDetails call.
         window.history.replaceState(null, '', this.router.url.split('?')[0]);
-
-        // 3. Clear checkout session preferences (the trampoline already did this
-        //    but do it here too as a safety net)
         sessionStorage.removeItem('pentacore_checkout_prefs');
 
-        // 4. Guard browser back so it can't return to the stale Xendit payment page.
-        //    The in-page back button uses router.navigate instead, so this only
-        //    catches the native browser back button.
         history.pushState({ pentacorePaymentGuard: true }, '', window.location.href);
         this.popstateGuard = () =>
           history.pushState({ pentacorePaymentGuard: true }, '', window.location.href);
@@ -205,7 +204,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     this.loading = true;
     this.ordersApi.getOrder(id).subscribe({
       next: (res: unknown) => {
-        // Handle both direct payload and { data: ... } envelope
         const payload = res as { data?: CustomerOrder };
         this.order = payload?.data ?? (res as CustomerOrder);
 
@@ -213,7 +211,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
         const tracking = this.order?.trackingId || id.slice(0, 8);
         this.titleService.setTitle(`Order #${tracking} | ${brand}`);
 
-        // Pre-select existing or default payment options on resubmission / initial load
         this.initializePaymentOptions();
 
         this.loading = false;
@@ -283,7 +280,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const history = this.order.statusHistory;
     const findStatus = (status: CustomerOrderStatus) => history.find(h => h.status === status);
 
-    const timeline = [];
+    const timeline: { label: string; value: string }[] = [];
 
     const placed =
       findStatus(CustomerOrderStatus.PENDING) ||
@@ -294,12 +291,37 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     const resubmission = findStatus(CustomerOrderStatus.PAYMENT_RESUBMISSION);
     if (resubmission)
       timeline.push({
-        label: 'Resubmission Requested on',
+        label: 'Payment Resubmission Requested on',
         value: this.formatDate(resubmission.createdAt),
       });
 
-    const shipped = findStatus(CustomerOrderStatus.FOR_DELIVERY);
-    if (shipped) timeline.push({ label: 'Shipped on', value: this.formatDate(shipped.createdAt) });
+    const forPickup = findStatus(CustomerOrderStatus.FOR_PICKUP);
+    if (forPickup)
+      timeline.push({
+        label: 'Ready for Pickup on',
+        value: this.formatDate(forPickup.createdAt),
+      });
+
+    const preparing = findStatus(CustomerOrderStatus.FOR_DELIVERY);
+    if (preparing)
+      timeline.push({
+        label: 'Preparing at Warehouse on',
+        value: this.formatDate(preparing.createdAt),
+      });
+
+    const inTransit = findStatus(CustomerOrderStatus.IN_TRANSIT);
+    if (inTransit)
+      timeline.push({
+        label: 'Dispatched (In Transit) on',
+        value: this.formatDate(inTransit.createdAt),
+      });
+
+    const failedTransit = findStatus(CustomerOrderStatus.FAILED_TRANSIT);
+    if (failedTransit)
+      timeline.push({
+        label: 'Delivery Rescheduled on',
+        value: this.formatDate(failedTransit.createdAt),
+      });
 
     const delivered = findStatus(CustomerOrderStatus.DELIVERED);
     if (delivered)
@@ -309,9 +331,23 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     if (completed)
       timeline.push({ label: 'Completed on', value: this.formatDate(completed.createdAt) });
 
+    const cancelReq = findStatus(CustomerOrderStatus.CANCEL_REQUESTED);
+    if (cancelReq)
+      timeline.push({
+        label: 'Cancellation Requested on',
+        value: this.formatDate(cancelReq.createdAt),
+      });
+
     const cancelled = findStatus(CustomerOrderStatus.CANCELLED);
     if (cancelled)
       timeline.push({ label: 'Cancelled on', value: this.formatDate(cancelled.createdAt) });
+
+    const forReturn = findStatus(CustomerOrderStatus.FOR_RETURN);
+    if (forReturn)
+      timeline.push({
+        label: 'Return Requested on',
+        value: this.formatDate(forReturn.createdAt),
+      });
 
     const returned = findStatus(CustomerOrderStatus.RETURNED);
     if (returned)
@@ -446,67 +482,16 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  onSelectProofFile(event: Event): void {
-    const input = event.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowedTypes.includes(file.type)) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Invalid File Type',
-        detail: 'Please upload a JPG, PNG, or WebP image.',
-      });
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'File Too Large',
-        detail: 'Image must be 5MB or smaller.',
-      });
-      return;
-    }
-
-    this.selectedProofFile = file;
-    this.proofPreviewUrl = URL.createObjectURL(file);
-    this.cdr.markForCheck();
-  }
-
-  clearProofFile(): void {
-    if (this.proofPreviewUrl) {
-      URL.revokeObjectURL(this.proofPreviewUrl);
-    }
-    this.selectedProofFile = null;
-    this.proofPreviewUrl = null;
-    this.cdr.markForCheck();
-  }
-
-  clearProofForm(): void {
-    this.clearProofFile();
-    this.selectedChannelOption.set(null);
-    this.selectedPaymentDestination.set(null);
-  }
-
-  submitPaymentProof(): void {
-    if (
-      !this.order ||
-      !this.selectedProofFile ||
-      !this.resolvedPaymentChannel() ||
-      !this.selectedPaymentDestination()
-    ) {
-      return;
-    }
+  onPaymentProofSubmit(event: {
+    file: File;
+    channel: PaymentChannel;
+    destination: PaymentDestination;
+  }): void {
+    if (!this.order) return;
 
     this.submittingProof = true;
     this.ordersApi
-      .submitPaymentProof(
-        this.order.id,
-        this.selectedProofFile,
-        this.resolvedPaymentChannel()!,
-        this.selectedPaymentDestination()!
-      )
+      .submitPaymentProof(this.order.id, event.file, event.channel, event.destination)
       .subscribe({
         next: () => {
           this.messageService.add({
@@ -515,7 +500,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
             detail: 'Your payment proof has been submitted for review.',
             life: 5000,
           });
-          this.clearProofForm();
           this.submittingProof = false;
           this.fetchOrderDetails(this.order!.id);
         },
@@ -562,12 +546,10 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   get totalAmount(): number {
     if (!this.order) return 0;
-    // Prefer the stored totalAmount on the order (already includes discount)
     const orderTotal = (this.order as unknown as Record<string, unknown>)['totalAmount'];
     if (orderTotal !== undefined && orderTotal !== null) {
       return Number(orderTotal);
     }
-    // Fallback: sum unit prices from items (saved at order-creation time)
     if (!this.order.items) return 0;
     return this.order.items.reduce((acc, item) => {
       const unitPrice = (item as unknown as Record<string, unknown>)['unitPrice'];
@@ -603,7 +585,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   get isOrderPaymentConfirmed(): boolean {
     if (!this.order) return false;
     const raw = this.order as unknown as Record<string, unknown>;
-    // Prefer explicit approval flags over status inference
     if (raw['isPaymentApproved'] ?? raw['is_payment_approved']) return true;
     const paymentApprovals = (raw['paymentApprovals'] ?? raw['payment_approvals']) as
       | { status?: string }[]
@@ -653,12 +634,10 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     }
   }
 
-  /** Order is waiting for customer to pay or resubmit proof — no approval evidence yet. */
   get isPendingPayment(): boolean {
     if (!this.order) return false;
     if (this.isOrderPaymentConfirmed) return false;
 
-    // PAYMENT_RESUBMISSION orders or approvals always prompt for submission/resubmission
     if (this.isPaymentResubmission) {
       return true;
     }
@@ -668,7 +647,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
       this.order.status === CustomerOrderStatus.PENDING ||
       this.order.status === CustomerOrderStatus.AWAITING_STOCK
     ) {
-      // If a payment approval is already pending review, do not show the upload form
       const latest = this.latestPaymentApproval;
       return !(latest && (latest.status === PaymentApprovalStatus.PENDING || latest.status === 'pending'));
     }
@@ -738,7 +716,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return null;
   }
 
-  /** Payment was submitted/resubmitted and staff needs to approve. */
   get isForPaymentApproval(): boolean {
     if (!this.order) return false;
     if (this.isOrderPaymentConfirmed) return false;
@@ -808,7 +785,192 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return this.order?.status === CustomerOrderStatus.PARTIALLY_RETURNED;
   }
 
-  /** Customer can request cancellation/refund for paid orders that are not yet received. */
+  get isDeliveryRescheduled(): boolean {
+    if (this.latestDelivery?.status === DeliveryStatus.FOR_REDELIVERY) return true;
+    if (this.isFailedTransit) return true;
+    return false;
+  }
+
+  get releaseForms(): ReleaseForm[] {
+    return this.order?.releaseForms || [];
+  }
+
+  get activeDeliveries(): Delivery[] {
+    if (!this.order?.releaseForms) return [];
+    const list: Delivery[] = [];
+    for (const rf of this.order.releaseForms) {
+      if (rf.deliveries && Array.isArray(rf.deliveries)) {
+        list.push(...rf.deliveries);
+      }
+    }
+    return list.sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+
+  get latestDelivery(): Delivery | null {
+    return this.activeDeliveries[0] ?? null;
+  }
+
+  get courierInfo(): string | null {
+    return this.latestDelivery?.courier?.trim() || null;
+  }
+
+  get vehiclePlate(): string | null {
+    return this.latestDelivery?.plate?.trim() || null;
+  }
+
+  get deliveryRemarks(): string | null {
+    return this.latestDelivery?.note?.trim() || null;
+  }
+
+  get deliveryStatusLabel(): string {
+    if (!this.latestDelivery) {
+      if (this.isInTransit) return 'In Transit';
+      if (this.isDelivered) return 'Delivered';
+      if (this.isForDelivery || this.isPartiallyReadyForDelivery) return 'Preparing at Warehouse';
+      return 'Pending Fulfillment';
+    }
+    switch (this.latestDelivery.status) {
+      case DeliveryStatus.IN_TRANSIT:
+        return 'Out for Delivery • In Transit';
+      case DeliveryStatus.FOR_REDELIVERY:
+        return 'Delivery Rescheduled';
+      case DeliveryStatus.DELIVERED:
+        return this.hasPartialRelease ? 'Shipment Delivered' : 'Delivered';
+      case DeliveryStatus.CANCELLED:
+        return 'Delivery Cancelled';
+      default:
+        return this.latestDelivery.status;
+    }
+  }
+
+  get hasActiveDelivery(): boolean {
+    return (
+      !this.isPickupOrder &&
+      (this.isInTransit ||
+        this.isDelivered ||
+        this.isCompleted ||
+        this.isDeliveryRescheduled ||
+        this.activeDeliveries.length > 0)
+    );
+  }
+
+  get milestoneSteps(): MilestoneStep[] {
+    const isPickup = this.isPickupOrder;
+    const isCancelled = this.isCancelled || this.isCancelRequested;
+    const isReturned = this.isReturned || this.isPartiallyReturned || this.isForReturn;
+
+    if (isCancelled) {
+      return [
+        { label: 'Order Placed', sublabel: 'Order registered', status: 'completed', icon: 'pi pi-check' },
+        { label: 'Payment', sublabel: this.isOrderPaymentConfirmed ? 'Payment verified' : 'Payment cancelled', status: this.isOrderPaymentConfirmed ? 'completed' : 'warning', icon: 'pi pi-credit-card' },
+        { label: 'Cancelled', sublabel: this.isCancelRequested ? 'Cancellation under review' : 'Order cancelled', status: 'warning', icon: 'pi pi-times' },
+      ];
+    }
+
+    if (isReturned) {
+      return [
+        { label: 'Order Placed', sublabel: 'Order registered', status: 'completed', icon: 'pi pi-check' },
+        { label: 'Fulfillment', sublabel: 'Delivered', status: 'completed', icon: 'pi pi-check' },
+        { label: 'Return', sublabel: this.isReturned ? 'Returned to warehouse' : 'Return in progress', status: 'warning', icon: 'pi pi-replay' },
+      ];
+    }
+
+    // Step 1: Placed
+    const step1Status: 'completed' | 'active' = 'completed';
+
+    // Step 2: Payment
+    let step2Status: 'completed' | 'active' | 'pending' | 'warning' = 'pending';
+    let step2Sub = 'Awaiting payment';
+    if (this.isOrderPaymentConfirmed) {
+      step2Status = 'completed';
+      step2Sub = 'Payment verified';
+    } else if (this.isForPaymentApproval) {
+      step2Status = 'active';
+      step2Sub = 'Payment under review';
+    } else if (this.isPaymentResubmission) {
+      step2Status = 'warning';
+      step2Sub = 'Resubmission needed';
+    } else if (this.isPendingPayment) {
+      step2Status = 'active';
+      step2Sub = 'Payment required';
+    }
+
+    // Step 3: Warehouse Processing / Packing
+    let step3Status: 'completed' | 'active' | 'pending' | 'warning' = 'pending';
+    let step3Sub = isPickup ? 'Preparing items' : 'Packing at warehouse';
+    if (
+      this.isCompleted ||
+      this.isDelivered ||
+      this.isInTransit ||
+      this.latestDelivery?.status === DeliveryStatus.DELIVERED ||
+      this.latestDelivery?.status === DeliveryStatus.IN_TRANSIT ||
+      this.isForPickup
+    ) {
+      step3Status = 'completed';
+      step3Sub = isPickup ? 'Items ready' : 'Packed & released';
+    } else if (
+      this.isForDelivery ||
+      this.isPartiallyReadyForDelivery ||
+      this.isAwaitingStock ||
+      this.isPartiallyReadyForPickup
+    ) {
+      step3Status = 'active';
+      step3Sub =
+        this.isPartiallyReadyForDelivery || this.isPartiallyReadyForPickup
+          ? 'Partially packed'
+          : isPickup
+            ? 'Preparing items'
+            : 'Packing in progress';
+    }
+
+    // Step 4: Dispatch / Ready for Pickup
+    let step4Status: 'completed' | 'active' | 'pending' | 'warning' = 'pending';
+    const step4Label = isPickup ? 'Ready for Pickup' : 'Out for Delivery';
+    let step4Sub = isPickup ? 'Awaiting collection' : 'Awaiting dispatch';
+    if (isPickup) {
+      if (this.isCompleted) {
+        step4Status = 'completed';
+        step4Sub = 'Claimed by customer';
+      } else if (this.isForPickup) {
+        step4Status = 'active';
+        step4Sub = 'Ready at warehouse';
+      }
+    } else {
+      if (this.isCompleted || this.isDelivered || this.latestDelivery?.status === DeliveryStatus.DELIVERED) {
+        step4Status = 'completed';
+        step4Sub = 'Package delivered';
+      } else if (this.isDeliveryRescheduled) {
+        step4Status = 'warning';
+        step4Sub = 'Rescheduled attempt';
+      } else if (this.isInTransit || this.latestDelivery?.status === DeliveryStatus.IN_TRANSIT) {
+        step4Status = 'active';
+        step4Sub = 'Please be on standby';
+      }
+    }
+
+    // Step 5: Final Delivery / Order Completed
+    let step5Status: 'completed' | 'active' | 'pending' = 'pending';
+    const step5Label = isPickup ? 'Completed' : 'Delivered';
+    let step5Sub = isPickup ? 'Handed over' : 'Received by customer';
+    if (this.isCompleted) {
+      step5Status = 'completed';
+      step5Sub = 'Order completed';
+    } else if (this.isDelivered || this.latestDelivery?.status === DeliveryStatus.DELIVERED) {
+      step5Status = 'active';
+      step5Sub = this.hasPartialRelease ? 'Shipment delivered' : 'Pending receipt confirmation';
+    }
+
+    return [
+      { label: 'Order Placed', sublabel: 'Order registered', status: step1Status, icon: 'pi pi-shopping-bag' },
+      { label: 'Payment', sublabel: step2Sub, status: step2Status, icon: 'pi pi-credit-card' },
+      { label: isPickup ? 'Warehouse Prep' : 'Packing', sublabel: step3Sub, status: step3Status, icon: 'pi pi-box' },
+      { label: step4Label, sublabel: step4Sub, status: step4Status, icon: isPickup ? 'pi pi-map-marker' : 'pi pi-truck' },
+      { label: step5Label, sublabel: step5Sub, status: step5Status, icon: 'pi pi-check-circle' },
+    ];
+  }
+
   get showPreReceiptCancel(): boolean {
     if (!this.order) return false;
     if (
@@ -932,4 +1094,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   isItemUnreleased(item: CustomerOrderItem): boolean {
     return this.getItemReleasedQty(item) === 0;
   }
+
+  protected readonly DeliveryStatus = DeliveryStatus;
 }

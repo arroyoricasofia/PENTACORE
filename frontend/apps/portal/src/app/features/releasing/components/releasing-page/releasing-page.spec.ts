@@ -3,11 +3,13 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { of } from 'rxjs';
 
-import { ReleasingPage } from './releasing-page';
+import { ReleasingPage, ReleasingOrderListItem, ReleasingQueueListItem } from './releasing-page';
 import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 
 import { CustomerOrder, CustomerOrderStatus, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus } from '@pentacore/models';
+import { vi } from 'vitest';
 
 describe('ReleasingPage', () => {
   let component: ReleasingPage;
@@ -39,6 +41,10 @@ describe('ReleasingPage', () => {
     getById: () => of({ warehouse: null, staff: [] }),
   };
 
+  const customerOrdersApiMock = {
+    update: vi.fn().mockReturnValue(of({})),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [ReleasingPage],
@@ -56,6 +62,7 @@ describe('ReleasingPage', () => {
         },
         { provide: ReleasingApiService, useValue: releasingApiMock },
         { provide: WarehouseApiService, useValue: warehouseApiMock },
+        { provide: CustomerOrdersApiService, useValue: customerOrdersApiMock },
       ],
     }).compileComponents();
 
@@ -129,6 +136,76 @@ describe('ReleasingPage', () => {
       component.queueLoading = false;
       component.queue = [];
       expect(component.canAddToQueueForOrder(validOrder)).toBe(true);
+    });
+
+    it('should return false if order items are already fully released', () => {
+      component.selectedWarehouseId = 'wh-1';
+      component.loading = false;
+      component.queueLoading = false;
+      component.queue = [];
+      const fullyReleasedOrder = {
+        trackingIdNumber: 102,
+        status: CustomerOrderStatus.FOR_DELIVERY,
+        warehouseId: 'wh-1',
+        items: [
+          { quantity: 5, releasedQuantity: 5 },
+        ],
+      } as unknown as CustomerOrder;
+      expect(component.canAddToQueueForOrder(fullyReleasedOrder)).toBe(false);
+      expect(component.isFullyReleased(fullyReleasedOrder)).toBe(true);
+      expect(component.isReadyForRedispatch(fullyReleasedOrder)).toBe(true);
+      expect(component.canRedispatchOrder(fullyReleasedOrder)).toBe(true);
+
+      component.selectedWarehouseId = null;
+      expect(component.canRedispatchOrder(fullyReleasedOrder)).toBe(false);
+
+      component.selectedWarehouseId = 'wh-2';
+      expect(component.canRedispatchOrder(fullyReleasedOrder)).toBe(false);
+    });
+
+    it('should return false for transfer orders in canAddToQueueForOrder', () => {
+      const transferOrder = {
+        id: 'to-uuid-1',
+        name: 'TO-20260916-193000',
+        orderType: 'transfer',
+        status: CustomerOrderStatus.FOR_DELIVERY,
+        warehouseId: 'wh-1',
+      } as unknown as CustomerOrder;
+      expect(component.canAddToQueueForOrder(transferOrder)).toBe(false);
+    });
+
+    it('should correctly format order IDs for transfers and customer orders', () => {
+      const toOrder = {
+        orderType: 'transfer',
+        name: 'TO-20260916-193000',
+      } as unknown as ReleasingOrderListItem;
+      expect(component.getFormattedOrderId(toOrder)).toBe('TO-20260916-193000');
+
+      const toOrderWithId = {
+        orderType: 'transfer',
+        id: '12',
+      } as unknown as ReleasingOrderListItem;
+      expect(component.getFormattedOrderId(toOrderWithId)).toBe('TO-12');
+
+      const custOrderWithTracking = {
+        trackingId: 'ORD-000042',
+      } as unknown as ReleasingOrderListItem;
+      expect(component.getFormattedOrderId(custOrderWithTracking)).toBe('ORD-000042');
+
+      const custOrderNumeric = {
+        trackingIdNumber: 42,
+      } as unknown as ReleasingOrderListItem;
+      expect(component.getFormattedOrderId(custOrderNumeric)).toBe('ORD-000042');
+
+      expect(
+        component.getFormattedQueueOrderId({ customerOrderTrackingId: 42 } as unknown as ReleasingQueueListItem)
+      ).toBe('ORD-000042');
+      expect(
+        component.getFormattedQueueOrderId({ customerOrderTrackingId: 'ORD-000042' } as unknown as ReleasingQueueListItem)
+      ).toBe('ORD-000042');
+      expect(
+        component.getFormattedQueueOrderId({ customerOrderTrackingId: 'TO-20260916-193000' } as unknown as ReleasingQueueListItem)
+      ).toBe('TO-20260916-193000');
     });
   });
 

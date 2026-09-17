@@ -284,10 +284,22 @@ $md: 768px;
     color: #854d0e;
   }
 
+  &.statusOrdered {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: #1d4ed8;
+  }
+
+  &.statusReceived {
+    background: #f5f3ff;
+    border-color: #ddd6fe;
+    color: #6d28d9;
+  }
+
   &.statusCompleted {
-    background: #f3f4f6;
-    border-color: #d1d5db;
-    color: #6b7280;
+    background: #f0fdf4;
+    border-color: #bbf7d0;
+    color: #15803d;
   }
 
   &.statusCancelled {
@@ -305,6 +317,15 @@ $md: 768px;
 
   &.dotYellow {
     background-color: #eab308;
+  }
+  &.dotBlue {
+    background-color: #3b82f6;
+  }
+  &.dotPurple {
+    background-color: #8b5cf6;
+  }
+  &.dotGreen {
+    background-color: #22c55e;
   }
   &.dotGrey {
     background-color: #9ca3af;

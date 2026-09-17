@@ -25,6 +25,7 @@ import InventoryOrderItem from '#models/inventory_order_item'
 import Warehouse from '#models/warehouse'
 import RefundRequest from '#models/refund_request'
 import DiscrepancyReport from '#models/discrepancy_report'
+import ReleaseForm from '#models/release_form'
 import File from '#models/file'
 import { PortalBadgesService } from '#services/portal_badges_service'
 import { DateTime } from 'luxon'
@@ -145,6 +146,9 @@ export default class InventoryOrder extends BaseModel {
 
   @hasMany(() => DiscrepancyReport, { foreignKey: 'inventoryOrderId' })
   declare discrepancyReports: HasMany<typeof DiscrepancyReport>
+
+  @hasMany(() => ReleaseForm, { foreignKey: 'inventoryOrderId' })
+  declare releaseForms: HasMany<typeof ReleaseForm>
 
   @hasMany(() => File, {
     foreignKey: 'resourceId',

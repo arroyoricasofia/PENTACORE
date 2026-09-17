@@ -205,4 +205,79 @@ $xl: 1280px;
   }
 }
 
+// Global PrimeNG Tag Styling & High-Contrast Overrides
+.p-tag {
+  font-size: 0.75rem !important;
+  font-weight: 600 !important;
+  padding: 0.2rem 0.65rem !important;
+  border-radius: 1rem !important;
+  letter-spacing: 0.01em !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 0.3rem !important;
+  line-height: 1.25 !important;
+
+  .p-tag-label {
+    line-height: 1.25 !important;
+    color: inherit !important;
+  }
+
+  &.p-tag-success {
+    background-color: #dcfce7 !important;
+    color: #15803d !important;
+    border: 1px solid #86efac !important;
+
+    .p-tag-label,
+    .p-tag-icon {
+      color: #15803d !important;
+    }
+  }
+
+  &.p-tag-info {
+    background-color: #e0f2fe !important;
+    color: #0369a1 !important;
+    border: 1px solid #bae6fd !important;
+
+    .p-tag-label,
+    .p-tag-icon {
+      color: #0369a1 !important;
+    }
+  }
+
+  &.p-tag-warn,
+  &.p-tag-warning {
+    background-color: #fef3c7 !important;
+    color: #b45309 !important;
+    border: 1px solid #fde68a !important;
+
+    .p-tag-label,
+    .p-tag-icon {
+      color: #b45309 !important;
+    }
+  }
+
+  &.p-tag-danger {
+    background-color: #fee2e2 !important;
+    color: #b91c1c !important;
+    border: 1px solid #fca5a5 !important;
+
+    .p-tag-label,
+    .p-tag-icon {
+      color: #b91c1c !important;
+    }
+  }
+
+  &.p-tag-secondary {
+    background-color: #f1f5f9 !important;
+    color: #475569 !important;
+    border: 1px solid #cbd5e1 !important;
+
+    .p-tag-label,
+    .p-tag-icon {
+      color: #475569 !important;
+    }
+  }
+}
+
+
 

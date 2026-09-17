@@ -4,6 +4,7 @@ import {PurchaseOrderType} from "../../enums/purchase_order_type.js";
 export interface PurchaseOrder {
     id: number
     inventoryOrderId: string | null
+    purchaseRequisitionId?: string | null
     supplierId?: string | null
     budgetingId: number
     createdAt: string | null

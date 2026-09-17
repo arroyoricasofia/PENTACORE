@@ -174,11 +174,11 @@ Submitting the dock intake does **not** immediately update live inventory. Goods
 
 ### 6. Supervisory Review & Finalization
 
-After the intake is submitted, the order details page displays a **"Ready for Finalization"** panel visible to authorized users.
+After the intake is submitted, the order details page displays a **"Ready for Final Confirmation"** panel visible to authorized users.
 
 **Authorized roles:** Administrators, Owners, and users with receiving confirmation authority.
 
-After reviewing the received counts and discrepancy reports, click **Finalize Order**.
+After reviewing the received counts and discrepancy reports, click **Confirm**.
 
 What finalization does (atomically, in a single database transaction):
 1. **Stock Ingest:** The verified received quantities are formally added to the destination warehouse's on-hand inventory ledger.

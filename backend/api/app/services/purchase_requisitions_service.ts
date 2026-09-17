@@ -14,6 +14,8 @@ import logger from '@adonisjs/core/services/logger'
 import { FilesService } from '#services/files_service'
 import puppeteer from 'puppeteer'
 import { generatePurchaseRequisitionHtml } from '#templates/purchase_requisition_template'
+import { generatePurchaseTransactionReceiptHtml } from '#templates/purchase_transaction_receipt_template'
+import File from '#models/file'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
 import AuditService from '#services/audit_service'
@@ -45,7 +47,9 @@ export default class PurchaseRequisitionsService {
       .preload('purchaseOrder', (poQuery) => {
         poQuery.preload('supplier')
       })
-      .orderByRaw("CASE WHEN status = 'pending' THEN 0 WHEN status = 'completed' THEN 1 ELSE 2 END")
+      .orderByRaw(
+        "CASE WHEN status = 'pending' THEN 0 WHEN status = 'ordered' THEN 1 WHEN status = 'received' THEN 2 WHEN status = 'completed' THEN 3 ELSE 4 END"
+      )
       .orderBy('createdAt', 'desc')
 
     if (request.warehouseId) {
@@ -126,7 +130,13 @@ export default class PurchaseRequisitionsService {
         poQuery.preload('inventoryOrder', (ioQuery) => {
           ioQuery.preload('items')
           ioQuery.preload('creator')
+          ioQuery.preload('verifier')
+          ioQuery.preload('staff')
           ioQuery.preload('attachments')
+          ioQuery.preload('discrepancyReports', (drQuery) => {
+            drQuery.preload('items')
+            drQuery.preload('attachments')
+          })
         })
       })
       .firstOrFail()
@@ -508,10 +518,23 @@ export default class PurchaseRequisitionsService {
     return value.subarray(0, 4).toString('utf8') === '%PDF'
   }
 
+  async generateReceiptPdf(requisitionId: string): Promise<void> {
+    try {
+      await this.downloadRequisition(requisitionId, 'receipt')
+    } catch (err) {
+      logger.error('Failed to pre-generate receipt PDF for requisition %s', requisitionId, err)
+    }
+  }
+
   async downloadRequisition(
-    requisitionId: string
+    requisitionId: string,
+    type?: 'requisition' | 'receipt'
   ): Promise<{ pdfBuffer: Buffer; requisitionName: string }> {
-    logger.info('Processing download request for purchase requisition ID: %s', requisitionId)
+    logger.info(
+      'Processing download request for purchase requisition ID: %s (type: %s)',
+      requisitionId,
+      type
+    )
 
     const requisition = await PurchaseRequisition.query()
       .where('id', requisitionId)
@@ -524,28 +547,57 @@ export default class PurchaseRequisitionsService {
       })
       .preload('creator')
       .preload('warehouse')
+      .preload('supplier')
+      .preload('purchaseOrder', (poQuery) => {
+        poQuery.preload('supplier')
+        poQuery.preload('inventoryOrder', (ioQuery) => {
+          ioQuery.preload('items')
+          ioQuery.preload('creator')
+          ioQuery.preload('verifier')
+          ioQuery.preload('staff')
+          ioQuery.preload('attachments')
+          ioQuery.preload('discrepancyReports', (drQuery) => {
+            drQuery.preload('items')
+            drQuery.preload('attachments')
+          })
+        })
+      })
       .firstOrFail()
 
-    const requisitionName = requisition.name || `purchase-requisition-${requisitionId}`
+    const isReceipt =
+      type === 'receipt' || (!type && requisition.status === PurchaseRequisitionStatus.COMPLETED)
+
+    const baseName = requisition.name || `purchase-requisition-${requisitionId}`
+    const documentName = isReceipt ? `${baseName}_transaction_receipt` : baseName
 
     // 1. Check if PDF already exists in storage via FilesService
-    const existingPdf = await this.filesService.findForResource(
-      FileResourceType.PURCHASE_REQUISITION,
-      requisitionId,
-      FileType.PDF
-    )
-    if (existingPdf) {
+    const existingPdfs = await File.query()
+      .where('resourceType', FileResourceType.PURCHASE_REQUISITION)
+      .where('resourceId', requisitionId)
+      .where('fileType', FileType.PDF)
+      .orderBy('createdAt', 'desc')
+
+    const matchingPdf = existingPdfs.find((f) => {
+      const path = (f.key || f.originalFilename || '').toLowerCase()
+      return isReceipt ? path.includes('receipt') : !path.includes('receipt')
+    })
+
+    if (matchingPdf) {
       try {
-        const exists = await drive.use(existingPdf.disk as any).exists(existingPdf.getPathOnDisk())
+        const exists = await drive.use(matchingPdf.disk as any).exists(matchingPdf.getPathOnDisk())
         if (exists) {
-          logger.info('Serving existing PDF from storage for requisition ID: %s', requisitionId)
+          logger.info(
+            'Serving existing PDF from storage for requisition ID: %s (%s)',
+            requisitionId,
+            documentName
+          )
           const pdfStream = await drive
-            .use(existingPdf.disk as any)
-            .getStream(existingPdf.getPathOnDisk())
+            .use(matchingPdf.disk as any)
+            .getStream(matchingPdf.getPathOnDisk())
           const pdfBuffer = Buffer.from(await streamToBuffer(pdfStream))
 
           if (this.isPdfBuffer(pdfBuffer)) {
-            return { pdfBuffer, requisitionName }
+            return { pdfBuffer, requisitionName: documentName }
           }
 
           logger.warn(
@@ -564,12 +616,22 @@ export default class PurchaseRequisitionsService {
     }
 
     // 2. Generate PDF if it doesn't exist or failed to load
-    logger.info('Generating new PDF for requisition ID: %s', requisitionId)
-    const pdfBuffer = await this.generateRequisitionBuffer(requisition)
+    logger.info(
+      'Generating new PDF for requisition ID: %s (isReceipt: %s)',
+      requisitionId,
+      isReceipt
+    )
+    const pdfBuffer = isReceipt
+      ? await this.generateTransactionReceiptBuffer(requisition)
+      : await this.generateRequisitionBuffer(requisition)
 
     // 3. Save to storage for future requests via FilesService
     try {
-      const fileName = `purchase-requisitions/pdfs/${requisitionName}_${DateTime.now().toMillis()}.pdf`
+      const subfolder = isReceipt ? 'receipts' : 'pdfs'
+      const suffix = isReceipt
+        ? `_receipt_${DateTime.now().toMillis()}`
+        : `_${DateTime.now().toMillis()}`
+      const fileName = `purchase-requisitions/${subfolder}/${baseName}${suffix}.pdf`
       await this.filesService.uploadBuffer(pdfBuffer, fileName, {
         resourceType: FileResourceType.PURCHASE_REQUISITION,
         resourceId: requisitionId,
@@ -584,7 +646,44 @@ export default class PurchaseRequisitionsService {
       )
     }
 
-    return { pdfBuffer, requisitionName }
+    return { pdfBuffer, requisitionName: documentName }
+  }
+
+  private async generateTransactionReceiptBuffer(
+    requisition: PurchaseRequisition
+  ): Promise<Buffer> {
+    const htmlContent = generatePurchaseTransactionReceiptHtml(requisition)
+
+    const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
+      headless: true,
+      args: ['--no-sandbox', '--disable-setuid-sandbox'],
+    }
+    if (process.env.PUPPETEER_EXECUTABLE_PATH) {
+      launchOptions.executablePath = process.env.PUPPETEER_EXECUTABLE_PATH
+    } else {
+      launchOptions.channel = 'chrome'
+    }
+
+    const browser = await puppeteer.launch(launchOptions)
+
+    try {
+      const page = await browser.newPage()
+      await page.setContent(htmlContent, { waitUntil: 'domcontentloaded' })
+
+      const pdfBuffer = await page.pdf({
+        format: 'A4',
+        landscape: true,
+        printBackground: true,
+      })
+
+      logger.info(
+        'Successfully generated Transaction Receipt PDF buffer for requisition ID: %s',
+        requisition.id
+      )
+      return Buffer.from(pdfBuffer)
+    } finally {
+      await browser.close()
+    }
   }
 
   private async generateRequisitionBuffer(requisition: PurchaseRequisition): Promise<Buffer> {

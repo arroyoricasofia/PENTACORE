@@ -28,6 +28,7 @@ export interface InventoryOrder {
     creator: User | null
     verifier: User | null
     warehouse: Warehouse | null
+    staff?: User[] | null
     items: InventoryOrderItem[] | null
     purchaseOrder: PurchaseOrder | null
     transferOrder: TransferOrder | null

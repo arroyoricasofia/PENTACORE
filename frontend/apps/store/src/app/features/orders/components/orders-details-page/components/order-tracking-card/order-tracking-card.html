@@ -1,0 +1,174 @@
+<div class="info-card tracking-card mb-4">
+  <div class="tracking-card-header">
+    <div class="header-left">
+      <div class="header-icon-wrap" [class.pickup-mode]="isPickupOrder()">
+        <i class="pi" [ngClass]="isPickupOrder() ? 'pi-building' : 'pi-truck'"></i>
+      </div>
+      <div>
+        <h2 class="tracking-title">
+          {{ isPickupOrder() ? 'Warehouse Pickup Tracking' : 'Delivery Tracking' }}
+        </h2>
+        <p class="tracking-subtitle">
+          @if (isPickupOrder()) {
+            Collect your order at {{ order().warehouse?.name || 'the warehouse' }}
+          } @else {
+            Track the status and courier assignment of your shipment
+          }
+        </p>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <span
+        class="status-pill"
+        [ngClass]="{
+          'pill-completed': isCompleted() || isDelivered() || latestDelivery()?.status === DeliveryStatus.DELIVERED,
+          'pill-active': (isInTransit() || isForPickup() || latestDelivery()?.status === DeliveryStatus.IN_TRANSIT) && latestDelivery()?.status !== DeliveryStatus.DELIVERED,
+          'pill-warning': (isDeliveryRescheduled() || isFailedTransit() || isPaymentResubmission()) && latestDelivery()?.status !== DeliveryStatus.DELIVERED,
+          'pill-neutral': !isInTransit() && !isDelivered() && !isCompleted() && !isForPickup() && latestDelivery()?.status !== DeliveryStatus.DELIVERED && latestDelivery()?.status !== DeliveryStatus.IN_TRANSIT
+        }"
+      >
+        <span class="pill-dot"></span>
+        {{ deliveryStatusLabel() }}
+      </span>
+    </div>
+  </div>
+
+  <!-- Milestone Stepper -->
+  <div class="milestone-stepper-container">
+    <div class="milestone-stepper">
+      @for (step of milestoneSteps(); track step.label; let idx = $index; let last = $last) {
+        <div
+          class="stepper-node"
+          [ngClass]="'node-' + step.status"
+        >
+          <div class="node-icon-circle">
+            <i [ngClass]="step.icon"></i>
+          </div>
+          <div class="node-info">
+            <span class="node-label">{{ step.label }}</span>
+            <span class="node-sublabel">{{ step.sublabel }}</span>
+          </div>
+        </div>
+        @if (!last) {
+          <div
+            class="stepper-track"
+            [class.track-completed]="step.status === 'completed'"
+            [class.track-warning]="step.status === 'warning'"
+          ></div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Live Courier & Vehicle Metadata (Delivery Orders) -->
+  @if (!isPickupOrder() && (hasActiveDelivery() || isForDelivery() || isInTransit() || isDelivered() || isCompleted())) {
+    <div class="delivery-metadata-grid mt-4">
+      <!-- Courier / Driver Info -->
+      <div class="meta-card">
+        <div class="meta-icon bg-blue-50 text-blue-600">
+          <i class="pi pi-user"></i>
+        </div>
+        <div class="meta-content">
+          <span class="meta-label">Assigned Courier / Driver</span>
+          <p class="meta-value">{{ courierInfo() || 'Pending driver assignment' }}</p>
+        </div>
+      </div>
+
+      <!-- Vehicle Plate Number -->
+      <div class="meta-card">
+        <div class="meta-icon bg-purple-50 text-purple-600">
+          <i class="pi pi-car"></i>
+        </div>
+        <div class="meta-content">
+          <span class="meta-label">Vehicle Plate Number</span>
+          @if (vehiclePlate()) {
+            <span class="plate-badge">{{ vehiclePlate() }}</span>
+          } @else {
+            <p class="meta-value text-gray-400">Not assigned</p>
+          }
+        </div>
+      </div>
+
+      <!-- Whereabouts / Current Status -->
+      <div class="meta-card">
+        <div class="meta-icon bg-green-50 text-green-600">
+          <i class="pi pi-compass"></i>
+        </div>
+        <div class="meta-content">
+          <span class="meta-label">Delivery Status</span>
+          <p class="meta-value font-semibold">
+            @if (latestDelivery()?.status === DeliveryStatus.DELIVERED || isDelivered()) {
+              <span class="text-green-600">Arrived & Delivered</span>
+            } @else if (isInTransit() || latestDelivery()?.status === DeliveryStatus.IN_TRANSIT) {
+              <span class="text-blue-600">Out for Delivery</span>
+            } @else if (isCompleted()) {
+              <span class="text-green-700">Completed</span>
+            } @else if (isDeliveryRescheduled() || isFailedTransit()) {
+              <span class="text-orange-600">Rescheduled for Re-dispatch</span>
+            } @else if (isForDelivery() || isPartiallyReadyForDelivery()) {
+              <span class="text-gray-700">Warehouse Staging & Packing</span>
+            } @else {
+              <span class="text-gray-500">Awaiting Dispatch</span>
+            }
+          </p>
+        </div>
+      </div>
+
+      <!-- Departure / Delivery Timestamp -->
+      @if (latestDelivery()?.createdAt) {
+        <div class="meta-card">
+          <div class="meta-icon bg-amber-50 text-amber-600">
+            <i class="pi pi-clock"></i>
+          </div>
+          <div class="meta-content">
+            <span class="meta-label">Dispatched / Attempt Date</span>
+            <p class="meta-value">{{ formatDate(latestDelivery()!.createdAt) }}</p>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- Handover Remarks / Note (if any) -->
+    @if (deliveryRemarks()) {
+      <div class="delivery-remarks-box mt-3">
+        <i class="pi pi-info-circle mr-2 text-primary"></i>
+        <div class="remarks-text">
+          <strong>{{ latestDelivery()?.status === DeliveryStatus.DELIVERED ? 'Delivery Confirmation Notes:' : (isDeliveryRescheduled() ? 'Rescheduling Notes:' : 'Delivery Notes:') }}</strong> {{ deliveryRemarks() }}
+        </div>
+      </div>
+    }
+  }
+
+  <!-- Multi-Shipment / Release Form Breakdown (if multiple releases exist) -->
+  @if (releaseForms().length > 1) {
+    <div class="multi-releases-section mt-4 pt-3 border-top-dashed">
+      <h3 class="multi-releases-title font-bold text-sm mb-3 text-gray-800">
+        <i class="pi pi-list mr-1 text-primary"></i> Partial Shipments / Releases ({{ releaseForms().length }})
+      </h3>
+      <div class="releases-list">
+        @for (rf of releaseForms(); track rf.id) {
+          <div class="release-item-row">
+            <div class="rf-header">
+              <span class="rf-name font-semibold text-sm">{{ rf.releaseName || ('Release #' + rf.releaseNumber) }}</span>
+              <span class="rf-status-tag">{{ rf.status }}</span>
+            </div>
+            @if (rf.deliveries && rf.deliveries.length > 0) {
+              <div class="rf-delivery-meta mt-1 text-xs text-gray-600 flex gap-3 flex-wrap">
+                @if (rf.deliveries[0].courier) {
+                  <span><i class="pi pi-user mr-1 text-gray-400"></i>Driver: {{ rf.deliveries[0].courier }}</span>
+                }
+                @if (rf.deliveries[0].plate) {
+                  <span><i class="pi pi-car mr-1 text-gray-400"></i>Plate: {{ rf.deliveries[0].plate }}</span>
+                }
+                @if (rf.deliveries[0].note) {
+                  <span><i class="pi pi-comment mr-1 text-gray-400"></i>Note: {{ rf.deliveries[0].note }}</span>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

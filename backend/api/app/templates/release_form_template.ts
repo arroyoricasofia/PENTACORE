@@ -27,56 +27,86 @@ function getLogoDataUri(): string {
 function getUserRole(user?: any): string {
   if (!user) return ''
   if (user.roles && Array.isArray(user.roles) && user.roles.length > 0) {
-    return user.roles
+    const roleNames = user.roles
       .map((r: any) => r.roleName || r.name || r.slug || '')
       .filter(Boolean)
-      .join(', ')
+    if (roleNames.length > 0) {
+      return roleNames.join(', ')
+    }
   }
   if (user.userType) {
+    const typeStr = String(user.userType).toLowerCase()
+    if (typeStr === 'root') return 'Root Administrator'
+    if (typeStr === 'system_admin') return 'System Administrator'
+    if (typeStr === 'warehouse_supervisor') return 'Warehouse Supervisor'
+    if (typeStr === 'warehouse_checker') return 'Warehouse Checker'
+    if (typeStr === 'staff') return 'Warehouse Staff'
+    if (typeStr === 'employee') return 'Employee'
     return String(user.userType).replace(/_/g, ' ')
   }
   return ''
 }
 
-export function generateReleaseFormHtml(
-  releaseForm: ReleaseForm,
-  checkerRoleName?: string,
-  encoderRoleName?: string
-): string {
-  const order = releaseForm.customerOrder
-  const customerUser = order.customer
+export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
+  const customerOrder = releaseForm.customerOrder
+  const inventoryOrder = releaseForm.inventoryOrder
   const logoDataUri = getLogoDataUri()
-  const customerName = customerUser
-    ? `${customerUser.firstName} ${customerUser.lastName}`.trim().toUpperCase()
-    : 'GUEST CUSTOMER'
 
-  const phone = order.customerPhone || ''
-  const address = order.shippingAddress || ''
-  const orderDate = order.createdAt ? order.createdAt.toFormat('d-MMM-yy').toUpperCase() : ''
+  let customerName = 'GUEST CUSTOMER'
+  let phone = ''
+  let address = ''
+  let orderDate = ''
+  let orderNumber = ''
+
+  if (customerOrder) {
+    const customerUser = customerOrder.customer
+    customerName = customerUser
+      ? `${customerUser.firstName} ${customerUser.lastName}`.trim().toUpperCase()
+      : 'GUEST CUSTOMER'
+    phone = customerOrder.customerPhone || ''
+    address = customerOrder.shippingAddress || ''
+    orderDate = customerOrder.createdAt
+      ? customerOrder.createdAt.toFormat('d-MMM-yy').toUpperCase()
+      : ''
+    orderNumber = `ORD# ${customerOrder.trackingIdNumber}`
+  } else if (inventoryOrder) {
+    customerName =
+      `TRANSFER TO: ${inventoryOrder.warehouse?.name || 'DESTINATION WAREHOUSE'}`.toUpperCase()
+    address = inventoryOrder.warehouse?.address?.addressLine || inventoryOrder.warehouse?.name || ''
+    phone = ''
+    orderDate = inventoryOrder.createdAt
+      ? inventoryOrder.createdAt.toFormat('d-MMM-yy').toUpperCase()
+      : ''
+    orderNumber = inventoryOrder.name || `TO-${inventoryOrder.id}`
+  }
+
   const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
 
   const encoderName = releaseForm.releaser
     ? `${releaseForm.releaser.firstName} ${releaseForm.releaser.lastName}`.trim().toUpperCase()
     : ''
+  const encoderRole = getUserRole(releaseForm.releaser).trim().toUpperCase()
+
   const checkerName = releaseForm.checker
     ? `${releaseForm.checker.firstName} ${releaseForm.checker.lastName}`.trim().toUpperCase()
     : ''
+  const checkerRole = getUserRole(releaseForm.checker).trim().toUpperCase()
 
-  const encoderRole =
-    encoderRoleName?.trim().toUpperCase() || getUserRole(releaseForm.releaser).trim().toUpperCase()
-  const checkerRole =
-    checkerRoleName?.trim().toUpperCase() || getUserRole(releaseForm.checker).trim().toUpperCase()
+  const recipientRole = customerOrder ? 'CUSTOMER' : 'RECEIVING STAFF'
 
   const itemsHtml = releaseForm.items
-    .map(
-      (item, idx) => `
+    .map((item, idx) => {
+      const orderItem = item.orderItem || item.inventoryOrderItem
+      const unit = (orderItem as any)?.variation?.product?.measurement || 'pcs'
+      const name = (orderItem as any)?.variation?.name || 'Unknown Item'
+      return `
     <tr${idx % 2 === 1 ? ' class="row-alt"' : ''}>
       <td class="td-qty">${item.quantity}</td>
-      <td class="td-unit">${(item as any).orderItem?.variation?.product?.measurement || 'pcs'}</td>
-      <td>${(item as any).orderItem?.variation?.name || 'Unknown Item'}</td>
+      <td class="td-unit">${unit}</td>
+      <td>${name}</td>
     </tr>
   `
-    )
+    })
     .join('')
 
   const itemCount = releaseForm.items.length
@@ -252,32 +282,36 @@ export function generateReleaseFormHtml(
         .footer {
           display: flex;
           justify-content: space-between;
-          margin-top: 40px;
+          margin-top: 35px;
           text-align: center;
         }
         .signature-block {
           width: 30%;
           break-inside: avoid;
         }
+        .signature-header {
+          font-size: 11px;
+          font-weight: bold;
+          color: var(--muted);
+          text-transform: uppercase;
+          letter-spacing: 0.5px;
+          margin-bottom: 24px;
+        }
         .signature-name {
           font-weight: bold;
-          margin-bottom: 8px;
-          min-height: 20px;
+          font-size: 12px;
+          margin-bottom: 4px;
+          min-height: 18px;
           text-transform: uppercase;
           border-bottom: 1px solid var(--line);
-          padding-bottom: 6px;
-        }
-        .signature-title {
-          font-weight: bold;
-          font-size: 11px;
-          color: var(--muted);
-          margin-top: 4px;
+          padding-bottom: 4px;
         }
         .signature-role {
           font-size: 10px;
           color: var(--muted);
-          margin-top: 2px;
+          font-weight: bold;
           text-transform: uppercase;
+          letter-spacing: 0.3px;
         }
       </style>
     </head>
@@ -304,7 +338,7 @@ export function generateReleaseFormHtml(
         <div class="info-right">
            <div class="order-date">${dateToday}</div>
            <div class="rf-number">RF# ${releaseForm.releaseName}</div>
-           <div class="po-number">ORD# ${order.trackingIdNumber}</div>
+           <div class="po-number">${orderNumber}</div>
         </div>
       </div>
 
@@ -324,16 +358,19 @@ export function generateReleaseFormHtml(
 
       <div class="footer">
         <div class="signature-block">
-          <div class="signature-name text-blue">${checkerName} - ${checkerRole}</div>
-          <div class="signature-title">Check by</div>
+          <div class="signature-header">CHECKED BY</div>
+          <div class="signature-name text-blue">${checkerName || '&nbsp;'}</div>
+          <div class="signature-role">${checkerRole || 'Warehouse Checker'}</div>
         </div>
         <div class="signature-block">
-          <div class="signature-name text-red">${encoderName} - ${encoderRole}</div>
-          <div class="signature-title">Prepared by</div>
+          <div class="signature-header">PREPARED BY</div>
+          <div class="signature-name text-red">${encoderName || '&nbsp;'}</div>
+          <div class="signature-role">${encoderRole || 'Warehouse Staff'}</div>
         </div>
         <div class="signature-block">
-          <div class="signature-name text-red">${customerName}</div>
-          <div class="signature-title">Received by</div>
+          <div class="signature-header">RECEIVED BY</div>
+          <div class="signature-name text-red">${customerName || '&nbsp;'}</div>
+          <div class="signature-role">${recipientRole || 'Customer'}</div>
         </div>
       </div>
     </body>

@@ -17,6 +17,7 @@ export const CustomerOrderUpdateRequestSchema = z.object({
 
   // Employee fields
   status: z.enum(CustomerOrderStatus).optional(),
+  notes: z.string().optional(),
 })
 
 export type CustomerOrderUpdateRequest = z.infer<typeof CustomerOrderUpdateRequestSchema>

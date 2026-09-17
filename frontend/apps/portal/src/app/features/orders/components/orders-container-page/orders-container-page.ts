@@ -11,8 +11,8 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 })
 export class OrdersContainerPage {
   tabs = [
-    { label: 'Orders List', routePath: 'list', icon: 'pi pi-shopping-bag' },
-    { label: 'Agents', routePath: 'agents', icon: 'pi pi-users' },
-    { label: 'Delivery Settings', routePath: 'delivery-fees', icon: 'pi pi-truck' },
+    { label: 'Orders List', routePath: '/orders/list', icon: 'pi pi-shopping-bag' },
+    { label: 'Agents', routePath: '/orders/agents', icon: 'pi pi-users' },
+    { label: 'Delivery Settings', routePath: '/orders/delivery-fees', icon: 'pi pi-truck' },
   ];
 }

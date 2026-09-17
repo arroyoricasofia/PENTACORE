@@ -82,7 +82,7 @@ export default class User extends compose(BaseModel, AuthFinder) {
   @column({ serializeAs: 'contactNo' })
   declare contactNo: string | null
 
-  @column()
+  @column({ columnName: 'warehouse_scope', serializeAs: 'warehouseScope' })
   declare warehouseScope: WarehouseScope | null
 
   @column({ columnName: 'is_active' })

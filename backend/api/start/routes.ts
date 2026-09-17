@@ -462,6 +462,27 @@ router
       .apiOnly()
       .only(['index', 'store'])
     router.get('releasing/order/:id', [controllers.CustomerOrderReleases, 'getOrderReleases'])
+    router.post('releasing/upload', [controllers.CustomerOrderReleases, 'uploadDeliveryProof'])
+    router.post('releasing/order/:id/confirm-delivery', [
+      controllers.CustomerOrderReleases,
+      'confirmDelivery',
+    ])
+    router.patch('releasing/delivery/:id/whereabouts', [
+      controllers.CustomerOrderReleases,
+      'updateWhereabouts',
+    ])
+    router.post('releasing/delivery/:id/cancel-transit', [
+      controllers.CustomerOrderReleases,
+      'cancelTransit',
+    ])
+    router.post('releasing/delivery/:id/redispatch', [
+      controllers.CustomerOrderReleases,
+      'redispatchDelivery',
+    ])
+    router.post('releasing/delivery/:id/return-to-warehouse', [
+      controllers.CustomerOrderReleases,
+      'returnToWarehouse',
+    ])
     router.get('releasing/:id/pdf', [controllers.CustomerOrderReleases, 'getReleaseForm'])
     router.get('releasing/:id/delivery-receipt-pdf', [
       controllers.CustomerOrderReleases,

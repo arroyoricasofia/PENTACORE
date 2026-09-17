@@ -29,7 +29,14 @@ export class AuthService {
     const u = this._currentUser();
     return u ? `${u.firstName} ${u.lastName}` : null;
   });
-  warehouseScope = computed(() => this._currentUser()?.warehouseScope ?? WarehouseScope.ALL);
+  warehouseScope = computed(() => {
+    const u = this._currentUser();
+    return (
+      u?.warehouseScope ??
+      (u as { warehouse_scope?: WarehouseScope } | null)?.warehouse_scope ??
+      WarehouseScope.ALL
+    );
+  });
   warehouseAccess = computed(() => {
     const user = this._currentUser();
     if (!user) return [];
@@ -129,8 +136,15 @@ export class AuthService {
     const user = this._currentUser();
     if (!user) return false;
 
-    // Root and System Admin bypass all permission checks
-    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) return true;
+    // Root, System Admin, Administrator, Owner, or rank >= 90 bypass all permission checks
+    const isRootOrAdmin =
+      user.userType === UserType.ROOT ||
+      user.userType === UserType.SYSTEM_ADMIN ||
+      (user.accessContext?.highestRank ?? 0) >= 90 ||
+      (user.accessContext?.roles ?? []).some(
+        r => r.toLowerCase() === 'administrator' || r.toLowerCase() === 'owner'
+      );
+    if (isRootOrAdmin) return true;
 
     const permissions = user.accessContext?.permissions || [];
 
@@ -174,7 +188,14 @@ export class AuthService {
       return false;
     }
 
-    if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
+    if (
+      user.userType === UserType.ROOT ||
+      user.userType === UserType.SYSTEM_ADMIN ||
+      (user.accessContext?.highestRank ?? 0) >= 90 ||
+      (user.accessContext?.roles ?? []).some(
+        r => r.toLowerCase() === 'administrator' || r.toLowerCase() === 'owner'
+      )
+    ) {
       return true;
     }
 

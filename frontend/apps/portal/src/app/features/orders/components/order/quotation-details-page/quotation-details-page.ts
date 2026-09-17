@@ -1,5 +1,5 @@
 import { Title } from '@angular/platform-browser';
-import { Component, inject, OnInit, ChangeDetectorRef, signal, computed } from '@angular/core';
+import { Component, inject, OnInit, OnDestroy, ChangeDetectorRef, signal, computed } from '@angular/core';
 import { CommonModule, Location } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
@@ -16,6 +16,8 @@ import {
   CustomerOrder,
   CustomerOrderItem,
   CustomerOrderStatus,
+  PaymentApproval,
+  PaymentApprovalHistory,
   PaymentChannel,
   PaymentDestination,
   PermissionAction,
@@ -30,17 +32,27 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { RadioButtonModule } from 'primeng/radiobutton';
 import { TextareaModule } from 'primeng/textarea';
 import { InputTextModule } from 'primeng/inputtext';
-import {BrandThemeService} from '../../../../../core/services/brand-theme.service';
+import { SelectModule } from 'primeng/select';
+import { ImageModule } from 'primeng/image';
+import { BrandThemeService } from '../../../../../core/services/brand-theme.service';
+import { getImageUrl } from '../../../../../core/services/get-image-url';
 
-interface QuotationDetail extends CustomerOrder {
+export interface RefundProofMedia {
+  id: string;
+  fileId?: string;
+  url: string;
+  isVideo: boolean;
+  name: string;
+  uploading: boolean;
+}
+
+export interface QuotationDetail extends CustomerOrder {
   id: string;
   subtotal?: string;
   discountTotal?: string;
   shippingAmount?: string;
   isDirectCheckout?: boolean;
-  paymentApprovals?:
-    | { status: string; createdAt: string; metadata?: Record<string, unknown> }[]
-    | null;
+  paymentApprovals?: PaymentApproval[] | null;
 }
 
 interface QuotationItemDetail extends CustomerOrderItem {
@@ -79,12 +91,14 @@ interface MappedOrderItem {
     RadioButtonModule,
     TextareaModule,
     InputTextModule,
+    SelectModule,
+    ImageModule,
   ],
   providers: [MessageService],
   templateUrl: './quotation-details-page.html',
   styleUrl: './quotation-details-page.scss',
 })
-export class QuotationDetailsPage implements OnInit {
+export class QuotationDetailsPage implements OnInit, OnDestroy {
   private titleService = inject(Title);
   protected readonly brandThemeService = inject(BrandThemeService);
   private customerOrdersApi = inject(CustomerOrdersApiService);
@@ -100,6 +114,7 @@ export class QuotationDetailsPage implements OnInit {
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
+  readonly getImageUrl = getImageUrl;
 
   status = 'For Payment Review';
   orderId: string | null = null;
@@ -110,7 +125,8 @@ export class QuotationDetailsPage implements OnInit {
   isPaymentForResubmission = false;
 
   submitPaymentProofVisible = false;
-  selectedFile: File | null = null;
+  selectedFile = signal<File | null>(null);
+  proofPreviewUrl = signal<string | null>(null);
   submittingProof = false;
 
   selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE' | null>(null);
@@ -142,7 +158,8 @@ export class QuotationDetailsPage implements OnInit {
 
   submitRefundVisible = false;
   submittingRefund = false;
-  refundReason = '';
+  selectedReason: string | null = null;
+  refundDescription = '';
   refundNotes = '';
   refundMethod: 'wallet' | 'xendit' | 'manual' = 'manual';
   refundItems: {
@@ -154,12 +171,41 @@ export class QuotationDetailsPage implements OnInit {
     unitPrice: number;
     selected: boolean;
   }[] = [];
+  uploadedRefundFiles = signal<RefundProofMedia[]>([]);
+  uploadingRefundFiles = computed(() => this.uploadedRefundFiles().some(f => f.uploading));
 
   readonly CustomerOrderStatus = CustomerOrderStatus;
   Number = Number;
 
   items: MappedOrderItem[] = [];
   downloadingPdf = false;
+
+  get isPreReceipt(): boolean {
+    if (!this.order) return false;
+    const s = this.order.status as CustomerOrderStatus;
+    return ![
+      CustomerOrderStatus.DELIVERED,
+      CustomerOrderStatus.COMPLETED,
+      CustomerOrderStatus.PARTIALLY_RETURNED,
+    ].includes(s);
+  }
+
+  get refundReasonsList(): { label: string; value: string }[] {
+    if (this.isPreReceipt) {
+      return [
+        { label: 'Change of Mind', value: 'change_of_mind' },
+        { label: 'Incorrect Order Details', value: 'incorrect_details' },
+        { label: 'Delivery Delay Concern', value: 'delay_concern' },
+        { label: 'Other', value: 'other' },
+      ];
+    }
+    return [
+      { label: 'Damaged Item', value: 'damaged' },
+      { label: 'Wrong Item Received', value: 'wrong' },
+      { label: 'Item not as described', value: 'description' },
+      { label: 'Other', value: 'other' },
+    ];
+  }
 
   get agentDisplayName(): string {
     if (this.order?.agent) {
@@ -173,7 +219,11 @@ export class QuotationDetailsPage implements OnInit {
     if (!this.order) return false;
     const s = this.order.status as CustomerOrderStatus;
 
-    if (!this.authService.hasPermission(PermissionAction.RETURN_POLICY_MANAGE)) return false;
+    const hasPerm =
+      this.authService.hasPermission(PermissionAction.REFUND_MANAGE) ||
+      this.authService.hasPermission(PermissionAction.QUOTATION_MANAGE) ||
+      this.authService.hasPermission(PermissionAction.ORDER_UPDATE);
+    if (!hasPerm) return false;
 
     if (
       [
@@ -186,12 +236,7 @@ export class QuotationDetailsPage implements OnInit {
       return false;
     }
 
-    const isPreReceipt = ![
-      CustomerOrderStatus.DELIVERED,
-      CustomerOrderStatus.COMPLETED,
-      CustomerOrderStatus.PARTIALLY_RETURNED,
-    ].includes(s);
-    if (isPreReceipt) {
+    if (this.isPreReceipt) {
       return !!this.order.isPaymentApproved;
     }
 
@@ -202,17 +247,31 @@ export class QuotationDetailsPage implements OnInit {
     );
   }
 
-  get isCustomerOrder(): boolean {
-    if (!this.order) return false;
-    return !!(
-      this.order.isDirectCheckout ||
-      this.order.paymentMethodType != null
-    );
-  }
-
   get isQuotation(): boolean {
     if (!this.order) return false;
-    return !this.isCustomerOrder;
+    if (this.order.agentId || this.order.agent) {
+      return true;
+    }
+    return !this.order.isDirectCheckout && this.order.paymentMethodType == null;
+  }
+
+  get latestResubmissionNote(): string | null {
+    if (!this.order?.paymentApprovals || this.order.paymentApprovals.length === 0) return null;
+    const latestApproval = this.order.paymentApprovals[0];
+    if (latestApproval.histories && latestApproval.histories.length > 0) {
+      const resubmissionHistory = latestApproval.histories.find(
+        (h: PaymentApprovalHistory) => h.status?.toLowerCase() === 'for_resubmission' && h.decisionNote
+      );
+      if (resubmissionHistory?.decisionNote) {
+        return resubmissionHistory.decisionNote;
+      }
+    }
+    return null;
+  }
+
+  get isCustomerOrder(): boolean {
+    if (!this.order) return false;
+    return !this.isQuotation;
   }
 
   get canCancelOrder(): boolean {
@@ -291,9 +350,10 @@ export class QuotationDetailsPage implements OnInit {
           this.isPaymentForResubmission = false;
           if (this.order.paymentApprovals && this.order.paymentApprovals.length > 0) {
             const latestApproval = this.order.paymentApprovals[0];
-            if (latestApproval.status === 'for_resubmission') {
+            const approvalStatus = latestApproval.status?.toLowerCase();
+            if (approvalStatus === 'for_resubmission') {
               this.isPaymentForResubmission = true;
-            } else if (latestApproval.status === 'pending') {
+            } else if (approvalStatus === 'pending') {
               this.isPaymentUnderReview = true;
             }
           }
@@ -417,16 +477,62 @@ export class QuotationDetailsPage implements OnInit {
   }
 
   showSubmitPaymentProof() {
-    this.selectedFile = null;
-    this.selectedChannelOption.set(null);
-    this.selectedPaymentDestination.set(null);
+    this.clearSelectedProof();
+    if (this.order?.paymentApprovals && this.order.paymentApprovals.length > 0) {
+      const latestApproval = this.order.paymentApprovals[0];
+      if (latestApproval.destination) {
+        this.selectedPaymentDestination.set(latestApproval.destination as PaymentDestination);
+      } else {
+        this.selectedPaymentDestination.set(null);
+      }
+      if (latestApproval.channel === PaymentChannel.DIRECT_BANK) {
+        this.selectedChannelOption.set('DIRECT_BANK');
+      } else if (latestApproval.channel === PaymentChannel.CHEQUE) {
+        this.selectedChannelOption.set('CHEQUE');
+      } else if (
+        latestApproval.channel === PaymentChannel.INSTAPAY ||
+        latestApproval.channel === PaymentChannel.PESONET ||
+        (latestApproval.channel as string) === 'OTHER_BANK'
+      ) {
+        this.selectedChannelOption.set('OTHER_BANK');
+      } else {
+        this.selectedChannelOption.set(null);
+      }
+    } else {
+      this.selectedChannelOption.set(null);
+      this.selectedPaymentDestination.set(null);
+    }
     this.submitPaymentProofVisible = true;
   }
 
-  onFileSelected(event: FileSelectEvent) {
-    if (event.files && event.files.length > 0) {
-      this.selectedFile = event.files[0];
+  onFileSelected(event: Event | FileSelectEvent) {
+    let file: File | null = null;
+    if ('files' in event && event.files && event.files.length > 0) {
+      file = event.files[0];
+    } else if ('target' in event && event.target) {
+      const input = event.target as HTMLInputElement;
+      if (input.files && input.files.length > 0) {
+        file = input.files[0];
+      }
     }
+
+    if (file) {
+      if (this.proofPreviewUrl()) {
+        URL.revokeObjectURL(this.proofPreviewUrl()!);
+      }
+      this.selectedFile.set(file);
+      this.proofPreviewUrl.set(URL.createObjectURL(file));
+      this.cdr.markForCheck();
+    }
+  }
+
+  clearSelectedProof() {
+    if (this.proofPreviewUrl()) {
+      URL.revokeObjectURL(this.proofPreviewUrl()!);
+      this.proofPreviewUrl.set(null);
+    }
+    this.selectedFile.set(null);
+    this.cdr.markForCheck();
   }
 
   submitPaymentProof() {
@@ -457,7 +563,8 @@ export class QuotationDetailsPage implements OnInit {
       return;
     }
 
-    if (!this.selectedFile) {
+    const file = this.selectedFile();
+    if (!file) {
       this.messageService.add({
         severity: 'warn',
         summary: 'Receipt Required',
@@ -470,7 +577,7 @@ export class QuotationDetailsPage implements OnInit {
     this.quotationsApi
       .confirm(
         this.orderId,
-        this.selectedFile,
+        file,
         this.resolvedPaymentChannel()!,
         this.selectedPaymentDestination()!
       )
@@ -494,6 +601,7 @@ export class QuotationDetailsPage implements OnInit {
             detail: 'Payment proof submitted successfully. Pending approval.',
           });
           this.submitPaymentProofVisible = false;
+          this.clearSelectedProof();
           this.fetchQuotation();
         },
         error: err => {
@@ -514,9 +622,18 @@ export class QuotationDetailsPage implements OnInit {
 
   showInitiateRefundDialog() {
     if (!this.order) return;
-    this.refundReason = '';
+    this.selectedReason = null;
+    this.refundDescription = '';
     this.refundNotes = '';
     this.refundMethod = 'manual';
+
+    // Revoke any existing object URLs to avoid memory leaks
+    this.uploadedRefundFiles().forEach(f => {
+      if (f.url.startsWith('blob:')) {
+        URL.revokeObjectURL(f.url);
+      }
+    });
+    this.uploadedRefundFiles.set([]);
 
     const orderItems = (this.order.items || []) as unknown as QuotationItemDetail[];
     this.refundItems = orderItems.map(item => ({
@@ -532,8 +649,140 @@ export class QuotationDetailsPage implements OnInit {
     this.submitRefundVisible = true;
   }
 
+  onRefundFilesSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    if (!input.files || input.files.length === 0) return;
+
+    const files = Array.from(input.files);
+    const currentFiles = this.uploadedRefundFiles();
+    const availableSlots = 8 - currentFiles.length;
+
+    if (availableSlots <= 0) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Limit Reached',
+        detail: 'You can upload a maximum of 8 proof files.',
+      });
+      input.value = '';
+      return;
+    }
+
+    const filesToUpload = files.slice(0, availableSlots);
+    if (files.length > availableSlots) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'File Limit',
+        detail: `Only ${availableSlots} more file(s) can be added (maximum 8).`,
+      });
+    }
+
+    const IMAGE_EXTS = ['jpg', 'jpeg', 'png', 'webp'];
+    const VIDEO_EXTS = ['mp4', 'mov', 'avi', 'mkv', 'webm'];
+
+    filesToUpload.forEach(file => {
+      const ext = (file.name.split('.').pop() || '').toLowerCase();
+      const isVideo = VIDEO_EXTS.includes(ext);
+      const isImage = IMAGE_EXTS.includes(ext);
+
+      if (!isVideo && !isImage) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Unsupported File',
+          detail: `${file.name} is not a supported image or video format.`,
+        });
+        return;
+      }
+
+      const maxSize = isVideo ? 20 * 1024 * 1024 : 5 * 1024 * 1024;
+      if (file.size > maxSize) {
+        this.messageService.add({
+          severity: 'error',
+          summary: 'File Too Large',
+          detail: isVideo
+            ? `${file.name} exceeds the 20MB video size limit.`
+            : `${file.name} exceeds the 5MB image size limit.`,
+        });
+        return;
+      }
+
+      const tempId = `temp-${Date.now()}-${Math.random().toString(36).substring(2, 9)}`;
+      const previewUrl = URL.createObjectURL(file);
+
+      const newMedia: RefundProofMedia = {
+        id: tempId,
+        url: previewUrl,
+        isVideo,
+        name: file.name,
+        uploading: true,
+      };
+
+      // Add to signal immediately so local preview appears with spinner
+      this.uploadedRefundFiles.update(list => [...list, newMedia]);
+      this.cdr.markForCheck();
+
+      this.refundsApi.uploadImage(file).subscribe({
+        next: res => {
+          this.uploadedRefundFiles.update(list =>
+            list.map(item =>
+              item.id === tempId
+                ? {
+                    ...item,
+                    fileId: res.fileId,
+                    url: res.url || item.url,
+                    isVideo: res.isVideo ?? item.isVideo,
+                    uploading: false,
+                  }
+                : item
+            )
+          );
+          this.cdr.markForCheck();
+        },
+        error: err => {
+          console.error('Failed to upload proof file', err);
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Upload Failed',
+            detail: `Failed to upload ${file.name}.`,
+          });
+          URL.revokeObjectURL(previewUrl);
+          this.uploadedRefundFiles.update(list => list.filter(item => item.id !== tempId));
+          this.cdr.markForCheck();
+        },
+      });
+    });
+
+    input.value = '';
+  }
+
+  removeRefundFile(index: number): void {
+    const file = this.uploadedRefundFiles()[index];
+    if (file && file.url.startsWith('blob:')) {
+      URL.revokeObjectURL(file.url);
+    }
+    this.uploadedRefundFiles.update(list => list.filter((_, i) => i !== index));
+    this.cdr.markForCheck();
+  }
+
   submitRefundRequest() {
     if (!this.orderId || !this.order) return;
+
+    if (!this.selectedReason) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Reason Required',
+        detail: 'Please select a reason for the return/refund request.',
+      });
+      return;
+    }
+
+    if (this.uploadingRefundFiles()) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Uploading Media',
+        detail: 'Please wait for all proof files to finish uploading before submitting.',
+      });
+      return;
+    }
 
     const selectedItems = this.refundItems.filter(i => i.selected && i.refundQty > 0);
     if (selectedItems.length === 0) {
@@ -560,13 +809,23 @@ export class QuotationDetailsPage implements OnInit {
     const refundedItemsCount = selectedItems.reduce((sum, item) => sum + item.refundQty, 0);
 
     const refundType = refundedItemsCount === totalItemsCount ? 'full' : 'partial';
+    const evidenceFileIds = this.uploadedRefundFiles()
+      .map(f => f.fileId)
+      .filter((id): id is string => !!id);
+
+    const reasonObj = this.refundReasonsList.find(r => r.value === this.selectedReason);
+    const reasonLabel = reasonObj ? reasonObj.label : this.selectedReason;
+    const fullReason = this.refundDescription.trim()
+      ? `${reasonLabel}: ${this.refundDescription.trim()}`
+      : reasonLabel;
 
     const payload = {
       orderId: this.orderId,
       refundType,
-      reason: this.refundReason,
+      reason: fullReason,
       refundMethod: this.refundMethod,
       notes: this.refundNotes || undefined,
+      evidenceFileIds: evidenceFileIds.length > 0 ? evidenceFileIds : undefined,
       items: selectedItems.map(i => ({
         orderItemId: i.orderItemId,
         quantity: i.refundQty,
@@ -576,15 +835,29 @@ export class QuotationDetailsPage implements OnInit {
     this.submittingRefund = true;
     this.refundsApi.create(payload).subscribe({
       next: res => {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Success',
-          detail: 'Refund request created successfully.',
-        });
         this.submittingRefund = false;
         this.submitRefundVisible = false;
-        const createdId = res.data.id;
-        this.router.navigate(['requests/refunds', createdId]);
+
+        const hasRefundReadPerm = this.authService.hasPermission(PermissionAction.REFUND_READ);
+        const resData = res as { data?: { id?: number | string }; id?: number | string };
+        const createdId = resData?.data?.id ?? resData?.id;
+
+        if (hasRefundReadPerm && createdId) {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Success',
+            detail: 'Refund request created successfully.',
+          });
+          this.router.navigate(['/requests/refunds', createdId]);
+        } else {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Submitted for Review',
+            detail: 'Refund request submitted successfully and is pending manager review.',
+            life: 5000,
+          });
+          this.fetchQuotation();
+        }
       },
       error: err => {
         console.error('Failed to create refund request', err);
@@ -594,6 +867,7 @@ export class QuotationDetailsPage implements OnInit {
           detail: err.error?.message || 'Failed to create refund request.',
         });
         this.submittingRefund = false;
+        this.cdr.markForCheck();
       },
     });
   }
@@ -636,5 +910,11 @@ export class QuotationDetailsPage implements OnInit {
       return 'Payment Under Review';
     }
     return (status || '').replace(/_/g, ' ');
+  }
+
+  ngOnDestroy(): void {
+    if (this.proofPreviewUrl()) {
+      URL.revokeObjectURL(this.proofPreviewUrl()!);
+    }
   }
 }

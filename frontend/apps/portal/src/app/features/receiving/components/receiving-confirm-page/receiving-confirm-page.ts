@@ -361,6 +361,20 @@ export class ReceivingConfirmPage implements OnInit {
             this.router.navigate(['/receiving', id, 'details']);
             return;
           }
+          if (
+            order.type === InventoryOrderType.TRANSFER &&
+            order.status !== InventoryOrderStatus.SHIPPED
+          ) {
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Shipment Not in Transit',
+              detail:
+                'Transfer order has not been dispatched yet. Receiving cannot be initiated until the shipment is in transit.',
+              life: 5000,
+            });
+            this.router.navigate(['/receiving', id, 'details']);
+            return;
+          }
           try {
             this.mapOrder(order);
             this.recalcTotals();
@@ -627,6 +641,7 @@ export class ReceivingConfirmPage implements OnInit {
   }
 
   recalcTotals(): void {
+    this.clampAllDiscrepancies();
     this.totals.expected = this.items.reduce((sum, item) => sum + item.amount, 0);
     this.totals.totalReceived = this.items.reduce((sum, item) => sum + item.good, 0);
     this.buildDiscrepancies();
@@ -859,7 +874,7 @@ export class ReceivingConfirmPage implements OnInit {
 
   getTotalGoodReceivedForVariation(variationId: number): number {
     return this.items
-      .filter(i => i.variationId === variationId && i.supplyType === SupplyType.GOOD)
+      .filter(i => i.variationId === variationId && (i.supplyType === SupplyType.GOOD || !i.supplyType))
       .reduce((sum, i) => sum + (i.good || 0), 0);
   }
 
@@ -873,6 +888,98 @@ export class ReceivingConfirmPage implements OnInit {
       }
     }
     return total;
+  }
+
+  getOtherDiscrepancyQtyForVariation(variationId: number, currentItemId?: string): number {
+    let total = 0;
+    for (const draft of this.draftDiscrepancies) {
+      for (const di of draft.items) {
+        if (di.variationId === variationId && di.id !== currentItemId) {
+          total += (di.semiDamaged || 0) + (di.damaged || 0);
+        }
+      }
+    }
+    return total;
+  }
+
+  getAvailableReceivedQtyForDiscrepancy(variationId: number, currentItemId?: string): number {
+    const goodReceived = this.getTotalGoodReceivedForVariation(variationId);
+    const otherAllocated = this.getOtherDiscrepancyQtyForVariation(variationId, currentItemId);
+    return Math.max(0, goodReceived - otherAllocated);
+  }
+
+  getMaxSemiDamaged(di: DraftDiscrepancyItem): number {
+    const available = this.getAvailableReceivedQtyForDiscrepancy(di.variationId, di.id);
+    const currentDamaged = di.damaged || 0;
+    return Math.max(0, available - currentDamaged);
+  }
+
+  getMaxDamaged(di: DraftDiscrepancyItem): number {
+    const available = this.getAvailableReceivedQtyForDiscrepancy(di.variationId, di.id);
+    const currentSemiDamaged = di.semiDamaged || 0;
+    return Math.max(0, available - currentSemiDamaged);
+  }
+
+  onDiscrepancyQtyChange(di: DraftDiscrepancyItem, field: 'semiDamaged' | 'damaged'): void {
+    if (field === 'semiDamaged') {
+      const max = this.getMaxSemiDamaged(di);
+      if ((di.semiDamaged || 0) > max) {
+        di.semiDamaged = max;
+      } else if (di.semiDamaged === null || di.semiDamaged === undefined || di.semiDamaged < 0) {
+        di.semiDamaged = 0;
+      }
+    } else if (field === 'damaged') {
+      const max = this.getMaxDamaged(di);
+      if ((di.damaged || 0) > max) {
+        di.damaged = max;
+      } else if (di.damaged === null || di.damaged === undefined || di.damaged < 0) {
+        di.damaged = 0;
+      }
+    }
+    this.recalcTotals();
+  }
+
+  clampAllDiscrepancies(): void {
+    const variationIds = new Set<number>();
+    for (const draft of this.draftDiscrepancies) {
+      for (const di of draft.items) {
+        variationIds.add(di.variationId);
+      }
+    }
+
+    for (const varId of variationIds) {
+      const maxAllowed = this.getTotalGoodReceivedForVariation(varId);
+      let totalAllocated = 0;
+      for (const draft of this.draftDiscrepancies) {
+        for (const di of draft.items) {
+          if (di.variationId === varId) {
+            totalAllocated += (di.semiDamaged || 0) + (di.damaged || 0);
+          }
+        }
+      }
+
+      if (totalAllocated > maxAllowed) {
+        let excess = totalAllocated - maxAllowed;
+        for (let r = this.draftDiscrepancies.length - 1; r >= 0 && excess > 0; r--) {
+          const draft = this.draftDiscrepancies[r];
+          for (let i = draft.items.length - 1; i >= 0 && excess > 0; i--) {
+            const item = draft.items[i];
+            if (item.variationId === varId) {
+              if ((item.damaged || 0) > 0) {
+                const reduce = Math.min(item.damaged || 0, excess);
+                item.damaged -= reduce;
+                excess -= reduce;
+              }
+              if (excess > 0 && (item.semiDamaged || 0) > 0) {
+                const reduce = Math.min(item.semiDamaged || 0, excess);
+                item.semiDamaged -= reduce;
+                excess -= reduce;
+              }
+            }
+          }
+        }
+      }
+    }
   }
 
   isDiscrepancyItemExceeded(di: DraftDiscrepancyItem): boolean {

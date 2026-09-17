@@ -25,7 +25,7 @@ export class VerifyEmailPage implements OnInit {
   state = signal<'idle' | 'verifying' | 'success' | 'expired' | 'invalid'>('idle');
 
   ngOnInit(): void {
-    this.title.setTitle('Verify Email │ Pentacore');
+    this.title.setTitle(`Verify Email │ ${this.brandThemeService.companyName()}`);
 
     this.token = this.route.snapshot.queryParamMap.get('token');
 
@@ -33,6 +33,9 @@ export class VerifyEmailPage implements OnInit {
       this.state.set('invalid');
       return;
     }
+
+    // Auto-verify on landing from email link
+    this.verifyEmail();
   }
 
   verifyEmail(): void {

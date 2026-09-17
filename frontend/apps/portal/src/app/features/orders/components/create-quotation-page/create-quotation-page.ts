@@ -90,7 +90,7 @@ interface QuotationItem {
     SearchGuestCustomerModal,
     FulfillmentMethodModal,
   ],
-  providers: [MessageService, ConfirmationService],
+  providers: [MessageService],
   templateUrl: './create-quotation-page.html',
   styleUrl: './create-quotation-page.scss',
 })
@@ -708,7 +708,7 @@ export class CreateQuotationPage implements OnInit {
 
   onBack() {
     if (!this.form.dirty && this.items().length === 0) {
-      this.router.navigate(['/orders']);
+      this.router.navigate(['orders']);
       return;
     }
 
@@ -720,13 +720,13 @@ export class CreateQuotationPage implements OnInit {
       rejectLabel: 'Stay',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/orders']),
+      accept: () => this.router.navigate(['orders']),
     });
   }
 
   onCancel() {
     if (!this.form.dirty && this.items().length === 0) {
-      this.router.navigate(['/orders']);
+      this.router.navigate(['orders']);
       return;
     }
 
@@ -738,7 +738,7 @@ export class CreateQuotationPage implements OnInit {
       rejectLabel: 'Keep editing',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
-      accept: () => this.router.navigate(['/orders']),
+      accept: () => this.router.navigate(['orders']),
     });
   }
 
@@ -764,7 +764,16 @@ export class CreateQuotationPage implements OnInit {
       return;
     }
 
-    this.submitQuotation();
+    this.confirmationService.confirm({
+      header: 'Confirm Quotation',
+      message: 'Create this quotation with the selected customer, fulfillment details, and items?',
+      icon: 'pi pi-file-edit',
+      acceptLabel: 'Create Quotation',
+      rejectLabel: 'Review Again',
+      acceptButtonStyleClass: 'p-button-primary',
+      rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
+      accept: () => this.submitQuotation(),
+    });
   }
 
   private submitQuotation(): void {
@@ -825,18 +834,21 @@ export class CreateQuotationPage implements OnInit {
       req.customerId = customerId;
       this.quotationsApi.store(req).subscribe({
         next: (res) => {
-          this.isSubmitting.set(false);
-          const response = res as { id?: string; data?: { id?: string } };
-          const createdOrderId = response?.id || response?.data?.id;
-          if (createdOrderId) {
-            this.router.navigate(['/orders', createdOrderId], {
-              queryParams: { toast: 'created' },
-            });
-          } else {
-            this.router.navigate(['/orders'], {
-              queryParams: { toast: 'created' },
-            });
-          }
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Quotation Created',
+            detail: 'The quotation has been created successfully.',
+            life: 4000,
+          });
+          const resObj = res as { id?: string; data?: { id?: string } };
+          const createdOrderId = resObj?.id || resObj?.data?.id;
+          setTimeout(() => {
+            if (createdOrderId) {
+              this.router.navigate(['/orders', createdOrderId]);
+            } else {
+              this.router.navigate(['/orders']);
+            }
+          }, 1500);
         },
         error: (err: HttpErrorResponse) => {
           this.isSubmitting.set(false);

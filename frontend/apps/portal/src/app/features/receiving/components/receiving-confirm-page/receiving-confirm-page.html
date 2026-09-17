@@ -306,10 +306,15 @@
                                     <span class="receivedLimitText">
                                       Good received: {{ getTotalGoodReceivedForVariation(di.variationId) }} {{ di.unit }}
                                       @if (getTotalDiscrepancyQtyForVariation(di.variationId) > 0) {
-                                        · Reported: {{ getTotalDiscrepancyQtyForVariation(di.variationId) }} {{ di.unit }}
+                                        · Total Reported: {{ getTotalDiscrepancyQtyForVariation(di.variationId) }} {{ di.unit }}
+                                      }
+                                      @if (getAvailableReceivedQtyForDiscrepancy(di.variationId, di.id) < getTotalGoodReceivedForVariation(di.variationId)) {
+                                        · Available for this report: {{ getAvailableReceivedQtyForDiscrepancy(di.variationId, di.id) }} {{ di.unit }}
                                       }
                                     </span>
-                                    @if (isDiscrepancyItemInvalid(di)) {
+                                    @if (getTotalGoodReceivedForVariation(di.variationId) === 0) {
+                                      <span class="zeroQtyBadge">0 {{ di.unit }} received · Cannot report damage</span>
+                                    } @else if (isDiscrepancyItemInvalid(di)) {
                                       <span class="zeroQtyBadge">Qty required (> 0)</span>
                                     }
                                     @if (isDiscrepancyItemExceeded(di)) {
@@ -327,9 +332,11 @@
                                     [(ngModel)]="di.semiDamaged"
                                     [showButtons]="true"
                                     [min]="0"
+                                    [max]="getMaxSemiDamaged(di)"
+                                    [disabled]="getTotalGoodReceivedForVariation(di.variationId) === 0"
                                     size="small"
                                     inputStyleClass="qtyInput"
-                                    (ngModelChange)="recalcTotals()"
+                                    (ngModelChange)="onDiscrepancyQtyChange(di, 'semiDamaged')"
                                   />
                                 </td>
                                 <td class="colDamaged">
@@ -337,9 +344,11 @@
                                     [(ngModel)]="di.damaged"
                                     [showButtons]="true"
                                     [min]="0"
+                                    [max]="getMaxDamaged(di)"
+                                    [disabled]="getTotalGoodReceivedForVariation(di.variationId) === 0"
                                     size="small"
                                     inputStyleClass="qtyInput"
-                                    (ngModelChange)="recalcTotals()"
+                                    (ngModelChange)="onDiscrepancyQtyChange(di, 'damaged')"
                                   />
                                 </td>
                                 <td class="colTotal">

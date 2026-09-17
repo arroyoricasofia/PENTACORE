@@ -15,31 +15,43 @@ export const ORDERS_ROUTES: Routes = [
   },
   {
     path: '',
+    pathMatch: 'full',
+    redirectTo: 'list',
+  },
+  {
+    path: 'list',
     component: OrdersContainerPage,
     children: [
       {
         path: '',
-        pathMatch: 'full',
-        redirectTo: 'list',
-      },
-      {
-        path: 'list',
         component: OrdersListPage,
       },
+    ],
+  },
+  {
+    path: 'agents',
+    component: OrdersContainerPage,
+    children: [
       {
-        path: 'agents',
+        path: '',
         component: OrdersAgentsPage,
       },
+    ],
+  },
+  {
+    path: 'delivery-fees',
+    component: OrdersContainerPage,
+    children: [
       {
-        path: 'delivery-fees',
+        path: '',
         component: DeliverySettingsPage,
       },
       {
-        path: 'delivery-fees/create',
+        path: 'create',
         component: CreateShippingZonePage,
       },
       {
-        path: 'delivery-fees/:id',
+        path: ':id',
         component: ShippingZoneDetailsPage,
       },
     ],

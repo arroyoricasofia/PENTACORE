@@ -122,7 +122,7 @@
                   <div class="cardDetails">
                     <div class="detailGroup">
                       <span class="detailLabel">Order ID:</span>
-                      <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
+                      <span class="detailValue">{{ getFormattedQueueOrderId(item) }}</span>
                     </div>
                     <div class="detailGroup">
                       <span class="detailLabel">Warehouse:</span>
@@ -181,7 +181,7 @@
                   <div class="cardDetails">
                     <div class="detailGroup">
                       <span class="detailLabel">Order ID:</span>
-                      <span class="detailValue">ORD-{{ item.customerOrderTrackingId }}</span>
+                      <span class="detailValue">{{ getFormattedQueueOrderId(item) }}</span>
                     </div>
                     <div class="detailGroup">
                       <span class="detailLabel">Warehouse:</span>
@@ -281,17 +281,24 @@
                           {{ order.customer?.firstName }} {{ order.customer?.lastName }}
                         </p>
                         <div class="orderStatus">
-                          <div class="statusChip" [ngClass]="getStatusClass(order.status)">
-                            <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-                            <span>{{ getStatusLabel(order.status) }}</span>
-                          </div>
+                          @if (isReadyForRedispatch(order)) {
+                            <div class="statusChip status-redispatch">
+                              <span class="statusDot dot-cyan"></span>
+                              <span>Ready for Re-dispatch</span>
+                            </div>
+                          } @else {
+                            <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+                              <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                              <span>{{ getStatusLabel(order.status) }}</span>
+                            </div>
+                          }
                         </div>
                       </div>
                     </div>
                     <div class="cardDetails">
                       <div class="detailGroup">
                         <span class="detailLabel">Order ID:</span>
-                        <span class="detailValue">ORD-{{ order.trackingIdNumber }}</span>
+                        <span class="detailValue">{{ getFormattedOrderId(order) }}</span>
                       </div>
                       <div class="detailGroup">
                         <span class="detailLabel">Order Date:</span>
@@ -316,6 +323,19 @@
                     role="presentation"
                   >
                     @if (
+                      canRedispatchOrder(order) &&
+                      authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                    ) {
+                      <p-button
+                        label="Set In Transit"
+                        icon="pi pi-truck"
+                        size="small"
+                        severity="primary"
+                        [loading]="markingInTransitTrackingId === order.trackingIdNumber"
+                        [disabled]="loading || queueLoading"
+                        (click)="onMarkInTransit(order)"
+                      />
+                    } @else if (
                       canAddToQueueForOrder(order) &&
                       authService.hasPermission(PermissionAction.RELEASING_MANAGE)
                     ) {
@@ -428,17 +448,24 @@
                       {{ order.customer?.firstName }} {{ order.customer?.lastName }}
                     </p>
                     <div class="orderStatus">
-                      <div class="statusChip" [ngClass]="getStatusClass(order.status)">
-                        <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-                        <span>{{ getStatusLabel(order.status) }}</span>
-                      </div>
+                      @if (isReadyForRedispatch(order)) {
+                        <div class="statusChip status-redispatch">
+                          <span class="statusDot dot-cyan"></span>
+                          <span>Ready for Re-dispatch</span>
+                        </div>
+                      } @else {
+                        <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+                          <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+                          <span>{{ getStatusLabel(order.status) }}</span>
+                        </div>
+                      }
                     </div>
                   </div>
                 </div>
                 <div class="cardDetails">
                   <div class="detailGroup">
                     <span class="detailLabel">Order ID:</span>
-                    <span class="detailValue">ORD-{{ order.trackingIdNumber }}</span>
+                    <span class="detailValue">{{ getFormattedOrderId(order) }}</span>
                   </div>
                   <div class="detailGroup">
                     <span class="detailLabel">Order Date:</span>
@@ -457,6 +484,19 @@
                 role="presentation"
               >
                 @if (
+                  isReadyForRedispatch(order) &&
+                  authService.hasPermission(PermissionAction.RELEASING_MANAGE)
+                ) {
+                  <p-button
+                    label="Set In Transit"
+                    icon="pi pi-truck"
+                    size="small"
+                    severity="primary"
+                    [loading]="markingInTransitTrackingId === order.trackingIdNumber"
+                    [disabled]="loading || queueLoading"
+                    (click)="onMarkInTransit(order)"
+                  />
+                } @else if (
                   canAddToQueueForOrder(order) &&
                   authService.hasPermission(PermissionAction.RELEASING_MANAGE)
                 ) {
@@ -505,3 +545,4 @@
 </div>
 
 <p-toast />
+<p-confirmdialog appendTo="body" />

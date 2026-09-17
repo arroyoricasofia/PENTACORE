@@ -1,0 +1,92 @@
+<div class="info-card product-card">
+  <div class="product-content">
+    <img
+      [src]="getItemImage(item())"
+      alt="Product Image"
+      class="product-img"
+      (error)="$any($event.target).src = 'assets/images/placeholder.png'"
+    />
+
+    <div class="product-details">
+      <div class="product-header">
+        <h2>{{ item().variation?.product?.name || 'Unknown Product' }}</h2>
+        <span class="price">
+          {{ getItemTotalPrice(item()) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}
+        </span>
+      </div>
+
+      @if (getVariationLabel(item()); as varLabel) {
+        <div class="variation-row mb-2 flex align-items-center gap-2 flex-wrap">
+          <span class="variation-badge bg-blue-50 text-blue-700 px-2 py-1 border-round text-xs font-semibold flex align-items-center gap-1 border-1 border-blue-200">
+            <i class="pi pi-tag text-xs"></i>
+            <span>Variant: {{ varLabel }}</span>
+          </span>
+        </div>
+      }
+
+      <div class="attributes-grid">
+        @for (attr of item().variation?.attributeValues; track attr.id) {
+          <div class="attr-col">
+            <span class="attr-label">{{ attr.attribute?.name || 'Specification' }}</span>
+            <span class="attr-value">{{ attr.value }}</span>
+          </div>
+        }
+        <div class="attr-col quantity-col">
+          <span class="attr-label">Quantity:</span>
+          <span class="attr-value">
+            {{ item().quantity }}
+            @if (item().variation?.product?.measurement) {
+              {{ item().variation?.product?.measurement | formatMeasurement: item().quantity: false }}
+            }
+          </span>
+        </div>
+      </div>
+
+      @if (totalReleasedQuantity() > 0 || isItemPartiallyReleased(item()) || isItemFullyReleased(item())) {
+        <div class="item-release-row">
+          <div class="release-chip-wrapper">
+            @if (isItemFullyReleased(item())) {
+              <span class="release-chip chip-completed">
+                <i class="pi pi-check-circle"></i>
+                <span>Fully Released ({{ getItemReleasedQty(item()) }}/{{ item().quantity }})</span>
+              </span>
+            } @else if (isItemPartiallyReleased(item())) {
+              <span class="release-chip chip-partial">
+                <i class="pi pi-hourglass"></i>
+                <span>Partially Released ({{ getItemReleasedQty(item()) }}/{{ item().quantity }})</span>
+              </span>
+              <span class="release-remaining-hint">
+                <strong>{{ getItemRemainingQty(item()) }}</strong>
+                @if (item().variation?.product?.measurement) {
+                  {{ item().variation?.product?.measurement | formatMeasurement: getItemRemainingQty(item()): false }}
+                }
+                {{ isPickupOrder() ? 'left to pick up' : 'left to deliver' }}
+              </span>
+            } @else {
+              <span class="release-chip chip-pending">
+                <i class="pi pi-clock"></i>
+                <span>Pending Release (0/{{ item().quantity }})</span>
+              </span>
+              <span class="release-remaining-hint">
+                <strong>{{ item().quantity }}</strong>
+                @if (item().variation?.product?.measurement) {
+                  {{ item().variation?.product?.measurement | formatMeasurement: item().quantity: false }}
+                }
+                {{ isPickupOrder() ? 'left to pick up' : 'left to deliver' }}
+              </span>
+            }
+          </div>
+          <div class="release-count-breakdown">
+            <span class="released-count">{{ getItemReleasedQty(item()) }}</span> / <span class="total-count">{{ item().quantity }}</span>
+            @if (item().variation?.product?.measurement) {
+              {{ item().variation?.product?.measurement | formatMeasurement: item().quantity: false }}
+            } @else {
+              units
+            }
+            released
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

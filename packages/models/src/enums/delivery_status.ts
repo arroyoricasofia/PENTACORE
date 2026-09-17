@@ -1,0 +1,6 @@
+﻿export enum DeliveryStatus {
+    IN_TRANSIT = 'IN_TRANSIT',
+    DELIVERED = 'DELIVERED',
+    FOR_REDELIVERY = 'FOR_REDELIVERY',
+    CANCELLED = 'CANCELLED',
+}

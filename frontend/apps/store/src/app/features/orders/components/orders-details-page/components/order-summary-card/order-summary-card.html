@@ -1,0 +1,93 @@
+<div class="bottom-section">
+  <div class="info-card customer-card">
+    <div class="card-header-row">
+      <span class="card-title"><i class="pi pi-user mr-2 text-primary"></i> Customer Information</span>
+    </div>
+    <div class="customer-body">
+      <p class="customer-name font-bold text-gray-900 mb-1">{{ order().customer?.name || 'Customer' }}</p>
+      <div class="contact-meta">
+        @if (order().customerEmail) {
+          <span class="contact-item"><i class="pi pi-envelope mr-1 text-gray-400"></i> {{ order().customerEmail }}</span>
+        }
+        @if (order().customerPhone) {
+          <span class="contact-item"><i class="pi pi-phone mr-1 text-gray-400"></i> {{ order().customerPhone }}</span>
+        }
+      </div>
+      <div class="shipping-info-block mt-3">
+        <span class="shipping-label"><i class="pi pi-map-marker text-primary mr-1"></i> Shipping Address</span>
+        <p class="shipping-address-text mt-1 mb-0">
+          {{ formatAddress(order().shippingAddress) || order().shippingAddress || 'No shipping address provided' }}
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-card summary-card">
+    <div class="card-header-row">
+      <span class="card-title"><i class="pi pi-receipt mr-2 text-primary"></i> Payment Summary</span>
+    </div>
+
+    <div class="summary-content mt-3">
+      @if (order().subtotal) {
+        <div class="summary-row">
+          <span class="text-gray-600">Subtotal</span>
+          <span class="font-medium">{{ order().subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
+      }
+      @if (order().discountTotal && Number(order().discountTotal) > 0) {
+        <div class="summary-row">
+          <span class="text-gray-600">Discount</span>
+          <span class="text-green-600 font-semibold">- {{ order().discountTotal | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
+      }
+      @if (order().vatAmount) {
+        <div class="summary-row">
+          <span class="text-gray-600">VAT (12%)</span>
+          <span class="font-medium">{{ order().vatAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
+      }
+      @if (order().shippingAmount && Number(order().shippingAmount) > 0) {
+        <div class="summary-row">
+          <span class="text-gray-600">Delivery Charge</span>
+          <span class="font-medium">{{ order().shippingAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
+        </div>
+      }
+
+      <div class="summary-row font-semibold mt-2 pt-2 border-top-dashed">
+        <span>Total (VAT Included)</span>
+        <span>{{ totalAmount() | currency: 'PHP' : 'symbol-narrow' }}</span>
+      </div>
+
+      <hr class="divider my-3" />
+
+      @if (showPreReceiptCancel()) {
+        <div class="refund-action mb-2">
+          <p-button
+            label="Cancel Order"
+            [link]="true"
+            severity="danger"
+            (click)="onRequestRefund()"
+            class="p-0"
+          />
+        </div>
+      }
+
+      @if (showRefundReturn()) {
+        <div class="refund-action mb-2">
+          <p-button
+            label="Request Refund / Return"
+            [link]="true"
+            severity="danger"
+            (click)="onRequestRefund()"
+            class="p-0"
+          />
+        </div>
+      }
+
+      <div class="summary-row total-row">
+        <span class="text-base font-bold">Amount Due</span>
+        <span class="text-xl font-bold text-primary">{{ totalAmount() | currency: 'PHP' : 'symbol-narrow' }}</span>
+      </div>
+    </div>
+  </div>
+</div>

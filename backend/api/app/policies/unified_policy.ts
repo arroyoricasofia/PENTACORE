@@ -45,7 +45,10 @@ export default class UnifiedPolicy extends AppBasePolicy {
    * • Customers are **denied** — this gate is for staff-only endpoints.
    * • Employees pass if `requiredAction` is omitted or if they hold the permission.
    */
-  async action(user: User, requiredAction?: PermissionAction): Promise<boolean> {
+  async action(
+    user: User,
+    requiredAction?: PermissionAction | PermissionAction[]
+  ): Promise<boolean> {
     if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
       return true
     }
@@ -66,6 +69,9 @@ export default class UnifiedPolicy extends AppBasePolicy {
     }
 
     const ctx = await AuthService.getAccessContext(user.id, user.userType)
+    if (Array.isArray(requiredAction)) {
+      return requiredAction.some((action) => ctx.permissions.includes(action))
+    }
     return ctx.permissions.includes(requiredAction)
   }
 
@@ -75,7 +81,10 @@ export default class UnifiedPolicy extends AppBasePolicy {
    * • Customers / guest customers pass by default.
    * • Employees pass only when they hold the required permission.
    */
-  async customerOrAction(user: User, requiredAction: PermissionAction): Promise<boolean> {
+  async customerOrAction(
+    user: User,
+    requiredAction: PermissionAction | PermissionAction[]
+  ): Promise<boolean> {
     if (user.userType === UserType.ROOT || user.userType === UserType.SYSTEM_ADMIN) {
       return true
     }
@@ -91,6 +100,9 @@ export default class UnifiedPolicy extends AppBasePolicy {
     if (!user.isActive) return false
 
     const ctx = await AuthService.getAccessContext(user.id, user.userType)
+    if (Array.isArray(requiredAction)) {
+      return requiredAction.some((action) => ctx.permissions.includes(action))
+    }
     return ctx.permissions.includes(requiredAction)
   }
 

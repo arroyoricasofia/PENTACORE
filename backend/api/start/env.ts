@@ -67,6 +67,7 @@ export default await Env.create(new URL('../', import.meta.url), {
   APP_VERSION: Env.schema.string(),
   APP_ENV: Env.schema.enum(['development', 'staging', 'production'] as const),
   FRONTEND_URL: Env.schema.string(),
+  PORTAL_URL: Env.schema.string.optional(),
 
   /*
   |----------------------------------------------------------

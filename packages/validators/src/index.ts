@@ -136,6 +136,12 @@ export * from './customers/customer_address_params.validator.js';
 // customer order release
 export * from './customer_order_release/customer_order_release_index.validator.js';
 export * from './customer_order_release/create_customer_order_release_request.validator.js';
+export * from './customer_order_release/confirm_delivery_request.validator.js';
+export * from './customer_order_release/update_delivery_whereabouts_request.validator.js';
+export * from './customer_order_release/cancel_delivery_transit_request.validator.js';
+export * from './customer_order_release/redispatch_delivery_request.validator.js';
+export * from './customer_order_release/return_delivery_to_warehouse_request.validator.js';
+export * from './customer_order_release/delivery_requests.validator.js';
 
 // customer orders
 export * from './customer_orders/customer_orders_index_request.validator.js';

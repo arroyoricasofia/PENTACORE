@@ -19,6 +19,12 @@ export interface ConfirmPayoutPayload {
   payoutNote?: string;
 }
 
+export interface UploadImageResponse {
+  url: string;
+  fileId: string;
+  isVideo: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -51,6 +57,14 @@ export class RefundsApiService {
 
   create(payload: unknown): Observable<{ data: RefundRequest }> {
     return this.http.post<RefundRequest>(this.base, payload).pipe(map(res => ({ data: res })));
+  }
+
+  uploadImage(file: File): Observable<UploadImageResponse> {
+    const formData = new FormData();
+    formData.append('image', file);
+    return this.http
+      .post<UploadImageResponse | { data: UploadImageResponse }>(`${this.base}/upload`, formData)
+      .pipe(map(res => ('data' in res ? res.data : res)));
   }
 
   approve(

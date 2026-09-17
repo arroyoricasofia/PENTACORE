@@ -127,222 +127,17 @@
         </div>
       </div>
 
-      <!-- Payment Proof Submission Form — separate card below the banner -->
-      <div class="payment-submission-card mb-4">
-        <div class="psc-header">
-          <div class="psc-title-row">
-            <span class="psc-title">
-              <i class="pi pi-credit-card"></i>
-              {{ isPaymentResubmission ? 'Resubmit Proof of Payment' : 'Submit Proof of Payment' }}
-            </span>
-            @if (isPaymentResubmission) {
-              <span class="resubmission-chip">
-                <i class="pi pi-exclamation-circle"></i> Action Required
-              </span>
-            }
-          </div>
-
-
-        </div>
-
-        <!-- Step 1: Select Payment Channel -->
-        <div class="form-phase-block">
-          <p class="form-step-label">
-            Step 1: Select Payment Channel <span class="step-required">*</span>
-          </p>
-          <div class="channel-grid">
-            <button
-              type="button"
-              class="channel-card"
-              [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
-              (click)="selectedChannelOption.set('DIRECT_BANK')"
-            >
-              <div class="channel-card-top">
-                <span class="channel-name">Bank to Bank</span>
-                <i class="pi pi-building-columns"></i>
-              </div>
-              <span class="channel-desc">Direct deposit / online bank transfer</span>
-            </button>
-
-            <button
-              type="button"
-              class="channel-card"
-              [class.active]="selectedChannelOption() === 'OTHER_BANK'"
-              (click)="selectedChannelOption.set('OTHER_BANK')"
-            >
-              <div class="channel-card-top">
-                <span class="channel-name">Other Bank</span>
-                <span
-                  class="transfer-badge"
-                  [class.badge-instapay]="isOtherBankInstapay()"
-                  [class.badge-pesonet]="!isOtherBankInstapay()"
-                >
-                  <i class="pi pi-bolt"></i>
-                  {{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}
-                </span>
-              </div>
-              <span class="channel-desc">
-                {{ isOtherBankInstapay() ? 'Via InstaPay (Instant • Orders ≤ ₱50k)' : 'Via PESONet (Batch • Orders > ₱50k)' }}
-              </span>
-            </button>
-
-            <button
-              type="button"
-              class="channel-card"
-              [class.active]="selectedChannelOption() === 'CHEQUE'"
-              (click)="selectedChannelOption.set('CHEQUE')"
-            >
-              <div class="channel-card-top">
-                <span class="channel-name">Cheque</span>
-                <i class="pi pi-file-edit"></i>
-              </div>
-              <span class="channel-desc">Manager's or company cheque payment</span>
-            </button>
-          </div>
-
-          @if (selectedChannelOption() === 'OTHER_BANK') {
-            <div
-              class="transfer-notice"
-              [class.notice-instapay]="isOtherBankInstapay()"
-              [class.notice-pesonet]="!isOtherBankInstapay()"
-            >
-              <div class="notice-icon">
-                <i class="pi pi-send"></i>
-              </div>
-              <div class="notice-body">
-                <strong class="notice-title">
-                  Paying via {{ isOtherBankInstapay() ? 'InstaPay' : 'PESONet' }}
-                </strong>
-                <span class="notice-desc">
-                  {{ isOtherBankInstapay()
-                    ? 'Your order total (₱ ' + (order.totalAmount | number: '1.2-2') + ') is ₱50,000.00 or less — processed instantly via InstaPay.'
-                    : 'Your order total (₱ ' + (order.totalAmount | number: '1.2-2') + ') exceeds ₱50,000.00 — processed via PESONet clearing.' }}
-                </span>
-              </div>
-            </div>
-          }
-        </div>
-
-        <!-- Step 2: Select Destination Bank -->
-        @if (selectedChannelOption()) {
-          <div class="form-phase-block">
-            <p class="form-step-label">
-              Step 2: Select Destination Bank <span class="step-required">*</span>
-            </p>
-            <div class="bank-grid">
-              <button
-                type="button"
-                class="bank-card"
-                [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
-                (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
-              >
-                <img src="/assets/BPI.svg" alt="BPI" class="bank-logo" />
-                <div class="bank-info">
-                  <span class="bank-name">BPI</span>
-                  <span class="bank-sub">Bank of the Philippine Islands</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                class="bank-card"
-                [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
-                (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
-              >
-                <img src="/assets/BDO.svg" alt="BDO" class="bank-logo" />
-                <div class="bank-info">
-                  <span class="bank-name">BDO</span>
-                  <span class="bank-sub">Banco de Oro</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        }
-
-        <!-- Bank account details display -->
-        @if (selectedPaymentDestination()) {
-          <div class="bank-account-banner">
-            <img
-              [src]="destinationLogoUrl()"
-              [alt]="selectedPaymentDestination() + ' Logo'"
-              class="account-logo"
-            />
-            <div class="account-details">
-              <strong class="account-title">
-                {{ selectedPaymentDestination() === PaymentDestination.BPI ? 'BPI Account Details' : 'BDO Account Details' }}
-              </strong>
-              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
-                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
-                <p class="account-line"><strong>Account Number:</strong> 002818019148</p>
-              } @else {
-                <p class="account-line"><strong>Account Name:</strong> Pentacore Supplies Construction Corp</p>
-                <p class="account-line"><strong>Account Number:</strong> 2561012647</p>
-              }
-              <small class="account-hint">
-                Please deposit or transfer the exact order total
-                <strong>₱ {{ order.totalAmount | number: '1.2-2' }}</strong>.
-              </small>
-            </div>
-          </div>
-        }
-
-        <!-- Step 3: Upload proof -->
-        @if (selectedPaymentDestination()) {
-          <div class="form-phase-block">
-            <p class="form-step-label">
-              Step 3: Upload Proof Image <span class="step-required">*</span>
-            </p>
-            <div class="payment-proof-section">
-              @if (!selectedProofFile) {
-                <div class="proof-upload-area">
-                  <label for="proof-file-input" class="upload-label">
-                    <i class="pi pi-upload"></i>
-                    <span>Choose Payment Proof Image</span>
-                    <small>JPG, PNG, or WebP — max 5MB</small>
-                  </label>
-                  <input
-                    id="proof-file-input"
-                    type="file"
-                    accept=".jpg,.jpeg,.png,.webp"
-                    (change)="onSelectProofFile($event)"
-                    hidden
-                  />
-                </div>
-              } @else {
-                <div class="proof-preview">
-                  <img [src]="proofPreviewUrl" alt="Payment proof preview" class="proof-preview-image" />
-                  <div class="proof-actions">
-                    <p-button
-                      label="Change Image"
-                      icon="pi pi-refresh"
-                      severity="secondary"
-                      [outlined]="true"
-                      [rounded]="true"
-                      size="small"
-                      (click)="clearProofFile()"
-                    />
-                    <p-button
-                      [label]="isPaymentResubmission ? 'Resubmit Payment Proof' : 'Submit Payment Proof'"
-                      icon="pi pi-check"
-                      severity="success"
-                      [rounded]="true"
-                      size="small"
-                      [loading]="submittingProof"
-                      [disabled]="submittingProof || !selectedProofFile"
-                      (click)="submitPaymentProof()"
-                    />
-                  </div>
-                </div>
-              }
-              <p class="proof-footer-note">
-                Once submitted, our finance team will verify your receipt and update your order status.
-              </p>
-            </div>
-          </div>
-        }
-      </div>
+      <!-- Payment Proof Submission Subcomponent -->
+      <app-order-payment-submission
+        [order]="order"
+        [isPaymentResubmission]="isPaymentResubmission"
+        [resubmissionNote]="resubmissionNote"
+        [submittingProof]="submittingProof"
+        [initialChannel]="selectedChannelOption()"
+        [initialDestination]="selectedPaymentDestination()"
+        (submitProof)="onPaymentProofSubmit($event)"
+      />
     }
-
 
     <!-- For Payment Approval (payment submitted, staff reviewing) -->
     @if (isForPaymentApproval) {
@@ -429,59 +224,69 @@
       </div>
     }
 
-    <!-- For Delivery -->
-    @if (isForDelivery) {
+    <!-- For Delivery (Packing at Warehouse) -->
+    @if (isForDelivery && !isDeliveryRescheduled && latestDelivery?.status !== DeliveryStatus.DELIVERED && !hasPartialRelease) {
       <div class="status-banner banner-blue mb-4" role="alert">
         <div class="banner-body">
-          <i class="pi pi-send banner-icon"></i>
+          <i class="pi pi-box banner-icon"></i>
           <div>
-            <strong>Out for Delivery</strong>
-            <span>Your order has been dispatched and is on its way to you.</span>
+            <strong>Preparing for Delivery • Packing at Warehouse</strong>
+            <span>Your items have been allocated and our warehouse team is preparing and packing your order for dispatch.</span>
           </div>
         </div>
       </div>
     }
 
-    <!-- In Transit -->
-    @if (isInTransit) {
+    <!-- In Transit (Out for Delivery) -->
+    @if (isInTransit && latestDelivery?.status !== DeliveryStatus.DELIVERED) {
       <div class="status-banner banner-blue mb-4" role="alert">
         <div class="banner-body">
           <i class="pi pi-truck banner-icon"></i>
           <div>
-            <strong>In Transit</strong>
-            <span>Your order is currently in transit. Expected to arrive soon.</span>
+            <strong>Out for Delivery</strong>
+            <span>
+              Your order has departed the warehouse and is on its way to your delivery address!
+              @if (courierInfo) {
+                <span> Courier: <strong>{{ courierInfo }}</strong></span>
+              }
+              @if (vehiclePlate) {
+                <span> • Vehicle: <strong>{{ vehiclePlate }}</strong></span>
+              }
+            </span>
           </div>
         </div>
       </div>
     }
 
-    <!-- Failed Transit -->
-    @if (isFailedTransit) {
-      <div class="status-banner banner-red mb-4" role="alert">
+    <!-- Delivery Rescheduled / Failed Transit -->
+    @if ((isDeliveryRescheduled || isFailedTransit) && latestDelivery?.status !== DeliveryStatus.DELIVERED) {
+      <div class="status-banner banner-orange mb-4" role="alert">
         <div class="banner-body">
-          <i class="pi pi-exclamation-triangle banner-icon"></i>
+          <i class="pi pi-replay banner-icon"></i>
           <div>
-            <strong>Delivery Failed</strong>
-            <span
-              >We were unable to deliver your order. Please contact support to arrange a re-delivery
-              or pickup.</span
-            >
+            <strong>Delivery Rescheduled</strong>
+            <span>
+              The previous delivery attempt could not be completed
+              @if (deliveryRemarks) {
+                ({{ deliveryRemarks }})
+              }.
+              Our warehouse team is preparing a re-dispatch attempt.
+            </span>
           </div>
         </div>
       </div>
     }
 
     <!-- Delivered -->
-    @if (isDelivered) {
+    @if (isDelivered || (latestDelivery?.status === DeliveryStatus.DELIVERED && isFullyReleased)) {
       <div class="status-banner banner-green mb-4" role="status">
         <div class="banner-body">
           <i class="pi pi-check-circle banner-icon"></i>
           <div>
             <strong>Delivered</strong>
-            <span
-              >Your order has been delivered! Please confirm receipt below if everything is in
-              order.</span
-            >
+            <span>
+              Your order has been delivered! Please confirm receipt below if everything is in order.
+            </span>
           </div>
         </div>
       </div>
@@ -538,8 +343,7 @@
           <div>
             <strong>Order Cancelled</strong>
             <span
-              >This order has been cancelled.
-              policy.</span
+              >This order has been cancelled.</span
             >
           </div>
         </div>
@@ -587,267 +391,57 @@
       </div>
     }
 
+    <!-- ══════════════ FULFILLMENT & DELIVERY TRACKING CARD ══════════════ -->
+    <app-order-tracking-card
+      [order]="order"
+      [isPickupOrder]="isPickupOrder"
+      [milestoneSteps]="milestoneSteps"
+      [deliveryStatusLabel]="deliveryStatusLabel"
+      [courierInfo]="courierInfo"
+      [vehiclePlate]="vehiclePlate"
+      [deliveryRemarks]="deliveryRemarks"
+      [latestDelivery]="latestDelivery"
+      [hasActiveDelivery]="hasActiveDelivery"
+      [releaseForms]="releaseForms"
+      [isCompleted]="isCompleted"
+      [isDelivered]="isDelivered"
+      [isInTransit]="isInTransit"
+      [isForPickup]="isForPickup"
+      [isForDelivery]="isForDelivery"
+      [isPartiallyReadyForDelivery]="isPartiallyReadyForDelivery"
+      [isDeliveryRescheduled]="isDeliveryRescheduled"
+      [isFailedTransit]="isFailedTransit"
+      [isPaymentResubmission]="isPaymentResubmission"
+    />
+
     <!-- ══════════════ ITEMS ══════════════ -->
-
     @for (item of order.items; track item.id) {
-      <div class="info-card product-card">
-        <div class="product-content">
-          <img
-            [src]="getItemImage(item)"
-            alt="Product Image"
-            class="product-img"
-            (error)="$any($event.target).src = 'assets/images/placeholder.png'"
-          />
-
-          <div class="product-details">
-            <div class="product-header">
-              <h2>{{ item.variation?.product?.name || 'Unknown Product' }}</h2>
-              <span class="price">
-                {{ getItemTotalPrice(item) | currency: 'PHP' : 'symbol-narrow' : '1.2-2' }}
-              </span>
-            </div>
-
-            @if (getVariationLabel(item); as varLabel) {
-              <div class="variation-row mb-2 flex align-items-center gap-2 flex-wrap">
-                <span class="variation-badge bg-blue-50 text-blue-700 px-2 py-1 border-round text-xs font-semibold flex align-items-center gap-1 border-1 border-blue-200">
-                  <i class="pi pi-tag text-xs"></i>
-                  <span>Variant: {{ varLabel }}</span>
-                </span>
-              </div>
-            }
-
-            <div class="attributes-grid">
-              @for (attr of item.variation?.attributeValues; track attr.id) {
-                <div class="attr-col">
-                  <span class="attr-label">{{ attr.attribute?.name || 'Specification' }}</span>
-                  <span class="attr-value">{{ attr.value }}</span>
-                </div>
-              }
-              <div class="attr-col quantity-col">
-                <span class="attr-label">Quantity:</span>
-                <span class="attr-value">
-                  {{ item.quantity }}
-                  @if (item.variation?.product?.measurement) {
-                    {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
-                  }
-                </span>
-              </div>
-            </div>
-
-            @if (totalReleasedQuantity > 0 || isItemPartiallyReleased(item) || isItemFullyReleased(item)) {
-              <div class="item-release-row">
-                <div class="release-chip-wrapper">
-                  @if (isItemFullyReleased(item)) {
-                    <span class="release-chip chip-completed">
-                      <i class="pi pi-check-circle"></i>
-                      <span>Fully Released ({{ getItemReleasedQty(item) }}/{{ item.quantity }})</span>
-                    </span>
-                  } @else if (isItemPartiallyReleased(item)) {
-                    <span class="release-chip chip-partial">
-                      <i class="pi pi-hourglass"></i>
-                      <span>Partially Released ({{ getItemReleasedQty(item) }}/{{ item.quantity }})</span>
-                    </span>
-                    <span class="release-remaining-hint">
-                      <strong>{{ getItemRemainingQty(item) }}</strong>
-                      @if (item.variation?.product?.measurement) {
-                        {{ item.variation?.product?.measurement | formatMeasurement: getItemRemainingQty(item): false }}
-                      }
-                      {{ isPickupOrder ? 'left to pick up' : 'left to deliver' }}
-                    </span>
-                  } @else {
-                    <span class="release-chip chip-pending">
-                      <i class="pi pi-clock"></i>
-                      <span>Pending Release (0/{{ item.quantity }})</span>
-                    </span>
-                    <span class="release-remaining-hint">
-                      <strong>{{ item.quantity }}</strong>
-                      @if (item.variation?.product?.measurement) {
-                        {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
-                      }
-                      {{ isPickupOrder ? 'left to pick up' : 'left to deliver' }}
-                    </span>
-                  }
-                </div>
-                <div class="release-count-breakdown">
-                  <span class="released-count">{{ getItemReleasedQty(item) }}</span> / <span class="total-count">{{ item.quantity }}</span>
-                  @if (item.variation?.product?.measurement) {
-                    {{ item.variation?.product?.measurement | formatMeasurement: item.quantity: false }}
-                  } @else {
-                    units
-                  }
-                  released
-                </div>
-              </div>
-            }
-          </div>
-        </div>
-      </div>
+      <app-order-item-card
+        [item]="item"
+        [isPickupOrder]="isPickupOrder"
+        [totalReleasedQuantity]="totalReleasedQuantity"
+      />
     }
 
     <!-- ══════════════ ORDER INFO ══════════════ -->
-
-    <div class="info-card order-info-card">
-      <div class="order-info-grid">
-        <div class="info-group">
-          <span class="info-label"><i class="pi pi-hashtag mr-1 text-primary"></i> Order Tracking ID</span>
-          <p class="info-value tracking-id">{{ order.trackingId }}</p>
-        </div>
-
-        <div class="info-group">
-          <span class="info-label"><i class="pi pi-truck mr-1 text-primary"></i> Fulfillment Method</span>
-          <p class="info-value font-semibold">
-            @if (isPickupOrder) {
-              <i class="pi pi-building mr-1 text-primary"></i> Warehouse Pickup
-            } @else {
-              <i class="pi pi-truck mr-1 text-primary"></i> Company Delivery
-            }
-          </p>
-        </div>
-
-        @if (totalReleasedQuantity > 0) {
-          <div class="info-group release-progress-group">
-            <span class="info-label"><i class="pi pi-box mr-1 text-primary"></i> Overall Release Progress</span>
-            <div class="release-progress-summary">
-              <div class="progress-label-row">
-                <span class="progress-counts">
-                  {{ totalReleasedQuantity }} / {{ totalOrderedQuantity }} Units ({{ releasePercentage }}%)
-                </span>
-                @if (totalRemainingQuantity > 0) {
-                  <span class="progress-remaining-tag">
-                    {{ totalRemainingQuantity }} left to {{ isPickupOrder ? 'pick up' : 'deliver' }}
-                  </span>
-                } @else {
-                  <span class="progress-completed-tag">
-                    <i class="pi pi-check"></i> All Released
-                  </span>
-                }
-              </div>
-              <div class="release-progress-track">
-                <div class="release-progress-fill" [style.width.%]="releasePercentage"></div>
-              </div>
-            </div>
-          </div>
-        }
-
-        @if (order.warehouse) {
-          <div class="info-group">
-            <span class="info-label"><i class="pi pi-building mr-1 text-primary"></i> Fulfillment Warehouse</span>
-            <p class="info-value font-bold mb-1">{{ order.warehouse.name }}</p>
-            @if (order.warehouse.address) {
-              <p class="address-subtext mb-0">
-                <i class="pi pi-map-marker mr-1 text-gray-500"></i>
-                {{ formatAddress(order.warehouse.address) }}
-              </p>
-            }
-          </div>
-        }
-
-        <div class="info-group timeline-group">
-          <span class="info-label"><i class="pi pi-history mr-1 text-primary"></i> Order Timeline</span>
-          <ul class="timeline-list">
-            @for (time of getTimeline(); track time.label) {
-              <li><span class="timeline-dot"></span> <strong>{{ time.label }}:</strong> {{ time.value }}</li>
-            }
-          </ul>
-        </div>
-      </div>
-    </div>
+    <app-order-info-card
+      [order]="order"
+      [isPickupOrder]="isPickupOrder"
+      [totalReleasedQuantity]="totalReleasedQuantity"
+      [totalOrderedQuantity]="totalOrderedQuantity"
+      [totalRemainingQuantity]="totalRemainingQuantity"
+      [releasePercentage]="releasePercentage"
+      [timeline]="getTimeline()"
+    />
 
     <!-- ══════════════ BOTTOM: CUSTOMER + SUMMARY ══════════════ -->
-
-    <div class="bottom-section">
-      <div class="info-card customer-card">
-        <div class="card-header-row">
-          <span class="card-title"><i class="pi pi-user mr-2 text-primary"></i> Customer Information</span>
-        </div>
-        <div class="customer-body">
-          <p class="customer-name font-bold text-gray-900 mb-1">{{ order.customer?.name || 'Customer' }}</p>
-          <div class="contact-meta">
-            @if (order.customerEmail) {
-              <span class="contact-item"><i class="pi pi-envelope mr-1 text-gray-400"></i> {{ order.customerEmail }}</span>
-            }
-            @if (order.customerPhone) {
-              <span class="contact-item"><i class="pi pi-phone mr-1 text-gray-400"></i> {{ order.customerPhone }}</span>
-            }
-          </div>
-          <div class="shipping-info-block mt-3">
-            <span class="shipping-label"><i class="pi pi-map-marker text-primary mr-1"></i> Shipping Address</span>
-            <p class="shipping-address-text mt-1 mb-0">
-              {{ formatAddress(order.shippingAddress) || order.shippingAddress || 'No shipping address provided' }}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div class="info-card summary-card">
-        <div class="card-header-row">
-          <span class="card-title"><i class="pi pi-receipt mr-2 text-primary"></i> Payment Summary</span>
-        </div>
-
-        <div class="summary-content mt-3">
-          @if (order.subtotal) {
-            <div class="summary-row">
-              <span class="text-gray-600">Subtotal</span>
-              <span class="font-medium">{{ order.subtotal | currency: 'PHP' : 'symbol-narrow' }}</span>
-            </div>
-          }
-          @if (order.discountTotal && Number(order.discountTotal) > 0) {
-            <div class="summary-row">
-              <span class="text-gray-600">Discount</span>
-              <span class="text-green-600 font-semibold">- {{ order.discountTotal | currency: 'PHP' : 'symbol-narrow' }}</span>
-            </div>
-          }
-          @if (order.vatAmount) {
-            <div class="summary-row">
-              <span class="text-gray-600">VAT (12%)</span>
-              <span class="font-medium">{{ order.vatAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-            </div>
-          }
-          @if (order.shippingAmount && Number(order.shippingAmount) > 0) {
-            <div class="summary-row">
-              <span class="text-gray-600">Delivery Charge</span>
-              <span class="font-medium">{{ order.shippingAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-            </div>
-          }
-
-          <div class="summary-row font-semibold mt-2 pt-2 border-top-dashed">
-            <span>Total (VAT Included)</span>
-            <span>{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-
-          <hr class="divider my-3" />
-
-          @if (showPreReceiptCancel) {
-            <div class="refund-action mb-2">
-              <p-button
-                label="Cancel Order"
-                [link]="true"
-                severity="danger"
-                (click)="onRequestRefund()"
-                class="p-0"
-              />
-            </div>
-          }
-
-          @if (showRefundReturn) {
-            <div class="refund-action mb-2">
-              <p-button
-                label="Request Refund / Return"
-                [link]="true"
-                severity="danger"
-                (click)="onRequestRefund()"
-                class="p-0"
-              />
-            </div>
-          }
-
-          <div class="summary-row total-row">
-            <span class="text-base font-bold">Amount Due</span>
-            <span class="text-xl font-bold text-primary">{{ totalAmount | currency: 'PHP' : 'symbol-narrow' }}</span>
-          </div>
-        </div>
-      </div>
-    </div>
+    <app-order-summary-card
+      [order]="order"
+      [totalAmount]="totalAmount"
+      [showPreReceiptCancel]="showPreReceiptCancel"
+      [showRefundReturn]="showRefundReturn"
+      (requestRefund)="onRequestRefund()"
+    />
   } @else {
     <div class="error-state">
       <p>Order not found.</p>

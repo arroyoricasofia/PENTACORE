@@ -104,6 +104,15 @@
     }
   }
 
+  .status-notice-banner {
+    padding: 0.75rem 1rem 0;
+
+    p-message {
+      width: 100%;
+      display: block;
+    }
+  }
+
   .order-meta-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -258,5 +267,130 @@
   &.badge-danger {
     background-color: #fee2e2;
     color: #dc2626;
+  }
+}
+
+// --- Refund Proof Media Upload ---
+.evidence-upload-container {
+  margin-top: 0.5rem;
+
+  .images-preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+    gap: 0.75rem;
+    align-items: center;
+
+    .preview-card {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+
+      .preview-media {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .video-badge {
+        position: absolute;
+        bottom: 6px;
+        left: 6px;
+        background: rgba(0, 0, 0, 0.65);
+        color: #fff;
+        border-radius: 50%;
+        width: 24px;
+        height: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        pointer-events: none;
+      }
+
+      .upload-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(1px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 2;
+      }
+
+      .btn-remove-file {
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        background: rgba(220, 38, 38, 0.88);
+        color: #fff;
+        border: none;
+        border-radius: 50%;
+        width: 22px;
+        height: 22px;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 10px;
+        transition: background 0.15s ease, transform 0.15s ease;
+        z-index: 3;
+
+        &:hover {
+          background: #b91c1c;
+          transform: scale(1.1);
+        }
+      }
+    }
+
+    .upload-trigger-box {
+      border: 2px dashed #cbd5e1;
+      border-radius: 8px;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      cursor: pointer;
+      background-color: #f8fafc;
+      padding: 0.5rem;
+      text-align: center;
+      transition: all 0.2s ease;
+
+      &:hover:not(.uploading) {
+        border-color: var(--p-primary-500, #3b82f6);
+        background-color: #eff6ff;
+        color: var(--p-primary-600, #2563eb);
+
+        i {
+          color: var(--p-primary-500, #3b82f6);
+        }
+      }
+
+      &.uploading {
+        cursor: wait;
+        opacity: 0.75;
+      }
+
+      .upload-trigger-text {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #475569;
+        line-height: 1.1;
+      }
+
+      .upload-trigger-sub {
+        font-size: 0.65rem;
+        color: #94a3b8;
+        line-height: 1.1;
+      }
+    }
   }
 }

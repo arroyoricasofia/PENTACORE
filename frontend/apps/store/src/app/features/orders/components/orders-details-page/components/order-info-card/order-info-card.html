@@ -1,0 +1,66 @@
+<div class="info-card order-info-card">
+  <div class="order-info-grid">
+    <div class="info-group">
+      <span class="info-label"><i class="pi pi-hashtag mr-1 text-primary"></i> Order Tracking ID</span>
+      <p class="info-value tracking-id">{{ order().trackingId }}</p>
+    </div>
+
+    <div class="info-group">
+      <span class="info-label"><i class="pi pi-truck mr-1 text-primary"></i> Fulfillment Method</span>
+      <p class="info-value font-semibold">
+        @if (isPickupOrder()) {
+          <i class="pi pi-building mr-1 text-primary"></i> Warehouse Pickup
+        } @else {
+          <i class="pi pi-truck mr-1 text-primary"></i> Company Delivery
+        }
+      </p>
+    </div>
+
+    @if (totalReleasedQuantity() > 0) {
+      <div class="info-group release-progress-group">
+        <span class="info-label"><i class="pi pi-box mr-1 text-primary"></i> Overall Release Progress</span>
+        <div class="release-progress-summary">
+          <div class="progress-label-row">
+            <span class="progress-counts">
+              {{ totalReleasedQuantity() }} / {{ totalOrderedQuantity() }} Units ({{ releasePercentage() }}%)
+            </span>
+            @if (totalRemainingQuantity() > 0) {
+              <span class="progress-remaining-tag">
+                {{ totalRemainingQuantity() }} left to {{ isPickupOrder() ? 'pick up' : 'deliver' }}
+              </span>
+            } @else {
+              <span class="progress-completed-tag">
+                <i class="pi pi-check"></i> All Released
+              </span>
+            }
+          </div>
+          <div class="release-progress-track">
+            <div class="release-progress-fill" [style.width.%]="releasePercentage()"></div>
+          </div>
+        </div>
+      </div>
+    }
+
+    @if (order().warehouse) {
+      <div class="info-group">
+        <span class="info-label"><i class="pi pi-building mr-1 text-primary"></i> Fulfillment Warehouse</span>
+        <p class="info-value font-bold mb-1">{{ order().warehouse?.name }}</p>
+        @if (order().warehouse?.address) {
+          <p class="address-subtext mb-0">
+            <i class="pi pi-map-marker mr-1 text-gray-500"></i>
+            {{ formatAddress(order().warehouse?.address) }}
+          </p>
+        }
+      </div>
+    }
+
+    <div class="info-group timeline-group">
+      <span class="info-label"><i class="pi pi-history mr-1 text-primary"></i> Order Timeline</span>
+      <ul class="timeline-list">
+        @for (time of timeline(); track time.label) {
+          <li><span class="timeline-dot"></span> <strong>{{ time.label }}:</strong> {{ time.value }}</li>
+        }
+      </ul>
+    </div>
+  </div>
+</div>

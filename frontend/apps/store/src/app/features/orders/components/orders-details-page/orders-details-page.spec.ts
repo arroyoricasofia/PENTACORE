@@ -1,7 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import { CustomerOrder, CustomerOrderItem } from '@pentacore/models';
@@ -199,4 +199,3 @@ describe('OrdersDetailsPage', () => {
     expect(component.getItemTotalPrice(itemCalculated)).toBe(54.0);
   });
 });
-

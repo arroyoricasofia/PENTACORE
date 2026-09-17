@@ -288,7 +288,7 @@ export default class PurchaseRequisitionsController {
     }
   }
 
-  async download({ logger, params, response, bouncer }: HttpContext) {
+  async download({ logger, params, request, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_READ)
     const startedAt = Date.now()
     logger.trace('Purchase requisition PDF download request received', { id: params.id })
@@ -303,9 +303,12 @@ export default class PurchaseRequisitionsController {
       return response.badRequest(validateId.error)
     }
 
+    const type = request.input('type') as 'requisition' | 'receipt' | undefined
+
     try {
       const { pdfBuffer, requisitionName } = await this.requisitions.downloadRequisition(
-        validateId.data
+        validateId.data,
+        type
       )
 
       response.header('Content-Type', 'application/pdf')

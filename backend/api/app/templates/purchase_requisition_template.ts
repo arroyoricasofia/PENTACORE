@@ -116,7 +116,7 @@ export function generatePurchaseRequisitionHtml(requisition: PurchaseRequisition
         }
         .header-text .tagline {
           font-size: 10px;
-          color: var(--muted);x
+          color: var(--muted);
           letter-spacing: 0.5px;
           margin-top: 2px;
         }

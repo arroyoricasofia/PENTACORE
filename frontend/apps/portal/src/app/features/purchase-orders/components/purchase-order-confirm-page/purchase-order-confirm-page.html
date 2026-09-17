@@ -3,7 +3,7 @@
 <div class="confirmPage">
   <div class="pageTitle">
     <p-button variant="text" [rounded]="true" icon="pi pi-angle-left" (click)="navigateBack()" />
-    <p>Confirm Purchase Order</p>
+    <p>Confirm Purchase Request</p>
   </div>
 
   @if (isLoading) {
@@ -311,7 +311,7 @@
       <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
       @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
         <p-button
-          label="Create Purchase Order"
+          label="Confirm"
           severity="primary"
           icon="pi pi-check"
           (onClick)="onConfirm()"

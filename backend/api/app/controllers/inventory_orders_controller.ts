@@ -141,7 +141,9 @@ export default class InventoryOrdersController {
       return response.ok({ message: 'Return order confirmed successfully' })
     } catch (error) {
       logger.error('Error confirming return order', error)
-      return response.internalServerError({ message: 'Failed to confirm return order' })
+      const message = error instanceof Error ? error.message : String(error)
+      const status = (error as any)?.status || 400
+      return response.status(status).send({ message: message || 'Failed to confirm return order' })
     }
   }
 

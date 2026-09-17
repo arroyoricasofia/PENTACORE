@@ -1175,7 +1175,7 @@ export class CustomerDetailsPage implements OnInit, OnDestroy {
   }
 
   viewOrder(orderId: string) {
-    this.router.navigate(['orders', orderId]);
+    this.router.navigate(['/orders', orderId]);
   }
 
   canRemoveTwoFactor(): boolean {

@@ -3,9 +3,14 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { OrdersListPage } from './orders-list-page';
 import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { CustomerOrdersStore } from '../../../store/customer-orders.store';
 import { signal } from '@angular/core';
-import { CustomerOrderStatus, ORDER_STATUS_GROUPS } from '@pentacore/models';
+import { CustomerOrdersStore } from '../../../store/customer-orders.store';
+import {
+  CustomerOrder,
+  CustomerOrderStatus,
+  ORDER_STATUS_GROUPS,
+  PaymentApprovalStatus,
+} from '@pentacore/models';
 import { vi } from 'vitest';
 
 describe('OrdersListPage', () => {
@@ -137,4 +142,47 @@ describe('OrdersListPage', () => {
     const allOptions = component.availableStatusOptions;
     expect(allOptions.length).toBe(Object.values(CustomerOrderStatus).length);
   });
+
+  it('should correctly format getDisplayStatus for payment approval and order statuses', () => {
+    const orderWithPendingApproval = {
+      status: CustomerOrderStatus.PENDING_PAYMENT,
+      paymentApprovals: [{ status: PaymentApprovalStatus.PENDING }],
+    } as unknown as CustomerOrder;
+    expect(component.getDisplayStatus(orderWithPendingApproval)).toBe('Payment Under Review');
+
+    const orderWithResubmissionApproval = {
+      status: CustomerOrderStatus.PENDING_PAYMENT,
+      paymentApprovals: [{ status: PaymentApprovalStatus.FOR_RESUBMISSION }],
+    } as unknown as CustomerOrder;
+    expect(component.getDisplayStatus(orderWithResubmissionApproval)).toBe('Payment Resubmission');
+
+    const orderWithPaymentResubmissionStatus = {
+      status: CustomerOrderStatus.PAYMENT_RESUBMISSION,
+    } as unknown as CustomerOrder;
+    expect(component.getDisplayStatus(orderWithPaymentResubmissionStatus)).toBe('Payment Resubmission');
+
+    const orderPendingPayment = {
+      status: CustomerOrderStatus.PENDING_PAYMENT,
+    } as unknown as CustomerOrder;
+    expect(component.getDisplayStatus(orderPendingPayment)).toBe('Pending Payment');
+  });
+
+  it('should return correct severity for getStatusSeverity', () => {
+    const resubmissionOrder = {
+      status: CustomerOrderStatus.PAYMENT_RESUBMISSION,
+    } as unknown as CustomerOrder;
+    expect(component.getStatusSeverity(resubmissionOrder)).toBe('resubmission');
+
+    const pendingReviewOrder = {
+      status: CustomerOrderStatus.PENDING_PAYMENT,
+      paymentApprovals: [{ status: PaymentApprovalStatus.PENDING }],
+    } as unknown as CustomerOrder;
+    expect(component.getStatusSeverity(pendingReviewOrder)).toBe('warn');
+
+    const completedOrder = {
+      status: CustomerOrderStatus.COMPLETED,
+    } as unknown as CustomerOrder;
+    expect(component.getStatusSeverity(completedOrder)).toBe('success');
+  });
 });
+

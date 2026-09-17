@@ -16,7 +16,7 @@
           style="color: var(--p-primary-600)"
         ></i>
         <h2 class="verify-title">Verify your email</h2>
-        <p class="verify-desc">Click the button below to confirm your email address.</p>
+        <p class="verify-desc">Click the button below to confirm your employee email address.</p>
         <p-button
           label="Verify My Email"
           severity="primary"
@@ -28,14 +28,14 @@
       @case ('verifying') {
         <i class="pi pi-spin pi-spinner verify-icon" aria-hidden="true"></i>
         <h2 class="verify-title">Verifying your email…</h2>
-        <p class="verify-desc">Please wait a moment.</p>
+        <p class="verify-desc">Please wait a moment while we activate your account.</p>
       }
       @case ('success') {
         <i class="pi pi-check-circle verify-icon success" aria-hidden="true"></i>
-        <h2 class="verify-title">Email verified!</h2>
-        <p class="verify-desc">Your email address has been confirmed. You can now log in.</p>
+        <h2 class="verify-title">Email Verified!</h2>
+        <p class="verify-desc">Your employee account has been confirmed. You can now log in to the Employee Portal.</p>
         <p-button
-          label="Go to Login"
+          label="Proceed to Employee Login"
           severity="primary"
           [rounded]="true"
           styleClass="login-btn"
@@ -44,10 +44,9 @@
       }
       @case ('expired') {
         <i class="pi pi-clock verify-icon expired" aria-hidden="true"></i>
-        <h2 class="verify-title">Link expired</h2>
+        <h2 class="verify-title">Verification Link Expired</h2>
         <p class="verify-desc">
-          This verification link has expired. Try logging in again — a new link will be sent to your
-          email automatically.
+          This verification link has expired. Try logging in to the Employee Portal to receive a fresh verification link.
         </p>
         <p-button
           label="Back to Login"
@@ -59,8 +58,8 @@
       }
       @case ('invalid') {
         <i class="pi pi-times-circle verify-icon invalid" aria-hidden="true"></i>
-        <h2 class="verify-title">Invalid link</h2>
-        <p class="verify-desc">This verification link is not valid or has already been used.</p>
+        <h2 class="verify-title">Invalid Verification Link</h2>
+        <p class="verify-desc">This verification link is invalid or has already been used.</p>
         <p-button
           label="Back to Login"
           severity="secondary"

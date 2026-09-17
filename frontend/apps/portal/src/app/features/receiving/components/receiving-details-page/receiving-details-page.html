@@ -1,19 +1,50 @@
 <div class="receivingDetailsPage">
   <div class="pageTitle">
-    <p-button
-      variant="text"
-      [rounded]="true"
-      icon="pi pi-angle-left"
-      (click)="navigateToReceive()"
-    />
-    <p>Receiving Details</p>
+    <div class="titleLeft">
+      <p-button
+        variant="text"
+        [rounded]="true"
+        icon="pi pi-angle-left"
+        (click)="navigateToReceive()"
+      />
+      <p>Receiving Details</p>
+    </div>
+    @if (order && order.status === OrderStatus.COMPLETED && order.purchaseRequisitionId) {
+      <p-button
+        label="Download Transaction Receipt"
+        icon="pi pi-file-pdf"
+        severity="secondary"
+        [outlined]="true"
+        size="small"
+        [loading]="isDownloadingReceipt"
+        (onClick)="onDownloadReceipt()"
+      />
+    }
   </div>
 
   @if (order && !isLoading) {
     @if (authService.hasWarehouseScope(order.warehouseId)) {
+      @if (isTransferAwaitingDispatch) {
+        <div class="awaitingDispatchBanner">
+          <i class="pi pi-info-circle bannerIcon"></i>
+          <div class="bannerContent">
+            <span class="bannerTitle">Awaiting Origin Warehouse Dispatch</span>
+            <span class="bannerDescription">
+              This transfer order has not been released or dispatched by {{ order.source || 'the origin warehouse' }} yet.
+              Receiving cannot be initiated until the releasing process is completed and the shipment is in transit.
+            </span>
+          </div>
+        </div>
+      }
+
       <div class="topSection">
         <div class="requestCard">
           <div class="cardTitle">Receive Request</div>
+
+          <div class="formRow">
+            <span class="formLabel">Order ID:</span>
+            <span class="formValue">{{ order.name || order.id }}</span>
+          </div>
 
           <div class="formRow">
             <span class="formLabel">Type:</span>
@@ -481,7 +512,7 @@
               <i class="pi pi-check-circle"></i>
             </div>
             <div class="finalizePanelText">
-              <p class="finalizePanelTitle">Ready for Finalization</p>
+              <p class="finalizePanelTitle">Ready for Final Confirmation</p>
               <p class="finalizePanelDesc">
                 The receiver has confirmed this shipment. Review the received quantities and any
                 attached discrepancy reports below, then finalize the order to apply all stock
@@ -490,7 +521,7 @@
             </div>
           </div>
           <p-button
-            label="Finalize Order"
+            label="Confirm"
             icon="pi pi-check-circle"
             severity="success"
             [loading]="isFinalizing"
@@ -550,11 +581,22 @@
 
         @if (canFinalizeOrder) {
           <p-button
-            label="Finalize Order"
+            label="Confirm"
             icon="pi pi-check-circle"
             severity="success"
             [loading]="isFinalizing"
             (onClick)="onFinalize()"
+          />
+        }
+
+        @if (order.status === OrderStatus.COMPLETED && order.purchaseRequisitionId) {
+          <p-button
+            label="Download Transaction Receipt"
+            icon="pi pi-file-pdf"
+            severity="secondary"
+            [outlined]="true"
+            [loading]="isDownloadingReceipt"
+            (onClick)="onDownloadReceipt()"
           />
         }
       </div>

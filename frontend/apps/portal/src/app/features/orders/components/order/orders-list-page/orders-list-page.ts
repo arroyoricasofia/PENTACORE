@@ -192,11 +192,11 @@ export class OrdersListPage implements OnInit, OnDestroy {
   }
 
   onView(orderId: string) {
-    this.router.navigate(['orders', orderId]);
+    this.router.navigate(['/orders', orderId]);
   }
 
   onCreate() {
-    this.router.navigate(['orders', 'create']);
+    this.router.navigate(['/orders', 'create']);
   }
 
   getDisplayStatus(order: CustomerOrder): string {
@@ -205,10 +205,11 @@ export class OrdersListPage implements OnInit, OnDestroy {
     }
     if (order.paymentApprovals && order.paymentApprovals.length > 0) {
       const latestApproval = order.paymentApprovals[0];
-      if (latestApproval.status === 'for_resubmission') {
+      const approvalStatus = latestApproval.status?.toLowerCase();
+      if (approvalStatus === 'for_resubmission') {
         return 'Payment Resubmission';
       }
-      if (latestApproval.status === 'pending') {
+      if (approvalStatus === 'pending') {
         return 'Payment Under Review';
       }
     }
