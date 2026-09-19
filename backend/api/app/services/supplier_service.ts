@@ -87,29 +87,49 @@ export default class SupplerService {
       })
       .firstOrFail()
 
-    const purchaseOrders = await PurchaseOrder.query()
-      .where('supplierId', id)
-      .preload('inventoryOrder', (ioQuery) => {
-        ioQuery.preload('items')
-      })
-
-    const completedOrders = purchaseOrders.filter((po) => {
-      const io = po.inventoryOrder
-      if (!io) return false
-      return (
-        io.receivedAt !== null ||
-        io.status === InventoryOrderStatus.RECEIVED ||
-        io.status === InventoryOrderStatus.COMPLETED
-      )
-    })
-
-    const metrics = this.computePerformanceMetrics(completedOrders)
+    const metricsMap = await this.getMetricsForSuppliers([id])
+    const metrics = metricsMap.get(id) ?? null
 
     logger.info('retrieved supplier', { id: supplier.id, hasMetrics: Boolean(metrics) })
     return {
       ...supplier.toJSON(),
       metrics,
     } as unknown as SupplierDto & { metrics: SupplierPerformanceMetrics | null }
+  }
+
+  public async getMetricsForSuppliers(
+    supplierIds: string[]
+  ): Promise<Map<string, SupplierPerformanceMetrics | null>> {
+    if (supplierIds.length === 0) return new Map()
+
+    const purchaseOrders = await PurchaseOrder.query()
+      .whereIn('supplierId', supplierIds)
+      .preload('inventoryOrder', (ioQuery) => {
+        ioQuery.preload('items')
+      })
+
+    const ordersBySupplier = new Map<string, any[]>()
+    for (const po of purchaseOrders) {
+      if (!po.supplierId) continue
+      const io = po.inventoryOrder
+      if (!io) continue
+      if (
+        io.receivedAt !== null ||
+        io.status === InventoryOrderStatus.RECEIVED ||
+        io.status === InventoryOrderStatus.COMPLETED
+      ) {
+        const list = ordersBySupplier.get(po.supplierId) || []
+        list.push(po)
+        ordersBySupplier.set(po.supplierId, list)
+      }
+    }
+
+    const metricsMap = new Map<string, SupplierPerformanceMetrics | null>()
+    for (const id of supplierIds) {
+      const completed = ordersBySupplier.get(id) || []
+      metricsMap.set(id, this.computePerformanceMetrics(completed))
+    }
+    return metricsMap
   }
 
   public computePerformanceMetrics(completedOrders: any[]): SupplierPerformanceMetrics | null {

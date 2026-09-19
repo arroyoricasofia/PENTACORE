@@ -21,6 +21,7 @@ export default class extends BaseSchema {
       table.decimal('cogs_90d', 14, 2).notNullable().defaultTo(0)
       table.decimal('avg_inventory', 14, 2).notNullable().defaultTo(0)
       table.decimal('sku_turnover_90d', 14, 4).nullable()
+      table.decimal('sku_days_of_supply', 14, 2).nullable()
       table.boolean('sku_turnover_is_complete').notNullable().defaultTo(false)
       table.decimal('demand_mean_12w', 14, 4).notNullable().defaultTo(0)
       table.decimal('demand_stddev_12w', 14, 4).notNullable().defaultTo(0)

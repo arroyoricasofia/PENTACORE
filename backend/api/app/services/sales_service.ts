@@ -203,7 +203,8 @@ export class SalesService {
           'wp.price as warehousePrice',
           db.raw(
             'SUM(GREATEST(0, COALESCE(ws.good, 0) - COALESCE(ws.reserved, 0))) as "onHandStock"'
-          )
+          ),
+          db.raw('SUM(COALESCE(ws.reserved, 0)) as "reservedStock"')
         )
         .groupBy(
           'v.id',
@@ -242,6 +243,7 @@ export class SalesService {
         storeCode: string | null
         storeName: string
         onHandStock: string | number
+        reservedStock?: string | number
         activeCriticalLevel: string | number
         activeLowStockLevel: string | number
         activeBufferStock: string | number
@@ -597,6 +599,10 @@ export class SalesService {
           onHandStock,
           onOrderStock,
           riskStatus: riskStatus as ProductPerformanceItem['riskStatus'],
+          criticalLevel: Number(v.activeCriticalLevel ?? 0),
+          lowStockLevel: Number(v.activeLowStockLevel ?? 0),
+          bufferStock: Number(v.activeBufferStock ?? 0),
+          reservedStock: Number(v.reservedStock ?? 0),
           lastComputedAt: computedAtIso,
         } as ProductPerformanceItem
       })
@@ -1152,6 +1158,37 @@ export class SalesService {
       }
       const projCatSkuRows = await projCatSkuQuery
 
+      // Pre-seed catMap from registered warehouse inventory catalog so all categories
+      // and variants physically stocked in the warehouse exist in the breakdown.
+      const catalogQuery = db
+        .from('categories as c')
+        .join('products as p', 'p.category_id', 'c.id')
+        .join('variations as v', 'v.product_id', 'p.id')
+        .join('warehouse_stocks as ws', 'ws.variation_id', 'v.id')
+        .leftJoin('warehouse_prices as wp', function (join) {
+          join.on('wp.variation_id', '=', 'v.id').andOn('wp.warehouse_id', '=', 'ws.warehouse_id')
+        })
+        .where('ws.is_active', true)
+        .select(
+          'c.id as category_id',
+          db.raw("COALESCE(c.name, 'Uncategorized') as category_name"),
+          'v.sku as sku',
+          'v.name as variant_name',
+          'p.name as product_name',
+          db.raw('COALESCE(wp.price, 0) as price')
+        )
+        .groupBy('c.id', 'c.name', 'v.sku', 'v.name', 'p.name', 'wp.price')
+
+      if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+        if (sanitizedWarehouseUuids.length > 0) {
+          catalogQuery.whereIn('ws.warehouse_id', sanitizedWarehouseUuids)
+        } else {
+          catalogQuery.whereRaw('1 = 0')
+        }
+      }
+
+      const catalogRows = await catalogQuery
+
       interface CatAgg {
         categoryId: number | null
         categoryName: string
@@ -1173,10 +1210,52 @@ export class SalesService {
           revenue: number
           units: number
         }>
+        fallbackSkus: Array<{
+          sku: string
+          variantName: string
+          productName: string
+          revenue: number
+          units: number
+        }>
       }
 
       const catMap = new Map<string, CatAgg>()
       const getCatKey = (id: number | null, name: string) => `${id ?? 'null'}|${name}`
+
+      // Initialize all catalog categories and record stocked fallback variants
+      for (const row of catalogRows as any[]) {
+        const rawCatId = row.category_id ?? row.categoryId ?? row.categoryid
+        const catId =
+          rawCatId !== null && rawCatId !== undefined && rawCatId !== '' ? Number(rawCatId) : null
+        const catName = String(
+          row.category_name ?? row.categoryName ?? row.categoryname ?? 'Uncategorized'
+        )
+        const key = getCatKey(catId, catName)
+        if (!catMap.has(key)) {
+          catMap.set(key, {
+            categoryId: catId,
+            categoryName: catName,
+            projectedRevenue: 0,
+            projectedUnits: 0,
+            actualRevenue: 0,
+            actualUnits: 0,
+            projectedSkus: [],
+            actualSkus: [],
+            fallbackSkus: [],
+          })
+        }
+        const item = catMap.get(key)!
+        const skuStr = String(row.sku ?? '')
+        if (skuStr && !item.fallbackSkus.some((s) => s.sku === skuStr)) {
+          item.fallbackSkus.push({
+            sku: skuStr,
+            variantName: String(row.variant_name ?? row.variantName ?? row.variantname ?? ''),
+            productName: String(row.product_name ?? row.productName ?? row.productname ?? ''),
+            revenue: 0,
+            units: 0,
+          })
+        }
+      }
 
       for (const row of projCatSkuRows as any[]) {
         const rawCatId = row.category_id ?? row.categoryId ?? row.categoryid
@@ -1196,6 +1275,7 @@ export class SalesService {
             actualUnits: 0,
             projectedSkus: [],
             actualSkus: [],
+            fallbackSkus: [],
           })
         }
         const item = catMap.get(key)!
@@ -1230,6 +1310,7 @@ export class SalesService {
             actualUnits: 0,
             projectedSkus: [],
             actualSkus: [],
+            fallbackSkus: [],
           })
         }
         const item = catMap.get(key)!
@@ -1307,9 +1388,22 @@ export class SalesService {
             units: least.units,
             contributionPctOfCategory: leastShare,
           }
+        } else if (cat.fallbackSkus.length > 0) {
+          const fallback = cat.fallbackSkus[0]
+          topProjectedVariant = {
+            sku: fallback.sku,
+            variantName: fallback.variantName,
+            productName: fallback.productName,
+            revenue: 0,
+            units: 0,
+            contributionPctOfCategory: 0,
+          }
+          leastProjectedVariant = { ...topProjectedVariant }
         }
 
-        const projectedVariants: CategoryVariantStat[] = cat.projectedSkus.map((s) => ({
+        const effectiveProjSkus =
+          cat.projectedSkus.length > 0 ? cat.projectedSkus : cat.fallbackSkus
+        const projectedVariants: CategoryVariantStat[] = effectiveProjSkus.map((s) => ({
           sku: s.sku,
           variantName: s.variantName,
           productName: s.productName,
@@ -1354,9 +1448,21 @@ export class SalesService {
             units: least.units,
             contributionPctOfCategory: leastShare,
           }
+        } else if (cat.fallbackSkus.length > 0) {
+          const fallback = cat.fallbackSkus[0]
+          topActualVariant = {
+            sku: fallback.sku,
+            variantName: fallback.variantName,
+            productName: fallback.productName,
+            revenue: 0,
+            units: 0,
+            contributionPctOfCategory: 0,
+          }
+          leastActualVariant = { ...topActualVariant }
         }
 
-        const actualVariants: CategoryVariantStat[] = cat.actualSkus.map((s) => ({
+        const effectiveActSkus = cat.actualSkus.length > 0 ? cat.actualSkus : cat.fallbackSkus
+        const actualVariants: CategoryVariantStat[] = effectiveActSkus.map((s) => ({
           sku: s.sku,
           variantName: s.variantName,
           productName: s.productName,
@@ -1385,8 +1491,13 @@ export class SalesService {
         })
       }
 
-      // Sort descending by projected revenue (default)
-      categoryRevenueContribution.sort((a, b) => b.projectedRevenue - a.projectedRevenue)
+      // Sort descending by projected revenue, then by category name
+      categoryRevenueContribution.sort((a, b) => {
+        if (b.projectedRevenue !== a.projectedRevenue) {
+          return b.projectedRevenue - a.projectedRevenue
+        }
+        return a.categoryName.localeCompare(b.categoryName)
+      })
 
       return {
         totalInventoryValueAtCost,
@@ -2420,6 +2531,20 @@ export class SalesService {
         low_stock_level: request.lowStockLevel,
         buffer_stock: request.bufferStock,
       })
+
+      // Invalidate sales:performance cache so dashboard refetches fresh stock levels
+      try {
+        await cache.delete({ key: 'sales:performance:all' })
+        if (request.storeId) {
+          await cache.delete({ key: `sales:performance:${request.storeId}` })
+        }
+        await db.from('cache').where('key', 'like', 'sales:performance:%').delete()
+      } catch (cacheErr) {
+        logger.warn(
+          { err: cacheErr },
+          'SalesService.updateStockLevels: Failed to clear performance cache'
+        )
+      }
 
       logger.info(
         { skuId: request.skuId, storeId: request.storeId },

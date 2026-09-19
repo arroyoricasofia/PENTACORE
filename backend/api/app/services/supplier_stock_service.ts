@@ -5,18 +5,19 @@ import Supplier from '#models/supplier'
 import SupplierStock from '#models/supplier_stock'
 import Variation from '#models/variation'
 import type User from '#models/user'
-import { PurchaseOrderType } from '@pentacore/models'
 import type { SupplierStocksIndexRequest, UpdateSupplierStocksRequest } from '@pentacore/validators'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+import SupplerService from '#services/supplier_service'
 
 @inject()
 export default class SupplierStockService {
+  constructor(protected supplierService: SupplerService) {}
+
   async getSupplierStocks(variationId: number) {
     logger.info('Fetching supplier stocks for variation ID: %d', variationId)
 
     const suppliers = await Supplier.query()
       .withScopes((s) => s.ignoreDeleted())
-      .where('purchaseType', PurchaseOrderType.BACKORDER)
       .preload('address')
       .orderBy('name', 'asc')
 
@@ -40,10 +41,17 @@ export default class SupplierStockService {
       }
     }
 
+    // Batch-fetch performance metrics for all suppliers in one query
+    const supplierIds = suppliers.map((s) => s.id)
+    const metricsMap = await this.supplierService.getMetricsForSuppliers(supplierIds)
+
     const data = suppliers.map((supplier) => {
       const commitment = commitmentsMap.get(supplier.id)
       return {
-        supplier,
+        supplier: {
+          ...supplier.toJSON(),
+          metrics: metricsMap.get(supplier.id) ?? null,
+        },
         status: commitment?.status ?? 'NOT_CONTACTED',
         quantityPromised: commitment?.quantityPromised ?? null,
         price: commitment?.price ?? null,

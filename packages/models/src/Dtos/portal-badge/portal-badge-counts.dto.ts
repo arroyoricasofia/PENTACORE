@@ -5,6 +5,10 @@ export interface WarehouseBadgeCounts {
   adjustments: number
   discrepancies: number
   criticalStock: number
+  lowStock: number
+  forecastCriticalStockout: number
+  forecastHighStockout: number
+  forecastOverstock: number
   actionableOrders: number
   _total: number
 }
@@ -17,6 +21,13 @@ export interface PortalBadgeCountsDto {
     adjustments: number
     discrepancies: number
     criticalStock: number
+    lowStock: number
+    _total: number
+  }
+  forecast: {
+    criticalStockout: number
+    highStockout: number
+    overstock: number
     _total: number
   }
   store: {
@@ -35,3 +46,4 @@ export interface PortalBadgeCountsDto {
   }
   byWarehouse: Record<string, WarehouseBadgeCounts>
 }
+

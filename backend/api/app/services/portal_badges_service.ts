@@ -188,6 +188,33 @@ export class PortalBadgesService {
         ) AS count
         FROM target_warehouses tw
       ),
+      low_stock_counts AS (
+        SELECT tw.id AS warehouse_id, (
+          SELECT COUNT(*)::int
+          FROM warehouse_stocks ws
+          WHERE ws.warehouse_id = tw.id
+            AND ws.is_active = true
+            AND ws.low_stock_level > 0
+            AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.critical_level
+            AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.low_stock_level
+        ) AS count
+        FROM target_warehouses tw
+      ),
+      latest_kpis AS (
+        SELECT 
+          k.warehouse_id,
+          COUNT(*) FILTER (WHERE k.displayed_badge = 'Critical')::int AS critical_stockout,
+          COUNT(*) FILTER (WHERE k.displayed_badge = 'High Risk')::int AS high_stockout,
+          COUNT(*) FILTER (WHERE k.displayed_badge = 'Overstock')::int AS overstock
+        FROM target_warehouses tw
+        JOIN sku_warehouse_kpis k ON k.warehouse_id = tw.id
+        WHERE k.snapshot_date = (
+          SELECT MAX(k2.snapshot_date)
+          FROM sku_warehouse_kpis k2
+          WHERE k2.warehouse_id = tw.id
+        )
+        GROUP BY k.warehouse_id
+      ),
       actionable_orders_counts AS (
         SELECT tw.id AS warehouse_id, (
           SELECT COUNT(*)::int
@@ -251,6 +278,10 @@ export class PortalBadgesService {
           COALESCE(adj.count, 0) AS adjustments,
           COALESCE(disc.count, 0) AS discrepancies,
           COALESCE(crit.count, 0) AS critical_stock,
+          COALESCE(low.count, 0) AS low_stock,
+          COALESCE(lk.critical_stockout, 0) AS forecast_critical_stockout,
+          COALESCE(lk.high_stockout, 0) AS forecast_high_stockout,
+          COALESCE(lk.overstock, 0) AS forecast_overstock,
           COALESCE(ao.count, 0) AS actionable_orders
         FROM target_warehouses tw
         LEFT JOIN releasing_counts rel ON rel.warehouse_id = tw.id
@@ -259,6 +290,8 @@ export class PortalBadgesService {
         LEFT JOIN adjustments_counts adj ON adj.warehouse_id = tw.id
         LEFT JOIN discrepancies_counts disc ON disc.warehouse_id = tw.id
         LEFT JOIN critical_stock_counts crit ON crit.warehouse_id = tw.id
+        LEFT JOIN low_stock_counts low ON low.warehouse_id = tw.id
+        LEFT JOIN latest_kpis lk ON lk.warehouse_id = tw.id
         LEFT JOIN actionable_orders_counts ao ON ao.warehouse_id = tw.id
       )
       SELECT
@@ -286,6 +319,10 @@ export class PortalBadgesService {
         COALESCE((SELECT SUM(adjustments)::int FROM warehouse_breakdown), 0) AS "totalAdjustments",
         COALESCE((SELECT SUM(discrepancies)::int FROM warehouse_breakdown), 0) AS "totalDiscrepancies",
         COALESCE((SELECT SUM(critical_stock)::int FROM warehouse_breakdown), 0) AS "totalCriticalStock",
+        COALESCE((SELECT SUM(low_stock)::int FROM warehouse_breakdown), 0) AS "totalLowStock",
+        COALESCE((SELECT SUM(forecast_critical_stockout)::int FROM warehouse_breakdown), 0) AS "totalForecastCriticalStockout",
+        COALESCE((SELECT SUM(forecast_high_stockout)::int FROM warehouse_breakdown), 0) AS "totalForecastHighStockout",
+        COALESCE((SELECT SUM(forecast_overstock)::int FROM warehouse_breakdown), 0) AS "totalForecastOverstock",
         COALESCE((SELECT SUM(actionable_orders)::int FROM warehouse_breakdown), 0) AS "totalActionableOrders",
 
         (
@@ -349,8 +386,12 @@ export class PortalBadgesService {
               'adjustments', wb.adjustments,
               'discrepancies', wb.discrepancies,
               'criticalStock', wb.critical_stock,
+              'lowStock', wb.low_stock,
+              'forecastCriticalStockout', wb.forecast_critical_stockout,
+              'forecastHighStockout', wb.forecast_high_stockout,
+              'forecastOverstock', wb.forecast_overstock,
               'actionableOrders', wb.actionable_orders,
-              '_total', (wb.releasing + wb.receiving + wb.ordering + wb.adjustments + wb.discrepancies + wb.critical_stock + wb.actionable_orders)
+              '_total', (wb.releasing + wb.receiving + wb.ordering + wb.adjustments + wb.discrepancies + wb.critical_stock + wb.low_stock + wb.forecast_critical_stockout + wb.forecast_high_stockout + wb.forecast_overstock + wb.actionable_orders)
             )
           ) FROM warehouse_breakdown wb),
           '{}'::jsonb
@@ -411,6 +452,7 @@ export class PortalBadgesService {
       PermissionAction.DISCREPANCIES_CREATE,
     ])
     const canReadInventory = hasPerm([PermissionAction.INVENTORY_READ])
+    const canReadSales = hasPerm([PermissionAction.SALES_READ])
     const canReadChat = hasPerm([
       PermissionAction.CHAT_READ,
       PermissionAction.CHAT_SEND,
@@ -424,6 +466,12 @@ export class PortalBadgesService {
     const adjustments = canReadAdjustments ? Number(row.totalAdjustments ?? 0) : 0
     const discrepancies = canReadDiscrepancies ? Number(row.totalDiscrepancies ?? 0) : 0
     const criticalStock = canReadInventory ? Number(row.totalCriticalStock ?? 0) : 0
+    const lowStock = canReadInventory ? Number(row.totalLowStock ?? 0) : 0
+    const forecastCriticalStockout = canReadSales
+      ? Number(row.totalForecastCriticalStockout ?? 0)
+      : 0
+    const forecastHighStockout = canReadSales ? Number(row.totalForecastHighStockout ?? 0) : 0
+    const forecastOverstock = canReadSales ? Number(row.totalForecastOverstock ?? 0) : 0
 
     // Store-wide actionable orders for roles managing orders store-wide (e.g. Sales Manager, Administrator)
     const hasStoreOrderAccess =
@@ -451,6 +499,10 @@ export class PortalBadgesService {
       adjustments?: number
       discrepancies?: number
       criticalStock?: number
+      lowStock?: number
+      forecastCriticalStockout?: number
+      forecastHighStockout?: number
+      forecastOverstock?: number
       actionableOrders?: number
     }
 
@@ -467,6 +519,10 @@ export class PortalBadgesService {
       const wAdj = canReadAdjustments ? Number(wCounts.adjustments ?? 0) : 0
       const wDisc = canReadDiscrepancies ? Number(wCounts.discrepancies ?? 0) : 0
       const wCrit = canReadInventory ? Number(wCounts.criticalStock ?? 0) : 0
+      const wLow = canReadInventory ? Number(wCounts.lowStock ?? 0) : 0
+      const wFcCrit = canReadSales ? Number(wCounts.forecastCriticalStockout ?? 0) : 0
+      const wFcHigh = canReadSales ? Number(wCounts.forecastHighStockout ?? 0) : 0
+      const wFcOver = canReadSales ? Number(wCounts.forecastOverstock ?? 0) : 0
       const wAo = canReadOrders ? Number(wCounts.actionableOrders ?? 0) : 0
 
       byWarehouse[wId] = {
@@ -476,16 +532,22 @@ export class PortalBadgesService {
         adjustments: wAdj,
         discrepancies: wDisc,
         criticalStock: wCrit,
+        lowStock: wLow,
+        forecastCriticalStockout: wFcCrit,
+        forecastHighStockout: wFcHigh,
+        forecastOverstock: wFcOver,
         actionableOrders: wAo,
-        _total: wRel + wRec + wOrd + wAdj + wDisc + wCrit + wAo,
+        _total:
+          wRel + wRec + wOrd + wAdj + wDisc + wCrit + wLow + wFcCrit + wFcHigh + wFcOver + wAo,
       }
     }
 
     const inventoryTotal =
-      releasing + receiving + ordering + adjustments + discrepancies + criticalStock
+      releasing + receiving + ordering + adjustments + discrepancies + criticalStock + lowStock
+    const forecastTotal = forecastCriticalStockout + forecastHighStockout + forecastOverstock
     const storeTotal = paymentApprovals + requests + actionableOrders + customers
     const communicationTotal = chat
-    const grandTotal = inventoryTotal + storeTotal + communicationTotal
+    const grandTotal = inventoryTotal + forecastTotal + storeTotal + communicationTotal
 
     return {
       inventory: {
@@ -495,7 +557,14 @@ export class PortalBadgesService {
         adjustments,
         discrepancies,
         criticalStock,
+        lowStock,
         _total: inventoryTotal,
+      },
+      forecast: {
+        criticalStockout: forecastCriticalStockout,
+        highStockout: forecastHighStockout,
+        overstock: forecastOverstock,
+        _total: forecastTotal,
       },
       store: {
         paymentApprovals,
@@ -524,6 +593,13 @@ export class PortalBadgesService {
         adjustments: 0,
         discrepancies: 0,
         criticalStock: 0,
+        lowStock: 0,
+        _total: 0,
+      },
+      forecast: {
+        criticalStockout: 0,
+        highStockout: 0,
+        overstock: 0,
         _total: 0,
       },
       store: {

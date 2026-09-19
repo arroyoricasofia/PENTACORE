@@ -30,6 +30,10 @@ export interface ProductPerformanceItem {
     optimisticRevenue?: number;
     demandP10?: number;
     demandP90?: number;
+    criticalLevel?: number;
+    lowStockLevel?: number;
+    bufferStock?: number;
+    reservedStock?: number;
 }
 
 // ---------------------------------------------------------------------------

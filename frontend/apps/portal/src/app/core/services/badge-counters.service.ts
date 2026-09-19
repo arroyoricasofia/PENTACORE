@@ -53,7 +53,13 @@ export class BadgeCountersService {
       wb.ordering +
       wb.adjustments +
       wb.discrepancies +
-      wb.criticalStock;
+      wb.criticalStock +
+      wb.lowStock;
+
+    const forecastTotal =
+      wb.forecastCriticalStockout +
+      wb.forecastHighStockout +
+      wb.forecastOverstock;
 
     const storeTotal =
       raw.store.paymentApprovals +
@@ -62,7 +68,7 @@ export class BadgeCountersService {
       raw.store.customers;
 
     const communicationTotal = raw.communication.chat;
-    const grandTotal = inventoryTotal + storeTotal + communicationTotal;
+    const grandTotal = inventoryTotal + forecastTotal + storeTotal + communicationTotal;
 
     return {
       inventory: {
@@ -72,7 +78,14 @@ export class BadgeCountersService {
         adjustments: wb.adjustments,
         discrepancies: wb.discrepancies,
         criticalStock: wb.criticalStock,
+        lowStock: wb.lowStock,
         _total: inventoryTotal,
+      },
+      forecast: {
+        criticalStockout: wb.forecastCriticalStockout,
+        highStockout: wb.forecastHighStockout,
+        overstock: wb.forecastOverstock,
+        _total: forecastTotal,
       },
       store: {
         paymentApprovals: raw.store.paymentApprovals,
