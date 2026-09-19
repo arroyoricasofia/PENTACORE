@@ -9,11 +9,13 @@ import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Router } from '@angular/router';
 import { AuthService } from '../services/auth-service';
+import { RateLimitService } from '../services/rate-limit.service';
 
 export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
   const router = inject(Router);
   const authService = inject(AuthService);
+  const rateLimitService = inject(RateLimitService);
 
   return next(req).pipe(
     map((event: HttpEvent<unknown>) => {
@@ -48,12 +50,21 @@ export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
           }
         }
       } else if (error.status === 429) {
-        messageService.add({
-          severity: 'warn',
-          summary: 'Too Many Requests',
-          detail: 'You are making too many requests. Please slow down and try again later.',
-          life: 5000,
-        });
+        const wasAlreadyLimited = rateLimitService.isRateLimited();
+        const retryAfterRaw = error.headers.get('Retry-After');
+        const retryAfterSeconds = retryAfterRaw ? parseInt(retryAfterRaw, 10) : 60;
+        const safeSeconds = isNaN(retryAfterSeconds) ? 60 : retryAfterSeconds;
+
+        rateLimitService.setRateLimit(safeSeconds);
+
+        if (!wasAlreadyLimited) {
+          messageService.add({
+            severity: 'warn',
+            summary: 'Rate Limited',
+            detail: `Too many requests. Please wait ${safeSeconds}s before trying again.`,
+            life: 5000,
+          });
+        }
       }
       return throwError(() => error);
     })

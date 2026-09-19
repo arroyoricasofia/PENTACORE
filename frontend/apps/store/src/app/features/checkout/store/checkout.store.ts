@@ -9,7 +9,7 @@ import {
 } from '@ngrx/signals';
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
-import { map, of, pipe, switchMap, tap } from 'rxjs';
+import { forkJoin, map, of, pipe, switchMap, tap } from 'rxjs';
 import {
   CheckoutApi,
   type CustomerOrderResponse,
@@ -56,6 +56,9 @@ export interface CheckoutState {
   isSettingDefaultAddress: boolean;
   isSubmitting: boolean;
   activeCoupons: CustomerCouponWithDetails[];
+  availableCoupons: CustomerCouponWithDetails[];
+  isLoadingAvailableCoupons: boolean;
+  isClaimingCoupon: boolean;
   selectedCustomerCouponId: number | null;
   userContactNo: string | null;
   error: string | null;
@@ -144,6 +147,9 @@ const initialState: CheckoutState = {
   isSettingDefaultAddress: false,
   isSubmitting: false,
   activeCoupons: [],
+  availableCoupons: [],
+  isLoadingAvailableCoupons: false,
+  isClaimingCoupon: false,
   selectedCustomerCouponId: null,
   userContactNo: null,
   error: null,
@@ -475,22 +481,113 @@ export const CheckoutStore = signalStore(
 
       loadActiveCoupons: rxMethod<void>(
         pipe(
-          tap(() => patchState(store, { isLoadingCoupons: true })),
+          tap(() => patchState(store, { isLoadingCoupons: true, isLoadingAvailableCoupons: true })),
           switchMap(() =>
-            userApi.getActiveCoupons().pipe(
+            forkJoin({
+              active: userApi.getActiveCoupons(),
+              available: userApi.getAvailableCoupons(),
+            }).pipe(
               tapResponse({
-                next: res =>
+                next: ({ active, available }) =>
                   patchState(store, {
-                    activeCoupons: res || [],
+                    activeCoupons: active || [],
+                    availableCoupons: available || [],
                     error: null,
                     isLoadingCoupons: false,
+                    isLoadingAvailableCoupons: false,
                   }),
                 error: (err: unknown) => {
-                  const detail = getErrorMessage(err, 'Unable to load your available coupons.');
-                  patchState(store, { error: detail, isLoadingCoupons: false });
+                  const detail = getErrorMessage(err, 'Unable to load your coupons.');
+                  patchState(store, {
+                    error: detail,
+                    isLoadingCoupons: false,
+                    isLoadingAvailableCoupons: false,
+                  });
                   messageService.add({
                     severity: 'error',
                     summary: 'Coupons Unavailable',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
+      claimAndApplyCoupon: rxMethod<{
+        couponId: string;
+        onSuccess?: (coupon: CustomerCouponWithDetails) => void;
+      }>(
+        pipe(
+          tap(() => patchState(store, { isClaimingCoupon: true })),
+          switchMap(({ couponId, onSuccess }) =>
+            userApi.claimCoupon(couponId).pipe(
+              tapResponse({
+                next: res => {
+                  const updatedAvailable = store.availableCoupons().filter(c => c.id !== couponId);
+                  const updatedActive = [res, ...store.activeCoupons().filter(c => c.customerCouponId !== res.customerCouponId)];
+                  patchState(store, {
+                    availableCoupons: updatedAvailable,
+                    activeCoupons: updatedActive,
+                    selectedCustomerCouponId: res.customerCouponId,
+                    isClaimingCoupon: false,
+                  });
+                  messageService.add({
+                    severity: 'success',
+                    summary: 'Coupon Applied!',
+                    detail: `Coupon ${res.code} was claimed and applied to your order.`,
+                  });
+                  onSuccess?.(res);
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Unable to claim coupon.');
+                  patchState(store, { isClaimingCoupon: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Claim Failed',
+                    detail,
+                  });
+                },
+              })
+            )
+          )
+        )
+      ),
+
+      claimByCodeAndApply: rxMethod<{
+        code: string;
+        onSuccess?: (coupon: CustomerCouponWithDetails) => void;
+      }>(
+        pipe(
+          tap(() => patchState(store, { isClaimingCoupon: true })),
+          switchMap(({ code, onSuccess }) =>
+            userApi.claimCouponByCode(code).pipe(
+              tapResponse({
+                next: res => {
+                  const updatedAvailable = store
+                    .availableCoupons()
+                    .filter(c => c.code.toLowerCase() !== code.toLowerCase());
+                  const updatedActive = [res, ...store.activeCoupons().filter(c => c.customerCouponId !== res.customerCouponId)];
+                  patchState(store, {
+                    availableCoupons: updatedAvailable,
+                    activeCoupons: updatedActive,
+                    selectedCustomerCouponId: res.customerCouponId,
+                    isClaimingCoupon: false,
+                  });
+                  messageService.add({
+                    severity: 'success',
+                    summary: 'Coupon Applied!',
+                    detail: `Coupon ${res.code} was applied to your order.`,
+                  });
+                  onSuccess?.(res);
+                },
+                error: (err: unknown) => {
+                  const detail = getErrorMessage(err, 'Invalid or expired promo code.');
+                  patchState(store, { isClaimingCoupon: false });
+                  messageService.add({
+                    severity: 'error',
+                    summary: 'Promo Code Failed',
                     detail,
                   });
                 },

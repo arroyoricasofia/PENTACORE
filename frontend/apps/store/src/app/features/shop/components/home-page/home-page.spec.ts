@@ -17,6 +17,8 @@ describe('HomePage', () => {
 
   const mockStore = {
     loading: signal(false),
+    initialized: signal(true),
+    rateLimitedUntil: signal<Date | null>(null),
     isAppending: signal(false),
     products: signal([]),
     fastProducts: signal([]),
@@ -34,7 +36,11 @@ describe('HomePage', () => {
   };
 
   const mockCategoryApi = {
+    categories: signal<Category[]>([]),
+    loading: signal(false),
     getCategories: () => of([]),
+    loadCategories: () => of([]),
+    getSubCategories: () => of([]),
   };
 
   const mockRouter = {
@@ -48,6 +54,7 @@ describe('HomePage', () => {
 
   beforeEach(async () => {
     vi.clearAllMocks();
+    mockCategoryApi.categories.set([]);
 
     await TestBed.configureTestingModule({
       imports: [HomePage],

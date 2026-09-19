@@ -279,5 +279,38 @@ $xl: 1280px;
   }
 }
 
+// Global Muted Placeholders for all inputs to distinguish from actual values
+:root {
+  --p-form-field-placeholder-color: #94a3b8;
+  --p-inputtext-placeholder-color: #94a3b8;
+}
 
+input::placeholder,
+textarea::placeholder,
+.p-inputtext::placeholder,
+.p-inputnumber-input::placeholder,
+.p-datepicker-input::placeholder,
+.p-select-placeholder,
+.p-multiselect-label.p-placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 0.75 !important;
+  font-weight: 400 !important;
+  font-style: normal !important;
+}
 
+::ng-deep {
+  input::placeholder,
+  textarea::placeholder,
+  .p-inputtext::placeholder,
+  .p-inputnumber-input::placeholder,
+  .p-datepicker-input::placeholder,
+  .p-select-placeholder,
+  .p-multiselect-label.p-placeholder {
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+    opacity: 0.75 !important;
+    font-weight: 400 !important;
+    font-style: normal !important;
+  }
+}

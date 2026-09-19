@@ -234,6 +234,7 @@ export type ScannedRoutes = {
     'customer_orders.submit_payment_proof': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'customer_coupons.get_active': { paramsTuple?: []; params?: {} }
     'customer_coupons.get_available': { paramsTuple?: []; params?: {} }
+    'customer_coupons.claim_by_code': { paramsTuple?: []; params?: {} }
     'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.index': { paramsTuple?: []; params?: {} }
     'cart.store': { paramsTuple?: []; params?: {} }
@@ -708,6 +709,7 @@ export type ScannedRoutes = {
     'adjustments.upload_attachment': { paramsTuple?: []; params?: {} }
     'customer_orders.store': { paramsTuple?: []; params?: {} }
     'customer_orders.submit_payment_proof': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'customer_coupons.claim_by_code': { paramsTuple?: []; params?: {} }
     'customer_coupons.claim': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'cart.store': { paramsTuple?: []; params?: {} }
     'releasing.store': { paramsTuple?: []; params?: {} }

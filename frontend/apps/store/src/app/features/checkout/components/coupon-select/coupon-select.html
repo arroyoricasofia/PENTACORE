@@ -3,69 +3,159 @@
   [(visible)]="visible"
   [modal]="true"
   [dismissableMask]="true"
-  [style]="{ width: '100%', maxWidth: '480px' }"
+  [style]="{ width: '100%', maxWidth: '520px' }"
 >
   <div class="dialog-inner">
+    <!-- Top Promo Code Bar -->
+    <div class="promo-bar">
+      <div class="input-wrap">
+        <i class="pi pi-ticket input-icon"></i>
+        <input
+          type="text"
+          pInputText
+          placeholder="Enter promo code (e.g. SUMMER20)"
+          [ngModel]="promoCodeInput()"
+          (ngModelChange)="promoCodeInput.set($event)"
+          (keydown.enter)="onApplyPromoCode()"
+          [disabled]="checkoutStore.isClaimingCoupon()"
+          class="promo-input"
+        />
+      </div>
+      <p-button
+        label="Apply"
+        icon="pi pi-check"
+        [loading]="checkoutStore.isClaimingCoupon()"
+        (click)="onApplyPromoCode()"
+        styleClass="promo-btn"
+      />
+    </div>
+
     @if (checkoutStore.isLoadingCoupons()) {
       <div class="flex justify-content-center py-5">
         <p-progressSpinner class="w-3rem h-3rem" strokeWidth="4" animationDuration=".5s" />
       </div>
-    } @else if (checkoutStore.activeCoupons().length === 0) {
-      <div class="text-center py-5">
+    } @else if (
+      checkoutStore.activeCoupons().length === 0 && checkoutStore.availableCoupons().length === 0
+    ) {
+      <div class="empty-coupons text-center py-5">
         <i class="pi pi-ticket text-4xl text-400 mb-3 block"></i>
-        <p class="text-500">You don't have any active coupons.</p>
+        <p class="text-600 font-semibold mb-1">No coupons found</p>
+        <p class="text-400 text-sm">You can enter a promo code above if you have one.</p>
       </div>
     } @else {
-      <div class="coupon-list">
-        @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
-          <div
-            class="coupon-item"
-            [class.active]="
-              checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId
-            "
-            [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
-            tabindex="0"
-            (click)="onSelectCoupon(couponData.customerCouponId)"
-            (keydown.enter)="onSelectCoupon(couponData.customerCouponId)"
-            (keydown.space)="onSelectCoupon(couponData.customerCouponId)"
-            [pTooltip]="couponValidationInfo()[couponData.customerCouponId].message"
-            tooltipPosition="top"
-          >
-            <div class="coupon-body">
-              <div class="row-header">
-                <span class="coupon-code">{{ couponData.code }}</span>
-                <span class="discount-text">{{ couponData.discount }}</span>
-                @if (bestCouponId() === couponData.customerCouponId) {
-                  <span class="best-value-chip">
-                    <i class="pi pi-sparkles"></i> Best Value
-                  </span>
+      <!-- Active Claimed Coupons Section -->
+      @if (checkoutStore.activeCoupons().length > 0) {
+        <div class="section-title">
+          <span>My Coupons</span>
+          <span class="count-badge">{{ checkoutStore.activeCoupons().length }}</span>
+        </div>
+
+        <div class="coupon-list">
+          @for (couponData of checkoutStore.activeCoupons(); track couponData.customerCouponId) {
+            <div
+              class="coupon-item"
+              [class.active]="
+                checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId
+              "
+              [class.disabled]="!isCouponApplicable(couponData.customerCouponId)"
+              tabindex="0"
+              (click)="onSelectCoupon(couponData.customerCouponId)"
+              (keydown.enter)="onSelectCoupon(couponData.customerCouponId)"
+              (keydown.space)="onSelectCoupon(couponData.customerCouponId)"
+              [pTooltip]="couponValidationInfo()[couponData.customerCouponId]?.message || ''"
+              tooltipPosition="top"
+            >
+              <div class="coupon-body">
+                <div class="row-header">
+                  <span class="coupon-code">{{ couponData.code }}</span>
+                  <span class="discount-text">{{ couponData.discount }}</span>
+                  @if (bestCouponId() === couponData.customerCouponId) {
+                    <span class="best-value-chip">
+                      <i class="pi pi-sparkles"></i> Best Value
+                    </span>
+                  }
+                </div>
+                @if (
+                  isCouponApplicable(couponData.customerCouponId) &&
+                  (couponValidationInfo()[couponData.customerCouponId]?.discountAmount ?? 0) > 0
+                ) {
+                  <p class="savings-detail">
+                    <i class="pi pi-tag"></i> Saves
+                    <strong
+                      >₱
+                      {{
+                        couponValidationInfo()[couponData.customerCouponId].discountAmount
+                          | number: '1.2-2'
+                      }}</strong
+                    >
+                  </p>
                 }
-              </div>
-              @if (isCouponApplicable(couponData.customerCouponId) && (couponValidationInfo()[couponData.customerCouponId]?.discountAmount ?? 0) > 0) {
-                <p class="savings-detail">
-                  <i class="pi pi-tag"></i> Saves <strong>₱ {{ couponValidationInfo()[couponData.customerCouponId].discountAmount | number: '1.2-2' }}</strong>
-                </p>
-              }
-              <p class="sub-detail">
-                Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number: '1.2-2' }}
-              </p>
-              @if (couponData.isPercentage && couponData.maximumDiscount) {
                 <p class="sub-detail">
-                  Max Discount: ₱ {{ couponData.maximumDiscount | number: '1.2-2' }}
+                  Min. Purchase: ₱ {{ couponData.minimumPurchaseAmount | number: '1.2-2' }}
                 </p>
+                @if (couponData.isPercentage && couponData.maximumDiscount) {
+                  <p class="sub-detail">
+                    Max Discount: ₱ {{ couponData.maximumDiscount | number: '1.2-2' }}
+                  </p>
+                }
+                <p class="sub-detail">Valid Until: {{ couponData.validityEnd }}</p>
+                <div class="applicability-tag">
+                  <i class="pi pi-info-circle"></i>
+                  <span>{{ getApplicabilityText(couponData) }}</span>
+                </div>
+              </div>
+              @if (checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId) {
+                <div class="check-badge mini"><i class="pi pi-check"></i></div>
               }
-              <p class="sub-detail">Valid Until: {{ couponData.validityEnd }}</p>
-              <div class="applicability-tag">
-                <i class="pi pi-info-circle"></i>
-                <span>{{ getApplicabilityText(couponData) }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- Available Public Coupons Section (1-Click Claim & Apply) -->
+      @if (checkoutStore.availableCoupons().length > 0) {
+        <div class="section-title mt-4">
+          <span>Available to Claim & Apply</span>
+          <span class="count-badge available">{{ checkoutStore.availableCoupons().length }}</span>
+        </div>
+
+        <div class="coupon-list">
+          @for (availableData of checkoutStore.availableCoupons(); track availableData.id) {
+            <div class="coupon-item available-item">
+              <div class="coupon-body">
+                <div class="row-header">
+                  <span class="coupon-code">{{ availableData.code }}</span>
+                  <span class="discount-text">{{ availableData.discount }}</span>
+                </div>
+                <p class="sub-detail">
+                  Min. Purchase: ₱ {{ availableData.minimumPurchaseAmount | number: '1.2-2' }}
+                </p>
+                @if (availableData.isPercentage && availableData.maximumDiscount) {
+                  <p class="sub-detail">
+                    Max Discount: ₱ {{ availableData.maximumDiscount | number: '1.2-2' }}
+                  </p>
+                }
+                <p class="sub-detail">Valid Until: {{ availableData.validityEnd }}</p>
+                <div class="applicability-tag">
+                  <i class="pi pi-info-circle"></i>
+                  <span>{{ getApplicabilityText(availableData) }}</span>
+                </div>
+              </div>
+              <div class="action-side">
+                <p-button
+                  label="Claim & Apply"
+                  icon="pi pi-plus"
+                  [outlined]="true"
+                  size="small"
+                  [loading]="claimingCouponId() === availableData.id"
+                  (click)="onClaimAndApply(availableData)"
+                  styleClass="claim-btn"
+                />
               </div>
             </div>
-            @if (checkoutStore.selectedCustomerCouponId() === couponData.customerCouponId) {
-              <div class="check-badge mini"><i class="pi pi-check"></i></div>
-            }
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
 
       @if (checkoutStore.selectedCustomerCouponId()) {
         <p-button

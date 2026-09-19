@@ -22,7 +22,7 @@ export const throttle = limiter.define('api', (ctx) => {
       .every('1 minute')
       .usingKey(`user_${ctx.auth.user.id}`)
       .limitExceeded((error) => {
-        error.setStatus(400).setMessage('Cannot process request. Try again later')
+        error.setStatus(429).setMessage('Too many requests. Please try again shortly.')
       })
   }
 
@@ -35,7 +35,7 @@ export const throttle = limiter.define('api', (ctx) => {
     .every('1 minute')
     .usingKey(`ip_${ctx.request.ip()}`)
     .limitExceeded((error) => {
-      error.setStatus(400).setMessage('Cannot process request. Try again later')
+      error.setStatus(429).setMessage('Too many requests. Please try again shortly.')
     })
 })
 
@@ -44,7 +44,7 @@ export const authThrottle = limiter.define('auth', () => {
     .allowRequests(30)
     .every('1 minute')
     .limitExceeded((error) => {
-      error.setStatus(400).setMessage('Too many attempts. Try again later')
+      error.setStatus(429).setMessage('Too many attempts. Try again later')
     })
     .blockFor('15 mins')
 })
@@ -54,7 +54,7 @@ export const rootThrottle = limiter.define('root_auth', () => {
     .allowRequests(10)
     .every('1 minute')
     .limitExceeded((error) => {
-      error.setStatus(400).setMessage('Too many attempts. Try again later')
+      error.setStatus(429).setMessage('Too many attempts. Try again later')
     })
     .blockFor('1 day')
 })
@@ -64,7 +64,7 @@ export const paymentThrottle = limiter.define('payments', () => {
     .allowRequests(5)
     .every('1 minute')
     .limitExceeded((error) => {
-      error.setStatus(400).setMessage('Too many attempts. Try again later')
+      error.setStatus(429).setMessage('Too many attempts. Try again later')
     })
     .blockFor('10 minutes')
 })
