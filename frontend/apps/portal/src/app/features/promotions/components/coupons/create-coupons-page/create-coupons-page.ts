@@ -140,6 +140,18 @@ export class CreateCouponsPage implements OnInit {
   private categoryApi = inject(CategoriesApiService);
   private cdr = inject(ChangeDetectorRef);
 
+  minStartDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
+  minEndDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
   selectedProductIds: number[] = [];
   linkedProducts: string[] = [];
   linkedCategories: string[] = [];
@@ -269,7 +281,24 @@ export class CreateCouponsPage implements OnInit {
       this.onNeverExpiresChange(neverExpires);
     });
 
-    this.form.get('validityStart')?.valueChanges.subscribe(() => {
+    this.form.get('validityStart')?.valueChanges.subscribe(startVal => {
+      if (startVal) {
+        const startDate = new Date(startVal);
+        startDate.setHours(0, 0, 0, 0);
+        this.minEndDate = startDate;
+
+        const currentEnd = this.form.get('validityEnd')?.value;
+        if (currentEnd) {
+          const endDate = new Date(currentEnd);
+          endDate.setHours(0, 0, 0, 0);
+          if (endDate < startDate) {
+            this.form.get('validityEnd')?.setValue(startDate);
+          }
+        }
+      } else {
+        this.minEndDate = this.minStartDate;
+      }
+
       if (this.useDurationShortcut) {
         this.updateValidityEndFromShortcut();
       }
@@ -334,11 +363,13 @@ export class CreateCouponsPage implements OnInit {
 
   applyQuickDuration(days: number): void {
     const startVal = this.form.get('validityStart')?.value;
-    const start = startVal ? new Date(startVal) : new Date();
-    if (!startVal) {
-      this.form.get('validityStart')?.setValue(start);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const start = startVal ? new Date(startVal) : today;
+    if (!startVal || start < today) {
+      this.form.get('validityStart')?.setValue(today);
     }
-    const end = new Date(start);
+    const end = new Date(start < today ? today : start);
     end.setDate(end.getDate() + days);
     this.form.get('validityEnd')?.setValue(end);
     this.form.get('validityEnd')?.markAsDirty();

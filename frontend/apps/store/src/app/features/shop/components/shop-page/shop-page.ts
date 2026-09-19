@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild, PLATFORM_ID, HostListener } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild, PLATFORM_ID, HostListener, effect } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Meta, Title } from '@angular/platform-browser';
@@ -22,6 +22,7 @@ import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measureme
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { StoreScrollService } from '../../../../core/services/store-scroll.service';
+import { RateLimitService } from '../../../../core/services/rate-limit.service';
 import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
@@ -51,6 +52,9 @@ export class ShopPage implements OnInit {
   private shopApi = inject(ShopApi);
   protected brandThemeService = inject(BrandThemeService);
   private scrollService = inject(StoreScrollService);
+  protected rateLimitService = inject(RateLimitService);
+  readonly isRateLimited = this.rateLimitService.isRateLimited;
+  readonly rateLimitCountdown = this.rateLimitService.secondsRemaining;
   skeletonItems = Array(5).fill(0);
   readonly ProductType = ProductType;
   readonly getImageUrl = getImageUrl;
@@ -60,11 +64,20 @@ export class ShopPage implements OnInit {
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
 
+  constructor() {
+    effect(() => {
+      const isLimited = this.rateLimitService.isRateLimited();
+      if (!isLimited && this.store.initialized() && this.store.rateLimitedUntil() !== null) {
+        this.store.load(this.store.loadTrigger);
+      }
+    });
+  }
+
   isCategoryDropdownOpen = false;
   isModalVisible = signal(false);
   selectedProduct = signal<Product | null>(null);
   modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
-  categories = signal<Category[]>([]);
+  categories = this.categoryApi.categories;
   selectedCategory = computed(() => {
     const slug = this.store.category();
     if (!slug) return null;
@@ -104,9 +117,6 @@ export class ShopPage implements OnInit {
 
   loadCategories() {
     this.categoryApi.getCategories().subscribe({
-      next: categories => {
-        this.categories.set(categories);
-      },
       error: () => {
         this.messageService.add({
           severity: 'error',

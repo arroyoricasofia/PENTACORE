@@ -65,6 +65,18 @@ button {
   font: inherit;
 }
 
+input::placeholder,
+textarea::placeholder,
+.p-inputtext::placeholder,
+.p-inputnumber-input::placeholder,
+.p-datepicker-input::placeholder,
+.p-select-placeholder {
+  color: #94a3b8 !important;
+  -webkit-text-fill-color: #94a3b8 !important;
+  opacity: 0.75 !important;
+  font-weight: 400 !important;
+}
+
 p-button,
 p-inputnumber,
 p-password,
@@ -455,6 +467,40 @@ $breakpoint-xl: 1280px;
     &:hover {
       background: rgba(255, 255, 255, 0.35) !important;
     }
+  }
+}
+
+// Universal Mobile-First Sidebar & Mobile Navigation Guards
+// (Parsed in <head> to prevent any initial paint layout shifts before JS hydration)
+.sidebar,
+aside.sidebar,
+.desktop-sidebar {
+  display: none;
+}
+
+@media (min-width: 993px) {
+  .sidebar,
+  aside.sidebar,
+  .desktop-sidebar {
+    display: block;
+  }
+
+  .mobile-category-bar,
+  .mobile-subcategory-container,
+  .mobile-account-nav {
+    display: none !important;
+  }
+}
+
+@media (max-width: 992px) {
+  .sidebar,
+  aside.sidebar,
+  .desktop-sidebar {
+    display: none !important;
+  }
+
+  .mobile-category-bar {
+    display: flex;
   }
 }
 

@@ -82,11 +82,21 @@ export class CustomerCouponsService {
     return customerCoupons.filter((cc) => cc.coupon).map((cc) => this.mapToDto(cc.coupon!, cc.id))
   }
 
-  async claimCoupon(userId: string, couponId: string) {
-    logger.info('User %s claiming coupon %s', userId, couponId)
+  async claimCoupon(
+    userId: string,
+    couponId: string,
+    isCodeClaim: boolean = false
+  ): Promise<CustomerCouponWithDetails> {
+    logger.info('User %s claiming coupon %s (isCodeClaim: %s)', userId, couponId, isCodeClaim)
     const today = DateTime.now().toSQLDate()
 
-    const coupon = await Coupon.query().where('id', couponId).firstOrFail()
+    const coupon = await Coupon.query()
+      .where('id', couponId)
+      .preload('percentageCoupon')
+      .preload('valueCoupon')
+      .preload('categories')
+      .preload('products')
+      .firstOrFail()
 
     if (coupon.status !== 'ACTIVE') {
       throw new Error('This coupon is currently inactive.')
@@ -100,9 +110,9 @@ export class CustomerCouponsService {
       throw new Error('This coupon has expired.')
     }
 
-    // Private coupons cannot be self-claimed — they must be given by an admin
-    if (coupon.isPrivate) {
-      throw Object.assign(new Error('This coupon is not available for self-claiming.'), {
+    // Direct 1-click claiming without entering code is only allowed for public coupons
+    if (coupon.isPrivate && !isCodeClaim) {
+      throw Object.assign(new Error('This coupon is not available for public 1-click claiming.'), {
         status: 403,
       })
     }
@@ -113,7 +123,7 @@ export class CustomerCouponsService {
       .first()
 
     if (existing) {
-      throw new Error('Coupon already claimed')
+      throw new Error('You have already claimed this coupon.')
     }
 
     // Enforce global redemption limit if set
@@ -141,7 +151,21 @@ export class CustomerCouponsService {
     })
 
     logger.info('Coupon %s claimed successfully by user %s', couponId, userId)
-    return customerCoupon
+    return this.mapToDto(coupon, customerCoupon.id)
+  }
+
+  async claimCouponByCode(userId: string, code: string): Promise<CustomerCouponWithDetails> {
+    logger.info('User %s claiming coupon by code %s', userId, code)
+    const trimmedCode = code.trim()
+    const coupon = await Coupon.query()
+      .whereRaw('LOWER(code) = ?', [trimmedCode.toLowerCase()])
+      .first()
+
+    if (!coupon) {
+      throw Object.assign(new Error(`Coupon code "${trimmedCode}" not found.`), { status: 404 })
+    }
+
+    return await this.claimCoupon(userId, coupon.id, true)
   }
 
   private mapToDto(coupon: Coupon, customerCouponId: number = 0): CustomerCouponWithDetails {

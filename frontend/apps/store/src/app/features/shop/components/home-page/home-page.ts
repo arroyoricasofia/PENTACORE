@@ -1,4 +1,4 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild } from '@angular/core';
+import { Component, inject, OnInit, ChangeDetectionStrategy, signal, computed, ElementRef, ViewChild, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {Meta, Title} from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
@@ -20,6 +20,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 import { FormatMeasurementPipe } from '../../../../shared/pipes/format-measurement.pipe';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { RateLimitService } from '../../../../core/services/rate-limit.service';
 import { getDefaultPrice, hasCustomerDiscount, getOriginalRetailPrice } from '../../../../shared/utils/get-default-price';
 
 @Component({
@@ -47,6 +48,9 @@ export class HomePage implements OnInit {
   readonly categoryApi = inject(ShopCategoryApi);
   private shopApi = inject(ShopApi);
   protected brandThemeService = inject(BrandThemeService);
+  protected rateLimitService = inject(RateLimitService);
+  readonly isRateLimited = this.rateLimitService.isRateLimited;
+  readonly rateLimitCountdown = this.rateLimitService.secondsRemaining;
   skeletonItems = Array(5).fill(0);
   readonly getImageUrl = getImageUrl;
   readonly getDefaultPrice = getDefaultPrice;
@@ -55,10 +59,19 @@ export class HomePage implements OnInit {
   private messageService = inject(MessageService);
   protected authService = inject(AuthService);
 
+  constructor() {
+    effect(() => {
+      const isLimited = this.rateLimitService.isRateLimited();
+      if (!isLimited && this.store.initialized() && this.store.rateLimitedUntil() !== null) {
+        this.store.load(this.store.loadTrigger);
+      }
+    });
+  }
+
   isModalVisible = signal(false);
   selectedProduct = signal<Product | null>(null);
   modalMode = signal<'add-to-cart' | 'buy-now'>('add-to-cart');
-  categories = signal<Category[]>([]);
+  categories = this.categoryApi.categories;
   selectedCategory = computed(() => {
     const slug = this.store.category();
     if (!slug) return null;
@@ -95,9 +108,6 @@ export class HomePage implements OnInit {
 
   loadCategories() {
     this.categoryApi.getCategories().subscribe({
-      next: categories => {
-        this.categories.set(categories);
-      },
       error: () => {
         this.messageService.add({
           severity: 'error',

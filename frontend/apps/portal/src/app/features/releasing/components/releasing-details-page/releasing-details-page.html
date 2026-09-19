@@ -12,7 +12,7 @@
         icon="pi pi-angle-left"
         (click)="navigateToRelease()"
       />
-      <p>Release Form Details</p>
+      <p>Releasing Details</p>
     </div>
   </div>
 
@@ -189,6 +189,306 @@
           </div>
         </div>
       </div>
+
+      <!-- Releasing Section (Always visible so items and release status can be viewed) -->
+      <div class="section releasingSection">
+        <div class="sectionHeaderRow">
+          <span class="sectionTitle">Releasing</span>
+          @if (hasListWarehouseFilter) {
+            <div class="releasingActions">
+              <div class="warehouseLabelDisplay">
+                <i class="pi pi-building"></i>
+                <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
+              </div>
+              @if (!isFullyReleased && !isReadOnly && !isRefundOrCancelled && !isTransferOrder && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                <p-button
+                  label="Deselect All"
+                  severity="secondary"
+                  [outlined]="true"
+                  size="small"
+                  (click)="deselectAll()"
+                  [disabled]="!canRelease"
+                />
+                <p-button
+                  label="Select All"
+                  severity="primary"
+                  size="small"
+                  (click)="selectAll()"
+                  [disabled]="!canRelease"
+                />
+              }
+            </div>
+          }
+        </div>
+
+        <div class="releasingGrid">
+          @for (item of releasingItems; track item.id) {
+            <div class="releasingCard" [class.selected]="item.selected">
+              <div class="releasingCardTop">
+                @if (hasListWarehouseFilter && !isReadOnly && !isRefundOrCancelled && !isFullyReleased) {
+                  <p-checkbox
+                    [(ngModel)]="item.selected"
+                    [binary]="true"
+                    (onChange)="onItemSelectionChange(item)"
+                    [disabled]="isTransferOrder || item.releasedAlready >= item.totalUnits || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                  />
+                }
+                <div class="releasingItemInfo">
+                  <p class="releasingItemName">{{ item.productName }}</p>
+                  <p class="releasingItemVariant">{{ item.variant }}</p>
+                  <p class="releasingItemSku">{{ item.sku }}</p>
+                  <p
+                    class="releasingItemStock"
+                    [class.fullyReleased]="item.releasedAlready >= item.totalUnits"
+                  >
+                    {{ item.releasedAlready }} / {{ item.totalUnits }}
+                    {{ item.uom | titlecase }} Released
+                  </p>
+                </div>
+              </div>
+              @if (hasListWarehouseFilter && item.totalUnits > item.releasedAlready && !isReadOnly && !isRefundOrCancelled) {
+                <div class="releasingQty">
+                  <span class="releaseQtyLabel">Release Quantity:</span>
+                  @if (isTransferOrder) {
+                    <span class="fixedTransferQty">
+                      <strong>{{ item.totalUnits - item.releasedAlready }}</strong>
+                      {{ item.uom | titlecase }}
+                    </span>
+                  } @else {
+                    <p-inputnumber
+                      [(ngModel)]="item.releaseQuantity"
+                      [min]="1"
+                      [max]="item.totalUnits - item.releasedAlready"
+                      [showButtons]="true"
+                      size="small"
+                      styleClass="qtyInputNumber"
+                      inputStyleClass="qtyInput"
+                      [disabled]="!item.selected || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                    />
+                    <span class="ofUnits"
+                      >of {{ item.totalUnits - item.releasedAlready }}
+                      {{ item.uom | titlecase }} Remaining</span
+                    >
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+
+        @if (isRefundOrCancelled && !isFullyReleased) {
+          <div class="refundBanner" style="margin-top: 0.5rem;">
+            <i class="pi pi-exclamation-triangle"></i>
+            <div>
+              <p class="bannerTitle">Release Unavailable</p>
+              <p class="bannerSubtitle">
+                This order has a pending or completed refund/cancellation request. Items cannot be
+                released.
+              </p>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Release Confirmation & Action Controls (Active when order is eligible for release) -->
+      @if (!isReadOnly && !isFullyReleased && !isRefundOrCancelled) {
+        @if (hasListWarehouseFilter) {
+          @if (canRelease) {
+            <!-- Release Confirmation -->
+            <div class="section confirmationSection">
+              <span class="sectionTitle">Release Confirmation</span>
+
+              <div class="confirmationItems">
+                @for (item of selectedItems; track item.id) {
+                  <div class="confirmationRow">
+                    <span class="confirmationLabel"
+                      >{{ item.productName }} · {{ item.variant }}</span
+                    >
+                    <span class="confirmationQty"
+                      >{{ item.releaseQuantity }} {{ item.uom | titlecase }}</span
+                    >
+                  </div>
+                }
+                <div class="confirmationRow totalRow">
+                  <span class="confirmationLabel totalLabel">Total Releasing</span>
+                  <span class="confirmationQty totalQty">{{ totalReleasing }}</span>
+                </div>
+              </div>
+
+              <!-- Release Media (Images / Videos) -->
+              <div class="releaseImagesSection">
+                <p class="releaseImagesLabel">
+                  Release Media (Images / Videos)
+                  <span class="required"> * </span>
+                </p>
+                <div class="upload-hint">
+                  <i class="pi pi-info-circle hint-icon"></i>
+                  <div class="hint-details">
+                    <p class="hint-main">At least <strong>1 image or video</strong> is required to confirm a release.</p>
+                    <p class="hint-sub">
+                      <strong>Images:</strong> JPG, PNG, WEBP &mdash; max 5MB each &nbsp;|&nbsp;
+                      <strong>Videos:</strong> MP4, MOV, AVI, MKV, WEBM &mdash; max 20MB each
+                    </p>
+                  </div>
+                </div>
+                <div class="uploadedImagesRow">
+                  @for (media of releaseMedia; track $index) {
+                    <div class="uploadedThumb">
+                      @if (media.isVideo) {
+                        <video [src]="media.preview" class="preview-video" muted playsinline></video>
+                        <span class="video-badge"><i class="pi pi-play-circle"></i></span>
+                      } @else {
+                        <img [src]="media.preview" alt="Release proof" />
+                      }
+                      @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                        <button class="removeImgBtn" (click)="onRemoveImage($index)">
+                          <i class="pi pi-times"></i>
+                        </button>
+                      }
+                    </div>
+                  }
+                  @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                    <label class="addImageBox">
+                      <input
+                        type="file"
+                        hidden
+                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+                        multiple
+                        (change)="onReleaseImageUpload($event)"
+                      />
+                      <div class="addImageContent">
+                        <i class="pi pi-camera"></i>
+                        <span>Add Photo</span>
+                      </div>
+                    </label>
+                  }
+                </div>
+              </div>
+
+
+              <!-- Checker Selection -->
+              <div class="checkerSelectionSection">
+                <p class="checkerSelectionLabel">
+                  Checked By <span style="color: #ef4444">*</span>
+                </p>
+                <p-select
+                  [options]="warehouseStaff"
+                  [(ngModel)]="selectedCheckerId"
+                  optionLabel="firstName"
+                  optionValue="id"
+                  placeholder="Select supervisor"
+                  [style]="{ width: '100%' }"
+                  [disabled]="isReadOnly || warehouseStaff.length === 0 || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                >
+                  <ng-template pTemplate="selectedItem" let-selectedOption>
+                    @if (selectedOption) {
+                      <div class="checkerOption">
+                        <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
+                        @if (getStaffRoleLabel(selectedOption); as roleLabel) {
+                          <span class="checkerRoleLabel">- {{ roleLabel }}</span>
+                        }
+                      </div>
+                    }
+                  </ng-template>
+                  <ng-template pTemplate="item" let-staff>
+                    <div class="checkerOption">
+                      <span>{{ staff.firstName }} {{ staff.lastName }}</span>
+                      @if (getStaffRoleLabel(staff); as roleLabel) {
+                        <span class="checkerRoleLabel">- {{ roleLabel }}</span>
+                      }
+                    </div>
+                  </ng-template>
+                </p-select>
+              </div>
+
+              <!-- Delivery Dispatch Details (Only for Delivery orders) -->
+              @if (isDeliveryOrder) {
+                <div class="deliveryDispatchSection">
+                  <p class="deliveryDispatchLabel">
+                    <i class="pi pi-truck"></i>
+                    Delivery Details
+                  </p>
+                  <div class="deliveryDispatchGrid">
+                    <div class="deliveryDispatchField">
+                      <p class="deliveryDispatchFieldLabel">Courier Name</p>
+                      <input
+                        type="text"
+                        pInputText
+                        [(ngModel)]="courier"
+                        placeholder="Driver Name or Courier Service"
+                        class="deliveryDispatchInput"
+                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      />
+                    </div>
+                    <div class="deliveryDispatchField">
+                      <p class="deliveryDispatchFieldLabel">Plate Number / Vehicle Info</p>
+                      <input
+                        type="text"
+                        pInputText
+                        [(ngModel)]="plateNumber"
+                        placeholder="e.g. ABC 1234, NFD 9876"
+                        class="deliveryDispatchInput"
+                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
+                      />
+                    </div>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="warningBanner">
+              <i class="pi pi-exclamation-triangle warningIcon"></i>
+              <span
+                >This action will reduce inventory levels. Make sure release information is
+                correct.</span
+              >
+            </div>
+
+            <div class="formFooter">
+              <p-button
+                label="Cancel"
+                severity="secondary"
+                [outlined]="true"
+                (click)="onCancel()"
+              />
+              @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
+                <p-button
+                  label="Confirm Release"
+                  severity="primary"
+                  size="large"
+                  (click)="onConfirmRelease()"
+                  [loading]="isReleasing"
+                  [disabled]="isConfirmDisabled || isReleasing"
+                />
+              }
+            </div>
+          } @else if (isInQueue && !isTransferOrder) {
+            <div class="awaitingDispatchBanner">
+              <i class="pi pi-clock"></i>
+              <div>
+                <p class="bannerTitle">Awaiting Dispatch</p>
+                <p class="bannerSubtitle">Set order for dispatch to enable release controls.</p>
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="section noWarehouseBanner">
+            <i class="pi pi-warehouse"></i>
+            <h3>Warehouse Context Required</h3>
+            <p>
+              To perform releasing operations, please go back to the dashboard and select a specific
+              warehouse from the filter before opening this order.
+            </p>
+            <p-button
+              label="Back to Releasing Dashboard"
+              icon="pi pi-arrow-left"
+              severity="secondary"
+              [outlined]="true"
+              (click)="navigateToRelease()"
+            />
+          </div>
+        }
+      }
 
       <!-- Release History -->
       @if (releaseHistory.length > 0) {
@@ -472,322 +772,6 @@
           }
         </div>
       }
-
-      <!-- Releasing Section -->
-      @if (!isReadOnly && !isFullyReleased && !isRefundOrCancelled) {
-        <div class="section releasingSection">
-          <div class="sectionHeaderRow">
-            <span class="sectionTitle">Releasing</span>
-            @if (hasListWarehouseFilter) {
-              <div class="releasingActions">
-                <div class="warehouseLabelDisplay">
-                  <i class="pi pi-building"></i>
-                  <span>{{ order.warehouse?.name || 'Not Assigned' }}</span>
-                </div>
-                @if (!isTransferOrder && authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                  <p-button
-                    label="Deselect All"
-                    severity="secondary"
-                    [outlined]="true"
-                    size="small"
-                    (click)="deselectAll()"
-                    [disabled]="!canRelease"
-                  />
-                  <p-button
-                    label="Select All"
-                    severity="primary"
-                    size="small"
-                    (click)="selectAll()"
-                    [disabled]="!canRelease"
-                  />
-                }
-              </div>
-            }
-          </div>
-
-          <div class="releasingGrid">
-            @for (item of releasingItems; track item.id) {
-              <div class="releasingCard" [class.selected]="item.selected">
-                <div class="releasingCardTop">
-                  @if (hasListWarehouseFilter) {
-                    <p-checkbox
-                      [(ngModel)]="item.selected"
-                      [binary]="true"
-                      (onChange)="onItemSelectionChange(item)"
-                      [disabled]="isTransferOrder || item.releasedAlready >= item.totalUnits || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                    />
-                  }
-                  <div class="releasingItemInfo">
-                    <p class="releasingItemName">{{ item.productName }}</p>
-                    <p class="releasingItemVariant">{{ item.variant }}</p>
-                    <p class="releasingItemSku">{{ item.sku }}</p>
-                    <p
-                      class="releasingItemStock"
-                      [class.fullyReleased]="item.releasedAlready >= item.totalUnits"
-                    >
-                      {{ item.releasedAlready }} / {{ item.totalUnits }}
-                      {{ item.uom | titlecase }} Released
-                    </p>
-                  </div>
-                </div>
-                @if (hasListWarehouseFilter && item.totalUnits > item.releasedAlready) {
-                  <div class="releasingQty">
-                    <span class="releaseQtyLabel">Release Quantity:</span>
-                    @if (isTransferOrder) {
-                      <span class="fixedTransferQty">
-                        <strong>{{ item.totalUnits - item.releasedAlready }}</strong>
-                        {{ item.uom | titlecase }}
-                      </span>
-                    } @else {
-                      <p-inputnumber
-                        [(ngModel)]="item.releaseQuantity"
-                        [min]="1"
-                        [max]="item.totalUnits - item.releasedAlready"
-                        [showButtons]="true"
-                        size="small"
-                        styleClass="qtyInputNumber"
-                        inputStyleClass="qtyInput"
-                        [disabled]="!item.selected || !canRelease || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                      />
-                      <span class="ofUnits"
-                        >of {{ item.totalUnits - item.releasedAlready }}
-                        {{ item.uom | titlecase }} Remaining</span
-                      >
-                    }
-                  </div>
-                }
-              </div>
-            }
-          </div>
-        </div>
-
-        @if (hasListWarehouseFilter) {
-          @if (canRelease) {
-            <!-- Release Confirmation -->
-            <div class="section confirmationSection">
-              <span class="sectionTitle">Release Confirmation</span>
-
-              <div class="confirmationItems">
-                @for (item of selectedItems; track item.id) {
-                  <div class="confirmationRow">
-                    <span class="confirmationLabel"
-                      >{{ item.productName }} · {{ item.variant }}</span
-                    >
-                    <span class="confirmationQty"
-                      >{{ item.releaseQuantity }} {{ item.uom | titlecase }}</span
-                    >
-                  </div>
-                }
-                <div class="confirmationRow totalRow">
-                  <span class="confirmationLabel totalLabel">Total Releasing</span>
-                  <span class="confirmationQty totalQty">{{ totalReleasing }}</span>
-                </div>
-              </div>
-
-              <!-- Release Media (Images / Videos) -->
-              <div class="releaseImagesSection">
-                <p class="releaseImagesLabel">
-                  Release Media (Images / Videos)
-                  <span class="required"> * </span>
-                </p>
-                <div class="upload-hint">
-                  <i class="pi pi-info-circle hint-icon"></i>
-                  <div class="hint-details">
-                    <p class="hint-main">At least <strong>1 image or video</strong> is required to confirm a release.</p>
-                    <p class="hint-sub">
-                      <strong>Images:</strong> JPG, PNG, WEBP &mdash; max 5MB each &nbsp;|&nbsp;
-                      <strong>Videos:</strong> MP4, MOV, AVI, MKV, WEBM &mdash; max 20MB each
-                    </p>
-                  </div>
-                </div>
-                <div class="uploadedImagesRow">
-                  @for (media of releaseMedia; track $index) {
-                    <div class="uploadedThumb">
-                      @if (media.isVideo) {
-                        <video [src]="media.preview" class="preview-video" muted playsinline></video>
-                        <span class="video-badge"><i class="pi pi-play-circle"></i></span>
-                      } @else {
-                        <img [src]="media.preview" alt="Release proof" />
-                      }
-                      @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                        <button class="removeImgBtn" (click)="onRemoveImage($index)">
-                          <i class="pi pi-times"></i>
-                        </button>
-                      }
-                    </div>
-                  }
-                  @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                    <label class="addImageBox">
-                      <input
-                        type="file"
-                        hidden
-                        accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-                        multiple
-                        (change)="onReleaseImageUpload($event)"
-                      />
-                      <div class="addImageContent">
-                        <i class="pi pi-camera"></i>
-                        <span>Add Photo</span>
-                      </div>
-                    </label>
-                  }
-                </div>
-              </div>
-
-
-              <!-- Checker Selection -->
-              <div class="checkerSelectionSection">
-                <p class="checkerSelectionLabel">
-                  Checked By <span style="color: #ef4444">*</span>
-                </p>
-                <p-select
-                  [options]="warehouseStaff"
-                  [(ngModel)]="selectedCheckerId"
-                  optionLabel="firstName"
-                  optionValue="id"
-                  placeholder="Select supervisor"
-                  [style]="{ width: '100%' }"
-                  [disabled]="isReadOnly || warehouseStaff.length === 0 || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                >
-                  <ng-template pTemplate="selectedItem" let-selectedOption>
-                    @if (selectedOption) {
-                      <div class="checkerOption">
-                        <span>{{ selectedOption.firstName }} {{ selectedOption.lastName }}</span>
-                        @if (getStaffRoleLabel(selectedOption); as roleLabel) {
-                          <span class="checkerRoleLabel">- {{ roleLabel }}</span>
-                        }
-                      </div>
-                    }
-                  </ng-template>
-                  <ng-template pTemplate="item" let-staff>
-                    <div class="checkerOption">
-                      <span>{{ staff.firstName }} {{ staff.lastName }}</span>
-                      @if (getStaffRoleLabel(staff); as roleLabel) {
-                        <span class="checkerRoleLabel">- {{ roleLabel }}</span>
-                      }
-                    </div>
-                  </ng-template>
-                </p-select>
-              </div>
-
-              <!-- Delivery Dispatch Details (Only for Delivery orders) -->
-              @if (isDeliveryOrder) {
-                <div class="deliveryDispatchSection">
-                  <p class="deliveryDispatchLabel">
-                    <i class="pi pi-truck"></i>
-                    Delivery Details
-                  </p>
-                  <div class="deliveryDispatchGrid">
-                    <div class="deliveryDispatchField">
-                      <p class="deliveryDispatchFieldLabel">
-                        Courier Name <span class="requiredAsterisk">*</span>
-                      </p>
-                      <input
-                        type="text"
-                        pInputText
-                        [(ngModel)]="courier"
-                        placeholder="Driver Name or Courier Service"
-                        class="deliveryDispatchInput"
-                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                      />
-                    </div>
-                    <div class="deliveryDispatchField">
-                      <p class="deliveryDispatchFieldLabel">
-                        Plate Number / Vehicle Info <span class="requiredAsterisk">*</span>
-                      </p>
-                      <input
-                        type="text"
-                        pInputText
-                        [(ngModel)]="plateNumber"
-                        placeholder="e.g. ABC 1234, NFD 9876"
-                        class="deliveryDispatchInput"
-                        [disabled]="isReadOnly || !authService.hasPermission(PermissionAction.RELEASING_MANAGE)"
-                      />
-                    </div>
-                  </div>
-                </div>
-              }
-            </div>
-
-            <div class="warningBanner">
-              <i class="pi pi-exclamation-triangle warningIcon"></i>
-              <span
-                >This action will reduce inventory levels. Make sure release information is
-                correct.</span
-              >
-            </div>
-
-            <div class="formFooter">
-              <p-button
-                label="Cancel"
-                severity="secondary"
-                [outlined]="true"
-                (click)="onCancel()"
-              />
-              @if (authService.hasPermission(PermissionAction.RELEASING_MANAGE)) {
-                <p-button
-                  label="Confirm Release"
-                  severity="primary"
-                  size="large"
-                  (click)="onConfirmRelease()"
-                  [loading]="isReleasing"
-                  [disabled]="isConfirmDisabled || isReleasing"
-                />
-              }
-            </div>
-          } @else if (isInQueue && !isTransferOrder) {
-            <div class="awaitingDispatchBanner">
-              <i class="pi pi-clock"></i>
-              <div>
-                <p class="bannerTitle">Awaiting Dispatch</p>
-                <p class="bannerSubtitle">Set order for dispatch to enable release controls.</p>
-              </div>
-            </div>
-          }
-        } @else {
-          <div class="section noWarehouseBanner">
-            <i class="pi pi-warehouse"></i>
-            <h3>Warehouse Context Required</h3>
-            <p>
-              To perform releasing operations, please go back to the dashboard and select a specific
-              warehouse from the filter before opening this order.
-            </p>
-            <p-button
-              label="Back to Releasing Dashboard"
-              icon="pi pi-arrow-left"
-              severity="secondary"
-              [outlined]="true"
-              (click)="navigateToRelease()"
-            />
-          </div>
-        }
-      }
-
-      @if (isFullyReleased) {
-        <div class="section">
-          <div class="sectionHeaderRow">
-            <span class="sectionTitle fullyReleasedBanner">
-              <i class="pi pi-check-circle"></i>
-              All items have been fully released
-            </span>
-          </div>
-        </div>
-      }
-
-      @if (isRefundOrCancelled && !isFullyReleased) {
-        <div class="section">
-          <div class="refundBanner">
-            <i class="pi pi-exclamation-triangle"></i>
-            <div>
-              <p class="bannerTitle">Release Unavailable</p>
-              <p class="bannerSubtitle">
-                This order has a pending or completed refund/cancellation request. Items cannot be
-                released.
-              </p>
-            </div>
-          </div>
-        </div>
-      }
     } @else {
       <div class="restrictedContainer">
         <i class="pi pi-lock"></i>
@@ -909,25 +893,15 @@
     </div>
 
     <div class="deliveryFormField">
-      <p class="deliveryFormLabel">
-        Received By / Recipient Name <span class="requiredAsterisk">*</span>
-      </p>
+      <p class="deliveryFormLabel">Received By / Recipient Name</p>
       <input
         type="text"
         pInputText
         [(ngModel)]="deliveryReceivedBy"
         placeholder="e.g. Name of Receiving Officer or Customer"
         class="deliveryInput"
-        [class.ng-invalid]="confirmDeliverySubmitted && !deliveryReceivedBy.trim()"
-        [class.ng-dirty]="confirmDeliverySubmitted && !deliveryReceivedBy.trim()"
         [disabled]="isSubmittingDelivery"
       />
-      @if (confirmDeliverySubmitted && !deliveryReceivedBy.trim()) {
-        <small class="fieldError">
-          <i class="pi pi-exclamation-circle"></i>
-          Received By / Recipient Name is required.
-        </small>
-      }
     </div>
 
     <div class="deliveryFormField">
@@ -943,9 +917,7 @@
     </div>
 
     <div class="deliveryFormField">
-      <p class="deliveryFormLabel">
-        Delivery Images / Media <span class="requiredAsterisk">*</span>
-      </p>
+      <p class="deliveryFormLabel">Delivery Images / Media</p>
       <p class="uploadHintText">
         Upload photos of signed delivery receipt, customer handover, or parcel on-site (JPG, PNG, WEBP, MP4).
       </p>
@@ -970,11 +942,7 @@
           </div>
         }
 
-        <label
-          class="addImageBox"
-          [class.disabled]="isSubmittingDelivery"
-          [class.hasError]="confirmDeliverySubmitted && deliveryMedia.length === 0"
-        >
+        <label class="addImageBox" [class.disabled]="isSubmittingDelivery">
           <div class="addImageContent">
             <i class="pi pi-camera"></i>
             <span>Add Image</span>
@@ -989,12 +957,6 @@
           />
         </label>
       </div>
-      @if (confirmDeliverySubmitted && deliveryMedia.length === 0) {
-        <small class="fieldError">
-          <i class="pi pi-exclamation-circle"></i>
-          Please upload at least one image or video proof of delivery.
-        </small>
-      }
     </div>
   </div>
 
@@ -1013,7 +975,6 @@
         severity="success"
         (click)="confirmDeliverySubmit()"
         [loading]="isSubmittingDelivery"
-        [disabled]="isConfirmDeliveryDisabled"
       />
     </div>
   </ng-template>

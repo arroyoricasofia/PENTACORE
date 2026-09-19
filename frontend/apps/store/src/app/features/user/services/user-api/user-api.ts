@@ -67,4 +67,16 @@ export class UserApi {
   getActiveCoupons(): Observable<CustomerCouponWithDetails[]> {
     return this.http.get<CustomerCouponWithDetails[]>('customer/coupons/active');
   }
+
+  getAvailableCoupons(): Observable<CustomerCouponWithDetails[]> {
+    return this.http.get<CustomerCouponWithDetails[]>('customer/coupons/available');
+  }
+
+  claimCoupon(couponId: string): Observable<CustomerCouponWithDetails> {
+    return this.http.post<CustomerCouponWithDetails>(`customer/coupons/${couponId}/claim`, {});
+  }
+
+  claimCouponByCode(code: string): Observable<CustomerCouponWithDetails> {
+    return this.http.post<CustomerCouponWithDetails>('customer/coupons/claim-by-code', { code });
+  }
 }

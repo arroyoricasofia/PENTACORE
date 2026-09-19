@@ -1,11 +1,9 @@
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -25,6 +23,31 @@
 
 .content-fade-in {
   animation: fadeIn 0.3s ease-out;
+}
+
+/* ── Rate-Limit Banner ── */
+.rate-limit-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  padding: 0.65rem 1.25rem;
+  background: #fefce8;
+  border-bottom: 1px solid #fde68a;
+  font-size: 0.875rem;
+  color: #92400e;
+  font-weight: 500;
+
+  i {
+    font-size: 1rem;
+    color: #d97706;
+    animation: spin 2s linear infinite;
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
 }
 
 // ── Search Results ─────────────────────────────────────────────────────────
@@ -70,14 +93,19 @@
 .main-layout {
   display: flex;
   gap: 1.75rem;
-  padding: 0 5% 4rem;
+  padding: 1.5rem 5% 4rem;
   flex: 1;
 }
 
 // ── Desktop Sidebar ────────────────────────────────────────────────────────
 .sidebar {
-  width: 240px;
-  flex-shrink: 0;
+  display: none;
+
+  @media (min-width: 993px) {
+    display: block;
+    width: 240px;
+    flex-shrink: 0;
+  }
 }
 
 .desktop-header {
@@ -169,6 +197,11 @@
   border-radius: 9999px;
   padding: 0.4rem 0.55rem;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+
+  &.mobile-category-bar-skel {
+    overflow-x: hidden;
+    gap: 0.5rem;
+  }
 }
 
 .category-nav-btn,
@@ -735,7 +768,7 @@
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 992px) {
   .main-layout {
     flex-direction: column;
     padding: 0 1rem 2.5rem;
@@ -743,7 +776,7 @@
   }
 
   .sidebar {
-    display: none;
+    display: none !important;
   }
 
   .mobile-category-bar,

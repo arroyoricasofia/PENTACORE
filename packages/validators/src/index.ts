@@ -156,6 +156,7 @@ export * from './customer_cart_items/add_cart_item_request.validator.js';
 export * from './coupons/create_coupon_request.validator.js';
 export * from './coupons/update_coupons_request.validator.js';
 export * from './coupons/coupons_index.validator.js';
+export * from './coupons/claim_coupon_by_code_request.validator.js';
 
 // events
 export * from './events/create_event_request.validator.js';

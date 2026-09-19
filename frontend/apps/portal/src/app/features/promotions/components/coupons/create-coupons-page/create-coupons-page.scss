@@ -53,7 +53,7 @@
   border: 1px solid var(--p-grey-100, #e2e8f0);
   border-radius: 12px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02);
-  overflow: hidden;
+  overflow: visible;
   transition: border-color 0.2s;
 
   &:hover {
@@ -211,6 +211,16 @@
   letter-spacing: 0.08em;
   font-size: 0.95rem;
 
+  &::placeholder {
+    text-transform: none;
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-weight: 400 !important;
+    letter-spacing: normal;
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+    opacity: 0.75 !important;
+  }
+
   &.input-error {
     border-color: #ef4444 !important;
   }
@@ -243,6 +253,13 @@
     height: 2.4rem;
     font-size: 0.9rem;
     font-weight: 500;
+
+    &::placeholder {
+      font-weight: 400 !important;
+      color: #94a3b8 !important;
+      -webkit-text-fill-color: #94a3b8 !important;
+      opacity: 0.75 !important;
+    }
   }
 
   &.field-invalid .p-inputtext {
@@ -252,20 +269,35 @@
 
 ::ng-deep p-datepicker {
   width: 100%;
+  display: block;
 
-  .p-datepicker {
-    width: 100%;
-  }
-
-  .p-inputtext {
+  .p-inputtext,
+  .p-datepicker-input {
     width: 100%;
     height: 2.4rem;
     border-radius: 8px;
     font-size: 0.875rem;
+
+    &::placeholder {
+      font-weight: 400 !important;
+      color: #94a3b8 !important;
+      -webkit-text-fill-color: #94a3b8 !important;
+      opacity: 0.75 !important;
+    }
   }
 
-  &.field-invalid .p-inputtext {
+  &.field-invalid .p-inputtext,
+  &.field-invalid .p-datepicker-input {
     border-color: #ef4444 !important;
+  }
+}
+
+::ng-deep p-select {
+  .p-select-placeholder {
+    color: #94a3b8 !important;
+    -webkit-text-fill-color: #94a3b8 !important;
+    opacity: 0.75 !important;
+    font-weight: 400 !important;
   }
 }
 

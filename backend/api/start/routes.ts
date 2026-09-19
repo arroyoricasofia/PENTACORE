@@ -448,6 +448,7 @@ router
     // Customer Coupons
     router.get('customer/coupons/active', [controllers.CustomerCoupons, 'getActive'])
     router.get('customer/coupons/available', [controllers.CustomerCoupons, 'getAvailable'])
+    router.post('customer/coupons/claim-by-code', [controllers.CustomerCoupons, 'claimByCode'])
     router.post('customer/coupons/:id/claim', [controllers.CustomerCoupons, 'claim'])
 
     // Customer Cart Items

@@ -7,9 +7,11 @@ import {
 import { catchError, map, throwError } from 'rxjs';
 import { inject } from '@angular/core';
 import { MessageService } from 'primeng/api';
+import { RateLimitService } from '../services/rate-limit.service';
 
 export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
   const messageService = inject(MessageService);
+  const rateLimitService = inject(RateLimitService);
 
   return next(req).pipe(
     map((event: HttpEvent<unknown>) => {
@@ -20,12 +22,24 @@ export const apiResponseInterceptor: HttpInterceptorFn = (req, next) => {
     }),
     catchError((error: HttpErrorResponse) => {
       if (error.status === 429) {
-        messageService.add({
-          severity: 'warn',
-          summary: 'Too Many Requests',
-          detail: 'You are making too many requests. Please slow down and try again later.',
-          life: 5000,
-        });
+        const wasAlreadyLimited = rateLimitService.isRateLimited();
+
+        // Parse Retry-After header (seconds); default to 60 if absent
+        const retryAfterRaw = error.headers.get('Retry-After');
+        const retryAfterSeconds = retryAfterRaw ? parseInt(retryAfterRaw, 10) : 60;
+        const safeSeconds = isNaN(retryAfterSeconds) ? 60 : retryAfterSeconds;
+
+        rateLimitService.setRateLimit(safeSeconds);
+
+        // Only show toast if we weren't already rate-limited (avoid toast spam)
+        if (!wasAlreadyLimited) {
+          messageService.add({
+            severity: 'info',
+            summary: 'High Demand',
+            detail: `Products will reload automatically in ${safeSeconds} seconds.`,
+            life: 5000,
+          });
+        }
       }
       return throwError(() => error);
     })

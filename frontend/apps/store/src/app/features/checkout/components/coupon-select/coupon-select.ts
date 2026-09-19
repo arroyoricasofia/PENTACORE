@@ -1,9 +1,11 @@
-import { Component, inject, input, model, output } from '@angular/core';
+import { Component, inject, input, model, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TooltipModule } from 'primeng/tooltip';
 import { ButtonModule } from 'primeng/button';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageService } from 'primeng/api';
 import { CheckoutStore } from '../../store/checkout.store';
 import { CustomerCouponWithDetails } from '@pentacore/models';
@@ -18,7 +20,15 @@ export interface CouponValidationDetails {
 @Component({
   selector: 'app-coupon-select',
   standalone: true,
-  imports: [CommonModule, DialogModule, ProgressSpinnerModule, TooltipModule, ButtonModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DialogModule,
+    ProgressSpinnerModule,
+    TooltipModule,
+    ButtonModule,
+    InputTextModule,
+  ],
   templateUrl: './coupon-select.html',
   styleUrl: './coupon-select.scss',
 })
@@ -32,6 +42,44 @@ export class CouponSelect {
 
   couponSelected = output<number>();
   couponRemoved = output<void>();
+
+  promoCodeInput = signal('');
+  claimingCouponId = signal<string | null>(null);
+
+  onApplyPromoCode() {
+    const code = this.promoCodeInput().trim();
+    if (!code) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Enter Promo Code',
+        detail: 'Please type a promo code before applying.',
+      });
+      return;
+    }
+
+    this.checkoutStore.claimByCodeAndApply({
+      code,
+      onSuccess: coupon => {
+        this.promoCodeInput.set('');
+        this.couponSelected.emit(coupon.customerCouponId);
+        this.visible.set(false);
+      },
+    });
+  }
+
+  onClaimAndApply(coupon: CustomerCouponWithDetails) {
+    if (this.claimingCouponId()) return;
+
+    this.claimingCouponId.set(coupon.id);
+    this.checkoutStore.claimAndApplyCoupon({
+      couponId: coupon.id,
+      onSuccess: claimed => {
+        this.claimingCouponId.set(null);
+        this.couponSelected.emit(claimed.customerCouponId);
+        this.visible.set(false);
+      },
+    });
+  }
 
   onSelectCoupon(id: number) {
     const info = this.couponValidationInfo()[id];

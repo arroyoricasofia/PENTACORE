@@ -194,7 +194,7 @@
                   [useGrouping]="true"
                   [minFractionDigits]="2"
                   [maxFractionDigits]="2"
-                  placeholder="0.00"
+                  placeholder="e.g. 500.00 (optional)"
                 />
                 <span class="field-hint">Order subtotal required to apply this coupon. Leave blank or 0 for no minimum spend.</span>
               </div>
@@ -376,6 +376,8 @@
                       [showIcon]="true"
                       dateFormat="mm/dd/yy"
                       placeholder="Select start date"
+                      [minDate]="minStartDate"
+                      [appendTo]="'body'"
                       [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
                     />
                     @if (isInvalid('validityStart')) {
@@ -391,6 +393,8 @@
                       [showIcon]="true"
                       dateFormat="mm/dd/yy"
                       placeholder="Select end date"
+                      [minDate]="minEndDate"
+                      [appendTo]="'body'"
                       [ngClass]="{ 'field-invalid': isInvalid('validityEnd') }"
                     />
                     @if (isInvalid('validityEnd')) {

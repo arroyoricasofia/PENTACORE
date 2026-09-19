@@ -3,14 +3,27 @@ import { provideRouter } from '@angular/router';
 import { vi, describe, it, beforeEach, expect } from 'vitest';
 import { AccountLayout } from './account-layout';
 
+import { provideHttpClient } from '@angular/common/http';
+import { signal } from '@angular/core';
+import { CouponsApiService } from '../../../features/coupons/services/coupons-api';
+
 describe('AccountLayout', () => {
   let component: AccountLayout;
   let fixture: ComponentFixture<AccountLayout>;
 
+  const mockCouponsApi = {
+    availableCount: signal(0),
+    refreshAvailableCount: vi.fn(),
+  };
+
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [AccountLayout],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        { provide: CouponsApiService, useValue: mockCouponsApi },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AccountLayout);

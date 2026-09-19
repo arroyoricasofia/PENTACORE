@@ -24,7 +24,10 @@
               <li>
                 <a class="nav-item" [routerLink]="item.route" routerLinkActive="active">
                   <i class="{{ item.icon }} nav-icon"></i>
-                  <span>{{ item.label }}</span>
+                  <span class="nav-label">{{ item.label }}</span>
+                  @if (item.badgeCount && item.badgeCount() > 0) {
+                    <span class="nav-badge">{{ item.badgeCount()! > 99 ? '99+' : item.badgeCount() }}</span>
+                  }
                 </a>
               </li>
             }
@@ -73,6 +76,9 @@
           >
             <i class="{{ item.icon }} chip-icon"></i>
             <span>{{ item.label }}</span>
+            @if (item.badgeCount && item.badgeCount() > 0) {
+              <span class="chip-badge">{{ item.badgeCount()! > 99 ? '99+' : item.badgeCount() }}</span>
+            }
           </a>
         }
       </div>

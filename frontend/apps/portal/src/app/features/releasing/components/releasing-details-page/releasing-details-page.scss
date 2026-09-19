@@ -192,7 +192,8 @@
 // ── Shared Notice Banners ────────────────────────────────────────────────────
 .inTransitNoticeBanner,
 .forDeliveryReleasedNoticeBanner,
-.confirmDeliveryBanner {
+.confirmDeliveryBanner,
+.fullyReleasedNoticeBanner {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
@@ -223,6 +224,20 @@
     font-size: 0.78rem;
     line-height: 1.4;
     margin: 0;
+  }
+}
+
+.fullyReleasedNoticeBanner {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  border-left-color: #10b981;
+  margin-top: 0.5rem;
+
+  .bannerIcon { color: #059669; }
+  .bannerTitle { color: #065f46; }
+  .bannerDesc {
+    color: #047857;
+    strong { color: #064e3b; }
   }
 }
 

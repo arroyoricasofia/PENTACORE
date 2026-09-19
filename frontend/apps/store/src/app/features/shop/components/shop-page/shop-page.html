@@ -1,8 +1,8 @@
 <div class="page-container">
-  @if (store.loading() && !store.initialized()) {
+  @if (!store.initialized()) {
     <div class="skeleton-state">
-      <main class="main-layout" style="margin-top: 1.5rem">
-        <aside class="sidebar">
+      <main class="main-layout">
+        <aside class="sidebar desktop-sidebar">
           <div class="sidebar-header">
             <p-skeleton width="8rem" height="1.5rem" />
           </div>
@@ -16,23 +16,32 @@
           </div>
         </aside>
 
-        <div class="product-grid">
-          @for (_ of skeletonItems; track $index) {
-            <div class="product-card skeleton-card">
-              <div class="product-image">
-                <p-skeleton width="100%" height="100%" borderRadius="8px" />
-              </div>
-              <div class="product-details">
-                <p-skeleton width="85%" height="1.1rem" class="mb-2 skel-row" />
-                <p-skeleton width="50%" height="0.85rem" class="mb-2 skel-row" />
-                <p-skeleton width="65%" height="1.2rem" class="mb-3 skel-row" />
-                <div class="card-actions-skel">
-                  <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
-                  <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+        <div class="products-area">
+          <div class="mobile-category-bar mobile-category-bar-skel">
+            <p-skeleton width="5.5rem" height="1.9rem" borderRadius="999px" />
+            <p-skeleton width="6.5rem" height="1.9rem" borderRadius="999px" />
+            <p-skeleton width="6rem" height="1.9rem" borderRadius="999px" />
+            <p-skeleton width="5.5rem" height="1.9rem" borderRadius="999px" />
+          </div>
+
+          <div class="product-grid">
+            @for (_ of skeletonItems; track $index) {
+              <div class="product-card skeleton-card">
+                <div class="product-image">
+                  <p-skeleton width="100%" height="100%" borderRadius="8px" />
+                </div>
+                <div class="product-details">
+                  <p-skeleton width="85%" height="1.1rem" class="mb-2 skel-row" />
+                  <p-skeleton width="50%" height="0.85rem" class="mb-2 skel-row" />
+                  <p-skeleton width="65%" height="1.2rem" class="mb-3 skel-row" />
+                  <div class="card-actions-skel">
+                    <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+                    <p-skeleton width="100%" height="2.25rem" borderRadius="8px" />
+                  </div>
                 </div>
               </div>
-            </div>
-          }
+            }
+          </div>
         </div>
       </main>
     </div>
@@ -47,9 +56,16 @@
       />
     </div>
   } @else {
-    <div class="content-fade-in" style="padding-top: 1.5rem">
+    <div class="content-fade-in">
+      @if (isRateLimited()) {
+        <div class="rate-limit-banner">
+          <i class="pi pi-clock"></i>
+          <span>High demand — products will refresh automatically in {{ rateLimitCountdown() }}s</span>
+        </div>
+      }
+
       <main class="main-layout">
-        <aside class="sidebar">
+        <aside class="sidebar desktop-sidebar">
           <div class="sidebar-header desktop-header">
             <h3>Categories</h3>
             <p-button [text]="true" label="Reset Filter" (click)="store.resetFilters()" />

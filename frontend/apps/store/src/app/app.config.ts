@@ -7,6 +7,7 @@ import {
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling } from '@angular/router';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from './app.routes';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { PentacoreTheme } from '@pentacore/theme';
 import { BrandThemeService } from './core/services/brand-theme.service';
@@ -21,10 +22,12 @@ import { apiInterceptor } from './core/interceptors/api-interceptor';
 import { apiResponseInterceptor } from './core/interceptors/api-response-interceptor';
 import { ssrCookieInterceptor } from './core/interceptors/ssr-cookie-interceptor';
 import { AuthService } from './core/services/auth-service';
+import { ShopCategoryApi } from './features/shop/services/shop-category-api';
 import { ConfirmationService, MessageService } from 'primeng/api';
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideClientHydration(withEventReplay()),
     provideAnimationsAsync(),
     providePrimeNG({
       theme: {
@@ -51,14 +54,17 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       const brandThemeService = inject(BrandThemeService);
       const authService = inject(AuthService);
+      const categoryApi = inject(ShopCategoryApi);
 
       return brandThemeService.loadBrandSettings().pipe(
         catchError(() => of(null)),
         switchMap(() => authService.initApp()),
-        catchError(() => of(null))
+        catchError(() => of(null)),
+        switchMap(() => categoryApi.loadCategories()),
+        catchError(() => of([]))
       );
     }),
     MessageService,
     ConfirmationService,
   ],
-};
+};

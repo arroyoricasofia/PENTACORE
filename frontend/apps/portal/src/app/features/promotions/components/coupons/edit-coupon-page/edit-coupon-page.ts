@@ -100,6 +100,18 @@ export class EditCouponPage implements OnInit {
     { label: 'Fixed Value Discount', value: 'value' },
   ];
 
+  minStartDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
+  minEndDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
   productOptions: SelectOption[] = [];
   categoryOptions: SelectOption[] = [];
 
@@ -140,6 +152,25 @@ export class EditCouponPage implements OnInit {
       },
       { validators: dateRangeValidator('validityStart', 'validityEnd') }
     );
+
+    this.form.get('validityStart')?.valueChanges.subscribe(startVal => {
+      if (startVal) {
+        const startDate = new Date(startVal);
+        startDate.setHours(0, 0, 0, 0);
+        this.minEndDate = startDate;
+
+        const currentEnd = this.form.get('validityEnd')?.value;
+        if (currentEnd) {
+          const endDate = new Date(currentEnd);
+          endDate.setHours(0, 0, 0, 0);
+          if (endDate < startDate) {
+            this.form.get('validityEnd')?.setValue(startDate);
+          }
+        }
+      } else {
+        this.minEndDate = this.minStartDate;
+      }
+    });
 
     this.form.get('neverExpires')?.valueChanges.subscribe(neverExpires => {
       const start = this.form.get('validityStart');

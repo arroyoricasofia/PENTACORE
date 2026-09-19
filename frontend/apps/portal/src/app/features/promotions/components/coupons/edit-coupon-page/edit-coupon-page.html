@@ -246,6 +246,8 @@
                 class="date-picker"
                 dateFormat="yy-mm-dd"
                 [showIcon]="true"
+                [minDate]="minStartDate"
+                [appendTo]="'body'"
                 [ngClass]="{ 'field-invalid': isInvalid('validityStart') }"
               />
               @if (isInvalid('validityStart')) {
@@ -261,6 +263,8 @@
                 class="date-picker"
                 dateFormat="yy-mm-dd"
                 [showIcon]="true"
+                [minDate]="minEndDate"
+                [appendTo]="'body'"
                 [ngClass]="{ 'field-invalid': isInvalid('validityEnd') }"
               />
               @if (isInvalid('validityEnd')) {
