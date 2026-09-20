@@ -151,15 +151,59 @@ export class OrdersDashboardPage implements OnInit {
       severity: 'danger',
     },
     {
-      id: 'stock',
-      label: 'Critical Stock Alerts',
-      description: 'Products at or below critical reorder levels',
+      id: 'criticalStock',
+      label: 'Critical Stock Level',
+      description: 'Products at or below physical critical threshold (≤ Critical)',
       icon: 'pi pi-warehouse',
       badgeKey: 'inventory.criticalStock',
       permission: PermissionAction.INVENTORY_READ,
-      routerLink: '/inventory',
+      routerLink: '/inventory?status=CRITICAL',
       actionLabel: 'View Inventory',
       severity: 'danger',
+    },
+    {
+      id: 'lowStock',
+      label: 'Low Stock Level',
+      description: 'Products below reorder point requiring replenishment',
+      icon: 'pi pi-box',
+      badgeKey: 'inventory.lowStock',
+      permission: PermissionAction.INVENTORY_READ,
+      routerLink: '/inventory?status=LOW_STOCK',
+      actionLabel: 'View Inventory',
+      severity: 'warn',
+    },
+    {
+      id: 'forecastCriticalStockout',
+      label: 'Critical Stockout Risk',
+      description: 'Imminent stockouts unable to cover minimum 4W demand (P10)',
+      icon: 'pi pi-exclamation-triangle',
+      badgeKey: 'forecast.criticalStockout',
+      permission: PermissionAction.SALES_READ,
+      routerLink: '/sales?risk=Critical',
+      actionLabel: 'View & Reorder',
+      severity: 'danger',
+    },
+    {
+      id: 'forecastHighStockout',
+      label: 'High Stockout Risk',
+      description: 'Depleted runway projected to stock out during lead time',
+      icon: 'pi pi-clock',
+      badgeKey: 'forecast.highStockout',
+      permission: PermissionAction.SALES_READ,
+      routerLink: '/sales?risk=High+Risk',
+      actionLabel: 'Review Forecasts',
+      severity: 'warn',
+    },
+    {
+      id: 'forecastOverstock',
+      label: 'Overstock Risk',
+      description: 'Excess inventory > 2.5× peak forecast or stagnant runway',
+      icon: 'pi pi-chart-line',
+      badgeKey: 'forecast.overstock',
+      permission: PermissionAction.SALES_READ,
+      routerLink: '/sales?risk=Overstock',
+      actionLabel: 'Review Overstock',
+      severity: 'info',
     },
   ];
 
@@ -208,7 +252,7 @@ export class OrdersDashboardPage implements OnInit {
   }
 
   navigateToItem(routerLink: string): void {
-    this.router.navigate([routerLink]);
+    this.router.navigateByUrl(routerLink);
   }
 
   onViewConversation(conversationId: string): void {

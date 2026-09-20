@@ -14,6 +14,9 @@ export default class extends BaseSchema {
       table.integer('released_quantity').notNullable().defaultTo(0)
       table.integer('allocated_quantity').notNullable().defaultTo(0)
       table.decimal('unit_price', 10, 2).notNullable()
+      table.decimal('unit_cost', 10, 2).nullable()
+      table.string('cost_source', 32).nullable()
+      table.string('cost_source_id', 36).nullable()
       table.decimal('subtotal', 10, 2).notNullable() // total before discount
       table.decimal('discount_total', 10, 2).notNullable()
       table.decimal('total_amount', 10, 2).notNullable() // after discount price

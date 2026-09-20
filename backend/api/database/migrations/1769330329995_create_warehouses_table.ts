@@ -8,6 +8,7 @@ export default class extends BaseSchema {
       table.uuid('id').primary()
       table.string('name').notNullable().unique()
       table.uuid('address_id').references('addresses.id').onDelete('CASCADE')
+      table.string('store_id', 50).nullable().unique()
       table.boolean('is_active').defaultTo(true)
       table.boolean('is_default').defaultTo(false)
       table.timestamp('created_at')

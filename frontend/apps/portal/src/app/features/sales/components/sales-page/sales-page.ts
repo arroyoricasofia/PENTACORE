@@ -1,5 +1,6 @@
 import { Title } from '@angular/platform-browser';
 import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { CardModule } from 'primeng/card';
 import { TableModule } from 'primeng/table';
@@ -14,6 +15,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts';
 import { SalesApiService } from '../../services/sales-api';
+import { ManageProductModal } from '../manage-product-modal/manage-product-modal';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import {
   PermissionAction,
@@ -63,6 +65,7 @@ type RiskStatusFilter =
     PopoverModule,
     DatePickerModule,
     NgxEchartsDirective,
+    ManageProductModal,
   ],
   templateUrl: './sales-page.html',
   styleUrl: './sales-page.scss',
@@ -73,11 +76,16 @@ export class SalesPage implements OnInit {
   private salesApi = inject(SalesApiService);
   private warehouseApi = inject(WarehouseApiService);
   protected authService = inject(AuthService);
+  private route = inject(ActivatedRoute, { optional: true });
 
   readonly PermissionAction = PermissionAction;
   readonly Math = Math;
 
   isLoading = signal(false);
+
+  // ── Manage Product Modal state ──────────────────────────────────────────
+  showManageModal = signal(false);
+  managedProduct = signal<ProductPerformanceWithTrend | null>(null);
 
   // ── Export Report state ──────────────────────────────────────────────
   isExportDownloading = signal(false);
@@ -226,14 +234,63 @@ export class SalesPage implements OnInit {
     return this.formatCurrency(value);
   }
 
-  riskStatusOptions: { label: string; value: RiskStatusFilter }[] = [
-    { label: 'All Risk Status', value: 'All Risk Status' },
-    { label: 'Critical', value: 'Critical' },
-    { label: 'High Risk', value: 'High Risk' },
-    { label: 'Moderate Risk', value: 'Moderate Risk' },
-    { label: 'Stable', value: 'Stable' },
-    { label: 'Overstock', value: 'Overstock' },
-  ];
+  criticalCount = computed(() => this.products().filter(p => p.riskStatus === 'Critical').length);
+  highRiskCount = computed(() => this.products().filter(p => p.riskStatus === 'High Risk').length);
+  moderateRiskCount = computed(() => this.products().filter(p => p.riskStatus === 'Moderate Risk').length);
+  stableCount = computed(() => this.products().filter(p => p.riskStatus === 'Stable').length);
+  overstockCount = computed(() => this.products().filter(p => p.riskStatus === 'Overstock').length);
+  totalProductsCount = computed(() => this.products().length);
+
+  riskStatusOptions = computed<{ label: string; value: RiskStatusFilter; count: number; severity: string; color: string; icon: string }[]>(() => [
+    {
+      label: 'All Risk Status',
+      value: 'All Risk Status',
+      count: this.totalProductsCount(),
+      severity: 'secondary',
+      color: '#64748b',
+      icon: 'pi pi-shield',
+    },
+    {
+      label: 'Critical',
+      value: 'Critical',
+      count: this.criticalCount(),
+      severity: 'danger',
+      color: '#ef4444',
+      icon: 'pi pi-exclamation-circle',
+    },
+    {
+      label: 'High Risk',
+      value: 'High Risk',
+      count: this.highRiskCount(),
+      severity: 'warn',
+      color: '#f97316',
+      icon: 'pi pi-exclamation-triangle',
+    },
+    {
+      label: 'Moderate Risk',
+      value: 'Moderate Risk',
+      count: this.moderateRiskCount(),
+      severity: 'warn',
+      color: '#eab308',
+      icon: 'pi pi-info-circle',
+    },
+    {
+      label: 'Stable',
+      value: 'Stable',
+      count: this.stableCount(),
+      severity: 'success',
+      color: '#10b981',
+      icon: 'pi pi-check-circle',
+    },
+    {
+      label: 'Overstock',
+      value: 'Overstock',
+      count: this.overstockCount(),
+      severity: 'info',
+      color: '#6366f1',
+      icon: 'pi pi-box',
+    },
+  ]);
   selectedRiskFilter = signal<RiskStatusFilter>('All Risk Status');
 
   abcOptions = [
@@ -685,6 +742,20 @@ export class SalesPage implements OnInit {
 
   ngOnInit(): void {
     this.titleService.setTitle(`Sales | ${this.brandThemeService.companyName()}`);
+    this.route?.queryParamMap.subscribe(params => {
+      const riskParam = params.get('risk');
+      if (riskParam) {
+        if (
+          riskParam === 'Critical' ||
+          riskParam === 'High Risk' ||
+          riskParam === 'Moderate Risk' ||
+          riskParam === 'Stable' ||
+          riskParam === 'Overstock'
+        ) {
+          this.selectedRiskFilter.set(riskParam);
+        }
+      }
+    });
     this.loadWarehouses();
   }
 
@@ -1189,4 +1260,37 @@ export class SalesPage implements OnInit {
       },
     });
   }
+
+  // ── Manage modal ────────────────────────────────────────────────────────
+
+  openManageModal(product: ProductPerformanceWithTrend): void {
+    this.managedProduct.set(product);
+    this.showManageModal.set(true);
+  }
+
+  onStockLevelsUpdated(event?: {
+    skuId: string;
+    storeId: string;
+    criticalLevel: number;
+    lowStockLevel: number;
+    bufferStock: number;
+  }): void {
+    if (event) {
+      this.products.update((list) =>
+        list.map((item) => {
+          if (item.skuId === event.skuId && item.storeId === event.storeId) {
+            return {
+              ...item,
+              criticalLevel: event.criticalLevel,
+              lowStockLevel: event.lowStockLevel,
+              bufferStock: event.bufferStock,
+            };
+          }
+          return item;
+        })
+      );
+    }
+    this.refreshAllData();
+  }
 }
+

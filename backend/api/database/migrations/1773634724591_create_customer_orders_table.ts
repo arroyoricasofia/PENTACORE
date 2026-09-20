@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { DeliveryMethod } from '@pentacore/models'
+import { CustomerOrderStatus, DeliveryMethod } from '@pentacore/models'
 
 export default class extends BaseSchema {
   protected tableName = 'customer_orders'
@@ -21,6 +21,7 @@ export default class extends BaseSchema {
       table.decimal('shipping_amount', 10, 2).nullable()
       table.decimal('vat_amount', 10, 2).nullable().defaultTo(0)
       table.enum('shipping_method', Object.values(DeliveryMethod)).notNullable()
+      table.enum('latest_status', Object.values(CustomerOrderStatus)).nullable().defaultTo(null)
       table.integer('customer_coupon_id').references('customer_coupons.id').nullable()
       table.string('coupon_code').nullable()
       table.boolean('is_direct_checkout').notNullable().defaultTo(false)
@@ -32,6 +33,7 @@ export default class extends BaseSchema {
       table.unique(['tracking_id_number'])
 
       table.index(['created_at', 'user_id'])
+      table.index('latest_status', 'idx_customer_orders_latest_status')
     })
   }
 

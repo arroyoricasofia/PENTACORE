@@ -19,6 +19,7 @@ import {
 } from '@pentacore/models'
 import User from '#models/user'
 import db from '@adonisjs/lucid/services/db'
+import cache from '@adonisjs/cache/services/main'
 import AuditService from '#services/audit_service'
 import type { HttpContext } from '@adonisjs/core/http'
 import SupplierStock from '#models/supplier_stock'
@@ -744,6 +745,20 @@ export default class InventoriesService {
       lowStockLevel: stock.lowStockLevel,
       bufferStock: stock.bufferStock,
     })
+
+    // Invalidate sales:performance cache for cross-dashboard synchronization
+    try {
+      await cache.delete({ key: 'sales:performance:all' })
+      if (warehouseId) {
+        await cache.delete({ key: `sales:performance:${warehouseId}` })
+      }
+      await db.from('cache').where('key', 'like', 'sales:performance:%').delete()
+    } catch (cacheErr) {
+      logger.warn(
+        { err: cacheErr },
+        'InventoriesService.updateThreshold: Failed to clear performance cache'
+      )
+    }
 
     if (actor) {
       await this.audit.log(actor, {

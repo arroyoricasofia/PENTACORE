@@ -6,12 +6,14 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Title } from '@angular/platform-browser';
 import { of } from 'rxjs';
-import { vi } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { CategoryRevenueItem } from '@pentacore/models';
 import { SalesApiService } from '../../services/sales-api';
 import { ProductApiService } from '../../../products/services/product-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { AuthService } from '../../../../core/services/auth-service';
+import { MessageService } from 'primeng/api';
 
 // Mock Canvas getContext
 if (typeof HTMLCanvasElement !== 'undefined') {
@@ -82,6 +84,11 @@ describe('SalesPage', () => {
     getAll: vi.fn().mockReturnValue(of([])),
   };
 
+  const supplierApiMock = {
+    getAll: vi.fn().mockReturnValue(of({ suppliers: [], meta: { total: 0, page: 1, lastPage: 1, perPage: 10 } })),
+    getSupplierStocks: vi.fn().mockReturnValue(of([])),
+  };
+
   const authServiceMock = {
     hasPermission: vi.fn().mockReturnValue(true),
     currentUser: vi.fn().mockReturnValue({ id: 'test-user', role: 'System Admin' }),
@@ -94,7 +101,9 @@ describe('SalesPage', () => {
         { provide: SalesApiService, useValue: salesApiMock },
         { provide: ProductApiService, useValue: productApiMock },
         { provide: WarehouseApiService, useValue: warehouseApiMock },
+        { provide: SupplierApiService, useValue: supplierApiMock },
         { provide: AuthService, useValue: authServiceMock },
+        MessageService,
         provideNoopAnimations(),
         Title,
       ],
@@ -390,6 +399,29 @@ describe('SalesPage', () => {
       expect(component.selectedRiskFilter()).toBe('All Risk Status');
       expect(component.currentPage()).toBe(0);
       expect(component.activeFilterCount()).toBe(0);
+    });
+
+    it('computes dynamic risk tier counts and enriches riskStatusOptions', () => {
+      component.products.set([
+        { sku: 'SKU-1', riskStatus: 'Critical' } as ProductPerformanceWithTrend,
+        { sku: 'SKU-2', riskStatus: 'Critical' } as ProductPerformanceWithTrend,
+        { sku: 'SKU-3', riskStatus: 'High Risk' } as ProductPerformanceWithTrend,
+        { sku: 'SKU-4', riskStatus: 'Moderate Risk' } as ProductPerformanceWithTrend,
+        { sku: 'SKU-5', riskStatus: 'Stable' } as ProductPerformanceWithTrend,
+        { sku: 'SKU-6', riskStatus: 'Overstock' } as ProductPerformanceWithTrend,
+      ]);
+
+      expect(component.criticalCount()).toBe(2);
+      expect(component.highRiskCount()).toBe(1);
+      expect(component.moderateRiskCount()).toBe(1);
+      expect(component.stableCount()).toBe(1);
+      expect(component.overstockCount()).toBe(1);
+      expect(component.totalProductsCount()).toBe(6);
+
+      const options = component.riskStatusOptions();
+      expect(options.find(o => o.value === 'Critical')?.count).toBe(2);
+      expect(options.find(o => o.value === 'High Risk')?.count).toBe(1);
+      expect(options.find(o => o.value === 'All Risk Status')?.count).toBe(6);
     });
   });
 

@@ -1,0 +1,400 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="true"
+  [closeOnEscape]="true"
+  [dismissableMask]="true"
+  [style]="{ width: '800px', 'max-height': '90vh' }"
+  [contentStyle]="{ 'overflow-y': 'auto', 'max-height': 'calc(90vh - 60px)' }"
+  header="Manage Inventory & Suppliers"
+  styleClass="manage-product-dialog"
+>
+  @if (product(); as p) {
+    <!-- Product Context Hierarchy -->
+    <div class="product-context">
+      <div class="product-context__title-row">
+        <span class="product-context__name">{{ p.variantName || p.productName || '—' }}</span>
+        @if (p.abcxyz) {
+          <span class="abcxyz-badge" [ngClass]="getAbcxyzClass(p.abcxyz)">{{ p.abcxyz }}</span>
+        }
+        <span
+          class="product-context__risk risk-badge"
+          [class.risk-critical]="p.riskStatus === 'Critical'"
+          [class.risk-high]="p.riskStatus === 'High Risk'"
+          [class.risk-moderate]="p.riskStatus === 'Moderate Risk'"
+          [class.risk-stable]="p.riskStatus === 'Stable'"
+          [class.risk-overstock]="p.riskStatus === 'Overstock'"
+        >{{ p.riskStatus }}</span>
+      </div>
+      <span class="product-context__category">{{ p.categoryName || 'General' }}</span>
+      <span class="product-context__sku">{{ p.skuId }}</span>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="modal-tabs">
+      <button
+        type="button"
+        class="modal-tabs__btn"
+        [class.modal-tabs__btn--active]="activeTab() === 'levels'"
+        (click)="activeTab.set('levels')"
+      >
+        Stock Levels & Buffers
+      </button>
+      <button
+        type="button"
+        class="modal-tabs__btn"
+        [class.modal-tabs__btn--active]="activeTab() === 'suppliers'"
+        (click)="activeTab.set('suppliers')"
+      >
+        Compare Suppliers{{ hasSuppliers() ? ' (' + supplierCount() + ' available)' : '' }}
+      </button>
+    </div>
+
+    <!-- TAB 1: Stock Levels & Buffers -->
+    @if (activeTab() === 'levels') {
+      <div class="tab-content">
+        <!-- Current Inventory Position -->
+        <div class="section-label">Current Inventory Position</div>
+        <div class="inventory-cards">
+          <div class="inv-card inv-card--on-hand">
+            <span class="inv-card__label">Available On-Hand</span>
+            <span class="inv-card__value">{{ getAvailableOnHand() | number: '1.0-0' }} units</span>
+          </div>
+          <div class="inv-card inv-card--reserved">
+            <span class="inv-card__label">Reserved Stock</span>
+            <span class="inv-card__value">{{ getReservedStock() | number: '1.0-0' }} units</span>
+          </div>
+          <div class="inv-card inv-card--on-order">
+            <span class="inv-card__label">Total On-Order</span>
+            <span class="inv-card__value">{{ getTotalOnOrder() | number: '1.0-0' }} units</span>
+          </div>
+          <div class="inv-card inv-card--forecast">
+            <span class="inv-card__label">Next 4W Forecast</span>
+            <span class="inv-card__value">{{ getNext4WkForecast() | number: '1.0-0' }} units (P50)</span>
+          </div>
+        </div>
+
+        <!-- Threshold Configuration -->
+        <div class="section-label">Threshold Configuration</div>
+        <div class="section-subtext">Adjust safety buffers and reorder triggers to prevent future stockouts or overstocks.</div>
+
+        <!-- Low Stock Level -->
+        <div class="threshold-field">
+          <div class="field-label-row">
+            <span class="field-label">
+              Low Stock Level
+              <i
+                class="pi pi-info-circle field-info-icon"
+                pTooltip="Low Stock Level = Reorder Point = Lead Time Demand + Critical Stock Level"
+                tooltipPosition="top"
+              ></i>
+            </span>
+          </div>
+          <div class="field-subtext">Threshold indicating replenishment must initiate</div>
+          <div class="input-recommendation-row">
+            <p-inputNumber
+              [(ngModel)]="lowStockLevel"
+              [showButtons]="true"
+              [min]="0"
+              suffix=" units"
+              [inputStyle]="{ width: '140px' }"
+            ></p-inputNumber>
+            @if (recLowStockLevel() !== null && !appliedLowStockRec() && lowStockLevel() !== recLowStockLevel()) {
+              <button
+                type="button"
+                class="recommendation-chip"
+                (click)="applyRecommendedLowStock()"
+              >
+                ✦ Recommended: {{ recLowStockLevel() }} units
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Critical Stock Level -->
+        <div class="threshold-field">
+          <div class="field-label-row">
+            <span class="field-label">
+              Critical Stock Level
+              <i
+                class="pi pi-info-circle field-info-icon"
+                pTooltip="Critical Stock Level = Safety Stock (SS) + Buffer Stock"
+                tooltipPosition="top"
+              ></i>
+            </span>
+          </div>
+          <div class="field-subtext">Signifies stock has depleted into the safety cushion</div>
+          <div class="input-recommendation-row">
+            <p-inputNumber
+              [(ngModel)]="criticalLevel"
+              [showButtons]="true"
+              [min]="0"
+              suffix=" units"
+              [inputStyle]="{ width: '140px' }"
+            ></p-inputNumber>
+            @if (recCriticalLevel() !== null && !appliedCriticalRec() && criticalLevel() !== recCriticalLevel()) {
+              <button
+                type="button"
+                class="recommendation-chip"
+                (click)="applyRecommendedCritical()"
+              >
+                ✦ Recommended: {{ recCriticalLevel() }} units
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Buffer Stock -->
+        <div class="threshold-field">
+          <div class="field-label-row">
+            <span class="field-label">Buffer Stock</span>
+          </div>
+          <div class="field-subtext">Extra safety cushion held to absorb sudden demand spikes or supplier delays</div>
+          <div class="input-recommendation-row">
+            <p-inputNumber
+              [(ngModel)]="bufferStock"
+              [showButtons]="true"
+              [min]="0"
+              suffix=" units"
+              [inputStyle]="{ width: '140px' }"
+            ></p-inputNumber>
+          </div>
+        </div>
+
+        <!-- Action Footer -->
+        <div class="tab-footer">
+          <p-button
+            label="Cancel"
+            severity="secondary"
+            [outlined]="true"
+            (click)="visible.set(false)"
+          ></p-button>
+          <p-button
+            label="Save Changes"
+            icon="pi pi-check"
+            [disabled]="!isLevelsDirty() || isSavingLevels()"
+            [loading]="isSavingLevels()"
+            (click)="saveLevels()"
+          ></p-button>
+        </div>
+      </div>
+    }
+
+    <!-- TAB 2: Compare Suppliers -->
+    @if (activeTab() === 'suppliers') {
+      <div class="tab-content">
+        @if (isLoading()) {
+          <div class="supplier-skeleton">
+            @for (i of [1, 2]; track i) {
+              <div class="skeleton-card"></div>
+            }
+          </div>
+        } @else if (!hasSuppliers()) {
+          <!-- Empty state -->
+          <div class="suppliers-empty">
+            <i class="pi pi-users"></i>
+            <span class="suppliers-empty__title">No Registered Suppliers Found</span>
+            <span class="suppliers-empty__sub">No active suppliers are currently registered in the system for this product variation.</span>
+            <p-button
+              label="Add Supplier"
+              icon="pi pi-plus"
+              [outlined]="true"
+              (click)="navigateToAddSupplier()"
+            ></p-button>
+          </div>
+        } @else {
+          <!-- Risk context description -->
+          <div class="suppliers-context">{{ getRiskContextLabel() }}</div>
+
+          <!-- Supplier Cards -->
+          @for (entry of supplierEntries(); track entry.supplier.id) {
+            <div
+              class="supplier-card"
+              [class.supplier-card--recommended]="entry.isTopRecommended"
+            >
+              <!-- Card Header -->
+              <div class="supplier-card__header">
+                <div class="supplier-card__title-col">
+                  <span class="supplier-card__name">{{ entry.supplier.name }}</span>
+                  @if (getSupplierContactInfo(entry.supplier); as contactInfo) {
+                    <span class="supplier-card__address">{{ contactInfo }}</span>
+                  } @else {
+                    <span class="supplier-card__address supplier-card__address--empty">
+                      No recorded contact information. Update the supplier's information to show it here.
+                    </span>
+                  }
+                </div>
+                <div class="supplier-card__badges">
+                  @if (entry.isTopRecommended && entry.recommendationLabel) {
+                    <span class="badge badge--recommended">{{ entry.recommendationLabel }}</span>
+                  }
+                  @if (entry.isLowestCost && !entry.isTopRecommended) {
+                    <span class="badge badge--cost">Lowest Cost</span>
+                  }
+                  @if (entry.isFastest && !entry.isTopRecommended) {
+                    <span class="badge badge--speed">Fastest Delivery</span>
+                  }
+                  @if (entry.isHighlyReliable && !entry.isTopRecommended) {
+                    <span class="badge badge--reliable">High Reliability</span>
+                  }
+                  @if (entry.isFullCoverage) {
+                    <span class="badge badge--coverage">Full Shortfall Coverage</span>
+                  }
+                </div>
+              </div>
+
+              <!-- Current Quotation & Commitment Section -->
+              <div class="supplier-card__commitment-section">
+                <div class="commitment-header-row">
+                  <span class="commitment-header__title">Current Quotation &amp; Commitment</span>
+                  <span class="commitment-header__timestamp">
+                    @if (entry.updatedAt) {
+                      • Last updated: {{ entry.updatedAt | date: 'MMM d, y, h:mm a' }}
+                    } @else {
+                      • Not yet updated
+                    }
+                  </span>
+                </div>
+                <div class="commitment-fields-row">
+                  <div class="commitment-col">
+                    <span class="commitment-col__label">Quoted Unit Price</span>
+                    @if (!entry.isEditing) {
+                      <span class="commitment-col__value">
+                        {{ formatCurrency(entry.price) }}
+                      </span>
+                    } @else {
+                      <p-inputNumber
+                        [(ngModel)]="entry.editPrice"
+                        (ngModelChange)="onCommitmentFieldChange(entry)"
+                        mode="currency"
+                        currency="PHP"
+                        locale="en-PH"
+                        [min]="0"
+                        placeholder="₱ 0.00"
+                        [inputStyle]="{ width: '120px', 'font-size': '0.82rem' }"
+                      ></p-inputNumber>
+                    }
+                  </div>
+                  <div class="commitment-col">
+                    <span class="commitment-col__label">Promised Stock</span>
+                    @if (!entry.isEditing) {
+                      <span class="commitment-col__value">
+                        {{ entry.quantityPromised !== null && entry.quantityPromised !== undefined ? (entry.quantityPromised | number: '1.0-0') + ' units' : '—' }}
+                      </span>
+                    } @else {
+                      <p-inputNumber
+                        [(ngModel)]="entry.editQuantityPromised"
+                        (ngModelChange)="onCommitmentFieldChange(entry)"
+                        [min]="0"
+                        suffix=" units"
+                        placeholder="0"
+                        [inputStyle]="{ width: '110px', 'font-size': '0.82rem' }"
+                      ></p-inputNumber>
+                    }
+                  </div>
+                  <div class="commitment-col commitment-col--status">
+                    <span class="commitment-col__label">Status</span>
+                    <p-tag
+                      [value]="getStatusLabel(entry.status)"
+                      [severity]="getStatusSeverity(entry.status)"
+                    ></p-tag>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Historical Performance Scorecard -->
+              <div class="supplier-card__scorecard">
+                <div class="scorecard-header">
+                  <span class="scorecard-header__title">Historical Performance Scorecard</span>
+                  <span class="scorecard-header__sub">{{ getScorecardSubtitle(entry) }}</span>
+                </div>
+                <div class="scorecard-grid">
+                  <div class="scorecard-metric">
+                    <span class="scorecard-metric__label">Average Lead Time</span>
+                    <span class="scorecard-metric__value">{{ getLeadTimeDisplay(entry) }}</span>
+                    <span class="scorecard-metric__detail">{{ getLeadTimeRange(entry) }}</span>
+                  </div>
+                  <div class="scorecard-metric">
+                    <span class="scorecard-metric__label">Lead Time Deviation</span>
+                    <span class="scorecard-metric__value" [ngClass]="getDeviationClass(entry)">{{ getDeviationDisplay(entry) }}</span>
+                    <span class="scorecard-metric__detail">{{ getMaxDelayDisplay(entry) }}</span>
+                  </div>
+                  <div class="scorecard-metric">
+                    <span class="scorecard-metric__label">On-Time Delivery Rate</span>
+                    <span class="scorecard-metric__value" [ngClass]="getOnTimeRateClass(entry)">{{ getOnTimeRateDisplay(entry) }}</span>
+                    <span class="scorecard-metric__detail">{{ getOnTimeDetail(entry) }}</span>
+                  </div>
+                  <div class="scorecard-metric">
+                    <span class="scorecard-metric__label">Quality &amp; Accuracy Rate</span>
+                    <span class="scorecard-metric__value" [ngClass]="getQualityClass(entry)">{{ getQualityDisplay(entry) }}</span>
+                    <span class="scorecard-metric__detail">{{ getQualityDetail(entry) }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Actions -->
+              <div class="supplier-card__actions">
+                @if (!entry.isEditing) {
+                  <p-button
+                    label="Edit Quote"
+                    icon="pi pi-pencil"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (click)="onStartEditCommitment(entry)"
+                  ></p-button>
+                } @else {
+                  <p-button
+                    label="Save Commitment"
+                    icon="pi pi-check"
+                    size="small"
+                    [loading]="savingCommitmentSupplierId() === entry.supplier.id"
+                    [disabled]="!isEntryChanged(entry)"
+                    (click)="onSaveSupplierCommitment(entry)"
+                  ></p-button>
+                  <p-button
+                    label="Cancel"
+                    severity="secondary"
+                    [outlined]="true"
+                    size="small"
+                    (click)="onCancelEditCommitment(entry)"
+                  ></p-button>
+                }
+                <p-button
+                  label="Create Purchase Order Request"
+                  icon="pi pi-file-edit"
+                  size="small"
+                  (click)="navigateToPO(entry)"
+                  [disabled]="entry.price === null || entry.price === undefined || entry.price <= 0"
+                ></p-button>
+              </div>
+            </div>
+          }
+
+          <!-- Add Supplier link at bottom -->
+          <div class="suppliers-add-row">
+            <p-button
+              label="Add Supplier"
+              icon="pi pi-plus"
+              [text]="true"
+              size="small"
+              (click)="navigateToAddSupplier()"
+            ></p-button>
+          </div>
+        }
+
+        <!-- Close footer -->
+        <div class="tab-footer tab-footer--right">
+          <p-button
+            label="Close"
+            severity="secondary"
+            [outlined]="true"
+            (click)="visible.set(false)"
+          ></p-button>
+        </div>
+      </div>
+    }
+  }
+</p-dialog>

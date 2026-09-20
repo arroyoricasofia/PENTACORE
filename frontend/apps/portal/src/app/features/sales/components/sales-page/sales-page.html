@@ -732,7 +732,7 @@
             </label>
             <p-select
               id="riskFilterSelect"
-              [options]="riskStatusOptions"
+              [options]="riskStatusOptions()"
               [ngModel]="selectedRiskFilter()"
               (ngModelChange)="selectedRiskFilter.set($event); currentPage.set(0)"
               optionLabel="label"
@@ -741,14 +741,20 @@
             >
               <ng-template #selectedItem let-item>
                 <div class="select-item-row">
-                  <i class="pi pi-shield select-item-icon"></i>
-                  <span>{{ item?.label }}</span>
+                  <span class="risk-dot" [style.background-color]="item?.color || '#64748b'"></span>
+                  <span class="risk-opt-label">{{ item?.label }}</span>
+                  @if (item?.count !== undefined) {
+                    <span class="risk-opt-count">({{ item.count }})</span>
+                  }
                 </div>
               </ng-template>
-              <ng-template #item let-item>
-                <div class="select-item-row">
-                  <i class="pi pi-shield select-item-icon"></i>
-                  <span>{{ item?.label }}</span>
+              <ng-template #item let-opt>
+                <div class="select-item-row risk-dropdown-row">
+                  <span class="risk-dot" [style.background-color]="opt?.color || '#64748b'"></span>
+                  <span class="risk-opt-label">{{ opt?.label }}</span>
+                  @if (opt?.count !== undefined) {
+                    <span class="risk-opt-count">({{ opt.count }})</span>
+                  }
                 </div>
               </ng-template>
             </p-select>
@@ -812,6 +818,7 @@
                 tooltipPosition="top"
               ></i>
             </th>
+            <th style="width: 8%; text-align: center;">Manage</th>
           </tr>
         </ng-template>
         <ng-template pTemplate="body" let-product>
@@ -912,11 +919,24 @@
                 </span>
               </div>
             </td>
+
+            <td class="manage-cell" style="text-align: center;">
+              <p-button
+                icon="pi pi-cog"
+                [rounded]="true"
+                variant="text"
+                size="small"
+                severity="secondary"
+                pTooltip="Manage stock levels & compare suppliers"
+                tooltipPosition="top"
+                (click)="$event.stopPropagation(); openManageModal(product)"
+              />
+            </td>
           </tr>
         </ng-template>
         <ng-template pTemplate="emptymessage">
           <tr>
-            <td colspan="5" class="empty-state">
+            <td colspan="6" class="empty-state">
               <i class="pi pi-inbox"></i>
               <p>No products available</p>
             </td>
@@ -937,6 +957,14 @@
         </p-paginator>
       </div>
     </div>
+
+    <!-- Manage Product Modal -->
+    <app-manage-product-modal
+      [(visible)]="showManageModal"
+      [product]="managedProduct()"
+      [warehouseId]="selectedWarehouseId"
+      (stockLevelsUpdated)="onStockLevelsUpdated($event)"
+    />
   </div>
 } @else {
   <div

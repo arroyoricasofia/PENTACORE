@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import sinon from 'sinon'
 
 test.group('Supplier Performance Metrics Calculations', () => {
   test('correctly computes actual lead time, min, and max across orders', ({ assert }) => {
@@ -166,5 +167,87 @@ test.group('Supplier Performance Metrics Calculations', () => {
     assert.isNumber(metrics!.onTimeDeliveryRate)
     assert.isNumber(metrics!.acceptedQualityRate)
     assert.equal(metrics!.totalExpectedUnits, 150)
+  })
+
+  test('SupplerService.getMetricsForSuppliers returns empty Map when supplierIds is empty', async ({
+    assert,
+  }) => {
+    const { default: app } = await import('@adonisjs/core/services/app')
+    const { default: SupplerService } = await import('#services/supplier_service')
+    const service = await app.container.make(SupplerService)
+    const map = await service.getMetricsForSuppliers([])
+    assert.equal(map.size, 0)
+  })
+
+  test('SupplierStockService.getSupplierStocks returns suppliers with metrics attached (in-memory)', async ({
+    assert,
+  }) => {
+    const { default: Supplier } = await import('#models/supplier')
+    const { default: SupplierStock } = await import('#models/supplier_stock')
+    const { default: SupplierStockService } = await import('#services/supplier_stock_service')
+
+    const mockSupplier = {
+      id: 'supp-1',
+      name: 'Pinnacle Board Solutions Inc.',
+      toJSON: () => ({ id: 'supp-1', name: 'Pinnacle Board Solutions Inc.' }),
+    }
+
+    const mockCommitment = {
+      supplierId: 'supp-1',
+      status: 'COMMITTED',
+      quantityPromised: 100,
+      price: 50,
+      updatedAt: DateTime.fromISO('2026-09-10T12:00:00Z'),
+      updatedBy: { firstName: 'John', lastName: 'Doe' },
+    }
+
+    const supplierQueryStub: any = {
+      withScopes: () => supplierQueryStub,
+      preload: () => supplierQueryStub,
+      orderBy: () => Promise.resolve([mockSupplier]),
+      then: (resolve: any) => Promise.resolve([mockSupplier]).then(resolve),
+    }
+
+    const stockQueryStub: any = {
+      where: () => stockQueryStub,
+      preload: () => Promise.resolve([mockCommitment]),
+      then: (resolve: any) => Promise.resolve([mockCommitment]).then(resolve),
+    }
+
+    const supplierStub = sinon.stub(Supplier, 'query').returns(supplierQueryStub)
+    const stockStub = sinon.stub(SupplierStock, 'query').returns(stockQueryStub)
+
+    try {
+      const mockSupplierService: any = {
+        getMetricsForSuppliers: async () => {
+          const map = new Map()
+          map.set('supp-1', {
+            avgLeadTimeDays: 7.3,
+            onTimeDeliveryRate: 66.7,
+            acceptedQualityRate: 95.9,
+          })
+          return map
+        },
+      }
+
+      const service = new SupplierStockService(mockSupplierService)
+      const result = await service.getSupplierStocks(1)
+
+      assert.isDefined(result.commitments)
+      assert.equal(result.commitments.length, 1)
+
+      const pinnacle = result.commitments.find(
+        (entry: any) => entry.supplier.name === 'Pinnacle Board Solutions Inc.'
+      )
+      assert.isDefined(pinnacle)
+      assert.isDefined(pinnacle!.supplier.metrics)
+      assert.equal(pinnacle!.supplier.metrics!.avgLeadTimeDays, 7.3)
+      assert.equal(pinnacle!.supplier.metrics!.onTimeDeliveryRate, 66.7)
+      assert.equal(pinnacle!.supplier.metrics!.acceptedQualityRate, 95.9)
+      assert.equal(result.lastUpdatedBy, 'John Doe')
+    } finally {
+      supplierStub.restore()
+      stockStub.restore()
+    }
   })
 })
