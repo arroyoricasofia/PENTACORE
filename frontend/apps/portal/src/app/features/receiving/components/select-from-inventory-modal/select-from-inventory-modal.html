@@ -135,6 +135,7 @@
             <tr
               class="tableRow"
               [class.rowSelected]="item.selected"
+              [class.rowDisabled]="isItemAlreadyAdded(item)"
               [ngClass]="getRowClass(item.status)"
               (click)="toggleItem(item)"
             >
@@ -142,11 +143,17 @@
                 <p-checkbox
                   [(ngModel)]="item.selected"
                   [binary]="true"
+                  [disabled]="isItemAlreadyAdded(item)"
                   (onChange)="onItemSelect()"
                 />
               </td>
               <td class="colProduct">
-                <p class="itemName">{{ item.variant }}</p>
+                <div class="productNameWrapper">
+                  <p class="itemName">{{ item.variant }}</p>
+                  @if (isItemAlreadyAdded(item)) {
+                    <span class="alreadyAddedBadge">Already in Order</span>
+                  }
+                </div>
                 @if (item.productName) {
                   <p class="itemVariant">{{ item.productName }}</p>
                 }

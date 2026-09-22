@@ -22,7 +22,7 @@ export const UserFactory = factory
       firstName,
       lastName,
       normalizedUsername: `${firstName.toLowerCase()}_${lastName.toLowerCase()}`,
-      contactNo: faker.phone.number(),
+      contactNo: faker.helpers.replaceSymbols('0917#######'),
       warehouseScope: faker.helpers.arrayElement([...warehouseScopes, null]),
       isActive: faker.datatype.boolean({ probability: 0.85 }),
       lastLoginAt: faker.datatype.boolean() ? DateTime.fromJSDate(faker.date.recent()) : null,

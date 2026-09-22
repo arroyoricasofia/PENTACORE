@@ -1075,12 +1075,13 @@
   [draggable]="false"
   [resizable]="false"
   [showHeader]="false"
-  [style]="{ width: '22rem', 'border-radius': '12px', overflow: 'hidden' }"
+  [style]="{ width: '22rem', 'border-radius': '16px', overflow: 'hidden' }"
   styleClass="processingReleaseModal"
+  appendTo="body"
 >
   <div class="processingReleaseContent">
     <p-progressSpinner
-      styleClass="w-12 h-12"
+      [style]="{ width: '48px', height: '48px' }"
       strokeWidth="4"
       fill="transparent"
       animationDuration=".8s"

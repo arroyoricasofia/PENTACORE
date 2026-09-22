@@ -401,20 +401,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     });
   }
 
-  onBuyAgain() {
-    if (!this.order) return;
-
-    this.confirmationService.confirm({
-      header: 'Proceed to Checkout',
-      message: `Continue to checkout again for order ${this.order.trackingId}?`,
-      icon: 'pi pi-shopping-bag',
-      acceptLabel: 'Proceed',
-      rejectLabel: 'Stay Here',
-      accept: () => {
-        void this.router.navigate(['/checkout'], { queryParams: { fromOrder: this.order!.id } });
-      },
-    });
-  }
 
   onCancelOrder(): void {
     if (!this.order) return;
@@ -519,9 +505,6 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
     return this.order?.status === CustomerOrderStatus.DELIVERED;
   }
 
-  get showBuyAgain(): boolean {
-    return this.order?.status === CustomerOrderStatus.COMPLETED;
-  }
 
   private static readonly REFUND_WINDOW_DAYS = 7;
 

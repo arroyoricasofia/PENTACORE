@@ -65,10 +65,16 @@ describe('CreateReceivingPage', () => {
     expect(component).toBeTruthy();
   });
 
+  it('should initialize minDate to start of today', () => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    expect(component.minDate.getTime()).toBe(today.getTime());
+  });
+
   it('should create transfer order on confirm when form is valid', () => {
     component.selectedWarehouse = 'warehouse-a';
     component.selectedSource = 'warehouse-b';
-    component.expectedArrival = new Date('2026-04-10');
+    component.expectedArrival = new Date(Date.now() + 86400000);
     component.orderNote = 'test note';
     component.items = [
       {
@@ -91,5 +97,36 @@ describe('CreateReceivingPage', () => {
     component.onConfirm();
 
     expect(transferCreateSpy).toHaveBeenCalled();
+  });
+
+  it('should reject expected arrival date earlier than minDate (today)', () => {
+    component.selectedWarehouse = 'warehouse-a';
+    component.selectedSource = 'warehouse-b';
+    // Set expectedArrival to yesterday
+    component.expectedArrival = new Date(Date.now() - 86400000 * 2);
+    component.items = [
+      {
+        rowId: '1',
+        variationId: 10,
+        inventoryId: 100,
+        productName: 'Product 1',
+        variant: 'Variant A',
+        sku: 'SKU-1',
+        amount: 2,
+        unit: 'Units',
+        supplyType: SupplyType.GOOD,
+        previousSupplyType: SupplyType.GOOD,
+        isDisabled: false,
+        destinationStock: { good: 0, semiDamaged: 0, damaged: 0, reserved: 0 },
+        sourceStock: { good: 10, semiDamaged: 0, damaged: 0, reserved: 0 },
+      },
+    ];
+
+    component.onConfirm();
+
+    expect(component.isArrivalInvalid).toBe(true);
+    expect(component.arrivalErrorMessage).toBe('Expected arrival date cannot be earlier than today');
+    expect(component.isFormValid).toBe(false);
+    expect(transferCreateSpy).not.toHaveBeenCalled();
   });
 });

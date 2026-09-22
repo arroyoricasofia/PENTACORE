@@ -10,7 +10,7 @@ export const CustomerOrderFactory = factory
   .define(CustomerOrder, ({ faker }) => {
     return {
       customerEmail: faker.internet.email(),
-      customerPhone: faker.phone.number(),
+      customerPhone: faker.helpers.replaceSymbols('0917#######'),
       shippingAddress: faker.location.streetAddress(),
       billingAddress: faker.location.streetAddress(),
       totalAmount: '0.00',

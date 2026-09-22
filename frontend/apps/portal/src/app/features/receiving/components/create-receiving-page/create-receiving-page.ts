@@ -126,6 +126,12 @@ export class CreateReceivingPage implements OnInit {
   orderName = '';
   orderNote = '';
 
+  readonly minDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
   expectedArrival: Date | null = null;
   showSelectFromNeededModal = false;
   showSelectFromInventoryModal = false;
@@ -376,7 +382,23 @@ export class CreateReceivingPage implements OnInit {
   }
 
   get isArrivalInvalid(): boolean {
-    return this.submitted && !this.expectedArrival;
+    if (!this.submitted) return false;
+    if (!this.expectedArrival) return true;
+    const arrival = new Date(this.expectedArrival);
+    arrival.setHours(0, 0, 0, 0);
+    return arrival < this.minDate;
+  }
+
+  get arrivalErrorMessage(): string {
+    if (!this.expectedArrival) {
+      return 'Expected arrival date is required';
+    }
+    const arrival = new Date(this.expectedArrival);
+    arrival.setHours(0, 0, 0, 0);
+    if (arrival < this.minDate) {
+      return 'Expected arrival date cannot be earlier than today';
+    }
+    return '';
   }
 
   get isItemsEmpty(): boolean {
@@ -389,10 +411,15 @@ export class CreateReceivingPage implements OnInit {
   }
 
   get isFormValid(): boolean {
+    if (!this.selectedWarehouse || !this.selectedSource || !this.expectedArrival) {
+      return false;
+    }
+    const arrival = new Date(this.expectedArrival);
+    arrival.setHours(0, 0, 0, 0);
+    if (arrival < this.minDate) {
+      return false;
+    }
     return (
-      !!this.selectedWarehouse &&
-      !!this.selectedSource &&
-      !!this.expectedArrival &&
       this.items.length > 0 &&
       this.items.every(i => i.amount > 0 && i.amount <= this.getSourceStock(i))
     );
@@ -488,9 +515,6 @@ export class CreateReceivingPage implements OnInit {
   onCancel(): void {
     this.navigateToReceiveDetails();
   }
-
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  onSave(): void {}
 
   onConfirm(): void {
     this.submitted = true;

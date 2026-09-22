@@ -192,17 +192,9 @@ export default class PurchaseRequisitionsService {
       // The supplier service updates only price/updater on existing commitments,
       // preserving status and promised quantity from other workflows.
       if (data.supplierId) {
-        const variationIds = [...new Set(data.items.map((item) => item.variationId))]
-        const variations = await Variation.query({ client: trx })
-          .whereIn('id', variationIds)
-          .select('id', 'buyingPrice')
-        const buyingPrices = new Map(
-          variations.map((variation) => [variation.id, Number(variation.buyingPrice)])
-        )
-
         for (const item of data.items) {
           const price = Number(item.price)
-          if (price > 0 && !(buyingPrices.get(item.variationId)! > 0)) {
+          if (price > 0) {
             await this.supplierStockService.upsertSupplierStockFromPo(
               item.variationId,
               data.supplierId,
@@ -370,11 +362,24 @@ export default class PurchaseRequisitionsService {
     })
 
     try {
-      await this.ensureItemsHaveBuyingPrices(
-        data.items,
-        data.supplierId ?? requisition.supplierId ?? null,
-        trx
-      )
+      const targetSupplierId =
+        data.supplierId !== undefined ? data.supplierId : (requisition.supplierId ?? null)
+      if (targetSupplierId && actor?.id) {
+        for (const item of data.items) {
+          const price = Number(item.price)
+          if (price > 0) {
+            await this.supplierStockService.upsertSupplierStockFromPo(
+              item.variationId,
+              targetSupplierId,
+              price,
+              actor.id,
+              trx
+            )
+          }
+        }
+      }
+
+      await this.ensureItemsHaveBuyingPrices(data.items, targetSupplierId, trx)
 
       requisition.totalAmount = totalAmount.toString()
       if (data.warehouseId !== undefined) {

@@ -28,7 +28,7 @@
         @if (hasTransactionDetails) {
           <p-button
             label="Transaction Details"
-            severity="secondary"
+            severity="primary"
             [rounded]="true"
             icon="pi pi-receipt"
             (click)="onViewTransactionDetails()"
@@ -42,16 +42,6 @@
             [rounded]="true"
             icon="pi pi-check"
             (click)="onConfirmReceipt()"
-          />
-        }
-
-        @if (showBuyAgain) {
-          <p-button
-            label="Buy Again"
-            severity="primary"
-            [rounded]="true"
-            icon="pi pi-shopping-bag"
-            (click)="onBuyAgain()"
           />
         }
 
