@@ -31,8 +31,8 @@
           <div class="cardTitle">Receive Request</div>
 
           <div class="formRow">
-            <span class="formLabel">Order ID:</span>
-            <span class="formValue">{{ order.name || order.id }}</span>
+            <span class="formLabel">{{ isReturnOrder ? 'Return ID:' : 'Order ID:' }}</span>
+            <span class="formValue">{{ isReturnOrder ? returnReference : (order.name || order.id) }}</span>
           </div>
 
           <div class="formRow">
@@ -112,7 +112,7 @@
                   }
                 </div>
               </div>
-            } @else {
+            } @else if (isTransferOrder) {
               <div class="detailRow">
                 <span class="detailLabel">Source Warehouse:</span>
                 <div class="field-wrap w-full">
@@ -138,6 +138,40 @@
                   }
                 </div>
               </div>
+            } @else if (isReturnOrder) {
+              <div class="detailRow">
+                <span class="detailLabel">Refund Request:</span>
+                <div class="field-wrap w-full">
+                  <span class="viewValue">Refund Request #{{ order.refundRequest?.id || order.refundRequestId || 'N/A' }}</span>
+                </div>
+              </div>
+
+              @if (order.refundRequest?.order?.trackingId || order.refundRequest?.orderId) {
+                <div class="detailRow">
+                  <span class="detailLabel">Original Order:</span>
+                  <div class="field-wrap w-full">
+                    <span class="viewValue">{{ order.refundRequest?.order?.trackingId || order.refundRequest?.orderId }}</span>
+                  </div>
+                </div>
+              }
+
+              @if (order.refundRequest?.reason) {
+                <div class="detailRow">
+                  <span class="detailLabel">Return Reason:</span>
+                  <div class="field-wrap w-full">
+                    <span class="viewValue">{{ order.refundRequest?.reason }}</span>
+                  </div>
+                </div>
+              }
+
+              @if (returnCourierInfo) {
+                <div class="detailRow">
+                  <span class="detailLabel">Courier / Tracking:</span>
+                  <div class="field-wrap w-full">
+                    <span class="viewValue">{{ returnCourierInfo }}</span>
+                  </div>
+                </div>
+              }
             }
 
             <div class="detailRow">
@@ -158,13 +192,14 @@
                     [iconDisplay]="'input'"
                     [disabled]="!canEditOrder"
                     [invalid]="isExpectedArrivalInvalid()"
+                    [minDate]="minDate"
                     styleClass="arrivalDatepicker"
                     placeholder="mm/dd/yyyy"
                     aria-label="Expected date of Arrival"
                     appendTo="body"
                   />
                   @if (isExpectedArrivalInvalid()) {
-                    <span class="error-msg">Expected arrival date is required</span>
+                    <span class="error-msg">{{ expectedArrivalErrorMessage }}</span>
                   }
                 } @else {
                   <span class="viewValue">{{ editableExpectedArrival | date: 'MM/dd/yyyy' }}</span>
@@ -190,25 +225,27 @@
               </div>
             }
 
-            <div class="detailRow">
-              <span class="detailLabel">Note:</span>
-              <div class="field-wrap w-full">
-                @if (isEditing) {
-                  <textarea
-                    pTextarea
-                    [(ngModel)]="editableNote"
-                    (ngModelChange)="checkForChanges()"
-                    rows="3"
-                    class="w-full"
-                    [disabled]="!canEditOrder"
-                    placeholder="Optional note..."
-                    aria-label="Order note"
-                  ></textarea>
-                } @else {
-                  <p class="viewValue noteText">{{ editableNote || 'No notes provided.' }}</p>
-                }
+            @if (!isReturnOrder || displayReturnNote) {
+              <div class="detailRow">
+                <span class="detailLabel">Note:</span>
+                <div class="field-wrap w-full">
+                  @if (isEditing) {
+                    <textarea
+                      pTextarea
+                      [(ngModel)]="editableNote"
+                      (ngModelChange)="checkForChanges()"
+                      rows="3"
+                      class="w-full"
+                      [disabled]="!canEditOrder"
+                      placeholder="Optional note..."
+                      aria-label="Order note"
+                    ></textarea>
+                  } @else {
+                    <p class="viewValue noteText">{{ isReturnOrder ? displayReturnNote : (editableNote || 'No notes provided.') }}</p>
+                  }
+                </div>
               </div>
-            </div>
+            }
 
             <div class="detailRow">
               <span class="detailLabel">Attachments:</span>
@@ -624,7 +661,7 @@
   <app-select-from-inventory-modal
     [visible]="showSelectFromInventoryModal"
     [warehouseId]="order.warehouseId"
-    [isTransferOrder]="!isPurchaseOrder"
+    [isTransferOrder]="isTransferOrder"
     (visibleChange)="showSelectFromInventoryModal = $event"
     (itemsSelected)="onInventoryAdded($event)"
   />

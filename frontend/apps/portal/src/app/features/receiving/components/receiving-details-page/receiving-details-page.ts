@@ -35,12 +35,13 @@ import {
   Variation,
   PermissionAction,
   DiscrepancyReport, User, FileDto,
+  RefundRequest,
 } from '@pentacore/models';
 import { finalize, forkJoin, Observable, timeout } from 'rxjs';
 import { getImageUrl } from '../../../../core/services/get-image-url';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 
-type OrderMode = 'PO' | 'TO';
+type OrderMode = 'PO' | 'TO' | 'RET';
 
 interface SelectOption {
   label: string;
@@ -66,6 +67,8 @@ interface OrderInfo {
   receivedPallets?: number | null;
   discrepancyReports?: ExtendedDiscrepancyReport[];
   purchaseRequisitionId?: string | null;
+  refundRequestId?: number | null;
+  refundRequest?: RefundRequest | null;
 }
 
 interface EditableOrderItem {
@@ -176,15 +179,19 @@ export class ReceivingDetailsPage implements OnInit {
   };
 
   get isPurchaseOrder(): boolean {
-    return this.order?.mode === 'PO';
+    return this.order?.mode === 'PO' || this.order?.type === InventoryOrderType.PURCHASE;
   }
 
   get isReturnOrder(): boolean {
-    return this.order?.type === InventoryOrderType.RETURN;
+    return this.order?.mode === 'RET' || this.order?.type === InventoryOrderType.RETURN;
   }
 
   get isTransferOrder(): boolean {
-    return this.order?.type === InventoryOrderType.TRANSFER || this.order?.mode === 'TO';
+    return (
+      (this.order?.mode === 'TO' || this.order?.type === InventoryOrderType.TRANSFER) &&
+      !this.isReturnOrder &&
+      !this.isPurchaseOrder
+    );
   }
 
   get isTransferAwaitingDispatch(): boolean {
@@ -338,13 +345,45 @@ export class ReceivingDetailsPage implements OnInit {
       });
   }
 
+  get returnReference(): string {
+    if (!this.order) return '';
+    if (this.order.name) return this.order.name;
+    if (this.order.refundRequestId) return `RET-${this.order.refundRequestId}`;
+    return this.order.id;
+  }
+
+  get returnCourierInfo(): string | null {
+    const rr = this.order?.refundRequest;
+    if (!rr) return null;
+    if (rr.returnCourier && rr.returnTrackingNumber) {
+      return `${rr.returnCourier} (${rr.returnTrackingNumber})`;
+    }
+    return rr.returnCourier || rr.returnTrackingNumber || null;
+  }
+
+  get displayReturnNote(): string {
+    if (this.order?.refundRequest?.notes) {
+      return this.order.refundRequest.notes;
+    }
+    if (this.editableNote && !this.editableNote.startsWith('Customer return for Refund Request')) {
+      return this.editableNote;
+    }
+    return '';
+  }
+
   private mapOrder(order: InventoryOrder): void {
-    const mode: OrderMode = order.type === InventoryOrderType.PURCHASE ? 'PO' : 'TO';
+    const mode: OrderMode =
+      order.type === InventoryOrderType.PURCHASE
+        ? 'PO'
+        : order.type === InventoryOrderType.TRANSFER
+          ? 'TO'
+          : 'RET';
     const source = this.getSourceLabel(order);
 
     this.order = {
       id: order.id,
       mode,
+      name: order.name,
       type: order.type as InventoryOrderType,
       source,
       warehouseId: order.warehouseId,
@@ -354,6 +393,8 @@ export class ReceivingDetailsPage implements OnInit {
       expectedPallets: order.expectedPallets,
       receivedPallets: order.receivedPallets,
       purchaseRequisitionId: order.purchaseOrder?.purchaseRequisitionId ?? null,
+      refundRequestId: order.refundRequest?.id ?? null,
+      refundRequest: order.refundRequest ?? null,
     };
 
     this.linkedDiscrepancies = (order as { discrepancyReports?: ExtendedDiscrepancyReport[] }).discrepancyReports || [];
@@ -402,6 +443,13 @@ export class ReceivingDetailsPage implements OnInit {
   private getSourceLabel(order: InventoryOrder): string {
     if (order.type === InventoryOrderType.PURCHASE) {
       return 'Purchase Order';
+    } else if (order.type === InventoryOrderType.RETURN) {
+      const customer = order.refundRequest?.customer;
+      if (customer) {
+        const fullName = `${customer.firstName || ''} ${customer.lastName || ''}`.trim();
+        return fullName || customer.email || 'Customer Return';
+      }
+      return 'Customer Return';
     }
     return (
       (order.transferOrder as TransferOrder | null)?.fromWarehouse?.name ||
@@ -461,12 +509,34 @@ export class ReceivingDetailsPage implements OnInit {
     return this.editSubmitted && this.isPurchaseOrder && !this.editableOrderName.trim();
   }
 
+  readonly minDate: Date = (() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  })();
+
   isSourceInvalid(): boolean {
     return this.editSubmitted && !this.isPurchaseOrder && !this.editableSourceWarehouseId;
   }
 
   isExpectedArrivalInvalid(): boolean {
-    return this.editSubmitted && !this.editableExpectedArrival;
+    if (!this.editSubmitted) return false;
+    if (!this.editableExpectedArrival) return true;
+    const arrival = new Date(this.editableExpectedArrival);
+    arrival.setHours(0, 0, 0, 0);
+    return arrival < this.minDate;
+  }
+
+  get expectedArrivalErrorMessage(): string {
+    if (!this.editableExpectedArrival) {
+      return 'Expected arrival date is required';
+    }
+    const arrival = new Date(this.editableExpectedArrival);
+    arrival.setHours(0, 0, 0, 0);
+    if (arrival < this.minDate) {
+      return 'Expected arrival date cannot be earlier than today';
+    }
+    return '';
   }
 
   isItemsEmpty(): boolean {

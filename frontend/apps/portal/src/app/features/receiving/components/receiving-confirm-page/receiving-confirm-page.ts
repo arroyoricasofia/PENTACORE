@@ -411,7 +411,7 @@ export class ReceivingConfirmPage implements OnInit {
       name: order.name,
       expectedPallets: order.expectedPallets,
     };
-    this.confirmation.receivedPallets = order.expectedPallets ?? null;
+    this.confirmation.receivedPallets = mode === 'RET' ? null : (order.expectedPallets ?? null);
 
     const defaultVal = order.warehouseId;
     const exists = this.warehouseOptions.some(opt => opt.value === defaultVal);
@@ -1028,7 +1028,7 @@ export class ReceivingConfirmPage implements OnInit {
       items: payloadItems,
       staff: staffIds,
       receivedAt: this.confirmation.receivedAt ? this.confirmation.receivedAt.toISOString() : undefined,
-      receivedPallets: this.confirmation.receivedPallets !== null && this.confirmation.receivedPallets !== undefined
+      receivedPallets: !this.isReturnOrder && this.confirmation.receivedPallets !== null && this.confirmation.receivedPallets !== undefined
         ? Number(this.confirmation.receivedPallets)
         : undefined,
       warehouseId: this.isReturnOrder ? this.confirmation.warehouseId || undefined : undefined,
@@ -1036,7 +1036,7 @@ export class ReceivingConfirmPage implements OnInit {
       discrepancies: this.draftDiscrepancies
         .filter(d => d.items.some(di => (di.semiDamaged || 0) + (di.damaged || 0) > 0))
         .map(d => ({
-          pallet: d.pallet !== null && d.pallet !== undefined ? Number(d.pallet) : undefined,
+          pallet: !this.isReturnOrder && d.pallet !== null && d.pallet !== undefined ? Number(d.pallet) : undefined,
           reason: d.reason,
           description: d.description?.trim() || undefined,
           warehouseSupervisorId: supervisorId || d.warehouseSupervisorId || undefined,

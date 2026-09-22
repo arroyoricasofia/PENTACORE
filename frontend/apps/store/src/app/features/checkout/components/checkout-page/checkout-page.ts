@@ -963,19 +963,7 @@ export class CheckoutPage implements OnInit {
       this.userCouponPreference.set({ mode: 'manual', couponId: id });
       this.checkoutStore.setSelectedCouponId(id);
       this.showPromoDialog.set(false);
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Coupon Applied',
-        detail: 'The selected coupon was applied to this checkout.',
-      });
-      return;
     }
-
-    this.messageService.add({
-      severity: 'warn',
-      summary: 'Coupon Unavailable',
-      detail: info?.message || 'This coupon cannot be applied to the current checkout items.',
-    });
   }
 
   onRemoveCoupon() {

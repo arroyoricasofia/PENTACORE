@@ -245,15 +245,17 @@
                           [appendTo]="'body'"
                         />
                       </div>
-                      <div class="formField">
-                        <p class="fieldLabel">Pallet Number (Optional)</p>
-                        <p-inputnumber
-                          [(ngModel)]="d.pallet"
-                          [min]="0"
-                          placeholder="e.g. 3"
-                          styleClass="w-full"
-                        />
-                      </div>
+                      @if (!isReturnOrder) {
+                        <div class="formField">
+                          <p class="fieldLabel">Pallet Number (Optional)</p>
+                          <p-inputnumber
+                            [(ngModel)]="d.pallet"
+                            [min]="0"
+                            placeholder="e.g. 3"
+                            styleClass="w-full"
+                          />
+                        </div>
+                      }
                       <div class="formField fullWidth">
                         <p class="fieldLabel">Description / Remarks</p>
                         <textarea
@@ -499,22 +501,24 @@
                 }
               </div>
             }
-            @if (order && order.expectedPallets !== null && order.expectedPallets !== undefined) {
+            @if (!isReturnOrder) {
+              @if (order && order.expectedPallets !== null && order.expectedPallets !== undefined) {
+                <div class="formField">
+                  <div class="fieldLabel">Expected Pallets: <strong style="font-size: 1.1rem; color: #1e293b;">{{ order.expectedPallets }}</strong></div>
+                </div>
+              }
               <div class="formField">
-                <div class="fieldLabel">Expected Pallets: <strong style="font-size: 1.1rem; color: #1e293b;">{{ order.expectedPallets }}</strong></div>
+                <label class="fieldLabel" for="receivedPallets">Received Pallets</label>
+                <p-inputnumber
+                  id="receivedPallets"
+                  [(ngModel)]="confirmation.receivedPallets"
+                  [showButtons]="true"
+                  [min]="0"
+                  styleClass="w-full"
+                  placeholder="Enter received pallets amount"
+                />
               </div>
             }
-            <div class="formField">
-              <label class="fieldLabel" for="receivedPallets">Received Pallets</label>
-              <p-inputnumber
-                id="receivedPallets"
-                [(ngModel)]="confirmation.receivedPallets"
-                [showButtons]="true"
-                [min]="0"
-                styleClass="w-full"
-                placeholder="Enter received pallets amount"
-              />
-            </div>
             <div class="formField">
               <label class="fieldLabel" for="receivedAt">Actual Date Received</label>
               <p-datepicker

@@ -784,6 +784,14 @@ export default class InventoryOrdersService {
       await order.load('staff')
       await order.load('attachments')
 
+      if (order.type === InventoryOrderType.RETURN) {
+        logger.info(`[getInventoryOrder] return order, loading refundRequest...`)
+        await order.load('refundRequest', (rrQuery) => {
+          rrQuery.preload('customer')
+          rrQuery.preload('order')
+        })
+      }
+
       logger.info(`[getInventoryOrder] loading discrepancyReports...`)
       await order.load('discrepancyReports', (drQuery) => {
         drQuery.preload('items', (driQuery) => {

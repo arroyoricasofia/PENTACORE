@@ -240,12 +240,17 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
     this.loadPage(this.currentPage + 1, this.fetchVersion, false);
   }
 
+  isItemAlreadyAdded(item: InventoryItem): boolean {
+    const varId = item.variationId ?? Number(item.id);
+    return this.existingVariationIds.includes(varId);
+  }
+
   resetModal(): void {
     this.searchQuery = '';
     this.activeStatus = 'all';
     this.selectedMovementType = null;
     this.selectedSupplyType = SupplyType.GOOD as string;
-    this.allItems.forEach(i => (i.selected = this.existingVariationIds.includes(i.variationId || Number(i.id))));
+    this.allItems.forEach(i => (i.selected = false));
     this.allSelected = false;
     this.updateCount();
     this.applyFilters();
@@ -278,6 +283,9 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
   }
 
   toggleItem(item: InventoryItem): void {
+    if (this.isItemAlreadyAdded(item)) {
+      return;
+    }
     item.selected = !item.selected;
     this.onItemSelect();
   }
@@ -288,11 +296,12 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
   }
 
   updateCount(): void {
-    this.selectedCount = this.allItems.filter(i => i.selected).length;
+    this.selectedCount = this.allItems.filter(i => i.selected && !this.isItemAlreadyAdded(i)).length;
   }
 
   updateSelectAll(): void {
-    this.allSelected = this.filteredItems.length > 0 && this.filteredItems.every(i => i.selected);
+    const selectable = this.filteredItems.filter(i => !this.isItemAlreadyAdded(i));
+    this.allSelected = selectable.length > 0 && selectable.every(i => i.selected);
   }
 
   onAddSelected(): void {
@@ -301,7 +310,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
       : SupplyType.GOOD;
 
     const selected = this.allItems
-      .filter(i => i.selected)
+      .filter(i => i.selected && !this.isItemAlreadyAdded(i))
       .map(i => ({
         ...i,
         variationId: Number(i.id),
@@ -513,7 +522,7 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
       status: itemStatus,
       productType,
       unit: (inv.variation?.product as { measurement?: string })?.measurement || 'pcs',
-      selected: this.existingVariationIds.includes(varId),
+      selected: false,
       supplierStock: inv.supplierStocks ?? null,
       buyingPrice: inv.variation?.buyingPrice ?? null,
     };
@@ -529,10 +538,10 @@ export class SelectFromInventoryModal implements OnChanges, OnInit, OnDestroy {
 
     for (const item of incoming) {
       const key = item.variationId ?? Number(item.id);
-      const isPreSelected = this.existingVariationIds.includes(key);
+      const isAlreadyAdded = this.existingVariationIds.includes(key);
       merged.set(key, {
         ...item,
-        selected: selectedByKey.get(key) ?? isPreSelected,
+        selected: isAlreadyAdded ? false : (selectedByKey.get(key) ?? false),
       });
     }
 

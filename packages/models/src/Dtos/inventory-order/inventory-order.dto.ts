@@ -6,6 +6,7 @@ import type { Warehouse } from '../warehouse/warehouse.dto.js'
 import {PurchaseOrder} from "../purchase-order/purchase-order.dto.js";
 import {TransferOrder} from "../transfer-order/transfer-order.dto.js";
 import {InventoryOrderItem} from "./inventory-order-item.dto.js";
+import type { RefundRequest } from "../customer-returns/refund-request.dto.js";
 
 export interface InventoryOrder {
     id: string
@@ -32,6 +33,7 @@ export interface InventoryOrder {
     items: InventoryOrderItem[] | null
     purchaseOrder: PurchaseOrder | null
     transferOrder: TransferOrder | null
+    refundRequest?: RefundRequest | null
 }
 
 

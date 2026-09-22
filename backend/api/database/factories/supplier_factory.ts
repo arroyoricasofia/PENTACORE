@@ -6,7 +6,7 @@ export const SupplierFactory = factory
     return {
       name: faker.company.name(),
       email: faker.internet.email(),
-      phoneNumber: faker.phone.number(),
+      phoneNumber: faker.helpers.replaceSymbols('0918#######'),
     }
   })
   .build()

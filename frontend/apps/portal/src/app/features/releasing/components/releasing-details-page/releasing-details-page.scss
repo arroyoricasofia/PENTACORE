@@ -36,10 +36,21 @@
 }
 
 // ── Processing Release Modal ─────────────────────────────────────────────────
-.processingReleaseModal {
+:host ::ng-deep .processingReleaseModal {
+  border-radius: 16px !important;
+  overflow: hidden !important;
+  border: none !important;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important;
+
   .p-dialog-content {
-    padding: 2rem 1.5rem !important;
-    border-radius: 12px !important;
+    padding: 2.5rem 2rem !important;
+    border-radius: 16px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    text-align: center !important;
+    background: #ffffff !important;
   }
 
   .processingReleaseContent {
@@ -48,13 +59,27 @@
     align-items: center;
     justify-content: center;
     text-align: center;
+    width: 100%;
     gap: 1.25rem;
+    margin: 0 auto;
+
+    p-progressspinner,
+    .p-progressspinner {
+      display: flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      margin: 0 auto !important;
+      width: 48px !important;
+      height: 48px !important;
+    }
 
     .processingTitle {
-      font-size: 1.15rem;
+      font-size: 1.25rem;
       font-weight: 700;
       color: #1e293b;
       margin: 0;
+      text-align: center;
+      width: 100%;
     }
 
     .processingSubtitle {
@@ -62,7 +87,9 @@
       color: #64748b;
       margin: 0;
       max-width: 18rem;
-      line-height: 1.4;
+      line-height: 1.5;
+      text-align: center;
+      width: 100%;
     }
   }
 }
