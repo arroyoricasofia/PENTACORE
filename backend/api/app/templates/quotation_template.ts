@@ -96,6 +96,7 @@ export function generateQuotationHtml(
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Quotation - ${trackingId}</title>
   <style>
     :root {
       --brand: #0b4f9e;

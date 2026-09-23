@@ -101,6 +101,7 @@ export function generatePurchaseRequisitionHtml(
     <html lang="en">
     <head>
       <meta charset="utf-8">
+      <title>Purchase Requisition - ${requisition.name || requisition.id}</title>
       <style>
         :root {
           --brand: #0b4f9e;

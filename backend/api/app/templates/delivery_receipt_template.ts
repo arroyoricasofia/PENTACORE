@@ -142,6 +142,7 @@ export function generateDeliveryReceiptHtml(
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Delivery Receipt - ${trackingId}</title>
   <style>
     :root {
       --brand: #0b4f9e;

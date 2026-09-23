@@ -108,6 +108,7 @@ export function generateReleaseFormHtml(
     <html lang="en">
     <head>
       <meta charset="utf-8">
+      <title>Release Form - ${releaseForm.releaseName || orderNumber || 'REL'}</title>
       <style>
         :root {
           --brand: #0b4f9e;

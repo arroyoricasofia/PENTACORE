@@ -91,6 +91,7 @@ export function generateSalesInvoiceHtml(order: CustomerOrder, customLogoDataUri
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Sales Invoice - ${invoiceNumber}</title>
   <style>
     @page {
       size: 11cm 15cm;
