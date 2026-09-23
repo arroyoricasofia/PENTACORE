@@ -513,6 +513,7 @@ export class CustomerOrdersService {
       // 2. Coupon logic — calculate discount based on coupon type
       let discountTotal = 0
       let couponCode: string | null = null
+      let eligibleVariationIds: number[] | null = null
       if (data.customerCouponId) {
         const customerCoupon = await CustomerCoupon.query({ client: trx })
           .where('id', data.customerCouponId)
@@ -544,6 +545,7 @@ export class CustomerOrdersService {
 
             if (hasProductRestrictions) {
               const productIds = coupon.products.map((p) => p.id)
+              const matchedIds: number[] = []
 
               for (const item of orderItemsData) {
                 const variation = variations.find((v) => v.id === item.variationId)
@@ -553,10 +555,13 @@ export class CustomerOrdersService {
 
                 if (isProductMatch) {
                   eligibleSubtotal += Number.parseFloat(item.subtotal)
+                  matchedIds.push(item.variationId)
                 }
               }
+              eligibleVariationIds = matchedIds
             } else if (hasCategoryRestrictions) {
               const categoryIds = coupon.categories.map((c) => c.id)
+              const matchedIds: number[] = []
 
               for (const item of orderItemsData) {
                 const variation = variations.find((v) => v.id === item.variationId)
@@ -566,11 +571,14 @@ export class CustomerOrdersService {
 
                 if (isCategoryMatch) {
                   eligibleSubtotal += Number.parseFloat(item.subtotal)
+                  matchedIds.push(item.variationId)
                 }
               }
+              eligibleVariationIds = matchedIds
             } else {
               // No restrictions - all items are eligible
               eligibleSubtotal = subtotal
+              eligibleVariationIds = null
             }
 
             // Validate minimum purchase amount against eligible subtotal
@@ -630,7 +638,42 @@ export class CustomerOrdersService {
           .first()
         if (userProfile && userProfile.discount > 0) {
           const profileDiscountAmount = subtotal * (userProfile.discount / 100)
-          discountTotal = Math.max(discountTotal, profileDiscountAmount)
+          if (profileDiscountAmount > discountTotal) {
+            discountTotal = profileDiscountAmount
+            eligibleVariationIds = null // profile discount applies across all items
+          }
+        }
+      }
+
+      // 2c. Distribute discountTotal across eligible order items
+      if (discountTotal > 0 && subtotal > 0) {
+        let distributedDiscount = 0
+        const eligibleItems = orderItemsData.filter((item) => {
+          return !eligibleVariationIds || eligibleVariationIds.includes(item.variationId)
+        })
+        const totalEligibleSubtotal = eligibleItems.reduce(
+          (acc, item) => acc + Number.parseFloat(item.subtotal),
+          0
+        )
+
+        if (totalEligibleSubtotal > 0) {
+          eligibleItems.forEach((item, index) => {
+            const itemSubtotalNum = Number.parseFloat(item.subtotal)
+            let itemDiscount: number
+            if (index === eligibleItems.length - 1) {
+              itemDiscount = Math.max(
+                0,
+                Number.parseFloat((discountTotal - distributedDiscount).toFixed(2))
+              )
+            } else {
+              itemDiscount = Number.parseFloat(
+                ((itemSubtotalNum / totalEligibleSubtotal) * discountTotal).toFixed(2)
+              )
+              distributedDiscount += itemDiscount
+            }
+            item.discountTotal = itemDiscount.toFixed(2)
+            item.totalAmount = Math.max(0, itemSubtotalNum - itemDiscount).toFixed(2)
+          })
         }
       }
 

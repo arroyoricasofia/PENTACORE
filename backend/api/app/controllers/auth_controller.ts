@@ -606,7 +606,7 @@ export default class AuthController {
       }
     )
 
-    await this.users.ensureCustomerProfileWithXendit(user)
+    await this.users.ensureCustomerProfile(user)
 
     await user.related('providers').updateOrCreate(
       { providerName, userId: user.id },

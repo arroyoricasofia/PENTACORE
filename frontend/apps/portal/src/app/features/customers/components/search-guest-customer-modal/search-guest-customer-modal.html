@@ -69,12 +69,8 @@
           <td>
             <span class="customer-badge guest">Guest</span>
           </td>
-          <td>
-            <p-button
-              icon="pi pi-angle-right"
-              [text]="true"
-              (click)="selectCustomer(customer); $event.stopPropagation()"
-            />
+          <td class="action-col">
+            <i class="pi pi-angle-right row-arrow"></i>
           </td>
         </tr>
       </ng-template>

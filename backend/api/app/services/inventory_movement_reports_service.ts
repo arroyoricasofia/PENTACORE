@@ -1,5 +1,3 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import puppeteer from 'puppeteer'
@@ -33,6 +31,7 @@ import {
   formatReferenceIdentifier,
   type InventoryMovementReportTemplateData,
 } from '#templates/inventory_movement_report_template'
+import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 @inject()
 export class InventoryMovementReportsService {
@@ -789,30 +788,7 @@ export class InventoryMovementReportsService {
     const companyNameSetting = await BrandSetting.findBy('key', 'company_name')
     const companyName = (companyNameSetting?.value as string) || 'Pentacore'
 
-    let logoDataUri: string | undefined
-    try {
-      const storeLogoSetting =
-        (await BrandSetting.findBy('key', 'store_logo')) ||
-        (await BrandSetting.findBy('key', 'logo')) ||
-        (await BrandSetting.findBy('key', 'portal_logo'))
-      const storeLogoVal = storeLogoSetting?.value as any
-      const logoUrl = typeof storeLogoVal === 'string' ? storeLogoVal : storeLogoVal?.url
-      if (logoUrl) {
-        const cleanPath = logoUrl.startsWith('/') ? logoUrl.slice(1) : logoUrl
-        const diskCandidates = [
-          cleanPath,
-          join(process.cwd(), cleanPath),
-          join(process.cwd(), 'public', cleanPath),
-          join(process.cwd(), '..', '..', cleanPath),
-        ]
-        const found = diskCandidates.find((c) => existsSync(c))
-        if (found) {
-          logoDataUri = `data:image/png;base64,${readFileSync(found).toString('base64')}`
-        }
-      }
-    } catch (err) {
-      logger.warn('Failed to resolve custom store logo for PDF: %O', err)
-    }
+    const logoDataUri = await resolveBrandLogoDataUri()
 
     let transactionTypeScope = 'All Movement Types'
     if (params.transactionType) {

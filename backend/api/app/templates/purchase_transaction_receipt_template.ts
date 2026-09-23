@@ -1,29 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import { PurchaseOrderType } from '@pentacore/models'
 import type PurchaseRequisition from '#models/purchase_requisition'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-US', {
@@ -85,8 +63,11 @@ function formatUserWithRole(user?: any, fallbackName?: string, fallbackRole?: st
   return name || role || 'N/A'
 }
 
-export function generatePurchaseTransactionReceiptHtml(requisition: PurchaseRequisition): string {
-  const logoDataUri = getLogoDataUri()
+export function generatePurchaseTransactionReceiptHtml(
+  requisition: PurchaseRequisition,
+  customLogoDataUri?: string
+): string {
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
   const purchaseOrder = requisition.purchaseOrder
   const inventoryOrder = purchaseOrder?.inventoryOrder
 

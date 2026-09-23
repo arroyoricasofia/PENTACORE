@@ -1,7 +1,7 @@
-<p-toast />
 <p-dialog
   [(visible)]="visible"
   (onHide)="close()"
+  (onShow)="onDialogShow()"
   [modal]="true"
   [closable]="true"
   [draggable]="false"
@@ -46,7 +46,11 @@
       <div class="modalSearch">
         <p-inputgroup styleClass="p-inputtext-sm">
           <p-inputgroup-addon>
-            <p-button icon="pi pi-search" variant="text" />
+            @if (loading) {
+              <i class="pi pi-spin pi-spinner text-primary-500"></i>
+            } @else {
+              <i class="pi pi-search text-slate-400"></i>
+            }
           </p-inputgroup-addon>
           <input
             #searchInput
@@ -60,7 +64,7 @@
       </div>
 
       <div class="tableWrapper mt-3">
-        <table class="inventoryTable">
+        <table class="inventoryTable" [class.is-searching]="loading && searchResults.length > 0">
           <thead>
             <tr class="tableHeader">
               <th class="colProduct">Product</th>
@@ -69,13 +73,21 @@
             </tr>
           </thead>
           <tbody>
-            @if (loading) {
-              <tr>
-                <td colspan="3" class="emptyState">
-                  <i class="pi pi-spin pi-spinner" style="font-size: 2rem"></i>
-                  <p>Searching items...</p>
-                </td>
-              </tr>
+            @if (loading && searchResults.length === 0) {
+              @for (_ of [1, 2, 3, 4, 5]; track $index) {
+                <tr class="tableRow skeletonRow">
+                  <td class="colProduct">
+                    <p-skeleton width="65%" height="1.1rem" styleClass="mb-1" />
+                    <p-skeleton width="35%" height="0.8rem" />
+                  </td>
+                  <td class="colPrice">
+                    <p-skeleton width="50%" height="1rem" />
+                  </td>
+                  <td class="colStock">
+                    <p-skeleton width="45%" height="1rem" />
+                  </td>
+                </tr>
+              }
             } @else if (searchResults.length === 0) {
               <tr>
                 <td colspan="3" class="emptyState">
@@ -87,7 +99,7 @@
                 </td>
               </tr>
             } @else {
-              @for (inv of searchResults; track $index) {
+              @for (inv of searchResults; track inv.id ?? $index) {
                 <tr
                   class="tableRow"
                   (click)="selectResult(inv)"

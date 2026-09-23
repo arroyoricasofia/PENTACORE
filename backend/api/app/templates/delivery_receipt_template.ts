@@ -1,28 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
-import { DateTime } from 'luxon'
 import type ReleaseForm from '#models/release_form'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { DateTime } from 'luxon'
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function getUserRole(user?: any): string {
   if (!user) return ''
@@ -44,7 +22,8 @@ export function generateDeliveryReceiptHtml(
   checkByName?: string,
   salesManagerName?: string,
   preparedByRole?: string,
-  checkByRole?: string
+  checkByRole?: string,
+  customLogoDataUri?: string
 ): string {
   const preparedBy =
     preparedByName?.trim().toUpperCase() ||
@@ -61,7 +40,7 @@ export function generateDeliveryReceiptHtml(
   const checkRole =
     checkByRole?.trim().toUpperCase() || getUserRole(release.checker).trim().toUpperCase()
   const salesManager = salesManagerName?.trim().toUpperCase() || 'ONLINE ORDER'
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
 
   const order = release.customerOrder
   const invOrder = release.inventoryOrder
@@ -115,6 +94,7 @@ export function generateDeliveryReceiptHtml(
       const orderedQty = orderItem?.quantity || orderItem?.expectedAmount || 1
       const orderDiscountTotal = Number.parseFloat(orderItem?.discountTotal || '0')
       const discountPerUnit = orderedQty > 0 ? orderDiscountTotal / orderedQty : 0
+      const discountedUnitPrice = unitPrice - discountPerUnit
 
       const rawLineSubtotal = qty * unitPrice
       const lineDiscount = discountPerUnit * qty
@@ -132,7 +112,7 @@ export function generateDeliveryReceiptHtml(
         <td>${name}</td>
         <td class="cell-right">${fmt(unitPrice)}</td>
         <td class="cell-right">${lineDiscount > 0 ? fmt(discountPerUnit) : ''}</td>
-        <td class="cell-right">${fmt(lineTotal)}</td>
+        <td class="cell-right">${lineDiscount > 0 ? fmt(discountedUnitPrice) : fmt(unitPrice)}</td>
         <td class="cell-right">${fmt(lineTotal)}</td>
       </tr>`
     })
@@ -162,6 +142,7 @@ export function generateDeliveryReceiptHtml(
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Delivery Receipt - ${trackingId}</title>
   <style>
     :root {
       --brand: #0b4f9e;

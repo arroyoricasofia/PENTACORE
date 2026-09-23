@@ -14,6 +14,7 @@ describe('PortalLayout', () => {
   beforeEach(async () => {
     const mockAuthService = {
       user: signal(null),
+      currentUser: signal(null),
       logout: () => of(void 0),
       hasPermission: () => true,
       hasRole: () => signal(true),

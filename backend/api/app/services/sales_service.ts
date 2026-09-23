@@ -15,7 +15,6 @@ import PipelineRun from '#models/pipeline_run'
 import cache from '@adonisjs/cache/services/main'
 import app from '@adonisjs/core/services/app'
 import { mkdir, writeFile } from 'node:fs/promises'
-import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import puppeteer from 'puppeteer'
 import BrandSetting from '#models/brand_setting'
@@ -23,6 +22,7 @@ import {
   generateSalesReportHtml,
   type SalesReportTemplateData,
 } from '#templates/sales_report_template'
+import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 export class SalesService {
   private readonly excludedStatuses = [
@@ -1826,30 +1826,7 @@ export class SalesService {
     const companyNameSetting = await BrandSetting.findBy('key', 'company_name')
     const companyName = (companyNameSetting?.value as string) || 'Pentacore Trading & Supply Corp.'
 
-    let logoDataUri: string | undefined
-    try {
-      const storeLogoSetting =
-        (await BrandSetting.findBy('key', 'store_logo')) ||
-        (await BrandSetting.findBy('key', 'logo')) ||
-        (await BrandSetting.findBy('key', 'portal_logo'))
-      const storeLogoVal = storeLogoSetting?.value as any
-      const logoUrl = typeof storeLogoVal === 'string' ? storeLogoVal : storeLogoVal?.url
-      if (logoUrl) {
-        const cleanPath = logoUrl.startsWith('/') ? logoUrl.slice(1) : logoUrl
-        const diskCandidates = [
-          cleanPath,
-          path.join(process.cwd(), cleanPath),
-          path.join(process.cwd(), 'public', cleanPath),
-          path.join(process.cwd(), '..', '..', cleanPath),
-        ]
-        const found = diskCandidates.find((c) => existsSync(c))
-        if (found) {
-          logoDataUri = `data:image/png;base64,${readFileSync(found).toString('base64')}`
-        }
-      }
-    } catch (err) {
-      logger.warn('Failed to resolve custom brand logo for Sales PDF: %O', err)
-    }
+    const logoDataUri = await resolveBrandLogoDataUri()
 
     const templateData: SalesReportTemplateData = {
       companyName,

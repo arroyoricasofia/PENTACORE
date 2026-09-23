@@ -1,28 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type CustomerOrder from '#models/customer_order'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function escapeHtml(value: string): string {
   return value
@@ -46,10 +24,10 @@ function formatAmount(value: number): string {
   })
 }
 
-export function generateSalesInvoiceHtml(order: CustomerOrder): string {
+export function generateSalesInvoiceHtml(order: CustomerOrder, customLogoDataUri?: string): string {
   const customer = order.customer
   const profile = customer?.customerProfile
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
 
   const invoiceNumber =
     (order as any).invoiceNumber ||
@@ -113,6 +91,7 @@ export function generateSalesInvoiceHtml(order: CustomerOrder): string {
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <title>Sales Invoice - ${invoiceNumber}</title>
   <style>
     @page {
       size: 11cm 15cm;

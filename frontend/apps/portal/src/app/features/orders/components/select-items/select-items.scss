@@ -135,6 +135,15 @@
   width: 100%;
   border-collapse: collapse;
 
+  tbody {
+    transition: opacity 0.2s ease;
+  }
+
+  &.is-searching tbody {
+    opacity: 0.55;
+    pointer-events: none;
+  }
+
   .tableHeader {
     background-color: #dbeafe;
     position: sticky;
@@ -173,6 +182,15 @@
     &:focus {
       background: #eff6ff;
       outline: none;
+    }
+
+    &.skeletonRow {
+      cursor: default;
+      pointer-events: none;
+
+      &:hover {
+        background: transparent;
+      }
     }
 
     td {

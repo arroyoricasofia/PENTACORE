@@ -5,6 +5,7 @@ import { FileResourceType, FileType } from '@pentacore/models'
 import { FilesService } from '#services/files_service'
 import { generateReleaseFormHtml } from '#templates/release_form_template'
 import { generateDeliveryReceiptHtml } from '#templates/delivery_receipt_template'
+import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 import drive from '@adonisjs/drive/services/main'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -108,7 +109,8 @@ export class ReleasingPdfService {
   }
 
   private async generateReleaseFormBuffer(releaseForm: ReleaseForm): Promise<Buffer> {
-    const htmlContent = generateReleaseFormHtml(releaseForm)
+    const logoDataUri = await resolveBrandLogoDataUri()
+    const htmlContent = generateReleaseFormHtml(releaseForm, logoDataUri)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
@@ -287,11 +289,15 @@ export class ReleasingPdfService {
       // Ignore if audit log lookup fails, falls back to ONLINE ORDER
     }
 
+    const logoDataUri = await resolveBrandLogoDataUri()
     const htmlContent = generateDeliveryReceiptHtml(
       releaseForm,
       preparedByName,
       checkByName,
-      salesManagerName
+      salesManagerName,
+      undefined,
+      undefined,
+      logoDataUri
     )
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {

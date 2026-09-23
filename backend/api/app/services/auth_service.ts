@@ -14,7 +14,6 @@ import { Exception } from '@adonisjs/core/exceptions'
 import { EmailQueueService } from '#services/email_queue_service'
 import env from '#start/env'
 import string from '@adonisjs/core/helpers/string'
-import { PaymentsService } from '#services/payments_service'
 import { inject } from '@adonisjs/core'
 import cache from '@adonisjs/cache/services/main'
 import AuditService from '#services/audit_service'
@@ -27,33 +26,15 @@ import { normalize } from '@pentacore/utils'
 export class AuthService {
   private emailQueue = new EmailQueueService()
 
-  constructor(
-    protected payments: PaymentsService,
-    protected audit: AuditService
-  ) {}
+  constructor(protected audit: AuditService) {}
 
-  async ensureCustomerProfileWithXendit(user: User) {
-    const profile = await CustomerProfile.firstOrCreate(
+  async ensureCustomerProfile(user: User): Promise<CustomerProfile> {
+    return CustomerProfile.firstOrCreate(
       { userId: user.id },
       {
         userId: user.id,
       }
     )
-
-    if (profile.xenditCustomerId) {
-      return profile
-    }
-
-    logger.info('Customer profile missing Xendit ID; creating customer in Xendit', {
-      userId: user.id,
-      email: user.email,
-    })
-
-    const xenditCustomer = await this.payments.createCustomer(user)
-    profile.xenditCustomerId = xenditCustomer.id
-    await profile.save()
-
-    return profile
   }
 
   static async getAccessContext(userId: string, userType: UserType): Promise<AccessContext> {
@@ -122,13 +103,18 @@ export class AuthService {
       .select('id', 'warehouse_scope')
       .firstOrFail()
 
+    const isGlobalRole =
+      highestRank >= 90 ||
+      permissionSet.has('*') ||
+      roles.some((r) => r.toLowerCase() === 'administrator' || r.toLowerCase() === 'owner')
+
     let warehouseRows: Array<{
       id: string
       name: string
       is_default?: boolean
       expires_at?: Date | string | null
     }>
-    if (user.warehouseScope === 'all') {
+    if (user.warehouseScope === 'all' || (isGlobalRole && user.warehouseScope !== 'specific')) {
       warehouseRows = await db
         .from('warehouses')
         .where('is_active', true)
@@ -202,8 +188,6 @@ export class AuthService {
 
       await existingUser.save()
 
-      await this.ensureCustomerProfileWithXendit(existingUser)
-
       logger.info('Guest customer successfully claimed and upgraded to customer', {
         userId: existingUser.id,
       })
@@ -231,8 +215,6 @@ export class AuthService {
     })
 
     await registerUser.save()
-
-    await this.ensureCustomerProfileWithXendit(registerUser)
 
     logger.info('user successfully created')
 

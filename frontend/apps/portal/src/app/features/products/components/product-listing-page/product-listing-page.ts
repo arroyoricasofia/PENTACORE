@@ -29,7 +29,8 @@ import { AuthService } from '../../../../core/services/auth-service';
 import { SelectModule } from 'primeng/select';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { VariationApiService } from '../../services/variation-api';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 interface PriceEdit {
   price: number | null;
@@ -335,7 +336,14 @@ export class ProductListingPage implements OnInit {
 
   onFileSelected(event: Event): void {
     const product = this.store.productInfo();
-    if (product && (product.images?.length ?? 0) >= 8) return;
+    if (product && (product.images?.length ?? 0) >= 8) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Limit Reached',
+        detail: 'A product can have a maximum of 8 images.',
+      });
+      return;
+    }
 
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
@@ -343,22 +351,21 @@ export class ProductListingPage implements OnInit {
     const file = input.files[0];
 
     // Validate file type and size
-    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
-    if (!allowedTypes.includes(file.type)) {
+    if (!isImageFile(file)) {
       this.messageService.add({
         severity: 'error',
         summary: 'Invalid File',
-        detail: 'Please select a valid image file (JPG, PNG).',
+        detail: 'Please select a valid image file (JPG, PNG, WebP).',
       });
       return;
     }
 
-    if (file.size > 4 * 1024 * 1024) {
-      // 4MB
+    if (file.size > 15 * 1024 * 1024) {
+      // 15MB
       this.messageService.add({
         severity: 'error',
         summary: 'File Too Large',
-        detail: 'Image size should not exceed 4MB.',
+        detail: 'Image size should not exceed 15MB.',
       });
       return;
     }
@@ -380,10 +387,26 @@ export class ProductListingPage implements OnInit {
       error: (err: unknown) => {
         console.error('Failed to upload image', err);
         this.imageUploading = false;
+        const errObj = err as {
+          error?: {
+            message?: string;
+            errors?: { message?: string }[] | string;
+          };
+        };
+        const errorMessage =
+          errObj?.error?.message ||
+          (Array.isArray(errObj?.error?.errors)
+            ? errObj.error.errors[0]?.message
+            : typeof errObj?.error?.errors === 'string'
+              ? errObj.error.errors
+              : null) ||
+          (err instanceof Error ? err.message : null) ||
+          'Failed to upload product image.';
+
         this.messageService.add({
           severity: 'error',
           summary: 'Upload Failed',
-          detail: (err instanceof Error ? err.message : null) || 'Failed to upload product image.',
+          detail: errorMessage,
         });
         this.fileInput.nativeElement.value = '';
         this.cdr.markForCheck();

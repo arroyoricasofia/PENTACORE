@@ -13,7 +13,6 @@ import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { SelectModule } from 'primeng/select';
 import { DatePickerModule } from 'primeng/datepicker';
 import { TableModule } from 'primeng/table';
-import { ConfirmDialogModule } from 'primeng/confirmdialog';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { finalize } from 'rxjs/operators';
@@ -48,7 +47,6 @@ import { AddressApiService } from '../../../../shared/services/address-api';
 import { GuestCustomerCreateRequest, QuotationCreateRequest } from '@pentacore/validators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
-import { ToastModule } from 'primeng/toast';
 
 interface SocialFormValue {
   platform: string;
@@ -81,8 +79,6 @@ interface QuotationItem {
     SelectModule,
     DatePickerModule,
     TableModule,
-    ConfirmDialogModule,
-    ToastModule,
     CheckboxModule,
     TooltipModule,
     CreateCustomer,
@@ -826,6 +822,12 @@ export class CreateQuotationPage implements OnInit {
         customPrice:
           item.unitPrice !== null && item.unitPrice !== undefined
             ? Number(item.unitPrice)
+            : undefined,
+        discountPrice:
+          item.discountPrice !== null &&
+          item.discountPrice !== undefined &&
+          Number(item.discountPrice) > 0
+            ? Number(item.discountPrice)
             : undefined,
       })),
     };
