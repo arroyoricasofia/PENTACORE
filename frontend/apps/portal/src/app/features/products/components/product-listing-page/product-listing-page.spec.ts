@@ -11,7 +11,7 @@ import { ReturnPolicyApiService } from '../../../categories/services/return-poli
 import { ProductApiService } from '../../services/product-api';
 import { VariationApiService } from '../../services/variation-api';
 import { ProductImageApiService } from '../../services/product-image-api';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 
 describe('ProductListingPage', () => {
   let component: ProductListingPage;
@@ -42,6 +42,7 @@ describe('ProductListingPage', () => {
         { provide: VariationApiService, useValue: {} },
         { provide: ProductImageApiService, useValue: {} },
         ConfirmationService,
+        MessageService,
       ],
     }).compileComponents();
 

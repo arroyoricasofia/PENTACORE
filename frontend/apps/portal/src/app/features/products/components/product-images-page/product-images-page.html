@@ -6,7 +6,7 @@
         type="file"
         #fileInput
         (change)="onFileSelected($event)"
-        accept="image/*"
+        accept="image/*,.jpg,.jpeg,.png,.webp"
         style="display: none"
       />
       @if (authService.hasPermission(PermissionAction.PRODUCT_UPDATE)) {

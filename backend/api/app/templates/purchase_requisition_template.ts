@@ -1,29 +1,7 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type PurchaseRequisition from '#models/purchase_requisition'
 import type User from '#models/user'
 import { DateTime } from 'luxon'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function fmt(n: number): string {
   return n.toLocaleString('en-US', {
@@ -77,9 +55,10 @@ function formatUserWithRole(user?: any, fallbackName?: string, fallbackRole?: st
 
 export function generatePurchaseRequisitionHtml(
   requisition: PurchaseRequisition,
-  downloader?: User
+  downloader?: User,
+  customLogoDataUri?: string
 ): string {
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
 
   const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
 

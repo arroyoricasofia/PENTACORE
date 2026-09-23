@@ -32,7 +32,8 @@ export const QuotationCreateRequestSchema = z.object({
     variationId: z.coerce.number().positive(),
     quantity: z.coerce.number().positive(),
     supply: z.enum(SupplyType).optional().default(SupplyType.GOOD),
-    customPrice: z.coerce.number().min(0).optional()
+    customPrice: z.coerce.number().min(0).optional(),
+    discountPrice: z.coerce.number().min(0).optional(),
   })).min(1),
 })
 

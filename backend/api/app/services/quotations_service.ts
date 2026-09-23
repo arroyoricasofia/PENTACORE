@@ -43,6 +43,7 @@ import { buffer as streamToBuffer } from 'node:stream/consumers'
 import { generateQuotationHtml } from '#templates/quotation_template'
 import { generateDeliveryReceiptHtml } from '#templates/delivery_receipt_template'
 import ReleaseForm from '#models/release_form'
+import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 @inject()
 export class QuotationsService {
@@ -86,32 +87,67 @@ export class QuotationsService {
       }
 
       let subtotal = 0
+      let totalItemDiscounts = 0
       const orderItemsData = request.items.map((item) => {
         const variation = variations.find((v) => v.id === item.variationId)
         if (!variation) throw new Error(`Variation ${item.variationId} not found`)
 
         const customerDiscount = customerDiscountsMap.get(item.variationId) ?? null
-        const price =
-          item.customPrice ??
-          this.resolveVariationUnitPrice(variation, request.warehouseId, customerDiscount)
+        const standardPrice = this.resolveVariationUnitPrice(variation, request.warehouseId, null)
 
-        const itemSubtotal = price * item.quantity
+        let baseUnitPrice: number
+        let discountPerUnit = 0
+
+        if (item.customPrice !== undefined && item.customPrice !== null) {
+          baseUnitPrice = Number(item.customPrice)
+          if (
+            item.discountPrice !== undefined &&
+            item.discountPrice !== null &&
+            item.discountPrice > 0
+          ) {
+            discountPerUnit = Number(item.discountPrice)
+          }
+        } else if (
+          customerDiscount &&
+          (customerDiscount.status === CustomerProductDiscountStatus.APPROVED ||
+            customerDiscount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+          customerDiscount.price !== null &&
+          customerDiscount.price !== undefined
+        ) {
+          const discountedPrice = Number(customerDiscount.price)
+          baseUnitPrice = standardPrice
+          discountPerUnit = Math.max(0, standardPrice - discountedPrice)
+        } else {
+          baseUnitPrice = standardPrice
+          if (
+            item.discountPrice !== undefined &&
+            item.discountPrice !== null &&
+            item.discountPrice > 0
+          ) {
+            discountPerUnit = Number(item.discountPrice)
+          }
+        }
+
+        const itemSubtotal = baseUnitPrice * item.quantity
+        const itemDiscountTotal = discountPerUnit * item.quantity
+        const itemTotalAmount = Math.max(0, itemSubtotal - itemDiscountTotal)
 
         subtotal += itemSubtotal
+        totalItemDiscounts += itemDiscountTotal
 
         return {
           variationId: item.variationId,
           quantity: item.quantity,
-          unitPrice: price.toFixed(2),
+          unitPrice: baseUnitPrice.toFixed(2),
           subtotal: itemSubtotal.toFixed(2),
-          discountTotal: '0.00',
-          totalAmount: itemSubtotal.toFixed(2),
+          discountTotal: itemDiscountTotal.toFixed(2),
+          totalAmount: itemTotalAmount.toFixed(2),
           supply: item.supply,
           releasedQuantity: 0,
         }
       })
 
-      let discountTotal = 0
+      let couponDiscount = 0
       let couponCode: string | null = null
       let customerCouponId: number | null = null
 
@@ -130,20 +166,20 @@ export class QuotationsService {
             const rawPercentage = Number.parseFloat(coupon.percentageCoupon.percentage) || 0
             const percentage =
               rawPercentage > 0 && rawPercentage <= 1 ? rawPercentage * 100 : rawPercentage
-            discountTotal = subtotal * (percentage / 100)
+            couponDiscount = subtotal * (percentage / 100)
           } else if (coupon.couponType === CouponType.VALUE && coupon.valueCoupon) {
-            discountTotal = Number.parseFloat(coupon.valueCoupon.value) || 0
+            couponDiscount = Number.parseFloat(coupon.valueCoupon.value) || 0
           }
 
           if (coupon.maximumDiscount) {
             const maxDiscount = Number.parseFloat(coupon.maximumDiscount)
-            if (discountTotal > maxDiscount) {
-              discountTotal = maxDiscount
+            if (couponDiscount > maxDiscount) {
+              couponDiscount = maxDiscount
             }
           }
 
-          if (discountTotal > subtotal) {
-            discountTotal = subtotal
+          if (couponDiscount > subtotal) {
+            couponDiscount = subtotal
           }
         } else {
           logger.warn('Subtotal does not meet minimum purchase for coupon', {
@@ -159,12 +195,38 @@ export class QuotationsService {
             couponId: coupon.id,
             isActive: false,
             expiresAt: DateTime.now(),
-            discountAmount: discountTotal.toFixed(2),
+            discountAmount: couponDiscount.toFixed(2),
           },
           { client: trx }
         )
 
         customerCouponId = customerCoupon.id
+      }
+
+      let discountTotal = totalItemDiscounts + couponDiscount
+
+      // If additional coupon discount exists, distribute it across items
+      if (couponDiscount > 0 && subtotal > 0) {
+        let distributedCoupon = 0
+        orderItemsData.forEach((item, index) => {
+          const itemSubtotalNum = Number.parseFloat(item.subtotal)
+          let addlDiscount: number
+          if (index === orderItemsData.length - 1) {
+            addlDiscount = Math.max(
+              0,
+              Number.parseFloat((couponDiscount - distributedCoupon).toFixed(2))
+            )
+          } else {
+            addlDiscount = Number.parseFloat(
+              ((itemSubtotalNum / subtotal) * couponDiscount).toFixed(2)
+            )
+            distributedCoupon += addlDiscount
+          }
+          const prevDiscount = Number.parseFloat(item.discountTotal)
+          const newDiscount = prevDiscount + addlDiscount
+          item.discountTotal = newDiscount.toFixed(2)
+          item.totalAmount = Math.max(0, itemSubtotalNum - newDiscount).toFixed(2)
+        })
       }
 
       let shippingCityCode: string | null = request.cityMunicipalityCode || request.cityCode || null
@@ -436,7 +498,8 @@ export class QuotationsService {
   private async generateQuotationBuffer(order: CustomerOrder): Promise<Buffer> {
     const salesManagerName = await this.resolveSalesManagerName(order)
     const isNewCustomer = await this.resolveIsNewCustomer(order)
-    const htmlContent = generateQuotationHtml(order, salesManagerName, isNewCustomer)
+    const logoDataUri = await resolveBrandLogoDataUri()
+    const htmlContent = generateQuotationHtml(order, salesManagerName, isNewCustomer, logoDataUri)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
@@ -522,11 +585,15 @@ export class QuotationsService {
       // Ignore if audit log lookup fails, falls back to ONLINE ORDER
     }
 
+    const logoDataUri = await resolveBrandLogoDataUri()
     const htmlContent = generateDeliveryReceiptHtml(
       release,
       preparedByName,
       checkByName,
-      salesManagerName
+      salesManagerName,
+      undefined,
+      undefined,
+      logoDataUri
     )
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {

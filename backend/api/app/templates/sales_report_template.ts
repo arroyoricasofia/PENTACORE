@@ -1,32 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { DateTime } from 'luxon'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const candidates = [
-    join(process.cwd(), 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-    join(process.cwd(), 'uploads/brand/pentacore-icon-blue-3x.png'),
-    join(process.cwd(), '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-    join(process.cwd(), '..', '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-    join(process.cwd(), '..', '..', '..', 'frontend/apps/store/public/pentacore-icon-blue-3x.png'),
-    join(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
-    join(process.cwd(), 'frontend/apps/portal/public/pentacore-icon-white-3x.png'),
-    join(process.cwd(), 'uploads/brand/pentacore-icon-white-3x.png'),
-    join(process.cwd(), '..', 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
-    join(process.cwd(), '..', '..', 'frontend/apps/portal/public/pentacore-icon-white-hq.png'),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 export interface SalesReportLedgerItem {
   sku: string
@@ -104,7 +77,7 @@ function formatPct(pct: number | null): string {
 }
 
 export function generateSalesReportHtml(data: SalesReportTemplateData): string {
-  const logoDataUri = data.logoDataUri || getLogoDataUri()
+  const logoDataUri = data.logoDataUri || getDefaultBrandLogoDataUri()
   const generatedDateTime = DateTime.fromISO(data.generatedAtIso)
   const formattedGeneratedAt = generatedDateTime.isValid
     ? generatedDateTime.toFormat('LLL dd, yyyy hh:mm a')

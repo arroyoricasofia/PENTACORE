@@ -9,6 +9,7 @@ import {
   signal,
   ElementRef,
   ViewChild,
+  DestroyRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,13 +20,14 @@ import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { SelectModule } from 'primeng/select';
 import { MessageService } from 'primeng/api';
-import { ToastModule } from 'primeng/toast';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { Inventory, SupplyType, InventoryReportTime, Variation } from '@pentacore/models';
-import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
+import { Subject, debounceTime, switchMap, catchError, of } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { TableModule } from 'primeng/table';
+import { SkeletonModule } from 'primeng/skeleton';
 
 export interface SelectedItem {
   variationId: number;
@@ -49,49 +51,28 @@ export interface SelectedItem {
     InputGroupModule,
     InputGroupAddonModule,
     SelectModule,
-    ToastModule,
     IconFieldModule,
     InputIconModule,
     TableModule,
+    SkeletonModule,
   ],
-  providers: [MessageService],
   templateUrl: './select-items.html',
   styleUrl: './select-items.scss',
 })
 export class SelectItems implements OnInit {
   private inventoryApi = inject(InventoryApiService);
   private cdr = inject(ChangeDetectorRef);
+  private destroyRef = inject(DestroyRef);
+  private messageService = inject(MessageService);
 
   @ViewChild('searchInput') searchInputRef!: ElementRef<HTMLInputElement>;
 
-  ngOnInit(): void {
-    this.searchSubject.pipe(debounceTime(300), distinctUntilChanged()).subscribe(query => {
-      this.loadInventory(query);
-    });
-  }
-
   @Input() warehouseId: string | null = null;
   @Input() customerDiscountsMap = new Map<number, number>();
-  private _visible = false;
-
-  @Input()
-  get visible() {
-    return this._visible;
-  }
-  set visible(val: boolean) {
-    this._visible = val;
-    if (val) {
-      this.loadInventory();
-    } else {
-      this.reset();
-    }
-  }
-
+  @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   /** Emits the full batch of staged items when the user confirms the session. */
   @Output() itemsAdded = new EventEmitter<SelectedItem[]>();
-
-  private messageService = inject(MessageService);
 
   searchQuery = '';
   private searchSubject = new Subject<string>();
@@ -110,6 +91,50 @@ export class SelectItems implements OnInit {
   /** Items accumulated in the current selection session. */
   readonly stagedItems = signal<SelectedItem[]>([]);
 
+  ngOnInit(): void {
+    this.searchSubject
+      .pipe(
+        debounceTime(300),
+        switchMap(query => {
+          this.loading = true;
+          this.cdr.markForCheck();
+          return this.inventoryApi
+            .getAll(this.warehouseId, {
+              query: query.trim() || undefined,
+              page: 1,
+              page_size: 50,
+              time: InventoryReportTime.END_OF_DAY,
+              include_all: false,
+            })
+            .pipe(
+              catchError(err => {
+                console.error('[SelectItems] Failed to load inventory:', err);
+                return of({ data: [] });
+              })
+            );
+        }),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(res => {
+        this.searchResults = res.data ?? [];
+        this.loading = false;
+        this.hasSearched = true;
+        this.cdr.markForCheck();
+      });
+  }
+
+  onDialogShow(): void {
+    this.searchQuery = '';
+    this.searchResults = [];
+    this.hasSearched = false;
+    this.selectedInventory = null;
+    this.selectedSupply = null;
+    this.quantity = null;
+    this.price = null;
+    this.total = 0;
+    this.loadInventory('');
+  }
+
   onSearch(event: Event) {
     const target = event.target as HTMLInputElement;
     this.searchQuery = target.value;
@@ -117,32 +142,8 @@ export class SelectItems implements OnInit {
   }
 
   loadInventory(query = '') {
-    this.loading = true;
-    this.inventoryApi
-      .getAll(this.warehouseId, {
-        query,
-        page: 1,
-        page_size: 50,
-        time: InventoryReportTime.END_OF_DAY,
-        include_all: false,
-      })
-      .subscribe({
-        next: res => {
-          setTimeout(() => {
-            this.searchResults = res.data;
-            this.loading = false;
-            this.hasSearched = true;
-            this.cdr.markForCheck();
-          });
-        },
-        error: () => {
-          setTimeout(() => {
-            this.loading = false;
-            this.hasSearched = true;
-            this.cdr.markForCheck();
-          });
-        },
-      });
+    this.searchQuery = query;
+    this.searchSubject.next(query);
   }
 
   selectResult(inventory: Inventory) {

@@ -1079,15 +1079,17 @@
   styleClass="processingReleaseModal"
   appendTo="body"
 >
-  <div class="processingReleaseContent">
-    <p-progressSpinner
-      [style]="{ width: '48px', height: '48px' }"
-      strokeWidth="4"
-      fill="transparent"
-      animationDuration=".8s"
-    />
-    <h3 class="processingTitle">Processing Release</h3>
-    <p class="processingSubtitle">
+  <div class="processingReleaseContent flex flex-col items-center justify-center text-center w-full">
+    <div class="flex items-center justify-center w-full">
+      <p-progressSpinner
+        [style]="{ width: '48px', height: '48px' }"
+        strokeWidth="4"
+        fill="transparent"
+        animationDuration=".8s"
+      />
+    </div>
+    <h3 class="processingTitle text-center w-full">Processing Release</h3>
+    <p class="processingSubtitle text-center w-full">
       Updating inventory records and generating release documentation...
     </p>
   </div>

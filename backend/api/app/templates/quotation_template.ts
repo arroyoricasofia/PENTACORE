@@ -1,28 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { DateTime } from 'luxon'
 import type CustomerOrder from '#models/customer_order'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function escapeHtml(value: string): string {
   return value
@@ -36,11 +14,12 @@ function escapeHtml(value: string): string {
 export function generateQuotationHtml(
   order: CustomerOrder,
   salesManagerName?: string,
-  isNewCustomer?: boolean
+  isNewCustomer?: boolean,
+  customLogoDataUri?: string
 ): string {
   const customer = order.customer
   const profile = customer?.customerProfile
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
 
   const companyName = profile?.companyName?.toUpperCase() || ''
   const clientName = customer
@@ -77,6 +56,8 @@ export function generateQuotationHtml(
       const qty = item.quantity || 0
       const unitPrice = Number.parseFloat((item as any).unitPrice || '0')
       const discountItem = Number.parseFloat((item as any).discountTotal || '0')
+      const discountPerUnit = qty > 0 ? discountItem / qty : 0
+      const discountedUnitPrice = unitPrice - discountPerUnit
       const lineTotal = Number.parseFloat((item as any).totalAmount || '0')
       const rowClass = idx % 2 === 1 ? ' class="row-alt"' : ''
 
@@ -86,8 +67,8 @@ export function generateQuotationHtml(
         <td class="cell-center">${measurement}</td>
         <td>${name}</td>
         <td class="cell-right">${fmt(unitPrice)}</td>
-        <td class="cell-center"></td>
-        <td class="cell-right">${discountItem > 0 ? fmt(discountItem) : '-'}</td>
+        <td class="cell-right">${discountItem > 0 ? fmt(discountPerUnit) : ''}</td>
+        <td class="cell-right">${discountItem > 0 ? fmt(discountedUnitPrice) : fmt(unitPrice)}</td>
         <td class="cell-right">${fmt(lineTotal)}</td>
       </tr>`
     })

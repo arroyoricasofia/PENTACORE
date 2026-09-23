@@ -9,6 +9,7 @@ import { ProductDetailStore } from '../../store/product-detail.store';
 import { FileDto, PermissionAction } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import { getImageUrl } from '../../../../core/services/get-image-url';
+import { isImageFile } from '../../../../shared/utils/file-validation';
 
 @Component({
   selector: 'app-product-images-page',
@@ -33,30 +34,77 @@ export class ProductImagesPage {
   onFileSelected(event: Event): void {
     const target = event.target as HTMLInputElement;
     const file = target.files?.[0];
-    if (file) {
-      this.isUploading = true;
-      this.cdr.markForCheck();
-      this.store.uploadImage(file).subscribe({
-        next: () => {
-          this.isUploading = false;
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Success',
-            detail: 'Image uploaded successfully',
-          });
-          this.cdr.markForCheck();
-        },
-        error: err => {
-          this.isUploading = false;
-          this.messageService.add({
-            severity: 'error',
-            summary: 'Error',
-            detail: err.error?.message || 'Failed to upload image',
-          });
-          this.cdr.markForCheck();
-        },
+    if (!file) return;
+
+    const currentImages = this.store.productInfo()?.images?.length ?? 0;
+    if (currentImages >= 8) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Limit Reached',
+        detail: 'A product can have a maximum of 8 images.',
       });
+      target.value = '';
+      return;
     }
+
+    if (!isImageFile(file)) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Invalid File',
+        detail: 'Please select a valid image file (JPG, PNG, WebP).',
+      });
+      target.value = '';
+      return;
+    }
+
+    if (file.size > 15 * 1024 * 1024) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'File Too Large',
+        detail: 'Image size should not exceed 15MB.',
+      });
+      target.value = '';
+      return;
+    }
+
+    this.isUploading = true;
+    this.cdr.markForCheck();
+    this.store.uploadImage(file).subscribe({
+      next: () => {
+        this.isUploading = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Image uploaded successfully',
+        });
+        this.cdr.markForCheck();
+      },
+      error: (err: unknown) => {
+        this.isUploading = false;
+        const errObj = err as {
+          error?: {
+            message?: string;
+            errors?: { message?: string }[] | string;
+          };
+        };
+        const errorMessage =
+          errObj?.error?.message ||
+          (Array.isArray(errObj?.error?.errors)
+            ? errObj.error.errors[0]?.message
+            : typeof errObj?.error?.errors === 'string'
+              ? errObj.error.errors
+              : null) ||
+          (err instanceof Error ? err.message : null) ||
+          'Failed to upload image';
+
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: errorMessage,
+        });
+        this.cdr.markForCheck();
+      },
+    });
     // Reset the input
     target.value = '';
   }

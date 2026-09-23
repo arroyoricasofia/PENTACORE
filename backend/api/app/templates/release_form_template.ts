@@ -1,28 +1,6 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import type ReleaseForm from '#models/release_form'
 import { DateTime } from 'luxon'
-
-let cachedLogoDataUri: string | null = null
-
-function getLogoDataUri(): string {
-  if (cachedLogoDataUri !== null) return cachedLogoDataUri
-
-  const logoPath = 'frontend/apps/store/public/pentacore-icon-blue-3x.png'
-  const candidates = [
-    join(process.cwd(), logoPath),
-    join(process.cwd(), '..', logoPath),
-    join(process.cwd(), '..', '..', logoPath),
-    join(process.cwd(), '..', '..', '..', logoPath),
-  ]
-
-  const resolvedPath = candidates.find((candidate) => existsSync(candidate))
-  cachedLogoDataUri = resolvedPath
-    ? `data:image/png;base64,${readFileSync(resolvedPath).toString('base64')}`
-    : ''
-
-  return cachedLogoDataUri
-}
+import { getDefaultBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
 function getUserRole(user?: any): string {
   if (!user) return ''
@@ -47,10 +25,13 @@ function getUserRole(user?: any): string {
   return ''
 }
 
-export function generateReleaseFormHtml(releaseForm: ReleaseForm): string {
+export function generateReleaseFormHtml(
+  releaseForm: ReleaseForm,
+  customLogoDataUri?: string
+): string {
   const customerOrder = releaseForm.customerOrder
   const inventoryOrder = releaseForm.inventoryOrder
-  const logoDataUri = getLogoDataUri()
+  const logoDataUri = customLogoDataUri || getDefaultBrandLogoDataUri()
 
   let customerName = 'GUEST CUSTOMER'
   let phone = ''

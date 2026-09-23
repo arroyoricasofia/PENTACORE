@@ -87,18 +87,52 @@ export class QuotationItemsService {
           .first()
       : null
 
-    const resolvedPrice = this.resolveUnitPrice(variation, order.warehouseId, customerDiscount)
-    const price = request.customPrice ?? resolvedPrice
-    const itemSubtotal = price * request.quantity
+    const standardPrice = this.resolveUnitPrice(variation, order.warehouseId, null)
+    let baseUnitPrice: number
+    let discountPerUnit = 0
+
+    if (request.customPrice !== undefined && request.customPrice !== null) {
+      baseUnitPrice = Number(request.customPrice)
+      if (
+        request.discountPrice !== undefined &&
+        request.discountPrice !== null &&
+        request.discountPrice > 0
+      ) {
+        discountPerUnit = Number(request.discountPrice)
+      }
+    } else if (
+      customerDiscount &&
+      (customerDiscount.status === CustomerProductDiscountStatus.APPROVED ||
+        customerDiscount.status === CustomerProductDiscountStatus.PENDING_ADJUSTMENT) &&
+      customerDiscount.price !== null &&
+      customerDiscount.price !== undefined
+    ) {
+      const discountedPrice = Number(customerDiscount.price)
+      baseUnitPrice = standardPrice
+      discountPerUnit = Math.max(0, standardPrice - discountedPrice)
+    } else {
+      baseUnitPrice = standardPrice
+      if (
+        request.discountPrice !== undefined &&
+        request.discountPrice !== null &&
+        request.discountPrice > 0
+      ) {
+        discountPerUnit = Number(request.discountPrice)
+      }
+    }
+
+    const itemSubtotal = baseUnitPrice * request.quantity
+    const itemDiscountTotal = discountPerUnit * request.quantity
+    const itemTotalAmount = Math.max(0, itemSubtotal - itemDiscountTotal)
 
     const item = await CustomerOrderItem.create({
       orderId: quotationId,
       variationId: request.variationId,
       quantity: request.quantity,
-      unitPrice: price.toFixed(2),
+      unitPrice: baseUnitPrice.toFixed(2),
       subtotal: itemSubtotal.toFixed(2),
-      discountTotal: '0.00',
-      totalAmount: itemSubtotal.toFixed(2),
+      discountTotal: itemDiscountTotal.toFixed(2),
+      totalAmount: itemTotalAmount.toFixed(2),
       supply: request.supply,
       releasedQuantity: 0,
     })
@@ -148,22 +182,32 @@ export class QuotationItemsService {
 
     if (request.supply !== undefined) item.supply = request.supply
 
-    if (request.quantity !== undefined || request.customPrice !== undefined) {
+    if (
+      request.quantity !== undefined ||
+      request.customPrice !== undefined ||
+      request.discountPrice !== undefined
+    ) {
       const quantity = request.quantity ?? item.quantity
-      let price: number
-
-      if (request.customPrice !== undefined) {
-        price = request.customPrice
+      const unitPrice =
+        request.customPrice !== undefined ? request.customPrice : Number.parseFloat(item.unitPrice)
+      let discountPerUnit: number
+      if (request.discountPrice !== undefined) {
+        discountPerUnit = request.discountPrice
       } else {
-        price = Number.parseFloat(item.unitPrice)
+        const prevQty = item.quantity || 1
+        const prevDiscountTotal = Number.parseFloat(item.discountTotal || '0')
+        discountPerUnit = prevQty > 0 ? prevDiscountTotal / prevQty : 0
       }
 
-      const itemSubtotal = price * quantity
+      const itemSubtotal = unitPrice * quantity
+      const itemDiscountTotal = discountPerUnit * quantity
+      const itemTotalAmount = Math.max(0, itemSubtotal - itemDiscountTotal)
 
       item.quantity = quantity
-      item.unitPrice = price.toFixed(2)
+      item.unitPrice = unitPrice.toFixed(2)
       item.subtotal = itemSubtotal.toFixed(2)
-      item.totalAmount = itemSubtotal.toFixed(2)
+      item.discountTotal = itemDiscountTotal.toFixed(2)
+      item.totalAmount = itemTotalAmount.toFixed(2)
     }
 
     await item.save()
@@ -224,15 +268,22 @@ export class QuotationItemsService {
   private async recalculateOrderTotals(order: CustomerOrder) {
     const items = await CustomerOrderItem.query().where('order_id', order.id!)
 
-    let subtotal = 0
+    let grossSubtotal = 0
+    let totalDiscount = 0
     for (const item of items) {
-      subtotal += Number.parseFloat(item.totalAmount)
+      grossSubtotal += Number.parseFloat(item.subtotal)
+      totalDiscount += Number.parseFloat(item.discountTotal)
     }
 
-    const discountTotal = Number.parseFloat(order.discountTotal ?? '0') || 0
-    const totalAmount = Math.max(subtotal - discountTotal, 0)
+    const taxableAmount = grossSubtotal - totalDiscount
+    const includeVat = Number.parseFloat(order.vatAmount || '0') > 0
+    const vatAmount = includeVat ? Number((taxableAmount * 0.12).toFixed(2)) : 0
+    const shippingAmount = Number.parseFloat(order.shippingAmount || '0')
+    const totalAmount = Math.max(taxableAmount + vatAmount + shippingAmount, 0)
 
-    order.subtotal = subtotal.toFixed(2)
+    order.subtotal = grossSubtotal.toFixed(2)
+    order.discountTotal = totalDiscount.toFixed(2)
+    order.vatAmount = vatAmount.toFixed(2)
     order.totalAmount = totalAmount.toFixed(2)
     await order.save()
   }

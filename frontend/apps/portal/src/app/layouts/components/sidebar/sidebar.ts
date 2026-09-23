@@ -1,4 +1,4 @@
-import { Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output } from '@angular/core';
+import { Component, DestroyRef, EventEmitter, inject, Input, OnInit, Output, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -42,6 +42,20 @@ export class Sidebar implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private messageService = inject(MessageService);
   private destroyRef = inject(DestroyRef);
+  private _menuItems = signal<MenuItem[]>([]);
+
+  constructor() {
+    effect(() => {
+      // Re-evaluate filtered menuItems when currentUser / accessContext changes
+      const _user = this.auth.currentUser();
+      this._menuItems.set(this.filterMenuItems(this.RAW_MENU_ITEMS));
+      this.updateOpenMenusBasedOnRoute(this.router.url);
+    });
+  }
+
+  get menuItems(): MenuItem[] {
+    return this._menuItems();
+  }
 
   ngOnInit(): void {
     this.badgeCounters.refresh();
@@ -58,7 +72,7 @@ export class Sidebar implements OnInit {
       });
   }
 
-  menuItems: MenuItem[] = this.filterMenuItems([
+  private readonly RAW_MENU_ITEMS: MenuItem[] = [
     {
       label: 'Dashboard',
       icon: 'pi pi-fw pi-home',
@@ -246,7 +260,7 @@ export class Sidebar implements OnInit {
         },
       ],
     },
-  ]);
+  ];
 
   filterMenuItems(items: MenuItem[]): MenuItem[] {
     return items

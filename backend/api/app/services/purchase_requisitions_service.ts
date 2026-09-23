@@ -15,6 +15,7 @@ import { FilesService } from '#services/files_service'
 import puppeteer from 'puppeteer'
 import { generatePurchaseRequisitionHtml } from '#templates/purchase_requisition_template'
 import { generatePurchaseTransactionReceiptHtml } from '#templates/purchase_transaction_receipt_template'
+import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 import File from '#models/file'
 import drive from '@adonisjs/drive/services/main'
 import { buffer as streamToBuffer } from 'node:stream/consumers'
@@ -676,7 +677,8 @@ export default class PurchaseRequisitionsService {
   private async generateTransactionReceiptBuffer(
     requisition: PurchaseRequisition
   ): Promise<Buffer> {
-    const htmlContent = generatePurchaseTransactionReceiptHtml(requisition)
+    const logoDataUri = await resolveBrandLogoDataUri()
+    const htmlContent = generatePurchaseTransactionReceiptHtml(requisition, logoDataUri)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
@@ -714,7 +716,8 @@ export default class PurchaseRequisitionsService {
     requisition: PurchaseRequisition,
     downloader?: User
   ): Promise<Buffer> {
-    const htmlContent = generatePurchaseRequisitionHtml(requisition, downloader)
+    const logoDataUri = await resolveBrandLogoDataUri()
+    const htmlContent = generatePurchaseRequisitionHtml(requisition, downloader, logoDataUri)
 
     const launchOptions: Parameters<typeof puppeteer.launch>[0] = {
       headless: true,
