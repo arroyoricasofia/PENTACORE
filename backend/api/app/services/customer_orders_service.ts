@@ -880,19 +880,41 @@ export class CustomerOrdersService {
     return order
   }
 
+  applyOrderIdentifier(query: any, orderId: string): void {
+    const trimmed = orderId.trim()
+    const ordMatch = trimmed.match(/^ORD-0*(\d+)$/i)
+
+    query.where((q: any) => {
+      // 1. Check for ORD-XXXX tracking ID first
+      if (ordMatch) {
+        q.where('tracking_id_number', Number.parseInt(ordMatch[1], 10))
+        return
+      }
+
+      // 2. Check for numeric tracking ID
+      if (/^\d+$/.test(trimmed)) {
+        q.where('tracking_id_number', Number.parseInt(trimmed, 10))
+        return
+      }
+
+      // 3. Check for valid UUID before querying UUID column
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(trimmed)
+      if (isUuid) {
+        q.where('id', trimmed)
+        return
+      }
+
+      // 4. Unknown/malformed identifier -> 0 rows (returns 404 cleanly)
+      q.whereRaw('1 = 0')
+    })
+  }
+
   async show(orderId: string, userId?: string) {
     logger.info({ orderId, userId }, 'Fetching customer order details')
     try {
       const query = CustomerOrder.query()
-        .where((q) => {
-          q.where('id', orderId)
-          const ordMatch = orderId.match(/^ORD-0*(\d+)$/i)
-          if (ordMatch) {
-            q.orWhere('tracking_id_number', Number.parseInt(ordMatch[1], 10))
-          } else if (/^\d+$/.test(orderId)) {
-            q.orWhere('tracking_id_number', Number.parseInt(orderId, 10))
-          }
-        })
+      this.applyOrderIdentifier(query, orderId)
+      query
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('warehouse', (wq) => wq.preload('address'))
         .preload('customerCoupon')
@@ -987,11 +1009,9 @@ export class CustomerOrdersService {
 
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
-      const trxOrder = await CustomerOrder.query({ client: trx })
-        .where('id', orderId)
-        .preload('items')
-        .preload('statusHistory')
-        .firstOrFail()
+      const query = CustomerOrder.query({ client: trx })
+      this.applyOrderIdentifier(query, orderId)
+      const trxOrder = await query.preload('items').preload('statusHistory').firstOrFail()
 
       oldValues = trxOrder.toJSON()
 
@@ -1317,8 +1337,9 @@ export class CustomerOrdersService {
     logger.info('Requesting cancellation for order %s (userId: %s)', orderId, userId)
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
-      const trxOrder = await CustomerOrder.query({ client: trx })
-        .where('id', orderId)
+      const query = CustomerOrder.query({ client: trx })
+      this.applyOrderIdentifier(query, orderId)
+      const trxOrder = await query
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('items')
         .firstOrFail()
@@ -1441,8 +1462,9 @@ export class CustomerOrdersService {
     const trx = await db.transaction()
 
     try {
-      const order = await CustomerOrder.query({ client: trx })
-        .where('id', orderId)
+      const query = CustomerOrder.query({ client: trx })
+      this.applyOrderIdentifier(query, orderId)
+      const order = await query
         .where('user_id', userId)
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
@@ -1458,12 +1480,12 @@ export class CustomerOrdersService {
       }
 
       const existingApproval = await PaymentApproval.query({ client: trx })
-        .where('targetId', orderId)
+        .where('targetId', order.id)
         .first()
 
       const proofFile = await this.filesService.findForResource(
         FileResourceType.CUSTOMER_ORDER,
-        orderId,
+        order.id,
         FileType.PAYMENT_RECEIPT
       )
       const proofUrl = proofFile ? await this.filesService.getUrl(proofFile) : null
@@ -1548,8 +1570,9 @@ export class CustomerOrdersService {
     logger.info('Employee approving cancel request for order %s', orderId)
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
-      const trxOrder = await CustomerOrder.query({ client: trx })
-        .where('id', orderId)
+      const query = CustomerOrder.query({ client: trx })
+      this.applyOrderIdentifier(query, orderId)
+      const trxOrder = await query
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .preload('items')
         .firstOrFail()
@@ -1657,8 +1680,9 @@ export class CustomerOrdersService {
     logger.info('Employee rejecting cancel request for order %s', orderId)
     let oldValues: Record<string, unknown> = {}
     const order = await db.transaction(async (trx) => {
-      const trxOrder = await CustomerOrder.query({ client: trx })
-        .where('id', orderId)
+      const query = CustomerOrder.query({ client: trx })
+      this.applyOrderIdentifier(query, orderId)
+      const trxOrder = await query
         .preload('statusHistory', (q) => q.orderBy('created_at', 'desc'))
         .firstOrFail()
 
