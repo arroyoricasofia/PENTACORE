@@ -1,7 +1,7 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { CommonModule, Location } from '@angular/common'; // Import Location
+import { CommonModule, Location } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 
 @Component({
   selector: 'app-terms-of-service-page',
@@ -15,11 +15,12 @@ export class TermsOfServicePage implements OnInit {
   private location = inject(Location);
   protected brandThemeService = inject(BrandThemeService);
 
-  goBack() {
+  goBack(): void {
     this.location.back();
   }
 
-  ngOnInit() {
+  ngOnInit(): void {
     this.titleService.setTitle(`Terms of Service | ${this.brandThemeService.companyName()}`);
   }
 }
+

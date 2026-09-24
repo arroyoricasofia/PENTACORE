@@ -674,14 +674,20 @@ export class ProductListingPage implements OnInit {
   draftPolicyContent = '';
   showReturnPolicyDialog = false;
   returnPolicies: ReturnPolicy[] = [];
+  loadingReturnPolicies = false;
 
   loadReturnPolicies(): void {
+    this.loadingReturnPolicies = true;
     this.returnPolicyApi.getAll().subscribe({
       next: (policies: ReturnPolicy[]) => {
         this.returnPolicies = policies;
+        this.loadingReturnPolicies = false;
+        this.cdr.markForCheck();
       },
       error: (err: unknown) => {
         console.error('Failed to load return policies', err);
+        this.loadingReturnPolicies = false;
+        this.cdr.markForCheck();
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
@@ -692,13 +698,9 @@ export class ProductListingPage implements OnInit {
   }
 
   openReturnPolicyDialog(): void {
-    if (this.returnPolicies.length === 0) {
-      this.loadReturnPolicies();
-    }
-    setTimeout(() => {
-      this.showReturnPolicyDialog = true;
-      this.cdr.detectChanges();
-    });
+    this.showReturnPolicyDialog = true;
+    this.loadReturnPolicies();
+    this.cdr.markForCheck();
   }
 
   onPolicySelected(policy: ReturnPolicy): void {

@@ -228,15 +228,34 @@
       <p-tabs [value]="store.activeTab() === 'description' ? '0' : '1'">
         <p-tablist>
           <p-tab value="0" (click)="store.setActiveTab('description')">Description</p-tab>
-          <p-tab value="1" (click)="store.setActiveTab('returnPolicies')">Return Policies</p-tab>
+          <p-tab value="1" (click)="store.setActiveTab('returnPolicies')">Return Policy</p-tab>
         </p-tablist>
 
         <p-tabpanels>
           <p-tabpanel value="0">
-            <div class="tab-body" [innerHTML]="p.description"></div>
+            @if (p.description) {
+              <div class="tab-body" [innerHTML]="p.description"></div>
+            } @else {
+              <div class="tab-body empty-policy">
+                <p>No description available for this product.</p>
+              </div>
+            }
           </p-tabpanel>
           <p-tabpanel value="1">
-            <div class="tab-body">Standard return policies apply.</div>
+            @if (p.returnPolicy) {
+              <div class="return-policy-content">
+                @if (p.returnPolicy.name) {
+                  <h4 class="return-policy-title">{{ p.returnPolicy.name }}</h4>
+                }
+                @if (p.returnPolicy.content) {
+                  <div class="tab-body" [innerHTML]="p.returnPolicy.content"></div>
+                }
+              </div>
+            } @else {
+              <div class="tab-body empty-policy">
+                <p>Items can only be returned within seven days of delivery.</p>
+              </div>
+            }
           </p-tabpanel>
         </p-tabpanels>
       </p-tabs>

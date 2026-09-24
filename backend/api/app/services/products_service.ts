@@ -772,28 +772,28 @@ export default class ProductsService {
 
   async updateProductReturnPolicy(
     productId: number,
-    returnPolicy: number | ReturnPolicyCreateRequest,
+    returnPolicy: number | ReturnPolicyCreateRequest | null,
     actor?: User,
     ctx?: HttpContext
   ) {
     logger.info('changing return policy for product', { productId, returnPolicy })
-    let policy: ReturnPolicy | null
     const product = await Product.findOrFail(productId)
     const oldValues = product.toJSON()
 
-    if (typeof returnPolicy === 'number') {
-      policy = await ReturnPolicy.find(returnPolicy)
+    if (returnPolicy === null) {
+      product.returnPolicyId = null
+    } else if (typeof returnPolicy === 'number') {
+      const policy = await ReturnPolicy.find(returnPolicy)
       if (!policy) {
         logger.error('return policy not found', returnPolicy)
         throw new Error('Return policy not found')
       }
+      product.returnPolicyId = policy.id
     } else {
-      policy = await this.returnPolicies.createPolicy(returnPolicy)
+      const policy = await this.returnPolicies.createPolicy(returnPolicy)
+      product.returnPolicyId = policy.id
     }
 
-    product.merge({
-      returnPolicyId: policy.id,
-    })
     await product.save()
     logger.info('Product return policy updated successfully', { productId })
 
@@ -811,6 +811,7 @@ export default class ProductsService {
     await product.load('category', (categoryQuery) => {
       categoryQuery.select('id', 'measurement')
     })
+    await product.load('returnPolicy')
     return product
   }
 }
