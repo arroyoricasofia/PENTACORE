@@ -375,11 +375,34 @@ export default class CustomerOrderReleasesController {
     const orderId = params.id
     logger.trace('Confirming delivery for order %s', orderId)
 
-    const order = await CustomerOrder.query().where('id', orderId).select('warehouse_id').first()
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(orderId)
+    const ordMatch = orderId.match(/^ORD-0*(\d+)$/i)
+    const order = await CustomerOrder.query()
+      .where((q) => {
+        if (ordMatch) {
+          q.where('tracking_id_number', Number.parseInt(ordMatch[1], 10))
+        } else if (/^\d+$/.test(orderId)) {
+          q.where('tracking_id_number', Number.parseInt(orderId, 10))
+        } else if (isUuid) {
+          q.where('id', orderId)
+        } else {
+          q.whereRaw('1 = 0')
+        }
+      })
+      .select('warehouse_id')
+      .first()
     let warehouseId = order?.warehouseId
     if (!warehouseId) {
       const invOrder = await InventoryOrder.query()
-        .where('id', orderId)
+        .where((q) => {
+          if (isUuid) {
+            q.where('id', orderId)
+          } else if (/^\d+$/.test(orderId)) {
+            q.where('id', Number.parseInt(orderId, 10))
+          } else {
+            q.whereRaw('1 = 0')
+          }
+        })
         .select('warehouse_id')
         .first()
       warehouseId = invOrder?.warehouseId
