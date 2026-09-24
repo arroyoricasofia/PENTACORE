@@ -53,7 +53,7 @@ export default class InventoryOrdersController {
   async show({ logger, params, response, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.RECEIVING_READ)
     logger.trace('Retrieving inventory order details with parameters', params)
-    const validateId = z.uuid().safeParse(params.id)
+    const validateId = z.string().min(1).safeParse(params.id)
 
     if (!validateId.success) {
       logger.warn('Invalid inventory order ID provided', validateId.error)

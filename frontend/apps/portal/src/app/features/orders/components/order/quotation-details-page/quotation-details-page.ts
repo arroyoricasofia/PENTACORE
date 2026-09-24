@@ -215,6 +215,39 @@ export class QuotationDetailsPage implements OnInit, OnDestroy {
     return 'Office';
   }
 
+  get completedDate(): Date | null {
+    if (!this.order) return null;
+
+    if (this.order.statusHistory && this.order.statusHistory.length > 0) {
+      const completedEntry = this.order.statusHistory.find(
+        h =>
+          h.status?.toLowerCase() === 'completed' ||
+          h.status === CustomerOrderStatus.COMPLETED
+      );
+      if (completedEntry?.createdAt) {
+        return new Date(completedEntry.createdAt);
+      }
+    }
+
+    if (this.order.status === CustomerOrderStatus.COMPLETED) {
+      if (this.order.updatedAt) return new Date(this.order.updatedAt);
+      if (this.order.createdAt) return new Date(this.order.createdAt);
+    }
+
+    return null;
+  }
+
+  get isCompletedOver7Days(): boolean {
+    const date = this.completedDate;
+    if (!date) return false;
+
+    const now = new Date();
+    const diffMs = now.getTime() - date.getTime();
+    const diffDays = diffMs / (1000 * 60 * 60 * 24);
+
+    return diffDays > 7;
+  }
+
   get canInitiateRefund(): boolean {
     if (!this.order) return false;
     const s = this.order.status as CustomerOrderStatus;
@@ -238,6 +271,10 @@ export class QuotationDetailsPage implements OnInit, OnDestroy {
 
     if (this.isPreReceipt) {
       return !!this.order.isPaymentApproved;
+    }
+
+    if (s === CustomerOrderStatus.COMPLETED && this.isCompletedOver7Days) {
+      return false;
     }
 
     return (

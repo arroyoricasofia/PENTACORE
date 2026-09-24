@@ -73,11 +73,11 @@ export default class AdjustmentsController {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.ADJUSTMENT_READ)
     const { id } = params
 
-    const validateId = z.uuid().safeParse(id)
+    const validateId = z.string().min(1).safeParse(id)
 
     if (!validateId.success) {
       logger.warn('Invalid adjustment ID', { params })
-      return response.badRequest(validateId)
+      return response.badRequest(validateId.error)
     }
 
     try {
@@ -85,7 +85,11 @@ export default class AdjustmentsController {
 
       logger.info('successfully retrieved adjustment details', adjustmentDetails)
       return response.ok(adjustmentDetails)
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'E_ROW_NOT_FOUND') {
+        logger.warn('Adjustment not found with ID/reference:', { id })
+        return response.notFound({ message: 'Adjustment not found' })
+      }
       logger.error('unable to retrieve adjustment details', error)
       return response.internalServerError({ message: 'unable to retrieve adjustment details' })
     }

@@ -114,8 +114,34 @@ export default class PurchaseRequisitionsService {
     const startedAt = Date.now()
     logger.info('Purchase requisition show requested', { id })
 
-    const requisition = await PurchaseRequisition.query()
-      .where('id', id)
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+
+    const query = PurchaseRequisition.query()
+    if (isUuid) {
+      query.where('id', id)
+    } else {
+      query.where((q) => {
+        q.where('name', id)
+        const prNumMatch = id.match(/^PR-0*(\d+)$/i)
+        if (prNumMatch) {
+          q.orWhere('pr_number', Number.parseInt(prNumMatch[1], 10))
+        }
+        const poNumMatch = id.match(/^PO-0*(\d+)$/i)
+        if (poNumMatch) {
+          const poNum = Number.parseInt(poNumMatch[1], 10)
+          q.orWhereIn('id', (sub) => {
+            sub.from('purchase_orders').select('purchase_requisition_id').where('id', poNum)
+          })
+        } else if (/^\d+$/.test(id)) {
+          const num = Number.parseInt(id, 10)
+          q.orWhere('pr_number', num).orWhereIn('id', (sub) => {
+            sub.from('purchase_orders').select('purchase_requisition_id').where('id', num)
+          })
+        }
+      })
+    }
+
+    const requisition = await query
       .preload('items', (itemsQuery) => {
         itemsQuery.preload('variation', (variationQuery) => {
           variationQuery.preload('product', (productQuery) => {
