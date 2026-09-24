@@ -754,7 +754,34 @@ export default class InventoryOrdersService {
   async getInventoryOrder(inventoryOrderId: string) {
     logger.info(`[getInventoryOrder] Starting fetch for ID: ${inventoryOrderId}`)
     try {
-      const order = await InventoryOrder.find(inventoryOrderId)
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+        inventoryOrderId
+      )
+      const query = InventoryOrder.query()
+
+      if (isUuid) {
+        query.where('id', inventoryOrderId)
+      } else {
+        query.where((q) => {
+          q.where('name', inventoryOrderId)
+          const toMatch = inventoryOrderId.match(/^TO-0*(\d+)$/i)
+          if (toMatch) {
+            const toNum = Number.parseInt(toMatch[1], 10)
+            q.orWhereIn('id', (sub) => {
+              sub.from('transfer_orders').select('inventory_order_id').where('id', toNum)
+            })
+          }
+          const poMatch = inventoryOrderId.match(/^PO-0*(\d+)$/i)
+          if (poMatch) {
+            const poNum = Number.parseInt(poMatch[1], 10)
+            q.orWhereIn('id', (sub) => {
+              sub.from('purchase_orders').select('inventory_order_id').where('id', poNum)
+            })
+          }
+        })
+      }
+
+      const order = await query.first()
       if (!order) {
         logger.warn(`[getInventoryOrder] Order not found: ${inventoryOrderId}`)
         return null

@@ -425,6 +425,29 @@ export class RefundRequestsService {
         throw new Error(`Order ${request.orderId} cannot be refunded: status is ${order.status}`)
       }
 
+      // Enforce 7-day refund window for completed orders/quotations across all actors
+      if (order.status === CustomerOrderStatus.COMPLETED) {
+        const refundWindowDays = 7
+        const completedHistoryEntry = order.statusHistory
+          ?.filter(
+            (h) =>
+              h.status === CustomerOrderStatus.COMPLETED || h.status?.toLowerCase() === 'completed'
+          )
+          .sort((a, b) => (b.createdAt?.toMillis() ?? 0) - (a.createdAt?.toMillis() ?? 0))
+          .at(0)
+
+        const completedAt = completedHistoryEntry?.createdAt ?? order.updatedAt ?? order.createdAt
+
+        if (completedAt) {
+          const daysSinceCompleted = DateTime.now().diff(completedAt, 'days').days
+          if (daysSinceCompleted > refundWindowDays) {
+            throw new Error(
+              `Refund window has expired. Return/refund requests for completed orders must be submitted within ${refundWindowDays} days of completion.`
+            )
+          }
+        }
+      }
+
       // Enforce 7-day refund window and mandatory evidence files for customer self-service requests
       if (!isStaffActor) {
         const refundWindowDays = 7
@@ -433,8 +456,10 @@ export class RefundRequestsService {
           .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0))
           .at(0)
 
-        if (eligibleHistoryEntry?.createdAt) {
-          const daysSinceEligible = DateTime.now().diff(eligibleHistoryEntry.createdAt, 'days').days
+        const eligibleAt = eligibleHistoryEntry?.createdAt ?? order.updatedAt ?? order.createdAt
+
+        if (eligibleAt) {
+          const daysSinceEligible = DateTime.now().diff(eligibleAt, 'days').days
           if (daysSinceEligible > refundWindowDays) {
             throw new Error(
               `Refund window has expired. Refund requests must be submitted within ${refundWindowDays} days of delivery.`

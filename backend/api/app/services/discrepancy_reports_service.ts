@@ -100,8 +100,26 @@ export class DiscrepancyReportsService {
   async getDiscrepancyReport(id: string) {
     logger.info('Fetching discrepancy report details', { id })
 
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+
     const report = await DiscrepancyReport.query()
-      .where('id', id)
+      .where((q) => {
+        if (isUuid) {
+          q.where('id', id)
+        } else {
+          const drMatch = id.match(/^DR-([0-9A-Fa-f]{8})$/i)
+          if (drMatch) {
+            q.whereRaw('id::text ILIKE ?', [`${drMatch[1]}%`])
+          } else if (id.startsWith('DR-')) {
+            const orderName = id.replace(/^DR-/, '')
+            q.whereIn('inventory_order_id', (sub) => {
+              sub.from('inventory_orders').select('id').where('name', orderName)
+            })
+          } else {
+            q.where('id', id)
+          }
+        }
+      })
       .preload('warehouse')
       .preload('creator')
       .preload('supervisor')

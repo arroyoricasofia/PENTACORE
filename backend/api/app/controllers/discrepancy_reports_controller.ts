@@ -73,7 +73,7 @@ export default class DiscrepancyReportsController {
     logger.trace('DiscrepancyReportsController show called', { params })
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.DISCREPANCIES_READ)
 
-    const validateId = z.uuid().safeParse(params.id)
+    const validateId = z.string().min(1).safeParse(params.id)
     if (!validateId.success) {
       return response.badRequest(validateId.error.message)
     }
@@ -81,7 +81,11 @@ export default class DiscrepancyReportsController {
     try {
       const report = await this.discrepancyReports.getDiscrepancyReport(params.id)
       return response.ok(report)
-    } catch (error) {
+    } catch (error: any) {
+      if (error?.name === 'E_ROW_NOT_FOUND') {
+        logger.warn('Discrepancy report not found with ID/reference:', { id: params.id })
+        return response.notFound({ message: 'Discrepancy report not found' })
+      }
       logger.error('Failed to retrieve discrepancy report', { id: params.id, error })
       return response.internalServerError({ message: 'Unable to retrieve discrepancy report' })
     }

@@ -102,7 +102,7 @@ export default class PurchaseRequisitionsController {
     const startedAt = Date.now()
     logger.trace('Purchase requisition show request received', { id: params.id })
 
-    const validateId = z.uuid().safeParse(params.id)
+    const validateId = z.string().min(1).safeParse(params.id)
 
     if (!validateId.success) {
       logger.warn('Purchase requisition show request validation failed', {

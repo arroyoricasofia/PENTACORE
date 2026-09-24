@@ -226,5 +226,66 @@ describe('QuotationDetailsPage', () => {
     expect(component.proofPreviewUrl()).toBeNull();
     expect(revokeSpy).toHaveBeenCalledWith('blob:http://localhost/mock-receipt');
   });
+
+  describe('7-day refund window for completed quotations', () => {
+    it('should allow refund initiation when completed within 7 days', () => {
+      const fourDaysAgo = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString();
+
+      component.order = {
+        id: 'ord-100',
+        status: 'completed',
+        agentId: 'agent-1',
+        isDirectCheckout: false,
+        statusHistory: [
+          { status: 'completed', createdAt: fourDaysAgo },
+          { status: 'pending', createdAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString() },
+        ],
+      } as unknown as QuotationDetail;
+
+      vi.spyOn(component['authService'], 'hasPermission').mockReturnValue(true);
+
+      expect(component.isQuotation).toBe(true);
+      expect(component.isCompletedOver7Days).toBe(false);
+      expect(component.canInitiateRefund).toBe(true);
+    });
+
+    it('should not allow refund initiation when completed more than 7 days ago', () => {
+      const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000).toISOString();
+
+      component.order = {
+        id: 'ord-101',
+        status: 'completed',
+        agentId: 'agent-1',
+        isDirectCheckout: false,
+        statusHistory: [
+          { status: 'completed', createdAt: eightDaysAgo },
+          { status: 'pending', createdAt: new Date(Date.now() - 15 * 24 * 60 * 60 * 1000).toISOString() },
+        ],
+      } as unknown as QuotationDetail;
+
+      vi.spyOn(component['authService'], 'hasPermission').mockReturnValue(true);
+
+      expect(component.isQuotation).toBe(true);
+      expect(component.isCompletedOver7Days).toBe(true);
+      expect(component.canInitiateRefund).toBe(false);
+    });
+
+    it('should fallback to updatedAt when statusHistory has no completed entry', () => {
+      const tenDaysAgo = new Date(Date.now() - 10 * 24 * 60 * 60 * 1000).toISOString();
+
+      component.order = {
+        id: 'ord-102',
+        status: 'completed',
+        agentId: 'agent-1',
+        updatedAt: tenDaysAgo,
+        statusHistory: [],
+      } as unknown as QuotationDetail;
+
+      vi.spyOn(component['authService'], 'hasPermission').mockReturnValue(true);
+
+      expect(component.isCompletedOver7Days).toBe(true);
+      expect(component.canInitiateRefund).toBe(false);
+    });
+  });
 });
 

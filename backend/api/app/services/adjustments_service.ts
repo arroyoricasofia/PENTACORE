@@ -84,8 +84,22 @@ export default class AdjustmentsService {
   async getAdjustmentDetails(adjustment: string) {
     logger.info('Fetching adjustment details', { adjustmentId: adjustment })
 
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      adjustment
+    )
+
     const adjustmentDetails = await Adjustment.query()
-      .where('id', adjustment)
+      .where((q) => {
+        if (isUuid) {
+          q.where('id', adjustment)
+        } else {
+          q.where('name', adjustment)
+          const adjMatch = adjustment.match(/^ADJ-([0-9A-Fa-f]{8})$/i)
+          if (adjMatch) {
+            q.orWhereRaw('id::text ILIKE ?', [`${adjMatch[1]}%`])
+          }
+        }
+      })
       .preload('supervisor')
       .preload('warehouse')
       .preload('creator')

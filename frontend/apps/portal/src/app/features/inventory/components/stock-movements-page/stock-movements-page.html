@@ -149,8 +149,8 @@
                 size="small"
                 [text]="true"
                 severity="primary"
-                (click)="viewOrderHistory(movement)"
-                pTooltip="View Order History"
+                (click)="viewMovementReference(movement)"
+                [pTooltip]="getMovementTooltip(movement)"
                 tooltipPosition="top"
               />
             } @else {

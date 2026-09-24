@@ -22,7 +22,12 @@ import { Subject, Subscription } from 'rxjs';
 import { debounceTime, finalize } from 'rxjs/operators';
 import { StockMovementStore } from '../../store/stock-movement.store';
 import { AuthService } from '../../../../core/services/auth-service';
-import { PermissionAction, StockMovement } from '@pentacore/models';
+import {
+  PermissionAction,
+  StockMovement,
+  StockMovementReference,
+  StockMovementTransaction,
+} from '@pentacore/models';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
 import { InventoryReportsApiService } from '../../services/inventory-reports-api';
@@ -188,10 +193,160 @@ export class StockMovementsPage implements OnInit, OnDestroy {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
   }
 
-  viewOrderHistory(movement: StockMovement): void {
-    if (movement.referenceId) {
-      this.router.navigate(['/orders', movement.referenceId]);
+  resolveMovementRoute(
+    movement: StockMovement
+  ): { commands: (string | number)[]; queryParams?: Record<string, string | number> } | null {
+    const refId = movement.referenceId?.trim();
+    if (!refId) return null;
+
+    const refType = movement.referenceType;
+    const trxType = movement.transactionType;
+
+    // 1. Stock Adjustments
+    if (
+      refType === StockMovementReference.StockAdjustment ||
+      (trxType === StockMovementTransaction.ADJUSTMENT &&
+        refType !== StockMovementReference.DiscrepancyReport &&
+        !refId.startsWith('DR-'))
+    ) {
+      return {
+        commands: ['/adjustments', 'details'],
+        queryParams: { id: refId },
+      };
     }
+
+    // 2. Discrepancy Reports
+    if (refType === StockMovementReference.DiscrepancyReport || refId.startsWith('DR-')) {
+      return {
+        commands: ['/discrepancies', refId],
+      };
+    }
+
+    // 3. Purchase Orders / Procurement
+    if (refType === StockMovementReference.PurchaseOrder) {
+      if (trxType === StockMovementTransaction.INVENTORY_RECEIPT) {
+        return {
+          commands: ['/receiving', refId, 'details'],
+        };
+      }
+      return {
+        commands: ['/purchase-orders', refId, 'details'],
+      };
+    }
+
+    // 4. Transfers & Inventory Orders (Receiving)
+    if (
+      refType === StockMovementReference.TransferOrder ||
+      refType === StockMovementReference.INVENTORY_ORDER ||
+      trxType === StockMovementTransaction.TRANSFER ||
+      trxType === StockMovementTransaction.INVENTORY_RECEIPT
+    ) {
+      return {
+        commands: ['/receiving', refId, 'details'],
+      };
+    }
+
+    // 5. Returns / Refunds
+    if (
+      refType === StockMovementReference.ReturnOrder ||
+      trxType === StockMovementTransaction.RETURN
+    ) {
+      if (refId.startsWith('RET-ORD-')) {
+        const orderId = refId.replace(/^RET-/, '');
+        return {
+          commands: ['/orders', orderId],
+        };
+      }
+      if (/^RET-\d+$/i.test(refId) || /^\d+$/.test(refId)) {
+        const rawNum = refId.replace(/^RET-0*/i, '') || '0';
+        return {
+          commands: ['/requests/refunds', rawNum],
+        };
+      }
+      return {
+        commands: ['/receiving', refId, 'details'],
+      };
+    }
+
+    // 6. Sales Orders (Default / Fallback)
+    if (
+      refType === StockMovementReference.SalesOrder ||
+      trxType === StockMovementTransaction.SALE ||
+      refId.startsWith('ORD-')
+    ) {
+      return {
+        commands: ['/orders', refId],
+      };
+    }
+
+    return {
+      commands: ['/orders', refId],
+    };
+  }
+
+  getMovementTooltip(movement: StockMovement): string {
+    const refType = movement.referenceType;
+    const trxType = movement.transactionType;
+    const refId = movement.referenceId?.trim() || '';
+
+    if (
+      refType === StockMovementReference.StockAdjustment ||
+      (trxType === StockMovementTransaction.ADJUSTMENT &&
+        refType !== StockMovementReference.DiscrepancyReport &&
+        !refId.startsWith('DR-'))
+    ) {
+      return 'View Adjustment Details';
+    }
+    if (refType === StockMovementReference.DiscrepancyReport || refId.startsWith('DR-')) {
+      return 'View Discrepancy Report';
+    }
+    if (refType === StockMovementReference.PurchaseOrder) {
+      if (trxType === StockMovementTransaction.INVENTORY_RECEIPT) {
+        return 'View Receiving Details';
+      }
+      return 'View Purchase Order';
+    }
+    if (
+      refType === StockMovementReference.TransferOrder ||
+      refType === StockMovementReference.INVENTORY_ORDER ||
+      trxType === StockMovementTransaction.TRANSFER ||
+      trxType === StockMovementTransaction.INVENTORY_RECEIPT
+    ) {
+      return 'View Receiving Details';
+    }
+    if (
+      refType === StockMovementReference.ReturnOrder ||
+      trxType === StockMovementTransaction.RETURN
+    ) {
+      if (refId.startsWith('RET-ORD-')) {
+        return 'View Order Details';
+      }
+      if (/^RET-\d+$/i.test(refId) || /^\d+$/.test(refId)) {
+        return 'View Return Request';
+      }
+      return 'View Receiving Details';
+    }
+    if (
+      refType === StockMovementReference.SalesOrder ||
+      trxType === StockMovementTransaction.SALE ||
+      refId.startsWith('ORD-')
+    ) {
+      return 'View Order Details';
+    }
+    return 'View Details';
+  }
+
+  viewMovementReference(movement: StockMovement): void {
+    const target = this.resolveMovementRoute(movement);
+    if (target) {
+      this.router.navigate(target.commands, {
+        queryParams: target.queryParams,
+      });
+    }
+  }
+
+  viewOrderHistory(movement: StockMovement): void {
+    this.viewMovementReference(movement);
   }
 
   // ── Report Generation ──────────────────────────────────────────
