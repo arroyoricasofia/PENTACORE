@@ -781,8 +781,23 @@
         [paginator]="false"
         selectionMode="single"
         dataKey="skuId"
+        [loading]="isLoading()"
         (onRowSelect)="onProductSelect($event)"
       >
+        <ng-template pTemplate="loadingbody">
+          <tr>
+            <td colspan="6" class="table-loading-container">
+              <div class="table-loading-content">
+                <p-progressspinner
+                  strokeWidth="4"
+                  [style]="{ width: '42px', height: '42px' }"
+                  ariaLabel="Loading product performance data"
+                />
+                <span class="table-loading-text">Computing sales performance &amp; AI forecasts...</span>
+              </div>
+            </td>
+          </tr>
+        </ng-template>
         <ng-template pTemplate="header">
           <tr>
             <th style="width: 30%;">Item</th>
@@ -927,8 +942,6 @@
                 variant="text"
                 size="small"
                 severity="secondary"
-                pTooltip="Manage stock levels & compare suppliers"
-                tooltipPosition="top"
                 (click)="$event.stopPropagation(); openManageModal(product)"
               />
             </td>

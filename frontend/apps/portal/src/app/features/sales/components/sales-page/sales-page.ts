@@ -11,6 +11,7 @@ import { SelectModule } from 'primeng/select';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
 import { PopoverModule } from 'primeng/popover';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { DatePickerModule } from 'primeng/datepicker';
 import { NgxEchartsDirective, provideEchartsCore } from 'ngx-echarts';
 import * as echarts from 'echarts';
@@ -64,6 +65,7 @@ type RiskStatusFilter =
     ButtonModule,
     PopoverModule,
     DatePickerModule,
+    ProgressSpinnerModule,
     NgxEchartsDirective,
     ManageProductModal,
   ],
@@ -81,7 +83,7 @@ export class SalesPage implements OnInit {
   readonly PermissionAction = PermissionAction;
   readonly Math = Math;
 
-  isLoading = signal(false);
+  isLoading = signal(true);
 
   // ── Manage Product Modal state ──────────────────────────────────────────
   showManageModal = signal(false);
@@ -1151,7 +1153,7 @@ export class SalesPage implements OnInit {
       case 'Critical':
         return 'Current inventory position is insufficient to cover even the minimum expected 4-week demand (P10) or Days of Supply is critically low (< 30 days). An immediate purchase order is recommended.';
       case 'Overstock':
-        return 'Current inventory position exceeds 2.5× the peak 4-week forecast (P90) or item has stagnant sales (> 180 days of supply). Consider clearance promotions or reallocating to other warehouses.';
+        return 'Current inventory position exceeds 2.0× the peak 4-week forecast (P90) or item has stagnant sales (> 180 days of supply). Consider clearance promotions or reallocating to other warehouses.';
       default:
         return undefined;
     }

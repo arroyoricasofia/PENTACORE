@@ -152,7 +152,7 @@ describe('SalesPage', () => {
     it('returns conversational tooltip for Overstock status', () => {
       const tooltip = component.getRiskTooltip('Overstock');
       expect(tooltip).toBe(
-        'Current inventory position exceeds 2.5× the peak 4-week forecast (P90) or item has stagnant sales (> 180 days of supply). Consider clearance promotions or reallocating to other warehouses.'
+        'Current inventory position exceeds 2.0× the peak 4-week forecast (P90) or item has stagnant sales (> 180 days of supply). Consider clearance promotions or reallocating to other warehouses.'
       );
     });
 

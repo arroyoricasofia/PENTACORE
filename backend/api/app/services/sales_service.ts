@@ -24,7 +24,110 @@ import {
 } from '#templates/sales_report_template'
 import { resolveBrandLogoDataUri } from '#helpers/brand_logo_resolver'
 
+export const PEAK_FORECAST_OVERSTOCK_MULTIPLIER = 2.0
+
 export class SalesService {
+  public static calculateRiskStatus(params: {
+    inventoryPosition: number
+    onHandStock: number
+    fPred: { p10: number; p50: number; p90: number }
+    abcClass?: string
+    xyzClass?: string
+  }): {
+    demand4w: number
+    baseRisk: 0 | 1 | 2 | 3 | 4
+    riskDirection: 'under' | 'over' | 'neutral'
+    skuDaysOfSupply: number | null
+    turnoverAdjustment: number
+    rawRisk: number
+    finalRisk: number
+    riskStatus: ProductPerformanceItem['riskStatus']
+  } {
+    const { inventoryPosition, onHandStock, fPred } = params
+    const abcClass = params.abcClass ?? 'C'
+    const xyzClass = params.xyzClass ?? 'X'
+
+    let baseRisk: 0 | 1 | 2 | 3 | 4 = 0
+    let riskDirection: 'under' | 'over' | 'neutral' = 'neutral'
+    if (fPred.p10 > 0 && inventoryPosition <= 0) {
+      baseRisk = 3
+      riskDirection = 'under'
+    } else if (fPred.p10 > 0 && inventoryPosition < fPred.p10) {
+      baseRisk = 3
+      riskDirection = 'under'
+    } else if (fPred.p10 > 0 && inventoryPosition < fPred.p50) {
+      baseRisk = 2
+      riskDirection = 'under'
+    } else if (fPred.p10 > 0 && inventoryPosition < fPred.p90) {
+      baseRisk = 1
+      riskDirection = 'under'
+    } else if (
+      fPred.p90 > 0 &&
+      inventoryPosition > PEAK_FORECAST_OVERSTOCK_MULTIPLIER * fPred.p90
+    ) {
+      baseRisk = 4
+      riskDirection = 'over'
+    } else if (fPred.p90 === 0 && inventoryPosition > 0) {
+      baseRisk = 4
+      riskDirection = 'over'
+    }
+
+    const abcxyzDelta =
+      (abcClass === 'A' ? 1 : abcClass === 'C' ? -1 : 0) +
+      (xyzClass === 'Z' ? 1 : xyzClass === 'X' ? -1 : 0)
+
+    // Forward-Looking Days of Supply = (On-Hand Stock / Daily Projected Demand) = (On-Hand Stock * 28) / D_4wk
+    const demand4w = Math.round(Math.max(0, Number(fPred.p50 ?? 0)))
+    let skuDaysOfSupply: number | null = null
+    if (onHandStock === 0) {
+      skuDaysOfSupply = 0.0
+    } else if (demand4w <= 0) {
+      // Positive on-hand stock, but zero forecasted demand in the upcoming 4 weeks (stagnant/dormant)
+      skuDaysOfSupply = 999.0
+    } else {
+      skuDaysOfSupply = Number(((onHandStock * 28) / demand4w).toFixed(1))
+    }
+
+    // Direction-aware velocity adjustment:
+    // - In an understock / stockout risk context: rapid depletion (< 30 days) intensifies urgency (+1)
+    // - In an overstock context: stagnant stock (> 180 days or 999.0) intensifies overstock urgency (+1)
+    let turnoverAdjustment = 0
+    if (skuDaysOfSupply !== null) {
+      if (riskDirection === 'under') {
+        if (skuDaysOfSupply < 30) {
+          turnoverAdjustment = 1
+        }
+      } else if (riskDirection === 'over') {
+        if (skuDaysOfSupply > 180) {
+          turnoverAdjustment = 1
+        }
+      }
+    }
+    const rawRisk = baseRisk + turnoverAdjustment + abcxyzDelta
+    const finalRisk = Math.max(0, Math.min(4, Math.round(rawRisk)))
+    const riskStatus: ProductPerformanceItem['riskStatus'] =
+      riskDirection === 'over'
+        ? 'Overstock'
+        : finalRisk >= 3
+          ? 'Critical'
+          : finalRisk === 2
+            ? 'High Risk'
+            : finalRisk === 1
+              ? 'Moderate Risk'
+              : ('Stable' as ProductPerformanceItem['riskStatus'])
+
+    return {
+      demand4w,
+      baseRisk,
+      riskDirection,
+      skuDaysOfSupply,
+      turnoverAdjustment,
+      rawRisk,
+      finalRisk,
+      riskStatus,
+    }
+  }
+
   private readonly excludedStatuses = [
     CustomerOrderStatus.CANCELLED,
     CustomerOrderStatus.RETURNED,
@@ -477,25 +580,6 @@ export class SalesService {
             p90: 0,
           }
 
-        let baseRisk: 0 | 1 | 2 | 3 | 4 = 0
-        let riskDirection: 'under' | 'over' | 'neutral' = 'neutral'
-        if (fPred.p10 > 0 && inventoryPosition <= 0) {
-          baseRisk = 3
-          riskDirection = 'under'
-        } else if (fPred.p10 > 0 && inventoryPosition < fPred.p10) {
-          baseRisk = 3
-          riskDirection = 'under'
-        } else if (fPred.p10 > 0 && inventoryPosition < fPred.p50) {
-          baseRisk = 2
-          riskDirection = 'under'
-        } else if (fPred.p10 > 0 && inventoryPosition < fPred.p90) {
-          baseRisk = 1
-          riskDirection = 'under'
-        } else if (fPred.p90 > 0 && inventoryPosition > 2.5 * fPred.p90) {
-          baseRisk = 4
-          riskDirection = 'over'
-        }
-
         const abcClass = abcMap.get(`${v.skuId}|${v.storeId}`) ?? 'C'
         const recentDemand = weekStarts.map(
           (week) => actualMap.get(`${v.skuId}|${v.storeId}|${week}`) ?? 0
@@ -513,45 +597,22 @@ export class SalesService {
           (xyzClass === 'Z' ? 1 : xyzClass === 'X' ? -1 : 0)
         const isCostComplete = Boolean(v.buyingPrice && Number(v.buyingPrice) > 0)
 
-        // Forward-Looking Days of Supply = (On-Hand Stock / Daily Projected Demand) = (On-Hand Stock * 28) / D_4wk
-        const demand4w = Math.round(Math.max(0, Number(fPred.p50 ?? 0)))
-        let skuDaysOfSupply: number | null = null
-        if (onHandStock === 0) {
-          skuDaysOfSupply = 0.0
-        } else if (demand4w <= 0) {
-          // Positive on-hand stock, but zero forecasted demand in the upcoming 4 weeks (stagnant/dormant)
-          skuDaysOfSupply = 999.0
-        } else {
-          skuDaysOfSupply = Number(((onHandStock * 28) / demand4w).toFixed(1))
-        }
-
-        // Direction-aware velocity adjustment:
-        // - In an understock / stockout risk context: rapid depletion (< 30 days) intensifies urgency (+1)
-        // - In an overstock context: stagnant stock (> 180 days or 999.0) intensifies overstock urgency (+1)
-        let turnoverAdjustment = 0
-        if (skuDaysOfSupply !== null) {
-          if (riskDirection === 'under') {
-            if (skuDaysOfSupply < 30) {
-              turnoverAdjustment = 1
-            }
-          } else if (riskDirection === 'over') {
-            if (skuDaysOfSupply > 180) {
-              turnoverAdjustment = 1
-            }
-          }
-        }
-        const rawRisk = baseRisk + turnoverAdjustment + abcxyzDelta
-        const finalRisk = Math.max(0, Math.min(4, Math.round(rawRisk)))
-        const riskStatus: ProductPerformanceItem['riskStatus'] =
-          riskDirection === 'over'
-            ? 'Overstock'
-            : finalRisk >= 3
-              ? 'Critical'
-              : finalRisk === 2
-                ? 'High Risk'
-                : finalRisk === 1
-                  ? 'Moderate Risk'
-                  : ('Stable' as ProductPerformanceItem['riskStatus'])
+        const {
+          demand4w,
+          baseRisk,
+          riskDirection,
+          skuDaysOfSupply,
+          turnoverAdjustment,
+          rawRisk,
+          finalRisk,
+          riskStatus,
+        } = SalesService.calculateRiskStatus({
+          inventoryPosition,
+          onHandStock,
+          fPred,
+          abcClass,
+          xyzClass,
+        })
 
         const unitSellingPrice = Number(v.warehousePrice ?? 0)
         const demandP10 = Math.round(Math.max(0, Number(fPred.p10 ?? 0)))
