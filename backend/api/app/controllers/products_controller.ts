@@ -7,6 +7,7 @@ import {
   ProductUpdateBasicInfoRequestSchema,
   ProductUpdateReturnPolicyRequestSchema,
   ProductUpdateIncrementRequestSchema,
+  ReturnPolicyCreateRequest,
 } from '@pentacore/validators'
 import { z } from 'zod'
 import { parseError } from '#helpers/error_narrowing'
@@ -260,8 +261,12 @@ export default class ProductsController {
       return response.badRequest(validateRequest.error.message)
     }
 
-    const returnPolicyInput =
-      validateRequest.data.returnPolicyId ?? validateRequest.data.returnPolicy!
+    let returnPolicyInput: number | ReturnPolicyCreateRequest | null
+    if (validateRequest.data.returnPolicyId === null) {
+      returnPolicyInput = null
+    } else {
+      returnPolicyInput = validateRequest.data.returnPolicyId ?? validateRequest.data.returnPolicy!
+    }
 
     const product = await this.products.updateProductReturnPolicy(
       validateId.data,

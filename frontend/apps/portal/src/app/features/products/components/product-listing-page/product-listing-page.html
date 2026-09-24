@@ -935,5 +935,7 @@
 <app-return-policy-list-modal
   [(visible)]="showReturnPolicyDialog"
   [policies]="returnPolicies"
+  [loading]="loadingReturnPolicies"
+  [currentPolicyId]="product?.returnPolicyId ?? product?.returnPolicy?.id ?? null"
   (policySelected)="onPolicySelected($event)"
 />

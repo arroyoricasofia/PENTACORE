@@ -8,7 +8,11 @@ export const ProductUpdateReturnPolicyRequestSchema = z
   })
   .refine(
     (data) => {
-      const hasId = data.returnPolicyId !== undefined && data.returnPolicyId !== null
+      // Explicitly providing returnPolicyId as null means clearing the return policy
+      if (data.returnPolicyId === null) {
+        return !data.returnPolicy
+      }
+      const hasId = data.returnPolicyId !== undefined
       const hasPolicy = data.returnPolicy !== undefined && data.returnPolicy !== null
       return hasId !== hasPolicy // XOR: exactly one must be true
     },
