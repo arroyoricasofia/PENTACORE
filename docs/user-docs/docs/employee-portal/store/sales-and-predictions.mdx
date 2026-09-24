@@ -6,8 +6,382 @@ description: Reviewing revenue metrics, order velocity, and demand forecast perf
 
 # Sales & Demand Forecasting
 
-The **Sales** module provides revenue analytics and demand predictions to support inventory planning and procurement decisions.
+The **Sales** page gives store managers, warehouse personnel, and procurement staff a single, easy-to-read dashboard to track product sales, monitor total inventory value, and anticipate future customer demand. By comparing past sales trends with projected customer buying patterns, the system helps teams restock at the right time, prevent popular items from selling out, and avoid tying up cash in slow-moving stock.
+
+---
+## Sales Page
+
+### Accessing the Sales Page
+
+Employees can access this module directly from the main portal navigation:
+
+1. Locate the navigation sidebar on the left side of the screen.
+2. Click on **Store** to expand its dropdown menu.
+3. Select **Sales** to open the dashboard.
+
+<figure>
+  <img src={require('../img/sales-side-navbar.png').default} alt="Navigation to Sales module via the Employee Portal side navbar" style={{ maxWidth: '280px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 1: Navigating to the Sales module via the Store dropdown in the side navigation bar.</i></figcaption>
+</figure>
+
+### Overview of the Dashboard
+
+Opening the **Sales & Inventory Operations** page presents staff with high-level summaries, warehouse selectors, and detailed sales analytics organized into four main sections.
+
+<figure>
+  <img src={require('../img/sales-page-01.png').default} alt="Sales & Inventory Operations main dashboard view" />
+  <figcaption align="center"><i>Figure 2: The Sales & Inventory Operations main overview, showing KPIs and Category Revenue Contribution.</i></figcaption>
+</figure>
+
+#### Dashboard Sections
+
+* **Top-Level KPI Cards**
+  * Provides an instant health check of warehouse inventory investment and movement speed.
+  * Displays **Inventory Value** (the total peso amount tied up in on-hand stock at cost, with month-over-month growth or reduction) and **Quarterly Inventory Turnover** (how many times stock has cycled and sold over a 90-day window compared to the prior quarter).
+
+* **Category Revenue Contribution**
+  * Helps staff identify which product lines generate the most sales for the store.
+  * Shows the **Total Projected Gross Revenue** alongside visual progress bars comparing each category's share of total revenue. Staff can toggle between **Projected (Next 4W)** and **Historical (Past 4W)**, and select any category to examine its highest- and lowest-earning product variants.
+
+* **Demand Forecasting Chart**
+  * Visualizes past sales alongside future buying predictions for any selected product.
+  * When an item is selected from the performance table, this chart plots weekly sales history alongside expected future demand over a multi-week horizon, showing normal, conservative, and surge demand ranges to help teams plan purchase orders accurately.
+
+* **Product Performance & Replenishment Table**
+  * Serves as the day-to-day restocking guide and stock risk tracker for individual items.
+  * Lists every product variation along with current stock levels, sales velocity, days of supply remaining, inventory classification, and automated risk status so staff know exactly which items to reorder and which have excess stock.
 
 ---
 
-To be updated
+## Warehouse Filter
+
+The **Warehouse Filter** dropdown is located at the top-right header of the sales dashboard. It allows staff to scope all analytics, forecasts, and stock metrics to a specific warehouse facility.
+
+<figure>
+  <img src={require('../img/sales-warehouse-filter.png').default} alt="Selecting a specific facility from the Warehouse Filter dropdown" />
+  <figcaption align="center"><i>Figure 3: Selecting a warehouse facility using the header dropdown filter.</i></figcaption>
+</figure>
+
+1. Click on the dropdown menu displaying the current warehouse name in the top-right corner.
+2. A list of active warehouse locations assigned to the user's account appears.
+3. Select the target warehouse facility to inspect.
+4. The dashboard automatically reloads and recalculates all figures specifically for that warehouse.
+
+When switching between warehouses, every section on the page updates to reflect only that warehouse facility's data.
+
+---
+
+## Top-Level KPI Cards
+
+Positioned at the top of the dashboard are two high-level operational metric cards: **Inventory Value** and **Quarterly Inventory Turnover**. Together, they give warehouse managers, store supervisors, and procurement officers an immediate overview of stock investment and stock health.
+
+<figure>
+  <img src={require('../img/sales-top-level-kpi-cards.png').default} alt="Top-level operational KPI cards: Inventory Value and Quarterly Inventory Turnover" />
+  <figcaption align="center"><i>Figure 4: Top-level operational KPI cards displaying current inventory valuation and quarterly turnover velocity.</i></figcaption>
+</figure>
+
+### Inventory Value
+
+Inventory Value represents the total monetary worth of all physical stock currently stored in the warehouse, measured strictly at acquisition cost—the amount the business paid suppliers—rather than retail pricing. This metric reflects the exact working capital tied up on shelves at any given moment. Hovering over the rounded figure reveals the precise centavo breakdown, while the accompanying percentage badge indicates whether total stock value has expanded or contracted compared to the previous month.
+
+To determine this valuation, the system multiplies each product variant's on-hand unit count by its recorded supplier unit cost and sums them across the facility:
+
+```text
+Inventory Value = Sum of (On-Hand Quantity × Supplier Unit Cost)
+```
+
+If cost records are missing for any items, a warning badge alerts staff to complete the necessary supplier figures. For day-to-day operations, this metric helps managers maintain healthy cash flow, provides an accurate baseline for inventory audits and insurance coverage, and signals procurement teams to moderate purchase orders whenever stock valuation grows faster than outbound sales.
+
+### Quarterly Inventory Turnover
+
+Quarterly Inventory Turnover measures how many times the warehouse sells through and replaces its average inventory over a rolling 90-day period. This metric gauges stock freshness and movement velocity. Higher turnover rates indicate fast-moving goods and efficient space utilization, whereas lower rates signal that products are remaining in storage for extended durations, increasing the risk of aging or stagnant stock. A comparative variance badge also highlights whether turnover speed improved or slowed against the previous quarter.
+
+The turnover rate is calculated by dividing the total Cost of Goods Sold over the past 90 days by the average daily inventory value at cost over that same window:
+
+```text
+Quarterly Inventory Turnover = 90-Day Cost of Goods Sold (COGS) ÷ Average Daily Inventory Value at Cost
+```
+
+This metric aids warehouse teams by identifying slow-moving items that may require clearance promotions or floor rebalancing. It also guides space optimization by ensuring high-velocity items occupy prime, accessible picking bays while slower-turning goods are placed in upper or secondary racking.
+
+### Practical Interpretation
+
+Consider a scenario where the Cavite Warehouse dashboard displays an **Inventory Value** of ₱2.2M (down 5.5% from last month) and a **Quarterly Inventory Turnover** of 0.66x (a 0.22x decrease compared to the previous quarter). 
+
+Although total stock spending has decreased, the turnover rate falling below 1.0x indicates that items are sitting on shelves longer before being sold. A warehouse supervisor seeing this pattern would recognize that certain goods—such as older plywood batches or slow-selling laminates—are tying up valuable rack space. Instead of placing new replenishment orders immediately, the team can coordinate with sales staff to run targeted promotions, freeing up both storage room and working capital before bringing in fresh shipments.
+
+---
+
+## Category Revenue Contribution
+
+The **Category Revenue Contribution** section analyzes which product families generate the bulk of warehouse income and breaks down the specific item variations driving those sales.
+
+<figure>
+  <img src={require('../img/sales-cat-rev-contri.png').default} alt="Category Revenue Contribution default overview showing Marine Plywood with tooltip" />
+  <figcaption align="center"><i>Figure 5: Category Revenue Contribution overview displaying revenue share by category and variant distribution.</i></figcaption>
+</figure>
+
+### Revenue Summary Cards
+
+At the top right of the section, a time horizon switch lets staff toggle between **Projected (Next 4W)** and **Historical (Past 4W)**. The entire section updates dynamically depending on the selected mode:
+
+* **Total Projected Gross Revenue**: Displayed when **Projected (Next 4W)** is selected. This card predicts expected gross sales over the next four weeks. Directly beneath the primary figure, pessimistic and optimistic estimates provide lower- and upper-bound confidence boundaries to help staff anticipate worst-case scenarios and peak demand spikes.
+* **Total Historical Gross Revenue**: Displayed when switching to **Historical (Past 4W)**. This card summarizes actual realized revenue earned over the preceding four weeks, providing a factual benchmark to evaluate sales consistency and compare past performance with forward-looking projections.
+
+<figure>
+  <img src={require('../img/sales-cat-rev-contri-toggle-historical.png').default} alt="Category Revenue Contribution toggled to Historical Past 4W" />
+  <figcaption align="center"><i>Figure 6: Switching to Historical (Past 4W) updates the summary card and recalculates actual realized revenue shares.</i></figcaption>
+</figure>
+
+### Revenue Share by Category
+
+The left side of the panel ranks all active product categories as horizontal progress bars according to their contribution to total revenue. Each bar clearly states the category name and its percentage contribution.
+
+Hovering over any category bar opens an interactive popover detailing the category's total peso revenue, total unit count sold or forecasted, and the percentage trend versus the prior four-week cycle.
+
+### Variant Revenue Distribution
+
+The right side of the panel drills down into the selected category to reveal the revenue distribution across its individual product variants. A high-level header highlights the category name alongside indicators for the top-performing item and the least-performing item, immediately spotlighting catalog leaders and laggards.
+
+The multi-colored donut chart maps each variation's slice of the category's total earnings.
+
+### Chart Interactive Exploration
+
+The charts in this section work together interactively to help staff explore sales data:
+
+* **Clicking Category Bars**: Clicking any bar in the **Revenue Share by Category** chart highlights that category with a deep blue bar indicator and immediately recalculates the donut chart on the right to display that category's specific product variants.
+
+<figure>
+  <img src={require('../img/sales-cat-rev-contri-click-bar.png').default} alt="Clicking the Laminated category bar to inspect its specific variants" />
+  <figcaption align="center"><i>Figure 7: Clicking a category bar drills down into its variant revenue distribution.</i></figcaption>
+</figure>
+
+* **Hovering Over Donut Slices**: Moving the cursor over any slice in the donut chart opens a detailed tooltip revealing the exact variant name, SKU code, total peso revenue, revenue percentage share within that category, and total units sold.
+
+<figure>
+  <img src={require('../img/sales-cat-rev-contri-hover-variant.png').default} alt="Hovering over a donut chart slice to view variant details" />
+  <figcaption align="center"><i>Figure 8: Hovering over a donut slice displays the item name, SKU, generated revenue, and unit volume.</i></figcaption>
+</figure>
+
+* **Seamless Time Horizon Switching**: Toggling between Projected and Historical modes refreshes both the horizontal bars and the variant donut chart in real time, allowing warehouse supervisors and procurement teams to quickly compare what has already sold against what is expected to sell next.
+
+---
+
+## Product Demand Forecast
+
+The **Product Demand Forecast** chart provides an intelligent, weekly look-ahead at customer demand for individual product variants. By plotting realized sales history directly alongside statistical machine learning predictions, this chart bridges past sales trends with forward-looking purchasing plans.
+
+Staff can display this chart for any item by clicking on that product's row in the Product Performance & Replenishment Table located further down the page. Once selected, the chart immediately updates to show that item's full variant name, category, SKU, classification badges, and current inventory risk status.
+
+<figure>
+  <img src={require('../img/sales-demand-forecast-chart.png').default} alt="Product Demand Forecast chart displaying historical sales and multi-quantile forecast cone" />
+  <figcaption align="center"><i>Figure 9: Product Demand Forecast chart showing actual past sales, expected future demand, and quantile confidence bands.</i></figcaption>
+</figure>
+
+The chart splits into two distinct chronological zones separated by a vertical dashed **Forecast Horizon** marker:
+
+* **Left of the Horizon (Solid Blue Line)**: Represents **Actual Sales**, which is the real unit volume ordered and released each week leading up to the current date.
+* **Right of the Horizon (Dashed Purple Line & Shaded Area)**: Represents the **Forecast Horizon**, which is the expected demand curve projected into future weeks. The shaded purple band illustrates the statistical range between conservative and surge buying scenarios.
+
+### Forecast Predictions (P10, P50, P90)
+
+Hovering over any future week along the forecast timeline opens a detailed metric popover displaying three statistical estimates:
+
+* **Expected Demand (P50 - Median Prediction)**: The most likely demand outcome, plotted as the purple dashed line. Half of all predictive model scenarios project demand higher than this number, and half project lower. Procurement teams base standard restocking orders around this number.
+* **Low Demand (P10 - Pessimistic Scenario)**: The lower-bound floor estimate. There is only a 10% statistical likelihood that demand will drop below this baseline. This figure helps staff gauge minimum baseline turnover during slow sales periods.
+* **High Demand (P90 - Surge / Peak Scenario)**: The upper-bound ceiling estimate. There is only a 10% chance that customer demand will exceed this volume. Warehouse managers and procurement staff use this peak figure to establish buffer stock levels, ensuring the facility does not run out of stock during sudden promotional surges or high-demand spikes.
+
+### Practical Interpretation
+
+In the example above for **Warm White Melamine Laminated Marine Plywood 18mm**, actual sales spiked to 10 units at the end of August before dropping to 0 units over the next two weeks. Despite this temporary lull, the forecast predicts that demand will recover, stabilizing around 3 to 4 units per week (P50) with an upper potential of 9 units (P90).
+
+Because the item is currently flagged with an **Overstock** status badge, a warehouse manager looking at this chart knows that existing shelf inventory already exceeds near-term demand. Instead of triggering fresh purchase orders to replenish the recent spike, procurement should pause new orders and allow the expected 3-to-4-unit weekly run rate to naturally deplete warehouse stock down to healthy safety buffer levels.
+
+### Timeline and Date Controls
+
+Staff can adjust the timeframe of the historical sales curve displayed on the chart using two header controls at the top right:
+
+* **Fixed Historical Lookback Selector**: A dropdown that allows switching between preset historical windows, including **Past 4 Weeks**, **Past 8 Weeks**, **Past 12 Weeks**, **Past 26 Weeks**, and **Past 52 Weeks**. This allows staff to zoom out and analyze whether current sales follow seasonal trends or short-term shifts.
+
+<figure>
+  <img src={require('../img/sales-demand-forecast-chart-fixed-weeks.png').default} alt="Fixed historical lookback dropdown options" />
+  <figcaption align="center"><i>Figure 10: Selecting preset historical windows from 4 to 52 weeks.</i></figcaption>
+</figure>
+
+* **Custom Start Week Calendar Picker**: Clicking the calendar icon opens an inline monthly date picker where staff can choose an exact historical start week. Since retail weekly batches run on a standardized schedule, only Mondays are selectable. Picking a custom Monday shifts the chart's starting baseline directly to that historical week.
+
+<figure>
+  <img src={require('../img/sales-demand-forecast-chart-custom-start-date.png').default} alt="Custom start week calendar picker" style={{ maxWidth: '340px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 11: Choosing a custom historical start week using the calendar picker (Mondays only).</i></figcaption>
+</figure>
+
+---
+
+## Product Performance & Replenishment Table
+
+The **Product Performance & Replenishment Table** sits at the bottom of the dashboard and serves as the primary operational workspace for inventory controllers, warehouse supervisors, and purchasing staff. It aggregates physical stock balances, upcoming replenishment orders, forward-looking demand estimates, and risk warnings for every product variant stored in the selected warehouse.
+
+Clicking on any row in this table highlights the product and immediately refreshes the **Product Demand Forecast** chart above with that item's specific historical sales and future demand predictions.
+
+<figure>
+  <img src={require('../img/sales-product-table.png').default} alt="Product Performance and Replenishment Table overview" />
+  <figcaption align="center"><i>Figure 12: The Product Performance & Replenishment Table listing inventory metrics, forecast demand, and replenishment risk tiers.</i></figcaption>
+</figure>
+
+### Table Columns
+
+The table organizes stock and demand data across six structured columns:
+
+<figure>
+  <img src={require('../img/sales-product-table-columns.png').default} alt="Columns of the Product Performance & Replenishment Table" />
+  <figcaption align="center"><i>Figure 13: Header columns of the Product Performance & Replenishment Table.</i></figcaption>
+</figure>
+
+* **Item**: Displays the full product variant name, its parent category, and its unique SKU identifier badge. It also features an **ABC/XYZ badge**, which classifies the item based on its business impact:
+  * **A / B / C (Sales Revenue Value)**: Groups items by their contribution to total revenue. Class `A` represents the highest-earning items accounting for roughly 80% of revenue, `B` represents moderate earners bringing in the next 15%, and `C` represents lower-earning items contributing the final 5%.
+  * **X / Y / Z (Demand Predictability)**: Evaluates sales consistency. Class `X` items show steady, predictable sales, `Y` items experience moderate demand fluctuation, and `Z` items have sporadic, irregular purchasing patterns.
+* **Inventory Position**: Shows total effective stock ownership available to meet future demand. It displays total units in bold and breaks down the balance into two separate figures:
+  * **On-Hand**: Physical inventory currently sitting on warehouse shelves and ready for customer dispatch.
+  * **On-Order**: Incoming replenishment units that have already been ordered through approved purchase orders or transfer orders but have not yet arrived at the facility.
+* **Total Next 4Wk Demand**: Displays the median forecasted customer demand across the upcoming 28 calendar days along with projected sales value. Directly below, it lists the conservative (*pessimistic P10*) and peak (*optimistic P90*) unit and revenue estimates.
+* **Days of Supply**: Estimates how many calendar days current physical on-hand stock will last before the warehouse runs out of inventory.
+* **Risk Status**: Displays a color-coded operational health badge flagging items that require immediate purchasing attention or clearance intervention.
+* **Manage**: Contains action shortcuts for individual product management.
+
+### Days of Supply
+
+Days of Supply calculates how long physical warehouse inventory will sustain customer demand without running out. Rather than relying on simple past averages, the system calculates this metric using forward-looking projected demand:
+
+```text
+Days of Supply = (On-Hand Units ÷ Projected 4-Week Demand) × 28 days
+```
+
+* If an item has healthy turnover, the table shows the estimated runway in days.
+* If on-hand inventory is exceptionally high compared to sales velocity, or if the item experiences stagnant demand over prolonged periods, the column displays **`>90 d (Stagnant)`**, alerting staff that capital is locked up in slow-moving stock.
+* If a warehouse currently carries zero physical units on hand, the column displays **`N/A`**.
+
+### Risk Status
+
+The **Risk Status** column automatically assigns each product variant into one of five operational risk tiers. It continuously evaluates the item's current inventory position (on-hand plus on-order stock) against its 4-week forecast quantiles (P10, P50, P90) and sales velocity:
+
+* **Critical** (Red): Stock is dangerously low or completely depleted. Current inventory cannot satisfy the conservative P10 baseline demand, indicating that an immediate stockout is imminent unless emergency purchase orders or stock transfers are created.
+* **High Risk** (Orange): Inventory is below standard reorder thresholds and will not cover expected median demand (P50) over the supplier lead-time window.
+* **Moderate Risk** (Amber): Stock covers immediate orders but approaches safety buffer boundaries, signaling that procurement staff should prepare replenishment quotes soon.
+* **Stable** (Green): Inventory levels are well-balanced. Stock comfortably covers the median demand forecast plus required safety buffers without excess.
+* **Overstock** (Blue): Inventory significantly exceeds anticipated demand—specifically when inventory position exceeds 2.5 times the peak forecast (P90) or the item has stagnant sales exceeding 90 to 180 days of supply. This warns teams to avoid new purchase orders and consider clearance actions.
+
+### Practical Interpretation
+
+Reviewing **Days of Supply** and **Risk Status** side-by-side allows warehouse and procurement staff to make quick, data-driven decisions on where to direct attention:
+
+* **Managing Overstock and Stagnant Items**: In the table screenshot, **Warm White Melamine Laminated Marine Plywood** shows an inventory position of 95 units (58 on-hand and 37 on-order) against a 4-week demand of only 14 units. Because its runway is labeled `>90 d (Stagnant)` and its status is marked `Overstock`, staff can immediately see that supply far outpaces customer demand. Procurement should refrain from approving any new orders for this variant, while warehouse staff can designate lower-priority storage racks for these units or coordinate with sales on promotional bundles to speed up movement.
+* **Balancing Stable Movers**: In contrast, items like **Mocha PETG Melamine Laminated Marine Plywood** have an inventory position of 32 units against an expected 4-week demand of 3 units. While its days of supply are also labeled `>90 d`, its overall velocity and consumption profile keep its status at `Stable`. Staff can recognize that while stock is sufficient, it remains within reasonable operational limits and does not require urgent reordering or immediate clearance.
+
+To efficiently isolate specific inventory problems across large product catalogs, staff can use the search bar or click the **Filter** button above the table.
+
+<figure>
+  <img src={require('../img/sales-product-table-filter.png').default} alt="Filter & Sort Table Items popover menu" style={{ maxWidth: '360px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 14: Filtering and sorting table items by runway, ABC revenue class, XYZ predictability, and stock risk status.</i></figcaption>
+</figure>
+
+* **Prioritizing Restocking Workflows via Filtering**: Opening the **Filter & Sort Table Items** popover allows staff to target operational risks immediately:
+  * **Stockout / Risk Status Filter**: Selecting `Critical` or `High Risk` isolates only the SKUs facing immediate depletion, allowing buyers to expedite urgent supplier shipments. Selecting `Overstock` filters for inventory that is stagnating.
+  * **Sort By**: Ordering items by shortest runway (Days of Supply ascending) places the most urgent stockouts at the very top of the list.
+  * **ABC & XYZ Classes**: Combining filters—such as filtering for high-revenue **Class A** items that also have erratic **Class Z** demand—helps procurement focus closely on top revenue drivers that are at highest risk of unexpected stockouts.
+  * **Reset Filters**: Clicking **Reset Filters** clears all selections and returns to the default view.
+
+---
+
+## Manage Inventory & Suppliers
+
+Clicking the gear icon (`⚙`) in the **Manage** column of the product table opens the **Manage Inventory & Suppliers** modal. This dialog serves as an operational bridge between demand forecasting and procurement execution, allowing staff to configure warehouse safety thresholds and compare vendor options without navigating away from the sales dashboard.
+
+The modal header displays the full variant title, parent category, unique SKU code, ABC/XYZ classification badge, and current inventory risk tier. Below the header, two tabs organize operational controls: **Stock Levels & Buffers** and **Compare Suppliers**.
+
+### Stock Levels & Buffers Tab
+
+The **Stock Levels & Buffers** tab gives supervisors direct control over warehouse reorder triggers and safety cushions.
+
+<figure>
+  <img src={require('../img/sales-inv-supp-modal-stock-levels.png').default} alt="Stock Levels & Buffers tab in the Manage Inventory & Suppliers modal" style={{ maxWidth: '680px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 15: Stock Levels & Buffers tab displaying current inventory positions and AI-recommended threshold values.</i></figcaption>
+</figure>
+
+At the top of the tab, four metric summary cards provide an instant snapshot of stock status:
+* **Available On-Hand**: Physical inventory currently sitting on warehouse shelves and uncommitted to any orders.
+* **Reserved Stock**: Units already allocated to confirmed, pending customer orders awaiting pickup or release.
+* **Total On-Order**: Incoming units from approved, open Purchase Orders or inter-warehouse transfer orders currently in transit.
+* **Next 4W Forecast**: The AI median demand forecast (P50) across the upcoming four weeks.
+
+Beneath the position cards, staff can configure three critical inventory thresholds:
+* **Low Stock Level**: The reorder point that signals staff to initiate routine replenishment before stock dips into safety reserves.
+* **Critical Stock Level**: The emergency threshold indicating that inventory has breached the safety cushion, warning of imminent stockouts unless immediate expedited action is taken.
+* **Buffer Stock**: The extra safety cushion held in reserve to absorb sudden customer buying surges or unexpected vendor delivery delays.
+
+Beside the threshold input spinners, the system presents intelligent **Recommended** buttons that display tailored replenishment quantities.
+
+Rather than relying on manual guesses, the built-in recommendation engine continuously evaluates the product's machine learning demand curve, supplier lead times, and sales variance. Clicking any **Recommended** button instantly applies the statistically calculated optimal threshold into the input field, ensuring that reorder points automatically reflect real-world purchasing velocity and vendor delivery reliability.
+
+### Compare Suppliers Tab
+
+The **Compare Suppliers** tab provides a real-time procurement decision panel listing all registered vendors capable of fulfilling the selected product variant.
+
+<figure>
+  <img src={require('../img/sales-inv-supp-modal-compare-suppliers.png').default} alt="Compare Suppliers tab in the Manage Inventory & Suppliers modal" style={{ maxWidth: '680px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 16: Compare Suppliers tab featuring vendor performance scorecards and intelligent procurement badges.</i></figcaption>
+</figure>
+
+At the top of the vendor list, the system displays an automated contextual banner based on current stock levels. For instance, when an item carries excess inventory, the banner advises:
+> *Overstock detected — no proactive reorder recommendation. Suppliers listed for reference.*
+
+This intelligent notice prevents accidental over-ordering while keeping vendor channels accessible if staff need to negotiate pricing or review supplier terms.
+
+The platform evaluates each vendor across historical fulfillment orders to automatically assign intelligent recommendation tags:
+* **Lowest Cost**: Awarded to the vendor offering the lowest quoted unit price.
+* **Fastest Delivery**: Highlights the supplier with the shortest historical delivery lead time.
+* **High Reliability**: Awarded to suppliers with proven track records of on-time delivery and zero discrepancy rates.
+
+Each supplier card presents a factual historical scorecard evaluated across past purchase orders:
+* **Average Lead Time**: The average calendar days taken from purchase order confirmation to dock arrival, accompanied by minimum and maximum recorded delivery windows.
+* **Lead Time Deviation**: Highlights vendor punctuality against promised deadlines, allowing buyers to anticipate delivery delays realistically.
+* **On-Time Delivery Rate**: Percentage of orders delivered on or before the committed delivery date.
+* **Quality & Accuracy Rate**: Tracks the percentage of received items accepted without freight damage, defects, or line-item quantity discrepancies.
+
+Within each supplier card, staff can take immediate procurement action:
+* **Edit Quote**: Adjust vendor pricing agreements, minimum order quantities (MOQ), and committed supplier stock allocations.
+* **Create Purchase Order Request**: Clicking this button initiates a purchase order draft pre-filled with the supplier's details, item SKU, and optimal reorder quantity calculated to restore the warehouse to target safety buffers.
+
+---
+
+## Exporting Sales & Profitability Reports
+
+Employees can generate and download comprehensive sales and profitability reports directly from the dashboard header by clicking the **Export Report** button situated next to the warehouse selector.
+
+<figure>
+  <img src={require('../img/sales-export-report.png').default} alt="Export Sales & Profitability Report modal" style={{ maxWidth: '420px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 17: The Export Sales & Profitability Report dialog displaying warehouse scope, date range options, and format selections.</i></figcaption>
+</figure>
+
+Clicking **Export Report** opens the configuration popover where staff can customize the scope of the export:
+
+1. **Warehouse**: Confirms or selects the target warehouse facility for the report.
+2. **Date Range Mode**: Allows employees to choose between standardized quarterly reporting or a custom timeframe:
+   * **By Quarter**: Enables quick selection of fiscal quarters from a dropdown menu. Each quarterly option displays the quarter name alongside its exact calendar date boundary.
+   * **Custom Date Range**: Enables custom start and end date pickers for generating reports over specific operational periods or audit windows.
+3. **Report Format**: Selects the file format for the export depending on operational needs:
+   * **PDF**: Generates a printable, presentation-ready executive report with branding, high-level KPI summaries, itemized sales breakdowns, and an official audit sign-off block suitable for management presentations and physical filing.
+   * **CSV**: Produces a raw spreadsheet data file formatted with UTF-8 Excel BOM and local currency formatting, ideal for deep numerical analysis, accounting reconciliations, and custom data processing in spreadsheet applications.
+
+<figure>
+  <img src={require('../img/sales-export-report-qtr-dropdown.png').default} alt="Selecting a fiscal quarter from the dropdown menu" style={{ maxWidth: '420px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 18: Selecting a fiscal quarter from the dropdown list when using the By Quarter date range mode.</i></figcaption>
+</figure>
+
+When **Custom Date Range** is selected, date entry inputs for **Start Date** and **End Date** appear. Staff can either type dates in standard `YYYY-MM-DD` format or click the calendar icons to select dates interactively.
+
+<figure>
+  <img src={require('../img/sales-export-report-custom-date.png').default} alt="Custom Date Range mode with Start Date and End Date inputs" style={{ maxWidth: '420px', display: 'block', margin: '0 auto' }} />
+  <figcaption align="center"><i>Figure 19: Setting custom start and end dates with the CSV format selected.</i></figcaption>
+</figure>
+
+After configuring the warehouse, date range, and desired file format, clicking **Download PDF** or **Download CSV** generates the file and downloads it directly to the employee's computer. Staff can also click **Cancel** at any time to close the popover without generating a report.
