@@ -86,5 +86,14 @@ describe('OrdersDashboardPage', () => {
     const paymentItem = items.find(i => i.id === 'payments');
     expect(paymentItem?.count).toBe(2);
   });
+
+  it('should include physical stock alerts and exclude projected forecast alerts in ATTENTION_REGISTRY', () => {
+    const ids = component.ATTENTION_REGISTRY.map(i => i.id);
+    expect(ids).toContain('criticalStock');
+    expect(ids).toContain('lowStock');
+    expect(ids).not.toContain('forecastCriticalStockout');
+    expect(ids).not.toContain('forecastHighStockout');
+    expect(ids).not.toContain('forecastOverstock');
+  });
 });
 

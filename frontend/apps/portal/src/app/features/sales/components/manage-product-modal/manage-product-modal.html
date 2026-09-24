@@ -209,7 +209,7 @@
           <div class="suppliers-context">{{ getRiskContextLabel() }}</div>
 
           <!-- Supplier Cards -->
-          @for (entry of supplierEntries(); track entry.supplier.id) {
+          @for (entry of supplierEntries(); track entry.supplier.id; let isLast = $last) {
             <div
               class="supplier-card"
               [class.supplier-card--recommended]="entry.isTopRecommended"
@@ -371,6 +371,9 @@
                 ></p-button>
               </div>
             </div>
+            @if (!isLast) {
+              <div class="supplier-card-divider" role="separator" aria-hidden="true"></div>
+            }
           }
 
           <!-- Add Supplier link at bottom -->

@@ -1,9 +1,9 @@
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 import db from '@adonisjs/lucid/services/db'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import User from '#models/user'
 import Variation from '#models/variation'
 import Warehouse from '#models/warehouse'
@@ -122,12 +122,36 @@ function sampleNegBinom(mu: number, r: number): number {
   return samplePoisson(lambda)
 }
 
-/** Seasonal factor based on week-of-year. */
-function seasonality(weekOfYear: number): number {
+/**
+ * Seasonal factor based on week-of-year tailored to Philippine hardware & construction:
+ * - Feb–Apr (Weeks 6–17): Post-holiday dry season construction & renovation boom (1.35x - 1.55x)
+ * - Oct–Dec (Weeks 40–52): Typhoon season tail & holiday lull (0.65x - 0.80x)
+ * - May–Sep: Standard operational baseline (0.95x - 1.10x)
+ */
+export function constructionSeasonality(weekOfYear: number): number {
   const woy = weekOfYear
-  const raw =
-    1.0 + 0.15 * Math.cos((2 * Math.PI * woy) / 52) - 0.1 * Math.sin((2 * Math.PI * woy) / 52)
-  return Math.max(0.1, raw)
+  if (woy >= 6 && woy <= 17) {
+    // Smooth peak around weeks 10-12 (March)
+    const t = (woy - 6) / 11
+    const bump = Math.sin(t * Math.PI)
+    return 1.35 + 0.2 * bump // 1.35 - 1.55
+  }
+  if (woy >= 40 && woy <= 52) {
+    // Year-end holiday deferral & holiday slowdown
+    const t = (woy - 40) / 12
+    const dip = Math.sin(t * Math.PI)
+    return 0.78 - 0.13 * dip // 0.65 - 0.78
+  }
+  if (woy >= 26 && woy <= 34) {
+    // Mid-year rainy season slight slowdown
+    return 0.92
+  }
+  // Baseline operational months (Jan, May, Jun, Sep)
+  return 1.05
+}
+
+function seasonality(weekOfYear: number): number {
+  return constructionSeasonality(weekOfYear)
 }
 
 /** Insert rows in chunks to avoid PostgreSQL parameter limits. */
@@ -141,6 +165,9 @@ async function bulkInsert<T extends object>(
     await db.table(tableName).insert(chunk)
   }
 }
+
+export { randFloat, randInt, samplePoisson, sampleGamma, sampleNegBinom, bulkInsert }
+export type { SkuParams, PendingPO, HolidayEntry }
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Main Seeder
@@ -197,10 +224,7 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     // ── 2. Load holidays lookup map ───────────────────────────────────────────
 
-    const holidaysPath = resolve(
-      new URL('.', import.meta.url).pathname.replace(/^\//, ''),
-      '../data/holidays.json'
-    )
+    const holidaysPath = app.makePath('database/data/holidays.json')
     let holidayMap = new Map<string, boolean>() // date string -> isMajor
     try {
       const raw: HolidayEntry[] = JSON.parse(readFileSync(holidaysPath, 'utf-8'))
@@ -314,9 +338,9 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     const skuParams: SkuParams[] = variations.map((v) => {
       const srp = Number(v.srp) || Number(v.price) || 1000
-      // Use price as proxy for fast/slow: items < ₱5000 treated fast-moving
-      const isFastMoving = srp < 5000
-      const muRaw = isFastMoving ? randFloat(15, 50) : randFloat(1, 5)
+      // Fast moving: high-volume edgebands (srp <= 30) + popular standard boards (srp <= 1200)
+      const isFastMoving = srp <= 30 || (srp <= 1200 && v.id % 2 === 0)
+      const muRaw = isFastMoving ? randFloat(15, 45) : randFloat(2, 8)
 
       const warehouseDailyMeans = new Map<string, number>()
       for (const wh of warehouses) {
@@ -340,14 +364,23 @@ export default class SalesDataSeeder extends BaseSeeder {
     // pendingPOs per warehouse-variation
     const pendingPOs: PendingPO[] = []
 
-    const leadTimeMax = 4 // weeks
-    const safetyStockWeeks = 2
-
     for (const sku of skuParams) {
       for (const wh of warehouses) {
         const muBase = sku.warehouseDailyMeans.get(wh.id) ?? 0
-        const orderUpTo = Math.ceil(muBase * 7 * (leadTimeMax + 2 * safetyStockWeeks))
-        onHand.set(`${sku.variationId}|${wh.id}`, Math.max(orderUpTo, 10))
+        const weeklyDemand = muBase * 7
+        const roll = Math.random()
+        let initialQty: number
+        if (roll < 0.08) {
+          // Critical initial stock: 4 - 9 units
+          initialQty = randInt(4, 9)
+        } else if (roll < 0.25) {
+          // Low initial stock: 12 - 22 units
+          initialQty = randInt(12, 22)
+        } else {
+          // Moderate initial stock: 1.5x - 2.5x weekly demand, minimum 26 (healthy)
+          initialQty = Math.max(26, Math.ceil(weeklyDemand * randFloat(1.5, 2.5)))
+        }
+        onHand.set(`${sku.variationId}|${wh.id}`, initialQty)
       }
     }
 
@@ -496,234 +529,265 @@ export default class SalesDataSeeder extends BaseSeeder {
         if (pendingPOs[i].deliveryDate === isoDate) pendingPOs.splice(i, 1)
       }
 
-      // ── B. Fulfill customer demand (one order per warehouse per day) ────────
+      // ── B. Fulfill customer demand (5–7 orders per warehouse per day) ────────
 
       for (const wh of warehouses) {
-        // Pick a random customer for today's order from this warehouse
-        const customer = customers[Math.floor(Math.random() * customers.length)]
+        const numOrdersToday = randInt(5, 7)
+        for (let o = 0; o < numOrdersToday; o++) {
+          // Pick a random customer for today's order from this warehouse
+          const customer = customers[Math.floor(Math.random() * customers.length)]
 
-        // Determine which SKUs to include in today's order (2–6 line items)
-        const shuffledSkus = skuParams.slice().sort(() => Math.random() - 0.5)
-        const lineItems = shuffledSkus.slice(0, randInt(2, 6))
+          // Determine which SKUs to include in today's order (2–6 line items)
+          // 75% bias towards fast-moving SKUs for realistic sales turnover
+          const fastMovingSkus = skuParams.filter((s) => s.isFastMoving)
+          const slowMovingSkus = skuParams.filter((s) => !s.isFastMoving)
+          const numItems = randInt(2, 6)
+          const lineItems: SkuParams[] = []
+          const selectedVariationIds = new Set<number>()
 
-        const orderId = randomUUID()
-        const trackingId = trackingIdCounter++
-        const orderCreatedAt = currentDate
-          .set({ hour: randInt(8, 17), minute: randInt(0, 59) })
-          .toJSDate()
+          for (let i = 0; i < numItems; i++) {
+            const preferFast = Math.random() < 0.75
+            const pool =
+              preferFast && fastMovingSkus.length > 0
+                ? fastMovingSkus
+                : slowMovingSkus.length > 0
+                  ? slowMovingSkus
+                  : skuParams
+            const candidate = pool[Math.floor(Math.random() * pool.length)]
+            if (candidate && !selectedVariationIds.has(candidate.variationId)) {
+              selectedVariationIds.add(candidate.variationId)
+              lineItems.push(candidate)
+            }
+          }
+          if (lineItems.length === 0) continue
 
-        let orderSubtotal = 0
-        let orderDiscountTotal = 0
-        const orderItemsForThisOrder: {
-          variationId: number
-          quantity: number
-          unitPrice: number
-          totalAmount: number
-          discountTotal: number
-        }[] = []
+          const orderId = randomUUID()
+          const trackingId = trackingIdCounter++
+          const orderCreatedAt = currentDate
+            .set({ hour: randInt(8, 17), minute: randInt(0, 59), second: randInt(0, 59) })
+            .toJSDate()
 
-        for (const sku of lineItems) {
-          const key = `${sku.variationId}|${wh.id}`
-          const muBase = sku.warehouseDailyMeans.get(wh.id) ?? 0
+          let orderSubtotal = 0
+          let orderDiscountTotal = 0
+          const orderItemsForThisOrder: {
+            variationId: number
+            quantity: number
+            unitPrice: number
+            totalAmount: number
+            discountTotal: number
+          }[] = []
 
-          // Price factor
-          let discount = 0
-          let Eit = 1.0
-          if (isCampaignWeek) {
-            discount = 0.15
-            Eit = Math.exp(sku.eta * discount)
-          } else if (Math.random() < 0.15) {
-            discount = 0.1
-            Eit = Math.exp(sku.eta * discount)
+          for (const sku of lineItems) {
+            const key = `${sku.variationId}|${wh.id}`
+            const muBase = sku.warehouseDailyMeans.get(wh.id) ?? 0
+
+            // Price factor
+            let discount = 0
+            let Eit = 1.0
+            if (isCampaignWeek) {
+              discount = 0.15
+              Eit = Math.exp(sku.eta * discount)
+            } else if (Math.random() < 0.15) {
+              discount = 0.1
+              Eit = Math.exp(sku.eta * discount)
+            }
+
+            const muDaily = muBase * St * Ht * Eit
+
+            // Contractor bulk demand surge: during peak construction weeks (Feb-Apr),
+            // or with 7% baseline chance, a contractor orders in bulk (2.5x - 4.5x normal demand)
+            const isContractorSurge =
+              (weekOfYear >= 6 && weekOfYear <= 17 && Math.random() < 0.12) || Math.random() < 0.05
+            const effectiveMu = isContractorSurge ? muDaily * randFloat(2.5, 4.5) : muDaily
+
+            // Realize demand
+            const demand = sku.isFastMoving
+              ? samplePoisson(effectiveMu)
+              : sampleNegBinom(effectiveMu, sku.r)
+
+            if (demand <= 0) continue
+
+            const available = onHand.get(key) ?? 0
+            const sales = Math.min(available, demand)
+            if (sales <= 0) continue
+
+            // Decrement stock
+            const newQty = available - sales
+            onHand.set(key, newQty)
+
+            const wsEntry = warehouseStockState.get(key)
+            if (wsEntry) wsEntry.good = newQty
+
+            // Determine unit price
+            const whPrice = warehousePriceMap.get(`${sku.variationId}|${wh.id}`) ?? 0
+            const customPrice = discountMap[`${customer.id}|${sku.variationId}`]
+            const basePrice = customPrice ?? whPrice
+            const unitPrice = Number.parseFloat((basePrice * (1 - discount)).toFixed(2))
+            const itemSubtotal = Number.parseFloat((unitPrice * sales).toFixed(2))
+            const itemDiscountTotal = Number.parseFloat(((whPrice - unitPrice) * sales).toFixed(2))
+
+            orderSubtotal += itemSubtotal
+            orderDiscountTotal += itemDiscountTotal
+
+            // Collect for bulk insert later (id will be assigned by DB auto-increment)
+            orderItemsForThisOrder.push({
+              variationId: sku.variationId,
+              quantity: sales,
+              unitPrice,
+              totalAmount: itemSubtotal,
+              discountTotal: itemDiscountTotal,
+            })
+
+            // Stock movement (outbound)
+            stockMovementRows.push({
+              variation_id: sku.variationId,
+              warehouse_id: wh.id,
+              supply: SupplyType.GOOD,
+              transaction_type: StockMovementTransaction.SALE,
+              quantity: sales,
+              previous_quantity: available,
+              new_quantity: newQty,
+              reference_type: StockMovementReference.SalesOrder,
+              reference_id: orderId,
+              created_at: orderCreatedAt,
+            })
           }
 
-          const muDaily = muBase * St * Ht * Eit
+          if (orderItemsForThisOrder.length === 0) continue
 
-          // Realize demand
-          const demand = sku.isFastMoving ? samplePoisson(muDaily) : sampleNegBinom(muDaily, sku.r)
+          const shippingAmount = 0
+          const totalAmount = Number.parseFloat((orderSubtotal + shippingAmount).toFixed(2))
 
-          if (demand <= 0) continue
-
-          const available = onHand.get(key) ?? 0
-          const sales = Math.min(available, demand)
-          if (sales <= 0) continue
-
-          // Decrement stock
-          const newQty = available - sales
-          onHand.set(key, newQty)
-
-          const wsEntry = warehouseStockState.get(key)
-          if (wsEntry) wsEntry.good = newQty
-
-          // Determine unit price
-          const whPrice = warehousePriceMap.get(`${sku.variationId}|${wh.id}`) ?? 0
-          const customPrice = discountMap[`${customer.id}|${sku.variationId}`]
-          const basePrice = customPrice ?? whPrice
-          const unitPrice = Number.parseFloat((basePrice * (1 - discount)).toFixed(2))
-          const itemSubtotal = Number.parseFloat((unitPrice * sales).toFixed(2))
-          const itemDiscountTotal = Number.parseFloat(((whPrice - unitPrice) * sales).toFixed(2))
-
-          orderSubtotal += itemSubtotal
-          orderDiscountTotal += itemDiscountTotal
-
-          // Collect for bulk insert later (id will be assigned by DB auto-increment)
-          orderItemsForThisOrder.push({
-            variationId: sku.variationId,
-            quantity: sales,
-            unitPrice,
-            totalAmount: itemSubtotal,
-            discountTotal: itemDiscountTotal,
-          })
-
-          // Stock movement (outbound)
-          stockMovementRows.push({
-            variation_id: sku.variationId,
+          // Customer order header
+          customerOrderRows.push({
+            id: orderId,
+            tracking_id_number: trackingId,
+            user_id: customer.id,
+            customer_email: null,
+            customer_phone: null,
+            shipping_address: null,
+            billing_address: null,
             warehouse_id: wh.id,
-            supply: SupplyType.GOOD,
-            transaction_type: StockMovementTransaction.SALE,
-            quantity: sales,
-            previous_quantity: available,
-            new_quantity: newQty,
-            reference_type: StockMovementReference.SalesOrder,
-            reference_id: orderId,
-            created_at: orderCreatedAt,
-          })
-        }
-
-        if (orderItemsForThisOrder.length === 0) continue
-
-        const shippingAmount = 0
-        const totalAmount = Number.parseFloat((orderSubtotal + shippingAmount).toFixed(2))
-
-        // Customer order header
-        customerOrderRows.push({
-          id: orderId,
-          tracking_id_number: trackingId,
-          user_id: customer.id,
-          customer_email: null,
-          customer_phone: null,
-          shipping_address: null,
-          billing_address: null,
-          warehouse_id: wh.id,
-          total_amount: totalAmount,
-          subtotal: orderSubtotal.toFixed(2),
-          discount_total: orderDiscountTotal.toFixed(2),
-          shipping_amount: shippingAmount,
-          vat_amount: 0,
-          is_payment_approved: true,
-          is_direct_checkout: false,
-          shipping_method: DeliveryMethod.PICKUP,
-          latest_status: CustomerOrderStatus.COMPLETED,
-          agent_id: null,
-          customer_coupon_id: null,
-          coupon_code: null,
-          created_at: orderCreatedAt,
-          updated_at: orderCreatedAt,
-        })
-
-        // Order items
-        for (const item of orderItemsForThisOrder) {
-          customerOrderItemRows.push({
-            order_id: orderId,
-            variation_id: item.variationId,
-            supply: SupplyType.GOOD,
-            quantity: item.quantity,
-            released_quantity: item.quantity,
-            allocated_quantity: item.quantity,
-            unit_price: item.unitPrice.toFixed(2),
-            subtotal: item.totalAmount.toFixed(2),
-            discount_total: item.discountTotal.toFixed(2),
-            total_amount: item.totalAmount.toFixed(2),
-            unit_cost: buyingPriceByVariation.get(item.variationId) ?? null,
-            cost_source:
-              buyingPriceByVariation.get(item.variationId) !== null ? 'variation_avg' : null,
-            cost_source_id: null,
+            total_amount: totalAmount,
+            subtotal: orderSubtotal.toFixed(2),
+            discount_total: orderDiscountTotal.toFixed(2),
+            shipping_amount: shippingAmount,
+            vat_amount: 0,
+            is_payment_approved: true,
+            is_direct_checkout: false,
+            shipping_method: DeliveryMethod.PICKUP,
+            latest_status: CustomerOrderStatus.COMPLETED,
+            agent_id: null,
+            customer_coupon_id: null,
+            coupon_code: null,
             created_at: orderCreatedAt,
             updated_at: orderCreatedAt,
           })
-        }
 
-        // Status history: PENDING -> PENDING_PAYMENT -> COMPLETED
-        const pendingAt = orderCreatedAt
-        const approvedAt = new Date(orderCreatedAt.getTime() + 5 * 60 * 1000)
-        const completedAt = new Date(orderCreatedAt.getTime() + 60 * 60 * 1000)
-
-        orderStatusHistoryRows.push(
-          {
-            order_id: orderId,
-            status: CustomerOrderStatus.PENDING,
-            created_at: pendingAt,
-          },
-          {
-            order_id: orderId,
-            status: CustomerOrderStatus.PENDING_PAYMENT,
-            created_at: approvedAt,
-          },
-          {
-            order_id: orderId,
-            status: CustomerOrderStatus.COMPLETED,
-            created_at: completedAt,
+          // Order items
+          for (const item of orderItemsForThisOrder) {
+            customerOrderItemRows.push({
+              order_id: orderId,
+              variation_id: item.variationId,
+              supply: SupplyType.GOOD,
+              quantity: item.quantity,
+              released_quantity: item.quantity,
+              allocated_quantity: item.quantity,
+              unit_price: item.unitPrice.toFixed(2),
+              subtotal: item.totalAmount.toFixed(2),
+              discount_total: item.discountTotal.toFixed(2),
+              total_amount: item.totalAmount.toFixed(2),
+              unit_cost: buyingPriceByVariation.get(item.variationId) ?? null,
+              cost_source:
+                buyingPriceByVariation.get(item.variationId) !== null ? 'variation_avg' : null,
+              cost_source_id: null,
+              created_at: orderCreatedAt,
+              updated_at: orderCreatedAt,
+            })
           }
-        )
 
-        // Payment approval
-        const approvalId = randomUUID()
-        paymentApprovalRows.push({
-          id: approvalId,
-          target_type: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
-          target_id: orderId,
-          status: PaymentApprovalStatus.APPROVED,
-          channel: PaymentChannel.DIRECT_BANK,
-          destination: PaymentDestination.BPI,
-          requested_by_user_id: customer.id,
-          amount: totalAmount,
-          payment_method: 'cash',
-          source: null,
-          xendit_payment_id: null,
-          xendit_reference_id: null,
-          created_at: pendingAt,
-          updated_at: approvedAt,
-        })
+          // Order lifecycle timestamps: pending -> approved (5 min) -> completed (60 min)
+          const pendingAt = orderCreatedAt
+          const approvedAt = new Date(orderCreatedAt.getTime() + 5 * 60 * 1000)
+          const completedAt = new Date(orderCreatedAt.getTime() + 60 * 60 * 1000)
 
-        paymentApprovalHistoryRows.push({
-          approval_id: approvalId,
-          status: PaymentApprovalStatus.APPROVED,
-          decided_by_user_id: systemUser.id,
-          decided_at: approvedAt,
-          decision_note: null,
-          proof_url: null,
-          created_at: approvedAt,
-        })
+          orderStatusHistoryRows.push(
+            {
+              order_id: orderId,
+              status: CustomerOrderStatus.PENDING,
+              created_at: pendingAt,
+            },
+            {
+              order_id: orderId,
+              status: CustomerOrderStatus.PENDING_PAYMENT,
+              created_at: approvedAt,
+            },
+            {
+              order_id: orderId,
+              status: CustomerOrderStatus.COMPLETED,
+              created_at: completedAt,
+            }
+          )
 
-        // Release form
-        const releaseFormId = randomUUID()
-        const releaseName = `RF-${String(releaseFormCounter).padStart(6, '0')}`
-        releaseFormCounter++
+          // Payment approval
+          const approvalId = randomUUID()
+          paymentApprovalRows.push({
+            id: approvalId,
+            target_type: PaymentApprovalType.CUSTOMER_ORDER_PAYMENT,
+            target_id: orderId,
+            status: PaymentApprovalStatus.APPROVED,
+            channel: PaymentChannel.DIRECT_BANK,
+            destination: PaymentDestination.BPI,
+            requested_by_user_id: customer.id,
+            amount: totalAmount,
+            payment_method: 'cash',
+            source: null,
+            xendit_payment_id: null,
+            xendit_reference_id: null,
+            created_at: pendingAt,
+            updated_at: approvedAt,
+          })
 
-        releaseFormRows.push({
-          id: releaseFormId,
-          order_id: orderId,
-          status: CustomerOrderReleaseStatus.COMPLETED,
-          release_number: releaseFormCounter - 1,
-          release_name: releaseName,
-          warehouse_id: wh.id,
-          released_by: systemUser.id,
-          checked_by: systemUser.id,
-          notes: null,
-          created_at: completedAt,
-        })
+          paymentApprovalHistoryRows.push({
+            approval_id: approvalId,
+            status: PaymentApprovalStatus.APPROVED,
+            decided_by_user_id: systemUser.id,
+            decided_at: approvedAt,
+            decision_note: null,
+            proof_url: null,
+            created_at: approvedAt,
+          })
 
-        // Warehouse release queue (completed)
-        warehouseReleaseQueueRows.push({
-          warehouse_id: wh.id,
-          customer_order_tracking_id: trackingId,
-          position: trackingId,
-          status: 'completed',
-          started_at: approvedAt,
-          completed_at: completedAt,
-          created_at: orderCreatedAt,
-          updated_at: completedAt,
-        })
+          // Release form
+          const releaseFormId = randomUUID()
+          const releaseName = `RF-${String(releaseFormCounter).padStart(6, '0')}`
+          releaseFormCounter++
+
+          releaseFormRows.push({
+            id: releaseFormId,
+            order_id: orderId,
+            status: CustomerOrderReleaseStatus.COMPLETED,
+            release_number: releaseFormCounter - 1,
+            release_name: releaseName,
+            warehouse_id: wh.id,
+            released_by: systemUser.id,
+            checked_by: systemUser.id,
+            notes: null,
+            created_at: completedAt,
+          })
+
+          // Warehouse release queue (completed)
+          warehouseReleaseQueueRows.push({
+            warehouse_id: wh.id,
+            customer_order_tracking_id: trackingId,
+            position: trackingId,
+            status: 'completed',
+            started_at: approvedAt,
+            completed_at: completedAt,
+            created_at: orderCreatedAt,
+            updated_at: completedAt,
+          })
+        }
       }
 
       // ── C. Daily closing inventory snapshot ────────────────────────────────
@@ -773,8 +837,9 @@ export default class SalesDataSeeder extends BaseSeeder {
               .reduce((sum, po) => sum + po.quantity, 0)
 
             const ip = (onHand.get(key) ?? 0) + pendingQty
-            const reorderPoint = Math.ceil(muBase * 7 * (leadTimeMax + safetyStockWeeks))
-            const orderUpTo = Math.ceil(muBase * 7 * (leadTimeMax + 2 * safetyStockWeeks))
+            const weeklyDemand = muBase * 7
+            const reorderPoint = Math.max(15, Math.ceil(weeklyDemand * 1.9))
+            const orderUpTo = Math.max(35, Math.ceil(weeklyDemand * 3.6))
 
             if (ip >= reorderPoint) continue
 
@@ -794,7 +859,10 @@ export default class SalesDataSeeder extends BaseSeeder {
             const chosenSupplier =
               eligibleSuppliers[Math.floor(Math.random() * eligibleSuppliers.length)]
 
-            const deliveryWeeks = randInt(2, 4)
+            // Realistic lead time: normal 2-3 weeks, with 15% probability of disruption (5-7 weeks, 18% in peak Feb-Apr)
+            const isDisrupted =
+              (weekOfYear >= 6 && weekOfYear <= 17 && Math.random() < 0.18) || Math.random() < 0.15
+            const deliveryWeeks = isDisrupted ? randInt(5, 7) : randInt(2, 3)
             const deliveryDate = currentDate.plus({ weeks: deliveryWeeks })
             const isArrivingAfterSimEnd = deliveryDate > simEnd.plus({ days: 1 })
 
@@ -1006,29 +1074,36 @@ export default class SalesDataSeeder extends BaseSeeder {
     // Release form items require actual order_item IDs — query them back
     const insertedOrderItems = await db
       .from('customer_order_items')
-      .whereIn(
-        'order_id',
-        customerOrderRows.map((r: any) => r.id)
-      )
+      .where('created_at', '>=', simStart.toJSDate())
       .select('id', 'order_id', 'variation_id')
 
-    // Build a set of order->items for release_items
-    const orderItemByOrderAndVariation = new Map<string, number>()
+    const orderWarehouseMap = new Map<string, string>()
+    for (const r of customerOrderRows as any[]) {
+      orderWarehouseMap.set(r.id, r.warehouse_id)
+    }
+
+    const orderItemsByOrderId = new Map<string, { id: number; variation_id: number }[]>()
     for (const oi of insertedOrderItems) {
-      orderItemByOrderAndVariation.set(`${oi.order_id}|${oi.variation_id}`, oi.id)
+      let list = orderItemsByOrderId.get(oi.order_id)
+      if (!list) {
+        list = []
+        orderItemsByOrderId.set(oi.order_id, list)
+      }
+      list.push(oi)
+    }
+
+    const orderItemSourceMap = new Map<string, any>()
+    for (const r of customerOrderItemRows as any[]) {
+      orderItemSourceMap.set(`${r.order_id}|${r.variation_id}`, r)
     }
 
     // Build release_items from release_forms
     const releaseItemRowsFinal: object[] = []
     for (const releaseFormRow of releaseFormRows) {
       const rf = releaseFormRow as any
-      // Find order items for this order
-      const orderId = rf.order_id
-      const matchingItems = insertedOrderItems.filter((oi: any) => oi.order_id === orderId)
+      const matchingItems = orderItemsByOrderId.get(rf.order_id) ?? []
       for (const oi of matchingItems) {
-        const oiRow = customerOrderItemRows.find(
-          (r: any) => r.order_id === orderId && r.variation_id === oi.variation_id
-        ) as any
+        const oiRow = orderItemSourceMap.get(`${rf.order_id}|${oi.variation_id}`)
         if (!oiRow) continue
         releaseItemRowsFinal.push({
           release_form_id: rf.id,
@@ -1094,36 +1169,30 @@ export default class SalesDataSeeder extends BaseSeeder {
       availableReceipts.set(receipt.id, Number(receipt.available_amount ?? 0))
     }
 
-    const releaseItemRows = await db
-      .from('release_items')
-      .whereIn(
-        'order_item_id',
-        insertedOrderItems.map((item: any) => item.id)
-      )
-      .select('id', 'order_item_id', 'quantity')
+    const receiptRowsByWhVar = new Map<string, any[]>()
+    for (const receipt of receiptRows) {
+      const key = `${receipt.warehouse_id}|${receipt.variation_id}`
+      let list = receiptRowsByWhVar.get(key)
+      if (!list) {
+        list = []
+        receiptRowsByWhVar.set(key, list)
+      }
+      list.push(receipt)
+    }
+
+    const releaseItemRows = await db.from('release_items').select('id', 'order_item_id', 'quantity')
     const releaseItemByOrderItem = new Map<number, any>(
       releaseItemRows.map((item: any) => [item.order_item_id, item])
     )
 
     for (const orderItem of insertedOrderItems as any[]) {
-      const source = customerOrderItemRows.find(
-        (row: any) =>
-          row.order_id === orderItem.order_id && row.variation_id === orderItem.variation_id
-      ) as any
+      const source = orderItemSourceMap.get(`${orderItem.order_id}|${orderItem.variation_id}`)
       const releaseItem = releaseItemByOrderItem.get(orderItem.id)
       if (!source || !releaseItem) continue
       let remaining = Number(source.quantity)
-      const orderRow = await db
-        .from('customer_orders')
-        .where('id', orderItem.order_id)
-        .select('warehouse_id')
-        .first()
-      const orderWarehouseId = orderRow ? orderRow.warehouse_id : null
-      const matchingReceipts = receiptRows.filter(
-        (receipt: any) =>
-          receipt.variation_id === orderItem.variation_id &&
-          receipt.warehouse_id === orderWarehouseId
-      )
+      const orderWarehouseId = orderWarehouseMap.get(orderItem.order_id) ?? null
+      const matchingReceipts =
+        receiptRowsByWhVar.get(`${orderWarehouseId}|${orderItem.variation_id}`) ?? []
       for (const receipt of matchingReceipts) {
         const available = availableReceipts.get(receipt.id) ?? 0
         const quantity = Math.min(remaining, available)
@@ -1163,22 +1232,21 @@ export default class SalesDataSeeder extends BaseSeeder {
 
     // Insert snapshot headers and get back their IDs
     console.log('  Inserting inventory_snapshots…')
-    await bulkInsert('inventory_snapshots', snapshotRows)
-
-    // Query back inserted snapshot IDs ordered by warehouse and date
-    const insertedSnapshots = await db
-      .from('inventory_snapshots')
-      .orderBy('snapshot_date', 'asc')
-      .orderBy('warehouse_id', 'asc')
-      .select('id', 'warehouse_id', 'snapshot_date')
+    const snapshotIds: number[] = []
+    const snapChunkSize = 500
+    for (let i = 0; i < snapshotRows.length; i += snapChunkSize) {
+      const chunk = snapshotRows.slice(i, i + snapChunkSize)
+      const inserted = await db.table('inventory_snapshots').insert(chunk).returning(['id'])
+      for (const row of inserted) {
+        snapshotIds.push(Number(row.id))
+      }
+    }
 
     // Reassign snapshot_id in snapshot items using ordered matching
-    // Group snapshotItemRows by their index alignment with snapshotRows
     const snapshotItemsPerSnapshot = skuParams.length
     const correctedSnapshotItems: object[] = []
 
-    for (const [si, insertedSnapshot] of insertedSnapshots.entries()) {
-      const snapId = insertedSnapshot.id
+    for (const [si, snapId] of snapshotIds.entries()) {
       const base = si * snapshotItemsPerSnapshot
       for (let j = 0; j < snapshotItemsPerSnapshot; j++) {
         const item = snapshotItemRows[base + j] as any
