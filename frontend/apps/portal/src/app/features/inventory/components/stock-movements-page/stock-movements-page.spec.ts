@@ -72,6 +72,15 @@ describe('StockMovementsPage', () => {
   }, 30000);
 
   describe('resolveMovementRoute and getMovementTooltip', () => {
+    it('should identify the affected supply condition', () => {
+      expect(component.getSupplyTypeLabel(SupplyType.GOOD)).toBe('Good');
+      expect(component.getSupplyTypeLabel(SupplyType.SEMI_DAMAGED)).toBe('Semi-damaged');
+      expect(component.getSupplyTypeLabel(SupplyType.DAMAGED)).toBe('Damaged');
+      expect(component.getSupplyTypeSeverity(SupplyType.GOOD)).toBe('success');
+      expect(component.getSupplyTypeSeverity(SupplyType.SEMI_DAMAGED)).toBe('warn');
+      expect(component.getSupplyTypeSeverity(SupplyType.DAMAGED)).toBe('danger');
+    });
+
     it('should resolve sales order movements to /orders/:id', () => {
       const movement: StockMovement = {
         id: 1,

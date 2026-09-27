@@ -204,6 +204,11 @@ export type ScannedRoutes = {
     'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_orders.confirm': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_orders.update_purchase_order_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_orders.mark_as_paid': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.adjust_credit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'undelivered_purchase_order_items.index': { paramsTuple?: []; params?: {} }
+    'undelivered_purchase_order_items.add': { paramsTuple?: []; params?: {} }
+    'undelivered_purchase_order_items.decrease': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.store': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -450,6 +455,7 @@ export type ScannedRoutes = {
     'warehouse.inventory.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'undelivered_purchase_order_items.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -590,6 +596,7 @@ export type ScannedRoutes = {
     'warehouse.inventory.show': { paramsTuple: [ParamValue,ParamValue]; params: {'warehouse_id': ParamValue,'id': ParamValue} }
     'inventory_orders.index': { paramsTuple?: []; params?: {} }
     'inventory_orders.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'undelivered_purchase_order_items.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.index': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_requisitions.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -801,6 +808,10 @@ export type ScannedRoutes = {
     'inventory_orders.items.update': { paramsTuple: [ParamValue,ParamValue]; params: {'inventory_order_id': ParamValue,'id': ParamValue} }
     'purchase_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'purchase_orders.update_purchase_order_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchase_orders.mark_as_paid': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.adjust_credit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'undelivered_purchase_order_items.add': { paramsTuple?: []; params?: {} }
+    'undelivered_purchase_order_items.decrease': { paramsTuple?: []; params?: {} }
     'purchase_requisitions.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'transfer_orders.update_items': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

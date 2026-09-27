@@ -91,9 +91,11 @@
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
   }
 
-  <div class="custom-scrollbar-wrapper" #topScrollbar (scroll)="onTopScroll($event)">
-    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
-  </div>
+  @if (showHorizontalScrollbars()) {
+    <div class="custom-scrollbar-wrapper" #topScrollbar (scroll)="onTopScroll($event)">
+      <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+    </div>
+  }
 
   <div class="inventoryTableContainer" #tableContainer>
     <p-table
@@ -126,7 +128,7 @@
       </ng-template>
       <ng-template #body let-item>
         <tr>
-          <td pFrozenColumn alignFrozen="left" class="frozen-left-col">
+          <td pFrozenColumn alignFrozen="left" class="frozen-left-col" data-label="Item">
             <div class="item-info-cell">
               <div class="item-title-row">
                 <span class="variation-name">{{ item.variation?.name ?? '—' }}</span>
@@ -150,12 +152,12 @@
               <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
             </div>
           </td>
-          <td class="scroll-col numericCell">{{ item.good ?? item['good'] ?? 0 }}</td>
-          <td class="scroll-col numericCell">{{ getAvailableGood(item) }}</td>
-          <td class="scroll-col numericCell">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
-          <td class="scroll-col numericCell">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
-          <td class="scroll-col numericCell">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
-          <td class="scroll-col numericCell">
+          <td class="scroll-col numericCell" data-label="On-Hand Good">{{ item.good ?? item['good'] ?? 0 }}</td>
+          <td class="scroll-col numericCell" data-label="Good">{{ getAvailableGood(item) }}</td>
+          <td class="scroll-col numericCell" data-label="Damaged">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell" data-label="Semi-Damaged">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
+          <td class="scroll-col numericCell" data-label="Reserved Good">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
+          <td class="scroll-col numericCell" data-label="Supplier Stocks">
             <button
               type="button"
               class="supplier-stocks-link"
@@ -164,7 +166,7 @@
               {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
             </button>
           </td>
-          <td class="scroll-col status-col">
+          <td class="scroll-col status-col" data-label="Status">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
                 [value]="getStatusLabel(computeStatus(item))"
@@ -179,7 +181,7 @@
               }
             </div>
           </td>
-          <td pFrozenColumn alignFrozen="right" class="frozen-right-col">
+          <td pFrozenColumn alignFrozen="right" class="frozen-right-col" data-label="Actions">
             <p-button
               icon="pi pi-ellipsis-v"
               variant="text"
@@ -218,9 +220,11 @@
     </p-table>
   </div>
 
-  <div class="custom-scrollbar-wrapper" #bottomScrollbar (scroll)="onBottomScroll($event)">
-    <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
-  </div>
+  @if (showHorizontalScrollbars()) {
+    <div class="custom-scrollbar-wrapper" #bottomScrollbar (scroll)="onBottomScroll($event)">
+      <div class="custom-scrollbar-dummy" [style.width]="topScrollbarWidth"></div>
+    </div>
+  }
 </div>
 
 <p-popover #actionMenu>

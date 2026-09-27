@@ -63,29 +63,20 @@ export function generatePurchaseRequisitionHtml(
   const dateToday = DateTime.now().toFormat('d-MMM-yy').toUpperCase()
 
   const itemsHtml = requisition.items
-    .map(
-      (item, idx) => `
+    .map((item, idx) => {
+      const amount = Number(item.amount) || 0
+      const unitPrice = Number(item.price) || 0
+      const totalItemPrice = amount * unitPrice
+      return `
     <tr${idx % 2 === 1 ? ' class="row-alt"' : ''}>
-      <td class="td-qty">${item.amount}</td>
+      <td class="td-qty">${amount}</td>
       <td class="td-unit">${item.variation?.product?.measurement || 'pcs'}</td>
       <td>${item.variation?.product?.name || 'Unknown Product'} — ${item.variation?.name || 'Unknown Variant'}</td>
+      <td class="td-price">₱${fmt(unitPrice)}</td>
+      <td class="td-total">₱${fmt(totalItemPrice)}</td>
     </tr>
   `
-    )
-    .join('')
-
-  const itemCount = requisition.items.length
-  const emptyRowsCount = Math.max(0, 10 - itemCount)
-  const emptyRowsHtml = Array.from({ length: emptyRowsCount })
-    .map(
-      (_, idx) => `
-    <tr${(itemCount + idx) % 2 === 1 ? ' class="row-alt"' : ''}>
-      <td class="td-qty">&nbsp;</td>
-      <td class="td-unit">&nbsp;</td>
-      <td>&nbsp;</td>
-    </tr>
-  `
-    )
+    })
     .join('')
 
   const totalUnits = requisition.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0)
@@ -101,7 +92,7 @@ export function generatePurchaseRequisitionHtml(
     <html lang="en">
     <head>
       <meta charset="utf-8">
-      <title>Purchase Requisition - ${requisition.name || requisition.id}</title>
+      <title>Purchase Request - ${requisition.name || requisition.id}</title>
       <style>
         :root {
           --brand: #0b4f9e;
@@ -115,12 +106,12 @@ export function generatePurchaseRequisitionHtml(
 
         @page {
           size: landscape;
-          margin: 15mm;
+          margin: 10mm 12mm;
         }
         * { box-sizing: border-box; }
         body {
           font-family: Arial, sans-serif;
-          font-size: 13px;
+          font-size: 12px;
           margin: 0;
           padding: 0;
           color: var(--ink);
@@ -129,13 +120,13 @@ export function generatePurchaseRequisitionHtml(
           display: flex;
           align-items: center;
           gap: 16px;
-          border-bottom: 3px solid var(--brand);
-          padding-bottom: 10px;
-          margin-bottom: 16px;
+          border-bottom: 2.5px solid var(--brand);
+          padding-bottom: 8px;
+          margin-bottom: 12px;
         }
         .header .logo {
-          width: 64px;
-          height: 64px;
+          width: 54px;
+          height: 54px;
           object-fit: contain;
           flex-shrink: 0;
         }
@@ -144,7 +135,7 @@ export function generatePurchaseRequisitionHtml(
         }
         .header-text h1 {
           margin: 0;
-          font-size: 22px;
+          font-size: 20px;
           font-weight: bold;
           color: var(--brand-dark);
           letter-spacing: 0.5px;
@@ -246,23 +237,34 @@ export function generatePurchaseRequisitionHtml(
           background: var(--stripe);
         }
         .td-qty {
-          width: 80px;
+          width: 60px;
           text-align: center;
           font-weight: bold;
         }
         .td-unit {
-          width: 80px;
+          width: 60px;
           text-align: center;
           font-weight: bold;
+        }
+        .td-price {
+          width: 100px;
+          text-align: right;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+        .td-total {
+          width: 110px;
+          text-align: right;
+          font-weight: bold;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
         .bottom-section {
           display: flex;
           justify-content: flex-end;
-          margin-top: 10px;
-          margin-bottom: 20px;
+          margin-top: 8px;
+          margin-bottom: 12px;
         }
         .totals-side {
-          width: 260px;
+          width: 280px;
           font-size: 11px;
         }
         .totals-table {
@@ -274,7 +276,7 @@ export function generatePurchaseRequisitionHtml(
           margin-bottom: 0;
         }
         .totals-table td {
-          padding: 6px 10px;
+          padding: 5px 10px;
           border: none;
           border-bottom: 1px solid #e6e6e6;
         }
@@ -289,7 +291,7 @@ export function generatePurchaseRequisitionHtml(
         }
         .totals-table .val-cell {
           text-align: right;
-          width: 110px;
+          width: 130px;
           font-weight: bold;
         }
         .totals-table .grand {
@@ -304,7 +306,7 @@ export function generatePurchaseRequisitionHtml(
         .footer {
           display: flex;
           justify-content: space-between;
-          margin-top: 30px;
+          margin-top: 16px;
           text-align: center;
         }
         .signature-block {
@@ -313,24 +315,24 @@ export function generatePurchaseRequisitionHtml(
         }
         .signature-name {
           font-weight: bold;
-          margin-bottom: 8px;
-          min-height: 20px;
+          margin-bottom: 6px;
+          min-height: 18px;
           text-transform: uppercase;
           border-bottom: 1px solid var(--line);
-          padding-bottom: 6px;
+          padding-bottom: 4px;
         }
         .signature-title {
           font-weight: bold;
-          font-size: 11px;
+          font-size: 10px;
           color: var(--muted);
-          margin-top: 4px;
+          margin-top: 3px;
         }
         .sig-footer {
           display: flex;
           justify-content: flex-start;
           gap: 40px;
-          margin-top: 24px;
-          padding-top: 8px;
+          margin-top: 14px;
+          padding-top: 6px;
           border-top: 1px solid #d7d7d7;
         }
         .sig-block {
@@ -393,11 +395,12 @@ export function generatePurchaseRequisitionHtml(
             <th class="td-qty">QTY</th>
             <th class="td-unit">UNIT</th>
             <th>DESCRIPTION</th>
+            <th class="td-price" style="text-align: right;">PRICE</th>
+            <th class="td-total" style="text-align: right;">TOTAL</th>
           </tr>
         </thead>
         <tbody>
           ${itemsHtml}
-          ${emptyRowsHtml}
         </tbody>
       </table>
 

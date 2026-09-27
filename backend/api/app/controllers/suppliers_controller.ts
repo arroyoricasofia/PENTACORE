@@ -119,4 +119,38 @@ export default class SuppliersController {
     logger.trace('SuppliersController destroy succeeded', { supplierId: validateId.data.id })
     return response.noContent()
   }
+
+  async adjustCredit({ logger, auth, params, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.SUPPLIER_MANAGE)
+    logger.trace('SuppliersController adjustCredit called', { params, body: request.body() })
+
+    const validateId = UuidSchema.safeParse(params)
+    if (!validateId.success) {
+      logger.warn('Invalid supplier ID for adjustCredit', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const validateBody = z.object({ amount: z.number() }).safeParse(request.body())
+    if (!validateBody.success) {
+      logger.warn('Invalid body for adjustCredit', validateBody.error.message)
+      return response.badRequest(validateBody.error.message)
+    }
+
+    try {
+      const supplier = await this.suppliers.adjustCredit(
+        validateId.data.id,
+        validateBody.data.amount,
+        auth.user!,
+        { request, response } as any
+      )
+      logger.trace('SuppliersController adjustCredit succeeded', { supplierId: supplier.id })
+      return response.ok({ data: supplier })
+    } catch (error: unknown) {
+      logger.error('Error adjusting supplier credit', error)
+      return response.internalServerError({
+        message: 'Failed to adjust supplier credit',
+        details: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
 }

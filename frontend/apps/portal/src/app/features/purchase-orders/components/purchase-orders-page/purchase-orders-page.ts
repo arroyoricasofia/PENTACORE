@@ -87,7 +87,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle(`Purchase Orders | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Purchase Requests | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.loadData();
     this.showRouteToast();
@@ -296,14 +296,18 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       return;
     }
 
-    this.messageService.add({
-      ...messages[toast],
-      life: 4000,
+    setTimeout(() => {
+      this.messageService.add({
+        ...messages[toast],
+        life: 4000,
+      });
+      this.cdr.markForCheck();
     });
 
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {},
+      queryParams: { toast: null },
+      queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }

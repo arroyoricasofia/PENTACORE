@@ -59,12 +59,18 @@
                 [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
                 (click)="selectedChannelOption.set('DIRECT_BANK')"
               >
-                <div class="channel-icon-circle">
-                  <i class="pi pi-building-columns"></i>
+                <div class="channel-brand-icon-wrapper">
+                  @if (bankToBankLogoUrl()) {
+                    <img [src]="bankToBankLogoUrl()" [alt]="bankToBankLabel()" class="channel-brand-logo-img" />
+                  } @else {
+                    <div class="channel-icon-circle">
+                      <i class="pi pi-building-columns"></i>
+                    </div>
+                  }
                 </div>
                 <div class="channel-text">
-                  <span class="channel-title">Direct Bank Transfer</span>
-                  <span class="channel-subtitle">Pay directly from your BPI or BDO bank account</span>
+                  <span class="channel-title">{{ bankToBankLabel() }}</span>
+                  <span class="channel-subtitle">Pay directly from your {{ selectedPaymentDestination() === PaymentDestination.BPI ? 'BPI' : 'BDO' }} bank account</span>
                 </div>
               </button>
 
@@ -78,7 +84,7 @@
                   <i class="pi pi-credit-card"></i>
                 </div>
                 <div class="channel-text">
-                  <span class="channel-title">Other Banks & E-Wallets</span>
+                  <span class="channel-title">Other Bank and Wallets</span>
                   <span class="channel-subtitle">GCash, Maya, Metrobank, UnionBank, etc.</span>
                 </div>
               </button>
@@ -133,19 +139,6 @@
                 <button
                   type="button"
                   class="bank-option-btn"
-                  [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
-                  (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
-                >
-                  <img src="/assets/BPI.svg" alt="BPI Logo" class="bank-logo" />
-                  <div class="bank-text">
-                    <span class="bank-name">BPI</span>
-                    <span class="bank-fullname">Bank of the Philippine Islands</span>
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  class="bank-option-btn"
                   [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
                   (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
                 >
@@ -153,6 +146,19 @@
                   <div class="bank-text">
                     <span class="bank-name">BDO</span>
                     <span class="bank-fullname">Banco de Oro</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  class="bank-option-btn"
+                  [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+                  (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+                >
+                  <img src="/assets/BPI.svg" alt="BPI Logo" class="bank-logo" />
+                  <div class="bank-text">
+                    <span class="bank-name">BPI</span>
+                    <span class="bank-fullname">Bank of the Philippine Islands</span>
                   </div>
                 </button>
               </div>
@@ -387,3 +393,33 @@
     </div>
   }
 </div>
+
+<!-- Proof of Payment Submission Success Dialog -->
+<p-dialog
+  [visible]="showProofSuccessModal()"
+  (visibleChange)="showProofSuccessModal.set($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '460px', maxWidth: '94vw' }"
+  styleClass="proof-success-dialog"
+>
+  <div class="proof-success-modal-body">
+    <div class="success-icon-badge">
+      <i class="pi pi-check-circle"></i>
+    </div>
+    <h3 class="success-title">Proof of Payment Submitted!</h3>
+    <p class="success-desc">
+      Your receipt has been successfully received. Our finance and verification team will review your payment and update your transaction status shortly.
+    </p>
+    <div class="success-action-row">
+      <p-button
+        label="Got It"
+        severity="primary"
+        [rounded]="true"
+        (click)="showProofSuccessModal.set(false)"
+      />
+    </div>
+  </div>
+</p-dialog>

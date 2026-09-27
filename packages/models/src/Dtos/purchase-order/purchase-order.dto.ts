@@ -7,6 +7,9 @@ export interface PurchaseOrder {
     purchaseRequisitionId?: string | null
     supplierId?: string | null
     budgetingId: number
+    paid?: boolean
+    paidAmount?: number | null
+    creditAmount?: number | null
     createdAt: string | null
     updatedAt: string | null
     inventoryOrder: InventoryOrder | null

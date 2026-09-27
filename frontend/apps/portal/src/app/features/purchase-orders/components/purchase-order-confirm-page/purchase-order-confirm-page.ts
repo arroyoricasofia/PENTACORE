@@ -17,12 +17,14 @@ import { PurchaseRequisitionsApiService } from '../../services/purchase-requisit
 import { PurchaseOrderApiService } from '../../../receiving/services/purchase-order-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
+import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 
-import { PurchaseRequisitionStatus, SupplyType, PermissionAction, PurchaseOrderType, PurchaseRequisition } from '@pentacore/models';
+import { PurchaseRequisitionStatus, SupplyType, PermissionAction, PurchaseOrderType, PurchaseRequisition, PurchaseOrder } from '@pentacore/models';
 import type { PurchaseOrderCreateRequest } from '@pentacore/validators';
 import { finalize, forkJoin, map, of, timeout } from 'rxjs';
 import { catchError, take } from 'rxjs/operators';
 import { SelectModule } from 'primeng/select';
+import { CheckboxModule } from 'primeng/checkbox';
 import {
   InventoryItem,
   SelectFromInventoryModal,
@@ -58,6 +60,7 @@ interface ConfirmItem {
     CommonModule,
     FormsModule,
     ButtonModule,
+    CheckboxModule,
     ConfirmDialogModule,
     DatePickerModule,
     InputNumberModule,
@@ -67,7 +70,7 @@ interface ConfirmItem {
     SelectModule,
     SelectFromInventoryModal,
   ],
-  providers: [MessageService],
+  providers: [MessageService, ConfirmationService],
   templateUrl: './purchase-order-confirm-page.html',
   styleUrl: './purchase-order-confirm-page.scss',
 })
@@ -85,10 +88,12 @@ export class PurchaseOrderConfirmPage implements OnInit {
   private inventoryApi = inject(InventoryApiService);
   private warehouseApi = inject(WarehouseApiService);
   private inventoryOrderApi = inject(InventoryOrderApiService);
+  private supplierApi = inject(SupplierApiService);
   protected authService = inject(AuthService);
 
   readonly PermissionAction = PermissionAction;
   readonly PurchaseOrderType = PurchaseOrderType;
+  readonly Math = Math;
   readonly today = new Date();
 
   requisitionId: string | null = null;
@@ -110,6 +115,14 @@ export class PurchaseOrderConfirmPage implements OnInit {
   loadError: string | null = null;
   private nextRowId = 1;
 
+  // ── Mark as paid state ────────────────────────────────────
+  markAsPaid   = false;
+  useCredit    = false;
+  creditAmountToUse: number | null = null;
+  supplierCredit    = 0;
+  isMarkingPaid     = false;
+  isConfirmed       = false;
+
   get totalUnits(): number {
     return this.items.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   }
@@ -119,6 +132,34 @@ export class PurchaseOrderConfirmPage implements OnInit {
       (sum, item) => sum + (Number(item.amount) || 0) * (Number(item.price) || 0),
       0
     );
+  }
+
+  get remainingBalance(): number {
+    const deduction = this.useCredit ? (Number(this.creditAmountToUse) || 0) : 0;
+    return Math.max(0, this.grandTotal - deduction);
+  }
+
+  toggleMarkAsPaid(): void {
+    this.onMarkAsPaidChange(!this.markAsPaid);
+  }
+
+  toggleUseCredit(): void {
+    this.onUseCreditChange(!this.useCredit);
+  }
+
+  onMarkAsPaidChange(checked: boolean): void {
+    this.markAsPaid = checked;
+    if (!checked) {
+      this.useCredit = false;
+      this.creditAmountToUse = null;
+    }
+    this.cdr.detectChanges();
+  }
+
+  onUseCreditChange(checked: boolean): void {
+    this.useCredit = checked;
+    this.creditAmountToUse = checked ? Math.min(this.supplierCredit, this.grandTotal) : null;
+    this.cdr.detectChanges();
   }
 
   ngOnInit(): void {
@@ -177,6 +218,27 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
           this.mapItems();
           this.refreshAllStocks();
+
+          // Load supplier credit if we have a supplier
+          const supplierId = requisition.supplierId || requisition.supplier?.id;
+          if (supplierId) {
+            this.supplierApi.get(supplierId).subscribe({
+              next: s => {
+                this.supplierCredit = Number(s?.credit) || 0;
+                if (this.useCredit) {
+                  this.creditAmountToUse = Math.min(this.supplierCredit, this.grandTotal);
+                }
+                this.cdr.detectChanges();
+              },
+              error: () => { /* non-fatal */ },
+            });
+          }
+
+          // Auto-fill reference for Backorders & Restocks if empty
+          if (!this.isGeneralPurchase && !this.proformaInvoiceNumber.trim()) {
+            this.proformaInvoiceNumber = this.getDefaultReferenceName();
+          }
+
           this.cdr.detectChanges();
         },
         error: err => {
@@ -390,8 +452,19 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
   // ── Validation ─────────────────────────────────────────────────
 
+  get isGeneralPurchase(): boolean {
+    return this.requisition?.type === PurchaseOrderType.GENERAL_PURCHASE;
+  }
+
+  getDefaultReferenceName(): string {
+    if (!this.requisition?.name) {
+      return `PO-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}`;
+    }
+    return this.requisition.name.replace(/^PR-?/i, 'PO-');
+  }
+
   get isProformaInvalid(): boolean {
-    return this.submitted && !this.proformaInvoiceNumber.trim();
+    return this.submitted && this.isGeneralPurchase && !this.proformaInvoiceNumber.trim();
   }
 
   get isDateInvalid(): boolean {
@@ -411,8 +484,9 @@ export class PurchaseOrderConfirmPage implements OnInit {
   }
 
   get isFormValid(): boolean {
+    const isProformaValid = !this.isGeneralPurchase || !!this.proformaInvoiceNumber.trim();
     return (
-      !!this.proformaInvoiceNumber.trim() &&
+      isProformaValid &&
       !!this.expectedArrivalDate &&
       !!this.selectedWarehouseId &&
       this.items.length > 0 &&
@@ -435,7 +509,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
 
     this.confirmationService.confirm({
       message:
-        'This will create a new Purchase Order and mark this Requisition as completed. Continue?',
+        'This will confirm the Purchase Request and generate the official Purchase Order. Continue?',
       header: 'Confirm Conversion',
       icon: 'pi pi-check-circle',
       acceptLabel: 'Confirm',
@@ -446,19 +520,108 @@ export class PurchaseOrderConfirmPage implements OnInit {
     });
   }
 
+  private handleSuccess(orderName: string, po?: PurchaseOrder): void {
+    this.isSubmitting = false;
+    this.isMarkingPaid = false;
+    this.isConfirmed = true;
+
+    const finalName = po?.inventoryOrder?.name || orderName || 'Purchase Order';
+    const formattedTotal = this.grandTotal.toLocaleString('en-US', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    });
+
+    let detailMessage = '';
+    if (this.markAsPaid) {
+      if (this.useCredit && this.creditAmountToUse && this.creditAmountToUse > 0) {
+        const formattedCredit = this.creditAmountToUse.toLocaleString('en-US', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        });
+        const directPay = Math.max(0, this.grandTotal - this.creditAmountToUse).toLocaleString(
+          'en-US',
+          { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+        );
+        detailMessage = `Order ${finalName} confirmed and marked as paid for ₱${formattedTotal} (₱${formattedCredit} credits, ₱${directPay} direct payment).`;
+      } else {
+        detailMessage = `Order ${finalName} confirmed and marked as paid for ₱${formattedTotal}.`;
+      }
+    } else {
+      const prName = this.requisition?.name ? `Purchase Request ${this.requisition.name}` : 'Purchase request';
+      detailMessage = `${prName} confirmed. Order ${finalName} created successfully (Total: ₱${formattedTotal}).`;
+    }
+
+    this.messageService.add({
+      severity: 'success',
+      summary: 'Transaction Confirmed',
+      detail: detailMessage,
+      life: 5000,
+    });
+
+    this.cdr.detectChanges();
+
+    setTimeout(() => {
+      this.router.navigate(['/purchase-orders'], {
+        queryParams: { toast: 'purchase-order-created' },
+      });
+    }, 1200);
+  }
+
   private submitConversion(): void {
     if (!this.requisition || !this.expectedArrivalDate) return;
 
     this.isSubmitting = true;
 
+    const doMarkPaid = (poId: number, orderName: string, createdPo?: PurchaseOrder) => {
+      if (!this.markAsPaid) {
+        this.handleSuccess(orderName, createdPo);
+        return;
+      }
+      this.isMarkingPaid = true;
+      this.poApi
+        .markAsPaid(poId, {
+          credit_amount: this.useCredit && this.creditAmountToUse ? this.creditAmountToUse : undefined,
+        })
+        .subscribe({
+          next: updatedPo => {
+            this.handleSuccess(orderName, updatedPo ?? createdPo);
+          },
+          error: () => {
+            this.isSubmitting = false;
+            this.isMarkingPaid = false;
+            this.messageService.add({
+              severity: 'warn',
+              summary: 'Order Created',
+              detail: `Purchase order ${orderName} was created but could not be marked as paid.`,
+              life: 5000,
+            });
+            this.cdr.detectChanges();
+            setTimeout(() => {
+              this.router.navigate(['/purchase-orders'], {
+                queryParams: { toast: 'purchase-order-created' },
+              });
+            }, 1500);
+          },
+        });
+    };
+
     const doCreate = (attachmentFileId: string | null) => {
+      const orderName =
+        this.proformaInvoiceNumber.trim() ||
+        (this.isGeneralPurchase ? '' : this.getDefaultReferenceName());
+
       const payload: PurchaseOrderCreateRequest = {
-        name: this.proformaInvoiceNumber.trim(),
+        name: orderName,
         warehouseId: this.selectedWarehouseId as string,
         expectedDeliveryDate: this.expectedArrivalDate!,
         purchaseRequisitionId: this.requisition!.id,
         expectedPallets: this.expectedPallets,
         attachmentFileId: attachmentFileId ?? undefined,
+        paid: this.markAsPaid,
+        creditAmount:
+          this.markAsPaid && this.useCredit && this.creditAmountToUse
+            ? this.creditAmountToUse
+            : undefined,
         items: this.items.map(i => ({
           variationId: i.variationId,
           amount: i.amount,
@@ -467,11 +630,26 @@ export class PurchaseOrderConfirmPage implements OnInit {
       };
 
       this.poApi.create(payload).subscribe({
-        next: () => {
-          this.isSubmitting = false;
-          this.router.navigate(['/purchase-orders'], {
-            queryParams: { toast: 'purchase-order-created' },
-          });
+        next: (res: PurchaseOrder | { data: PurchaseOrder }) => {
+          try {
+            const po = ('data' in res && res.data ? res.data : res) as PurchaseOrder;
+            const poId = po?.id;
+
+            // If not requested to mark as paid, or if the order was already marked as paid atomically by backend:
+            if (!this.markAsPaid || po?.paid) {
+              this.handleSuccess(orderName, po);
+              return;
+            }
+
+            // Fallback: If markAsPaid is requested but backend did not set paid flag, call markAsPaid
+            if (poId) {
+              doMarkPaid(Number(poId), orderName, po);
+            } else {
+              this.handleSuccess(orderName, po);
+            }
+          } catch {
+            this.handleSuccess(orderName);
+          }
         },
         error: err => {
           this.isSubmitting = false;
@@ -480,6 +658,7 @@ export class PurchaseOrderConfirmPage implements OnInit {
             summary: 'Error',
             detail: err?.error?.message || 'Failed to create purchase order.',
           });
+          this.cdr.detectChanges();
         },
       });
     };

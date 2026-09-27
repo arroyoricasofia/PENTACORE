@@ -26,7 +26,12 @@
         (click)="selectedChannelOption.set('DIRECT_BANK')"
       >
         <div class="channel-card-top">
-          <span class="channel-name">Bank to Bank</span>
+          <div class="channel-brand-wrapper">
+            @if (bankToBankLogoUrl()) {
+              <img [src]="bankToBankLogoUrl()" [alt]="bankToBankLabel()" class="channel-brand-logo" />
+            }
+            <span class="channel-name">{{ bankToBankLabel() }}</span>
+          </div>
           <i class="pi pi-building-columns"></i>
         </div>
         <span class="channel-desc">Direct deposit / online bank transfer</span>
@@ -39,7 +44,7 @@
         (click)="selectedChannelOption.set('OTHER_BANK')"
       >
         <div class="channel-card-top">
-          <span class="channel-name">Other Bank</span>
+          <span class="channel-name">Other Bank and Wallets</span>
           <span
             class="transfer-badge"
             [class.badge-instapay]="isOtherBankInstapay()"
@@ -101,19 +106,6 @@
         <button
           type="button"
           class="bank-card"
-          [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
-          (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
-        >
-          <img src="/assets/BPI.svg" alt="BPI" class="bank-logo" />
-          <div class="bank-info">
-            <span class="bank-name">BPI</span>
-            <span class="bank-sub">Bank of the Philippine Islands</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          class="bank-card"
           [class.active]="selectedPaymentDestination() === PaymentDestination.BDO"
           (click)="selectedPaymentDestination.set(PaymentDestination.BDO)"
         >
@@ -121,6 +113,19 @@
           <div class="bank-info">
             <span class="bank-name">BDO</span>
             <span class="bank-sub">Banco de Oro</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          class="bank-card"
+          [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+          (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+        >
+          <img src="/assets/BPI.svg" alt="BPI" class="bank-logo" />
+          <div class="bank-info">
+            <span class="bank-name">BPI</span>
+            <span class="bank-sub">Bank of the Philippine Islands</span>
           </div>
         </button>
       </div>

@@ -76,59 +76,90 @@
 .order-top {
   display: flex;
   align-items: flex-start;
-  gap: 1rem;
-
-  @media (max-width: 480px) {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-}
-
-.order-image {
-  width: 80px;
-  height: 80px;
-  object-fit: cover;
-  border-radius: 8px;
-  flex-shrink: 0;
+  width: 100%;
 }
 
 .order-info {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
-  @media (max-width: 480px) {
-    width: 100%;
-  }
+  gap: 0.45rem;
+  width: 100%;
 }
 
-.order-name {
-  font-size: 1.0625rem;
+.order-header-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.order-tracking-title {
+  font-size: 1.1rem;
   font-weight: 700;
   color: var(--p-black-50);
   cursor: pointer;
   transition: color 0.15s;
 
-  &.underlined {
-    text-decoration: underline;
-  }
-
   &:hover {
     color: var(--p-primary-600);
+    text-decoration: underline;
   }
 }
 
-.order-id,
+.order-items-desc {
+  font-size: 0.9rem;
+  color: var(--p-grey-600, #475569);
+  line-height: 1.45;
+  margin: 0;
+  word-break: break-word;
+}
+
+.order-date-group {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
 .order-date {
   font-size: 0.8125rem;
   color: var(--p-grey-500);
+  white-space: nowrap;
+
+  .date-label {
+    font-weight: 600;
+    color: var(--p-grey-700, #334155);
+  }
+}
+
+.order-completed-date {
+  font-size: 0.8125rem;
+  color: #15803d;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  white-space: nowrap;
+  font-weight: 500;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  .date-label {
+    font-weight: 700;
+  }
 }
 
 .order-status-row {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  margin-top: 0.2rem;
+  margin-top: 0.25rem;
 }
 
 .order-status-label {

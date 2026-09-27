@@ -43,7 +43,7 @@ export class OrderPaymentSubmissionComponent implements OnInit, OnDestroy {
   }>();
 
   selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE' | null>('DIRECT_BANK');
-  selectedPaymentDestination = signal<PaymentDestination | null>(PaymentDestination.BPI);
+  selectedPaymentDestination = signal<PaymentDestination | null>(PaymentDestination.BDO);
 
   selectedProofFile = signal<File | null>(null);
   proofPreviewUrl = signal<string | null>(null);
@@ -53,6 +53,18 @@ export class OrderPaymentSubmissionComponent implements OnInit, OnDestroy {
 
   orderTotal = computed(() => Number(this.order()?.totalAmount || 0));
   isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  bankToBankLabel = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return 'BPI Account';
+    return 'BDO Account';
+  });
+
+  bankToBankLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    return '/assets/BDO.svg';
+  });
 
   resolvedPaymentChannel = computed<PaymentChannel | null>(() => {
     const opt = this.selectedChannelOption();

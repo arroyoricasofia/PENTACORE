@@ -72,6 +72,9 @@ export default class Supplier extends BaseModel {
   @column({ columnName: 'purchase_type' })
   declare purchaseType: PurchaseOrderType
 
+  @column()
+  declare credit: number
+
   @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
   declare updatedAt: DateTime
 

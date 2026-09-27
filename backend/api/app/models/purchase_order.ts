@@ -35,6 +35,15 @@ export default class PurchaseOrder extends BaseModel {
   @column()
   declare pallets: number | null
 
+  @column()
+  declare paid: boolean
+
+  @column({ columnName: 'paid_amount', serializeAs: 'paidAmount' })
+  declare paidAmount: number | null
+
+  @column({ columnName: 'credit_amount', serializeAs: 'creditAmount' })
+  declare creditAmount: number | null
+
   @belongsTo(() => InventoryOrder, { foreignKey: 'inventoryOrderId' })
   declare inventoryOrder: BelongsTo<typeof InventoryOrder>
 

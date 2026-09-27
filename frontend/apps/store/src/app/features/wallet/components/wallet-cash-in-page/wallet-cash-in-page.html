@@ -80,13 +80,17 @@
               [class.active]="selectedChannelOption() === 'DIRECT_BANK'"
               (click)="selectedChannelOption.set('DIRECT_BANK')"
             >
-              <div class="channel-icon-circle">
-                <i class="pi pi-building"></i>
+              <div class="channel-brand-header">
+                @if (bankToBankLogoUrl()) {
+                  <img [src]="bankToBankLogoUrl()" [alt]="bankToBankLabel()" class="channel-logo-img" />
+                } @else {
+                  <div class="channel-icon-circle">
+                    <i class="pi pi-building"></i>
+                  </div>
+                }
+                <span class="channel-title">{{ bankToBankLabel() }}</span>
               </div>
-              <div class="channel-text">
-                <span class="channel-title">Direct Bank Transfer</span>
-                <span class="channel-subtitle">Transfer directly between same bank</span>
-              </div>
+              <span class="channel-subtitle">Transfer directly between same bank</span>
             </button>
 
             <button
@@ -95,13 +99,13 @@
               [class.active]="selectedChannelOption() === 'OTHER_BANK'"
               (click)="selectedChannelOption.set('OTHER_BANK')"
             >
-              <div class="channel-icon-circle">
-                <i class="pi pi-globe"></i>
+              <div class="channel-brand-header">
+                <div class="channel-icon-circle">
+                  <i class="pi pi-globe"></i>
+                </div>
+                <span class="channel-title">Other Bank and Wallets</span>
               </div>
-              <div class="channel-text">
-                <span class="channel-title">Online Banking / E-Wallet</span>
-                <span class="channel-subtitle">{{ isOtherBankInstapay() ? 'InstaPay (Real-time)' : 'PESONet (Clearing)' }}</span>
-              </div>
+              <span class="channel-subtitle">{{ isOtherBankInstapay() ? 'InstaPay (Real-time)' : 'PESONet (Clearing)' }}</span>
             </button>
 
             <button
@@ -110,13 +114,13 @@
               [class.active]="selectedChannelOption() === 'CHEQUE'"
               (click)="selectedChannelOption.set('CHEQUE')"
             >
-              <div class="channel-icon-circle">
-                <i class="pi pi-file"></i>
-              </div>
-              <div class="channel-text">
+              <div class="channel-brand-header">
+                <div class="channel-icon-circle">
+                  <i class="pi pi-file"></i>
+                </div>
                 <span class="channel-title">Cheque Deposit</span>
-                <span class="channel-subtitle">Deposit a physical corporate check</span>
               </div>
+              <span class="channel-subtitle">Deposit a physical corporate check</span>
             </button>
           </div>
 
@@ -144,28 +148,12 @@
           }
         </div>
 
-        <!-- Step 2B: Select Destination Bank (BPI or BDO) -->
+        <!-- Step 2B: Select Destination Bank (BDO or BPI) -->
         <div class="form-phase-block mt-2">
           <p class="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-2">
             Step 2: Select Destination Bank <span class="text-red-500">*</span>
           </p>
           <div class="bank-options-grid mb-2">
-            <button
-              type="button"
-              class="bank-option-btn"
-              [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
-              (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
-            >
-              <img [src]="bpiLogoUrl()" alt="BPI Logo" class="bank-logo" />
-              <div class="bank-text">
-                <span class="bank-name">BPI</span>
-                <span class="bank-fullname">Bank of the Philippine Islands</span>
-              </div>
-              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
-                <i class="pi pi-check-circle active-check"></i>
-              }
-            </button>
-
             <button
               type="button"
               class="bank-option-btn"
@@ -178,6 +166,22 @@
                 <span class="bank-fullname">Banco de Oro</span>
               </div>
               @if (selectedPaymentDestination() === PaymentDestination.BDO) {
+                <i class="pi pi-check-circle active-check"></i>
+              }
+            </button>
+
+            <button
+              type="button"
+              class="bank-option-btn"
+              [class.active]="selectedPaymentDestination() === PaymentDestination.BPI"
+              (click)="selectedPaymentDestination.set(PaymentDestination.BPI)"
+            >
+              <img [src]="bpiLogoUrl()" alt="BPI Logo" class="bank-logo" />
+              <div class="bank-text">
+                <span class="bank-name">BPI</span>
+                <span class="bank-fullname">Bank of the Philippine Islands</span>
+              </div>
+              @if (selectedPaymentDestination() === PaymentDestination.BPI) {
                 <i class="pi pi-check-circle active-check"></i>
               }
             </button>

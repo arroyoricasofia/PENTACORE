@@ -8,7 +8,7 @@
       icon="pi pi-angle-left"
       (click)="navigateToOrders()"
     />
-    <p>Create Purchase Order</p>
+    <p>Create Purchase Request</p>
   </div>
 
   <div class="topSection">
@@ -46,7 +46,7 @@
       </div>
 
       <div class="formRow">
-        <span class="formLabel">Purchase Order Type: <span class="required">*</span></span>
+        <span class="formLabel">Purchase Request Type: <span class="required">*</span></span>
         <div class="field-wrap">
           <p-select
             [options]="poTypeOptions"
@@ -56,7 +56,7 @@
             optionValue="value"
             class="warehouseSelect"
             [fluid]="true"
-            placeholder="Select Purchase Order type..."
+            placeholder="Select Purchase Request type..."
             appendTo="body"
           />
         </div>
@@ -254,7 +254,7 @@
       (onClick)="navigateToOrders()"
     />
     <p-button
-      label="Confirm Order"
+      label="Confirm Request"
       severity="primary"
       [disabled]="!isFormValid"
       (onClick)="onConfirm()"

@@ -743,7 +743,9 @@ export const CheckoutStore = signalStore(
                   patchState(store, { isSubmitting: false, error: null });
                   cartStore.loadItems();
                   const order = extractOrderResponse(res);
-                  void router.navigate([`/account/orders/${order.id}/details`]);
+                  void router.navigate([`/account/orders/${order.id}/details`], {
+                    queryParams: { orderCreated: 'true' },
+                  });
                 },
                 error: (err: unknown) => {
                   const detail = getErrorMessage(err, 'Unable to place your order right now.');

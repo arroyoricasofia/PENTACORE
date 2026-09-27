@@ -102,6 +102,21 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 0.5rem;
+
+    .channel-brand-wrapper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .channel-brand-logo {
+      width: 22px;
+      height: 22px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
     .channel-name { font-size: 0.875rem; font-weight: 700; color: #111827; }
     i { color: #64748b; font-size: 1rem; }
   }

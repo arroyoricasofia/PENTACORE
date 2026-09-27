@@ -174,13 +174,8 @@ export default class InventoryOrdersService {
       name = `TO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
       logger.info('Inventory order create generated transfer name', { name })
     } else if (type === InventoryOrderType.PURCHASE && !name) {
-      logger.error('Inventory order create rejected: purchase order missing name', {
-        createdBy,
-        warehouseId,
-      })
-      throw new Exception('A Proforma Invoice Number is required for Purchase Orders.', {
-        status: 400,
-      })
+      name = `PO-${DateTime.now().toFormat('yyyyMMdd-HHmmss')}`
+      logger.info('Inventory order create generated purchase name', { name })
     }
 
     if (name) {

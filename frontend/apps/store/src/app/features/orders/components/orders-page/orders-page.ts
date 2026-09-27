@@ -246,6 +246,40 @@ export class OrdersPage implements OnInit {
     return productName;
   }
 
+  getOrderItemsDescription(order: CustomerOrder): string {
+    const items = order.items || [];
+    if (items.length === 0) return 'No items listed';
+
+    return items
+      .map(item => {
+        const name = item.variation?.product?.name || 'Item';
+        const qty = item.quantity || 1;
+        const attrValues = item.variation?.attributeValues;
+        const spec =
+          Array.isArray(attrValues) && attrValues.length > 0
+            ? ` (${attrValues.map(av => (typeof av === 'string' ? av : av?.value || '')).filter(Boolean).join(', ')})`
+            : '';
+        return `${qty}x ${name}${spec}`;
+      })
+      .join(' • ');
+  }
+
+  getCompletedDate(order: CustomerOrder): string | null {
+    if (!order) return null;
+    const history = order.statusHistory || [];
+    const completedEntry = history.find(
+      h => h.status === CustomerOrderStatus.COMPLETED || h.status === 'completed'
+    );
+    if (completedEntry?.createdAt) {
+      return completedEntry.createdAt;
+    }
+    const raw = order as unknown as Record<string, unknown>;
+    if (raw['completedAt'] || raw['completed_at']) {
+      return (raw['completedAt'] || raw['completed_at']) as string;
+    }
+    return null;
+  }
+
   getOrderImage(order: CustomerOrder): string {
     const items = order.items || [];
     if (items.length > 0) {

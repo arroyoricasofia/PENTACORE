@@ -19,6 +19,7 @@ import {
   SelectFromInventoryModal,
 } from '../../../receiving/components/select-from-inventory-modal/select-from-inventory-modal';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
+import { PurchaseOrderApiService } from '../../../receiving/services/purchase-order-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { SupplierApiService } from '../../../suppliers/services/supplier-api';
 import { InventoryApiService } from '../../../inventory/services/inventory-api';
@@ -104,6 +105,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
   private confirmationService = inject(ConfirmationService);
   private apiService = inject(PurchaseRequisitionsApiService);
   private warehouseApi = inject(WarehouseApiService);
+  private purchaseOrderApi = inject(PurchaseOrderApiService);
   private supplierApi = inject(SupplierApiService);
   protected authService = inject(AuthService);
   private inventoryApi = inject(InventoryApiService);
@@ -119,6 +121,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
   readonly PermissionAction = PermissionAction;
   readonly RequisitionStatus = PurchaseRequisitionStatus;
   readonly PurchaseOrderType = PurchaseOrderType;
+  readonly Math = Math;
   readonly today = new Date();
 
   requisitionId: string | null = null;
@@ -128,6 +131,13 @@ export class PurchaseOrderDetailsPage implements OnInit {
   totalConfirmedUnits = 0;
   totalReceivedUnits = 0;
   grandTotal = 0;
+
+  // Mark as Paid State
+  supplierCredit = 0;
+  showMarkPaidDialog = false;
+  markPaidUseCredit = false;
+  markPaidCreditAmount: number | null = null;
+  isMarkingPaid = false;
 
   // Edit Mode state
   isEditing = false;
@@ -245,33 +255,46 @@ export class PurchaseOrderDetailsPage implements OnInit {
 
   private showRouteToast(): void {
     const toast = this.route.snapshot.queryParamMap.get('toast');
-    if (toast === 'requisition-created') {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Requisition Created',
-        detail: 'The purchase requisition was created successfully.',
-        life: 4000,
-      });
+    if (!toast) return;
 
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: {},
-        replaceUrl: true,
+    if (toast === 'requisition-created') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Requisition Created',
+          detail: 'The purchase requisition was created successfully.',
+          life: 4000,
+        });
+        this.cdr.markForCheck();
       });
     } else if (toast === 'requisition-updated') {
-      this.messageService.add({
-        severity: 'success',
-        summary: 'Requisition Updated',
-        detail: 'The purchase requisition was updated successfully.',
-        life: 4000,
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Requisition Updated',
+          detail: 'The purchase requisition was updated successfully.',
+          life: 4000,
+        });
+        this.cdr.markForCheck();
       });
-
-      void this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: {},
-        replaceUrl: true,
+    } else if (toast === 'purchase-order-created') {
+      setTimeout(() => {
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Transaction Confirmed',
+          detail: 'The purchase order was confirmed and created successfully.',
+          life: 4000,
+        });
+        this.cdr.markForCheck();
       });
     }
+
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { toast: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   loadRequisition(id: string): void {
@@ -292,6 +315,17 @@ export class PurchaseOrderDetailsPage implements OnInit {
         next: requisition => {
           this.requisition = requisition;
           this.mapItems();
+
+          const supplierId = this.getSupplierId();
+          if (supplierId) {
+            this.supplierApi.get(supplierId).subscribe({
+              next: s => {
+                this.supplierCredit = Number(s?.credit) || 0;
+                this.cdr.detectChanges();
+              },
+            });
+          }
+
           this.cdr.detectChanges();
         },
         error: err => {
@@ -502,7 +536,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
 
     this.confirmationService.confirm({
       header: 'Save Changes',
-      message: 'Save updates to this purchase order with the updated items and pricing?',
+      message: 'Save updates to this purchase request with the updated items and pricing?',
       icon: 'pi pi-file-check',
       acceptLabel: 'Save Changes',
       rejectLabel: 'Review Again',
@@ -534,8 +568,8 @@ export class PurchaseOrderDetailsPage implements OnInit {
             this.isEditing = false;
             this.messageService.add({
               severity: 'success',
-              summary: 'Requisition Updated',
-              detail: 'The purchase requisition was updated successfully.',
+              summary: 'Request Updated',
+              detail: 'The purchase request was updated successfully.',
             });
             this.loadRequisition(this.requisitionId!);
           },
@@ -544,7 +578,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
-              detail: err?.error?.message || 'Failed to update purchase order.',
+              detail: err?.error?.message || 'Failed to update purchase request.',
             });
           },
         });
@@ -782,11 +816,11 @@ export class PurchaseOrderDetailsPage implements OnInit {
     if (!this.requisition) return;
 
     this.confirmationService.confirm({
-      message: 'Are you sure you want to cancel this requisition? This action cannot be undone.',
-      header: 'Cancel Requisition',
+      message: 'Are you sure you want to cancel this purchase request? This action cannot be undone.',
+      header: 'Cancel Purchase Request',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'Cancel Requisition',
-      rejectLabel: 'Keep Requisition',
+      acceptLabel: 'Cancel Request',
+      rejectLabel: 'Keep Request',
       acceptButtonStyleClass: 'p-button-danger',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
       accept: () => {
@@ -803,7 +837,7 @@ export class PurchaseOrderDetailsPage implements OnInit {
             this.messageService.add({
               severity: 'error',
               summary: 'Error',
-              detail: err?.error?.message || 'Failed to cancel requisition.',
+              detail: err?.error?.message || 'Failed to cancel purchase request.',
             });
           },
         });
@@ -862,6 +896,83 @@ export class PurchaseOrderDetailsPage implements OnInit {
           this.messageService.add({ severity: 'error', summary: 'Error', detail });
         },
       });
+  }
+
+  isPurchaseOrderPaid(): boolean {
+    return Boolean(this.requisition?.purchaseOrder?.paid);
+  }
+
+  getPaidAmount(): number {
+    const po = this.requisition?.purchaseOrder;
+    if (po?.paidAmount !== null && po?.paidAmount !== undefined) {
+      return Number(po.paidAmount) || 0;
+    }
+    return this.isPurchaseOrderPaid() ? this.grandTotal : 0;
+  }
+
+  getCreditAmount(): number {
+    return Number(this.requisition?.purchaseOrder?.creditAmount) || 0;
+  }
+
+  getDirectPaymentAmount(): number {
+    return Math.max(0, this.getPaidAmount() - this.getCreditAmount());
+  }
+
+  getPurchaseOrderId(): number | null {
+    return this.requisition?.purchaseOrder?.id ?? null;
+  }
+
+  openMarkAsPaidModal(): void {
+    this.markPaidUseCredit = false;
+    this.markPaidCreditAmount = null;
+    this.showMarkPaidDialog = true;
+  }
+
+  closeMarkAsPaidModal(): void {
+    this.showMarkPaidDialog = false;
+    this.markPaidUseCredit = false;
+    this.markPaidCreditAmount = null;
+  }
+
+  confirmMarkAsPaid(): void {
+    const poId = this.getPurchaseOrderId();
+    if (!poId) {
+      this.messageService.add({
+        severity: 'error',
+        summary: 'Error',
+        detail: 'No purchase order found to mark as paid.',
+      });
+      return;
+    }
+
+    this.isMarkingPaid = true;
+    const body = {
+      credit_amount:
+        this.markPaidUseCredit && this.markPaidCreditAmount ? this.markPaidCreditAmount : undefined,
+    };
+
+    this.purchaseOrderApi.markAsPaid(poId, body).subscribe({
+      next: () => {
+        this.isMarkingPaid = false;
+        this.showMarkPaidDialog = false;
+        this.messageService.add({
+          severity: 'success',
+          summary: 'Success',
+          detail: 'Purchase order marked as paid.',
+        });
+        if (this.requisitionId) {
+          this.loadRequisition(this.requisitionId);
+        }
+      },
+      error: err => {
+        this.isMarkingPaid = false;
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: err?.error?.message || 'Failed to mark purchase order as paid.',
+        });
+      },
+    });
   }
 }
 

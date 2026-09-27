@@ -2,7 +2,7 @@
 
 <div class="purchaseOrdersPage">
   <div class="pageTitle">
-    <p>Purchase Orders</p>
+    <p>Purchase Requests</p>
   </div>
 
   <!-- Toolbar -->
@@ -17,7 +17,7 @@
           type="text"
           [(ngModel)]="searchQuery"
           (ngModelChange)="onSearchInput()"
-          placeholder="Search Requisitions"
+          placeholder="Search Purchase Requests"
           class="w-full"
         />
         @if (searchQuery) {
@@ -70,7 +70,7 @@
     <div class="actionButtons">
       @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
         <p-button
-          label="Create Purchase Order"
+          label="Create Purchase Request"
           icon="pi pi-plus"
           severity="primary"
           (onClick)="onAddNew()"
@@ -95,7 +95,7 @@
     @if (!paginatedOrders || paginatedOrders.length === 0) {
       <div class="emptyState">
         <i class="pi pi-inbox emptyIcon"></i>
-        <p>No purchase orders found.</p>
+        <p>No purchase requests found.</p>
       </div>
     }
 
@@ -122,6 +122,15 @@
             <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
             <span class="statusText">{{ getStatusLabel(order.status) }}</span>
           </div>
+          @if (order.status !== RequisitionStatus.PENDING && order.purchaseOrder) {
+            <div
+              class="paymentChip"
+              [ngClass]="order.purchaseOrder.paid ? 'paymentPaid' : 'paymentUnpaid'"
+            >
+              <i class="pi" [ngClass]="order.purchaseOrder.paid ? 'pi-check-circle' : 'pi-clock'"></i>
+              <span>{{ order.purchaseOrder.paid ? 'Paid' : 'Unpaid' }}</span>
+            </div>
+          }
         </div>
 
         <!-- Actions -->

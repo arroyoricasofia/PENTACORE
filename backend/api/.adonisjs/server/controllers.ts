@@ -65,6 +65,7 @@ export const controllers = {
   Suppliers: () => import('#controllers/suppliers_controller'),
   SystemAdmins: () => import('#controllers/system_admins_controller'),
   TransferOrders: () => import('#controllers/transfer_orders_controller'),
+  UndeliveredPurchaseOrderItems: () => import('#controllers/undelivered_purchase_order_items_controller'),
   ValueCoupons: () => import('#controllers/value_coupons_controller'),
   Variations: () => import('#controllers/variations_controller'),
   Wallets: () => import('#controllers/wallets_controller'),

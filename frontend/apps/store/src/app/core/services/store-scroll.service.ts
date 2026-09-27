@@ -12,6 +12,8 @@ export class StoreScrollService {
   readonly isHeaderVisible = signal<boolean>(true);
 
   private lastScrollY = 0;
+  private scrollEndTimer: ReturnType<typeof setTimeout> | null = null;
+  private readonly SCROLL_STOP_DELAY_MS = 500;
 
   constructor() {
     this.router.events
@@ -31,6 +33,11 @@ export class StoreScrollService {
 
     this.scrollY.set(currentScrollY);
 
+    if (this.scrollEndTimer) {
+      clearTimeout(this.scrollEndTimer);
+      this.scrollEndTimer = null;
+    }
+
     if (currentScrollY <= 10) {
       this.isHeaderVisible.set(true);
       this.isScrolled.set(false);
@@ -46,7 +53,7 @@ export class StoreScrollService {
       // In mobile mode, keep header visible when scrolling downward
       this.isHeaderVisible.set(true);
     } else if (delta > 8) {
-      // Scroll down on desktop -> hide header
+      // Scroll down on desktop -> hide header while actively scrolling
       this.isHeaderVisible.set(false);
     } else if (delta < -8) {
       // Scroll up on desktop -> reveal header
@@ -54,9 +61,23 @@ export class StoreScrollService {
     }
 
     this.lastScrollY = currentScrollY;
+
+    // Automatically reveal the header once the user stops scrolling
+    this.scrollEndTimer = setTimeout(() => {
+      this.isHeaderVisible.set(true);
+      this.scrollEndTimer = null;
+    }, this.SCROLL_STOP_DELAY_MS);
   }
 
   scrollToTop(behavior: ScrollBehavior = 'smooth'): void {
+    if (this.scrollEndTimer) {
+      clearTimeout(this.scrollEndTimer);
+      this.scrollEndTimer = null;
+    }
+    this.isHeaderVisible.set(true);
+    this.isScrolled.set(false);
+    this.lastScrollY = 0;
+
     if (this.scrollContainer) {
       this.scrollContainer.scrollTo({ top: 0, behavior });
     } else if (typeof window !== 'undefined') {

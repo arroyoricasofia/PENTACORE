@@ -14,6 +14,7 @@ import { CommonModule, Location, isPlatformBrowser } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { MessageService, ConfirmationService } from 'primeng/api';
 import { OrdersApiService } from '../../services/orders-api.service';
 import {
@@ -44,6 +45,7 @@ import { OrderSummaryCardComponent } from './components/order-summary-card/order
   imports: [
     CommonModule,
     ButtonModule,
+    DialogModule,
     OrderTrackingCardComponent,
     OrderPaymentSubmissionComponent,
     OrderItemCardComponent,
@@ -71,6 +73,8 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
   selectedProofFile: File | null = null;
   proofPreviewUrl: string | null = null;
   submittingProof = false;
+  showProofSuccessModal = signal(false);
+  showOrderCreatedModal = signal(false);
   Number = Number;
   readonly getDefaultPrice = getDefaultPrice;
 
@@ -181,7 +185,14 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
     if (isPlatformBrowser(this.platformId)) {
       const qp = this.route.snapshot.queryParams;
+      if (qp['orderCreated'] === 'true') {
+        this.showOrderCreatedModal.set(true);
+        window.history.replaceState(null, '', this.router.url.split('?')[0]);
+        sessionStorage.removeItem('pentacore_checkout_prefs');
+      }
+
       if (qp['paymentSuccess'] === 'true') {
+        this.showOrderCreatedModal.set(true);
         this.messageService.add({
           severity: 'success',
           summary: 'Payment Confirmed!',
@@ -264,13 +275,13 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
       this.selectedPaymentDestination.set(destination);
     } else if (this.order.channelCode) {
       const code = this.order.channelCode.toUpperCase();
-      if (code === 'BDO') {
-        this.selectedPaymentDestination.set(PaymentDestination.BDO);
-      } else {
+      if (code === 'BPI') {
         this.selectedPaymentDestination.set(PaymentDestination.BPI);
+      } else {
+        this.selectedPaymentDestination.set(PaymentDestination.BDO);
       }
     } else {
-      this.selectedPaymentDestination.set(PaymentDestination.BPI);
+      this.selectedPaymentDestination.set(PaymentDestination.BDO);
     }
   }
 
@@ -487,6 +498,7 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
             life: 5000,
           });
           this.submittingProof = false;
+          this.showProofSuccessModal.set(true);
           this.fetchOrderDetails(this.order!.id);
         },
         error: (err: { error?: { message?: string } }) => {
@@ -589,6 +601,22 @@ export class OrdersDetailsPage implements OnInit, OnDestroy {
 
   get hasTransactionDetails(): boolean {
     return !!this.latestPaymentApprovalId;
+  }
+
+  get completedDate(): string | null {
+    if (!this.order) return null;
+    const history = this.order.statusHistory || [];
+    const completedEntry = history.find(
+      h => h.status === CustomerOrderStatus.COMPLETED || h.status === 'completed'
+    );
+    if (completedEntry?.createdAt) {
+      return this.formatDate(completedEntry.createdAt);
+    }
+    const raw = this.order as unknown as Record<string, unknown>;
+    if (raw['completedAt'] || raw['completed_at']) {
+      return this.formatDate((raw['completedAt'] || raw['completed_at']) as string);
+    }
+    return null;
   }
 
   get isPickupOrder(): boolean {

@@ -9,6 +9,7 @@ import {
   ConfirmPurchaseOrderRequestSchema,
   UpdatePurchaseOrderRequestSchema,
   UpdatePurchaseOrderItemsRequestSchema,
+  MarkPurchaseOrderPaidRequestSchema,
 } from '@pentacore/validators'
 import UnifiedPolicy from '#policies/unified_policy'
 import { PermissionAction } from '@pentacore/models'
@@ -32,7 +33,8 @@ export default class PurchaseOrdersController {
       const purchaseOrder = await this.purchaseOrders.createPurchaseOrder(
         validateRequest.data,
         auth.user!.id,
-        auth.user
+        auth.user,
+        { request, response } as any
       )
       logger.trace('Purchase order created successfully', purchaseOrder)
       return response.ok({ data: purchaseOrder })
@@ -179,6 +181,40 @@ export default class PurchaseOrdersController {
         return response.status(422).send({ message })
       }
       return response.internalServerError({ message: 'Failed to confirm purchase order' })
+    }
+  }
+
+  async markAsPaid({ logger, auth, params, request, response, bouncer }: HttpContext) {
+    logger.trace('Marking purchase order as paid', { id: params.id, body: request.body() })
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.PROCUREMENT_MANAGE)
+
+    const validateId = z.coerce.number().int().positive().safeParse(params.id)
+    if (!validateId.success) {
+      logger.warn('Invalid purchase order ID for markAsPaid', validateId.error)
+      return response.badRequest(validateId.error)
+    }
+
+    const validateRequest = MarkPurchaseOrderPaidRequestSchema.safeParse(request.body())
+    if (!validateRequest.success) {
+      logger.warn('Invalid request body for markAsPaid', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    try {
+      const result = await this.purchaseOrders.markAsPaid(
+        validateId.data,
+        validateRequest.data,
+        auth.user!,
+        { request, response } as any
+      )
+      logger.trace('Purchase order marked as paid', { id: validateId.data })
+      return response.ok({ data: result })
+    } catch (error: unknown) {
+      logger.error('Error marking purchase order as paid', error)
+      return response.internalServerError({
+        message: 'Failed to mark purchase order as paid',
+        details: error instanceof Error ? error.message : String(error),
+      })
     }
   }
 }

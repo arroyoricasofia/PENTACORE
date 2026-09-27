@@ -30,6 +30,7 @@ export interface Supplier {
     updatedAt: string | null
     address: Address | null
     purchaseType: PurchaseOrderType | null
+    credit?: number
     metrics?: SupplierPerformanceMetrics | null
 }
 

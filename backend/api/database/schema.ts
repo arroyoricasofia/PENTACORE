@@ -1865,8 +1865,11 @@ export class PurchaseOrderSchema extends BaseModel {
   static $columns = [
     'budgetingId',
     'createdAt',
+    'creditAmount',
     'id',
     'inventoryOrderId',
+    'paid',
+    'paidAmount',
     'pallets',
     'purchaseRequisitionId',
     'supplierId',
@@ -1878,10 +1881,16 @@ export class PurchaseOrderSchema extends BaseModel {
   declare budgetingId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare creditAmount: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()
   declare inventoryOrderId: string
+  @column()
+  declare paid: boolean | null
+  @column()
+  declare paidAmount: string | null
   @column()
   declare pallets: number | null
   @column()
@@ -2430,6 +2439,7 @@ export class SupplierSchema extends BaseModel {
   static $columns = [
     'addressId',
     'createdAt',
+    'credit',
     'deletedAt',
     'email',
     'id',
@@ -2443,6 +2453,8 @@ export class SupplierSchema extends BaseModel {
   declare addressId: string | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column()
+  declare credit: string | null
   @column.dateTime()
   declare deletedAt: DateTime | null
   @column()
@@ -2472,6 +2484,30 @@ export class TransferOrderSchema extends BaseModel {
   declare inventoryOrderId: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
+}
+
+export class UndeliveredPurchaseOrderItemSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'id',
+    'quantity',
+    'supplierId',
+    'updatedAt',
+    'variationId',
+  ] as const
+  $columns = UndeliveredPurchaseOrderItemSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare quantity: number
+  @column()
+  declare supplierId: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+  @column()
+  declare variationId: number
 }
 
 export class UserLoginSchema extends BaseModel {

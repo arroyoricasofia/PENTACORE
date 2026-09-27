@@ -401,6 +401,24 @@ router
       controllers.PurchaseOrders,
       'updatePurchaseOrderItems',
     ])
+    router.patch('purchase-orders/:id/paid', [controllers.PurchaseOrders, 'markAsPaid'])
+
+    // Supplier credit
+    router.patch('suppliers/:id/credit', [controllers.Suppliers, 'adjustCredit'])
+
+    // Undelivered purchase order items
+    router.get('undelivered-purchase-order-items', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'index',
+    ])
+    router.patch('undelivered-purchase-order-items/add', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'add',
+    ])
+    router.patch('undelivered-purchase-order-items/decrease', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'decrease',
+    ])
 
     // Purchase requisitions
     router.resource('purchase-requisitions', controllers.PurchaseRequisitions).apiOnly()

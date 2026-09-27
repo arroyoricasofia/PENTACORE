@@ -88,6 +88,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('tableContainer') tableContainerRef?: ElementRef<HTMLDivElement>;
 
   topScrollbarWidth = '1450px';
+  showHorizontalScrollbars = signal(false);
   private isSyncingScroll = false;
 
   showCreateReportModal = signal(false);
@@ -156,6 +157,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
 
     if (tableWrapper) {
       this.syncTopScrollbarWidth(tableWrapper);
+      queueMicrotask(() => this.syncTopScrollbarWidth(tableWrapper));
       tableWrapper.addEventListener('scroll', (e: Event) => this.onScrollSource(e.target as HTMLElement));
       if (typeof ResizeObserver !== 'undefined') {
         const resizeObserver = new ResizeObserver(() => this.syncTopScrollbarWidth(tableWrapper));
@@ -165,8 +167,9 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private syncTopScrollbarWidth(tableWrapper: Element): void {
-    if (tableWrapper.scrollWidth) {
+    if (tableWrapper.scrollWidth && tableWrapper.clientWidth) {
       this.topScrollbarWidth = `${tableWrapper.scrollWidth}px`;
+      this.showHorizontalScrollbars.set(tableWrapper.scrollWidth > tableWrapper.clientWidth + 1);
     }
   }
 

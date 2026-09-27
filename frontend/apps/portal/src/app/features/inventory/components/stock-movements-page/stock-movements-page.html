@@ -112,14 +112,15 @@
       <ng-template #header>
         <tr>
           <th style="width: 10%">Date</th>
-          <th style="width: 18%">Product</th>
-          <th style="width: 12%">SKU</th>
-          <th style="width: 14%">Warehouse</th>
-          <th style="width: 12%">Type</th>
-          <th style="width: 8%; text-align: center">Opening</th>
-          <th style="width: 8%; text-align: center">Closing</th>
-          <th style="width: 8%; text-align: center">Difference</th>
-          <th style="width: 10%; text-align: center">Action</th>
+          <th style="width: 16%">Product</th>
+          <th style="width: 10%">SKU</th>
+          <th style="width: 12%">Warehouse</th>
+          <th style="width: 11%">Type</th>
+          <th style="width: 11%">Supply</th>
+          <th style="width: 7%; text-align: center">Opening</th>
+          <th style="width: 7%; text-align: center">Closing</th>
+          <th style="width: 7%; text-align: center">Difference</th>
+          <th style="width: 9%; text-align: center">Action</th>
         </tr>
       </ng-template>
       <ng-template #body let-movement>
@@ -135,6 +136,12 @@
           <td>{{ movement.warehouse?.name ?? '—' }}</td>
           <td>
             <p-tag [value]="movement.transactionType | titlecase" [severity]="'secondary'" />
+          </td>
+          <td>
+            <p-tag
+              [value]="getSupplyTypeLabel(movement.supply)"
+              [severity]="getSupplyTypeSeverity(movement.supply)"
+            />
           </td>
           <td class="numberCell">{{ movement.previousQuantity }}</td>
           <td class="numberCell">{{ movement.newQuantity }}</td>
@@ -173,6 +180,7 @@
               <td><p-skeleton width="70%" height="1.2rem" /></td>
               <td><p-skeleton width="90%" height="1.2rem" /></td>
               <td><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" /></td>
+              <td><p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" /></td>
               <td class="text-center">
                 <p-skeleton width="2rem" height="1.2rem" styleClass="mx-auto" />
               </td>
@@ -189,7 +197,7 @@
           }
         } @else {
           <tr>
-            <td colspan="9" class="emptyMessage">
+            <td colspan="10" class="emptyMessage">
               <div class="emptyState">
                 <i class="pi pi-inbox" style="font-size: 2rem; color: var(--color-gray-400)"></i>
                 <p>No stock movements found</p>

@@ -19,7 +19,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { SelectModule } from 'primeng/select';
 import { SupplierApiService } from '../../services/supplier-api';
 import { CreateSupplierRequestRaw } from '@pentacore/validators';
-import { PurchaseOrderType } from '@pentacore/models';
+import { PurchaseOrderType, Supplier } from '@pentacore/models';
 import { AuthService } from '../../../../core/services/auth-service';
 import {BrandThemeService} from '../../../../core/services/brand-theme.service';
 import {ToastModule} from 'primeng/toast';
@@ -120,8 +120,13 @@ export class CreateSuppliersPage implements OnInit {
     };
 
     this.supplierApi.create(payload).subscribe({
-      next: () => {
-        this.router.navigate(['/suppliers'], { queryParams: { toast: 'created' } });
+      next: (res: Supplier | { data: Supplier }) => {
+        const supplierId = 'data' in res && res.data ? res.data.id : (res as Supplier)?.id;
+        if (supplierId) {
+          this.router.navigate(['/suppliers', supplierId], { queryParams: { toast: 'created' } });
+        } else {
+          this.router.navigate(['/suppliers'], { queryParams: { toast: 'created' } });
+        }
       },
       error: (err: HttpErrorResponse) => {
         this.isSubmitting = false;

@@ -27,6 +27,7 @@ import {
   StockMovement,
   StockMovementReference,
   StockMovementTransaction,
+  SupplyType,
 } from '@pentacore/models';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
@@ -72,6 +73,7 @@ export class StockMovementsPage implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
 
   readonly PermissionAction = PermissionAction;
+  readonly SupplyType = SupplyType;
 
   // ── Report Generation ──────────────────────────────────────────
   showCreateReportModal = signal(false);
@@ -191,6 +193,34 @@ export class StockMovementsPage implements OnInit, OnDestroy {
 
   formatDifference(quantity: number): string {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
+  }
+
+  getSupplyTypeLabel(supply: SupplyType | null | undefined): string {
+    switch (supply) {
+      case SupplyType.GOOD:
+        return 'Good';
+      case SupplyType.SEMI_DAMAGED:
+        return 'Semi-damaged';
+      case SupplyType.DAMAGED:
+        return 'Damaged';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  getSupplyTypeSeverity(
+    supply: SupplyType | null | undefined
+  ): 'success' | 'warn' | 'danger' | 'secondary' {
+    switch (supply) {
+      case SupplyType.GOOD:
+        return 'success';
+      case SupplyType.SEMI_DAMAGED:
+        return 'warn';
+      case SupplyType.DAMAGED:
+        return 'danger';
+      default:
+        return 'secondary';
+    }
   }
 
   resolveMovementRoute(
@@ -401,4 +431,3 @@ export class StockMovementsPage implements OnInit, OnDestroy {
       });
   }
 }
-
