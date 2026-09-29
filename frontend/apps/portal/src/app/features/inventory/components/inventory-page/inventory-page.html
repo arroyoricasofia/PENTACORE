@@ -22,6 +22,19 @@
     </p-inputgroup>
   </div>
   <div class="inventoryFilters">
+    <p-datepicker
+      [(ngModel)]="selectedDate"
+      [maxDate]="maxDate"
+      [showClear]="true"
+      [showIcon]="true"
+      [iconDisplay]="'input'"
+      dateFormat="M d, yy"
+      placeholder="Select Date"
+      appendTo="body"
+      class="date-filter"
+      styleClass="inventory-datepicker"
+      (ngModelChange)="onDateChange($event)"
+    />
     <p-select
       [options]="typeOptions"
       [(ngModel)]="selectedMovementType"
@@ -58,15 +71,18 @@
     <p-selectButton
       [options]="statusOptions"
       [(ngModel)]="selectedStatus"
+      [allowEmpty]="false"
       optionLabel="label"
       optionValue="value"
       (onChange)="onStatusChange($event)"
     >
       <ng-template let-option pTemplate="item">
-        @if (option.color) {
-          <span class="status-indicator" [style.background-color]="option.color"></span>
-        }
-        <span>{{ option.label }}</span>
+        <div class="status-option-item">
+          @if (option.color) {
+            <span class="status-indicator" [style.background-color]="option.color"></span>
+          }
+          <span class="status-label">{{ option.label }}</span>
+        </div>
       </ng-template>
     </p-selectButton>
   </div>
@@ -89,6 +105,25 @@
 <div class="inventoryContainer">
   @if (store.error()) {
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
+  }
+
+  @if (isHistoricalView()) {
+    <div class="historical-snapshot-banner">
+      <div class="banner-info">
+        <i class="pi pi-history"></i>
+        <span>
+          Viewing stock levels as of
+          <strong>{{ formattedSelectedDate() }}</strong> (Closing).
+        </span>
+      </div>
+      <p-button
+        label="Return to Live Inventory"
+        icon="pi pi-times"
+        size="small"
+        variant="text"
+        (onClick)="clearDateFilter()"
+      />
+    </div>
   }
 
   @if (showHorizontalScrollbars()) {
@@ -116,13 +151,14 @@
       <ng-template #header>
         <tr>
           <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 280px; min-width: 280px;">Item</th>
-          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">On-Hand Good</th>
-          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Good</th>
-          <th class="scroll-col numeric-header" style="width: 130px; min-width: 130px;">Damaged</th>
-          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Semi-Damaged</th>
-          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Reserved Good</th>
-          <th class="scroll-col numeric-header" style="width: 150px; min-width: 150px;">Supplier Stocks</th>
-          <th class="scroll-col status-header" style="width: 150px; min-width: 150px;">Status</th>
+          <th class="scroll-col sku-header" style="width: 170px; min-width: 170px;">SKU</th>
+          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">On-Hand Good</th>
+          <th class="scroll-col numeric-header" style="width: 120px; min-width: 120px;">Good</th>
+          <th class="scroll-col numeric-header" style="width: 120px; min-width: 120px;">Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Semi-Damaged</th>
+          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Reserved Good</th>
+          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Supplier Stocks</th>
+          <th class="scroll-col status-header" style="width: 140px; min-width: 140px;">Status</th>
           <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 60px; min-width: 60px;"></th>
         </tr>
       </ng-template>
@@ -132,6 +168,8 @@
             <div class="item-info-cell">
               <div class="item-title-row">
                 <span class="variation-name">{{ item.variation?.name ?? '—' }}</span>
+              </div>
+              <div class="item-meta-row">
                 @if (isSlowMoving(item)) {
                   <p-tag
                     severity="warn"
@@ -147,9 +185,48 @@
                     [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
                   />
                 }
+                @if (!isHistoricalView() && hasMovedToday(item)) {
+                  <p-tag
+                    severity="success"
+                    value="Moved Today"
+                    icon="pi pi-history"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                    [pTooltip]="getMovementTooltip(item)"
+                    tooltipPosition="top"
+                  />
+                }
+                @if (isHistoricalView() && hasMovedOnDate(item)) {
+                  <p-tag
+                    severity="success"
+                    value="Moved That Day"
+                    icon="pi pi-history"
+                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
+                    [pTooltip]="getMovementOnDateTooltip(item)"
+                    tooltipPosition="top"
+                  />
+                }
+                @if (item.variation?.product?.name && item.variation?.product?.name !== item.variation?.name) {
+                  <span class="product-name-inline">{{ item.variation?.product?.name }}</span>
+                }
               </div>
-              <div class="product-name">{{ item.variation?.product?.name ?? '—' }}</div>
-              <div class="sku-badge">{{ item.variation?.sku ?? '—' }}</div>
+            </div>
+          </td>
+          <td class="scroll-col sku-col" data-label="SKU">
+            <div class="sku-cell-wrapper">
+              <span class="sku-code" [pTooltip]="item.variation?.sku ?? '—'" tooltipPosition="top">
+                {{ item.variation?.sku ?? '—' }}
+              </span>
+              @if (item.variation?.sku) {
+                <button
+                  type="button"
+                  class="sku-copy-btn"
+                  (click)="copySku(item.variation?.sku, $event)"
+                  pTooltip="Copy SKU"
+                  tooltipPosition="top"
+                >
+                  <i class="pi pi-copy"></i>
+                </button>
+              }
             </div>
           </td>
           <td class="scroll-col numericCell" data-label="On-Hand Good">{{ item.good ?? item['good'] ?? 0 }}</td>
@@ -197,6 +274,7 @@
           @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
             <tr>
               <td class="frozen-left-col"><p-skeleton width="80%" height="1.2rem" /></td>
+              <td class="scroll-col"><p-skeleton width="75%" height="1.2rem" /></td>
               <td class="scroll-col"><p-skeleton width="70%" height="1.2rem" /></td>
               <td class="scroll-col"><p-skeleton width="60%" height="1.2rem" /></td>
               <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
@@ -211,8 +289,27 @@
           }
         } @else {
           <tr>
-            <td colspan="9" style="text-align: center; padding: 2rem">
-              No inventory records found.
+            <td colspan="10" style="text-align: center; padding: 2.5rem 1rem">
+              @if (isHistoricalView()) {
+                <div class="empty-snapshot-state">
+                  <i class="pi pi-calendar-times" style="font-size: 1.75rem; color: var(--p-grey-400); margin-bottom: 0.5rem; display: block;"></i>
+                  <div style="font-weight: 500; font-size: 0.95rem; margin-bottom: 0.25rem;">
+                    No inventory records found for {{ formattedSelectedDate() }}.
+                  </div>
+                  <div style="color: var(--p-grey-500); font-size: 0.825rem; margin-bottom: 1rem;">
+                    Closing snapshots are captured daily at 12:00 AM midnight.
+                  </div>
+                  <p-button
+                    label="Return to Live Inventory"
+                    icon="pi pi-arrow-left"
+                    size="small"
+                    variant="outlined"
+                    (onClick)="clearDateFilter()"
+                  />
+                </div>
+              } @else {
+                No inventory records found.
+              }
             </td>
           </tr>
         }
@@ -233,10 +330,24 @@
       Supplier Stocks
     </button>
     @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
-      <button class="action-menu-item" (click)="onIssuePO(); actionMenu.hide()">
+      <button
+        class="action-menu-item"
+        [class.disabled]="isHistoricalView()"
+        [disabled]="isHistoricalView()"
+        [pTooltip]="isHistoricalView() ? 'Not available in historical snapshot view' : ''"
+        tooltipPosition="left"
+        (click)="!isHistoricalView() && onIssuePO(); actionMenu.hide()"
+      >
         Create Purchase Order
       </button>
-      <button class="action-menu-item" (click)="onIssueTO(); actionMenu.hide()">
+      <button
+        class="action-menu-item"
+        [class.disabled]="isHistoricalView()"
+        [disabled]="isHistoricalView()"
+        [pTooltip]="isHistoricalView() ? 'Not available in historical snapshot view' : ''"
+        tooltipPosition="left"
+        (click)="!isHistoricalView() && onIssueTO(); actionMenu.hide()"
+      >
         Create Transfer Order
       </button>
     }

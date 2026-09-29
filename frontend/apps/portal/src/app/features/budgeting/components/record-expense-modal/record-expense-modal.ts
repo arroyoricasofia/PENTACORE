@@ -12,17 +12,17 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
-import {BrandThemeService} from '../../../../core/services/brand-theme.service';
-interface ExpenseForm {
-  date: Date | null;
+import { BudgetingCategory } from '@pentacore/models';
+import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+
+export interface ExpenseForm {
   name: string;
-  category: string | null;
-  costType: string;
-  cost: number | null;
+  category: BudgetingCategory;
+  cost: number;
+  description?: string;
 }
 
 @Component({
@@ -34,7 +34,6 @@ interface ExpenseForm {
     ButtonModule,
     InputTextModule,
     SelectModule,
-    DatePickerModule,
     InputNumberModule,
     InputGroupModule,
     InputGroupAddonModule,
@@ -57,27 +56,19 @@ export class RecordExpenseModal implements OnInit {
   private fb = inject(FormBuilder);
 
   form: FormGroup = this.fb.group({
-    date: [null, Validators.required],
     name: ['', [Validators.required, Validators.minLength(2)]],
-    category: [null, Validators.required],
-    costType: ['Fixed Amount', Validators.required],
+    category: [BudgetingCategory.BILLS, Validators.required],
     cost: [null, [Validators.required, Validators.min(0.01)]],
+    description: [''],
   });
 
   categories = [
-    { label: 'Office Supplies', value: 'Office Supplies' },
-    { label: 'Utilities', value: 'Utilities' },
-    { label: 'Salaries', value: 'Salaries' },
-    { label: 'Rent', value: 'Rent' },
-    { label: 'Marketing', value: 'Marketing' },
-    { label: 'Transportation', value: 'Transportation' },
-    { label: 'Miscellaneous', value: 'Miscellaneous' },
-  ];
-
-  costTypes = [
-    { label: 'Fixed Amount', value: 'Fixed Amount' },
-    { label: 'Percentage', value: 'Percentage' },
-    { label: 'Variable', value: 'Variable' },
+    { label: 'Bills & Utilities', value: BudgetingCategory.BILLS },
+    { label: 'Purchase Order', value: BudgetingCategory.PURCHASE_ORDER },
+    { label: 'Salary & Payroll', value: BudgetingCategory.SALARY },
+    { label: 'Miscellaneous', value: BudgetingCategory.MISCELLANEOUS },
+    { label: 'Adjustment', value: BudgetingCategory.ADJUSTMENT },
+    { label: 'Sales Related', value: BudgetingCategory.SALES },
   ];
 
   isInvalid(field: string): boolean {
@@ -98,7 +89,22 @@ export class RecordExpenseModal implements OnInit {
   onClose(): void {
     this.visible = false;
     this.visibleChange.emit(false);
-    this.form.reset({ costType: 'Fixed Amount' });
+    this.form.reset({ category: BudgetingCategory.BILLS });
+  }
+
+  onKeyDown(event: Event): void {
+    if (document.querySelector('.p-select-overlay')) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target?.tagName === 'BUTTON' && target.getAttribute('type') !== 'submit') {
+      return;
+    }
+    if (target?.closest('.p-select')) {
+      return;
+    }
+    event.preventDefault();
+    this.onSubmit();
   }
 
   onSubmit(): void {
@@ -108,3 +114,4 @@ export class RecordExpenseModal implements OnInit {
     this.onClose();
   }
 }
+

@@ -57,6 +57,14 @@ export class ChatApiService {
     return this.http.patch<ConversationDto>(`${this.base}/${id}/unblock`, {});
   }
 
+  pinConversation(id: string): Observable<{ success: boolean; isPinned: boolean }> {
+    return this.http.post<{ success: boolean; isPinned: boolean }>(`${this.base}/${id}/pin`, {});
+  }
+
+  unpinConversation(id: string): Observable<{ success: boolean; isPinned: boolean }> {
+    return this.http.delete<{ success: boolean; isPinned: boolean }>(`${this.base}/${id}/pin`);
+  }
+
   // ─── Messages ───────────────────────────────────────────────
 
   /**

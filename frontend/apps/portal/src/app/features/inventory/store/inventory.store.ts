@@ -76,35 +76,45 @@ export const InventoryStore = signalStore(
 
   withComputed(store => ({
     apiParams: computed(
-      (): InventoryIndexRequestRaw => ({
-        page: store.page() ?? 1,
-        query: store.query() || undefined,
-        category: store.category() ?? undefined,
-        time: store.time() ?? undefined,
-        subCategory: store.subCategory() ?? undefined,
-        status: store.status()?.length ? store.status()! : undefined,
-        type: store.type() ?? undefined,
-        date: store.date() ?? undefined,
-        page_size: store.pageSize() ?? 10,
-        include_all: store.includeAll(),
-      })
+      (): InventoryIndexRequestRaw => {
+        const validStatuses = store
+          .status()
+          ?.filter(s => Boolean(s) && (s as unknown) !== 'null' && (s as unknown) !== 'undefined');
+        return {
+          page: store.page() ?? 1,
+          query: store.query() || undefined,
+          category: store.category() ?? undefined,
+          time: store.time() ?? undefined,
+          subCategory: store.subCategory() ?? undefined,
+          status: validStatuses?.length ? validStatuses : undefined,
+          type: store.type() ?? undefined,
+          date: store.date() ?? undefined,
+          page_size: store.pageSize() ?? 10,
+          include_all: store.includeAll(),
+        };
+      }
     ),
 
-    loadParams: computed(() => ({
-      warehouseId: store.warehouseId(),
-      params: {
-        page: store.page() ?? 1,
-        query: store.query() || undefined,
-        category: store.category() ?? undefined,
-        time: store.time() ?? undefined,
-        subCategory: store.subCategory() ?? undefined,
-        status: store.status()?.length ? store.status()! : undefined,
-        type: store.type() ?? undefined,
-        date: store.date() ?? undefined,
-        page_size: store.pageSize() ?? 10,
-        include_all: store.includeAll(),
-      } satisfies InventoryIndexRequestRaw,
-    })),
+    loadParams: computed(() => {
+      const validStatuses = store
+        .status()
+        ?.filter(s => Boolean(s) && (s as unknown) !== 'null' && (s as unknown) !== 'undefined');
+      return {
+        warehouseId: store.warehouseId(),
+        params: {
+          page: store.page() ?? 1,
+          query: store.query() || undefined,
+          category: store.category() ?? undefined,
+          time: store.time() ?? undefined,
+          subCategory: store.subCategory() ?? undefined,
+          status: validStatuses?.length ? validStatuses : undefined,
+          type: store.type() ?? undefined,
+          date: store.date() ?? undefined,
+          page_size: store.pageSize() ?? 10,
+          include_all: store.includeAll(),
+        } satisfies InventoryIndexRequestRaw,
+      };
+    }),
 
     hasItems: computed(() => store.items().length > 0),
     isGlobalView: computed(() => !store.warehouseId() || store.warehouseId() === 'all'),

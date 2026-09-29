@@ -1684,6 +1684,19 @@ export class PhysicalCountVarianceSchema extends BaseModel {
   declare variationId: number
 }
 
+export class PinnedConversationSchema extends BaseModel {
+  static $columns = ['conversationId', 'createdAt', 'id', 'userId'] as const
+  $columns = PinnedConversationSchema.$columns
+  @column()
+  declare conversationId: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: string
+  @column()
+  declare userId: string
+}
+
 export class PipelineRunSchema extends BaseModel {
   static $columns = [
     'completedAt',

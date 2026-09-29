@@ -68,14 +68,41 @@
           (ngModelChange)="onDateRangeChange($event)"
         />
 
-        @if (hasActiveFilters()) {
+        <div
+          class="credited-filter-pill"
+          [class.active]="onlyMyOrders"
+          (click)="toggleMyOrders()"
+          role="button"
+          tabindex="0"
+          (keydown.enter)="toggleMyOrders()"
+          (keydown.space)="$event.preventDefault(); toggleMyOrders()"
+          pTooltip="Show only orders where you are the credited sales manager"
+          tooltipPosition="top"
+        >
+          <p-checkbox
+            [(ngModel)]="onlyMyOrders"
+            [binary]="true"
+            inputId="creditedToMe"
+            (click)="$event.stopPropagation()"
+            (onChange)="onMyOrdersChange($event.checked)"
+          />
+          <span class="credited-label">
+            <i class="pi pi-user text-xs"></i>
+            <span>Credited to me</span>
+          </span>
+        </div>
+
+        <div class="clear-filters-slot" [class.visible]="hasActiveFilters()">
           <p-button
             [text]="true"
             icon="pi pi-filter-slash"
             label="Clear filters"
             (click)="clearFilters()"
+            [disabled]="!hasActiveFilters()"
+            pTooltip="Clear all filters"
+            tooltipPosition="top"
           />
-        }
+        </div>
       </div>
     </div>
   </div>

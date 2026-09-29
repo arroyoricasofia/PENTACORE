@@ -349,6 +349,12 @@ export type ScannedRoutes = {
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgetings.summary': { paramsTuple?: []; params?: {} }
+    'budgeting.index': { paramsTuple?: []; params?: {} }
+    'budgeting.store': { paramsTuple?: []; params?: {} }
+    'budgeting.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgeting.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgeting.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.my_active': { paramsTuple?: []; params?: {} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
@@ -356,6 +362,8 @@ export type ScannedRoutes = {
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.block': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.unblock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.unpin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.stream': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.index': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
@@ -502,6 +510,9 @@ export type ScannedRoutes = {
     'roles.index_names': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgetings.summary': { paramsTuple?: []; params?: {} }
+    'budgeting.index': { paramsTuple?: []; params?: {} }
+    'budgeting.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.my_active': { paramsTuple?: []; params?: {} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -643,6 +654,9 @@ export type ScannedRoutes = {
     'roles.index_names': { paramsTuple?: []; params?: {} }
     'roles.index': { paramsTuple?: []; params?: {} }
     'roles.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgetings.summary': { paramsTuple?: []; params?: {} }
+    'budgeting.index': { paramsTuple?: []; params?: {} }
+    'budgeting.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.my_active': { paramsTuple?: []; params?: {} }
     'conversations.index': { paramsTuple?: []; params?: {} }
     'conversations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -745,7 +759,9 @@ export type ScannedRoutes = {
     'brand_settings.upload_asset': { paramsTuple?: []; params?: {} }
     'brand_settings.upload_favicon': { paramsTuple?: []; params?: {} }
     'roles.store': { paramsTuple?: []; params?: {} }
+    'budgeting.store': { paramsTuple?: []; params?: {} }
     'conversations.store': { paramsTuple?: []; params?: {} }
+    'conversations.pin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'messages.store': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'messages.typing': { paramsTuple: [ParamValue]; params: {'conversation_id': ParamValue} }
     'attachments.store': { paramsTuple: [ParamValue]; params: {'message_id': ParamValue} }
@@ -852,6 +868,7 @@ export type ScannedRoutes = {
     'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'point_settings.toggle_status': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgeting.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.close': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.block': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'conversations.unblock': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -899,6 +916,8 @@ export type ScannedRoutes = {
     'events.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'point_settings.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'roles.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgeting.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'conversations.unpin': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
   PUT: {
@@ -937,6 +956,7 @@ export type ScannedRoutes = {
     'point_settings.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'brand_settings.update': { paramsTuple?: []; params?: {} }
     'roles.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'budgeting.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'facebook_pages.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'sales.update_stock_levels': { paramsTuple?: []; params?: {} }
   }

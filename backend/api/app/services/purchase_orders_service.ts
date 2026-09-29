@@ -10,9 +10,13 @@ import {
   UpdatePurchaseOrderItemsRequest,
 } from '@pentacore/validators'
 import db from '@adonisjs/lucid/services/db'
+import { type TransactionClientContract } from '@adonisjs/lucid/types/database'
 import BudgetingService from '#services/budgeting_service'
 import InventoryOrdersService from '#services/inventory_orders_service'
 import {
+  BudgetingCategory,
+  BudgetingType,
+  BudgetingValueType,
   InventoryOrderStatus,
   InventoryOrderType,
   PurchaseOrderType,
@@ -226,23 +230,36 @@ export default class PurchaseOrdersService {
       const creditToDeduct = request.creditAmount ?? request.credit_amount
       if (request.paid) {
         const totalAmount = updatedTotalAmount || Number(requisition.totalAmount) || 0
+        const validCredit =
+          creditToDeduct && creditToDeduct > 0 ? Math.min(creditToDeduct, totalAmount) : 0
         purchaseOrder.paid = true
         purchaseOrder.paidAmount = totalAmount
-        purchaseOrder.creditAmount = creditToDeduct && creditToDeduct > 0 ? creditToDeduct : 0
+        purchaseOrder.creditAmount = validCredit
         purchaseOrder.useTransaction(trx)
         await purchaseOrder.save()
+
+        await this.recordPurchaseOrderExpense(
+          purchaseOrder,
+          totalAmount,
+          orderName,
+          trx,
+          actor,
+          ctx
+        )
       }
 
       if (request.paid && creditToDeduct && creditToDeduct > 0 && requisition.supplierId) {
         const supplier = await Supplier.findOrFail(requisition.supplierId, { client: trx })
         const current = Number(supplier.credit) || 0
-        supplier.credit = Math.max(0, current - creditToDeduct)
+        const totalAmount = updatedTotalAmount || Number(requisition.totalAmount) || 0
+        const actualDeduction = Math.min(current, Math.min(creditToDeduct, totalAmount))
+        supplier.credit = Math.max(0, current - actualDeduction)
         supplier.useTransaction(trx)
         await supplier.save()
 
         logger.info('Supplier credit deducted on PO creation', {
           supplierId: requisition.supplierId,
-          deducted: creditToDeduct,
+          deducted: actualDeduction,
           previous: current,
           next: supplier.credit,
         })
@@ -550,26 +567,42 @@ export default class PurchaseOrdersService {
 
     const po = await PurchaseOrder.findOrFail(purchaseOrderId)
     await po.load('purchaseRequisition')
+    await po.load('inventoryOrder')
     const oldValues = po.toJSON()
     const trx = await db.transaction()
 
     try {
+      const totalAmount = Number(po.purchaseRequisition?.totalAmount) || 0
+      const creditToDeduct =
+        request.creditAmount && request.creditAmount > 0 ? request.creditAmount : 0
+      const validCredit = Math.min(creditToDeduct, totalAmount)
+
       po.paid = true
-      po.paidAmount = Number(po.purchaseRequisition?.totalAmount) || 0
-      po.creditAmount = request.creditAmount && request.creditAmount > 0 ? request.creditAmount : 0
+      po.paidAmount = totalAmount
+      po.creditAmount = validCredit
       po.useTransaction(trx)
       await po.save()
 
-      if (request.creditAmount && request.creditAmount > 0 && po.supplierId) {
+      await this.recordPurchaseOrderExpense(
+        po,
+        totalAmount,
+        po.inventoryOrder?.name || `PO-${po.id}`,
+        trx,
+        actor,
+        ctx
+      )
+
+      if (validCredit > 0 && po.supplierId) {
         const supplier = await Supplier.findOrFail(po.supplierId, { client: trx })
         const current = Number(supplier.credit) || 0
-        supplier.credit = Math.max(0, current - request.creditAmount)
+        const actualDeduction = Math.min(current, validCredit)
+        supplier.credit = Math.max(0, current - actualDeduction)
         supplier.useTransaction(trx)
         await supplier.save()
 
         logger.info('Supplier credit deducted on PO paid', {
           supplierId: po.supplierId,
-          deducted: request.creditAmount,
+          deducted: actualDeduction,
           previous: current,
           next: supplier.credit,
         })
@@ -593,6 +626,80 @@ export default class PurchaseOrdersService {
     } catch (error) {
       await trx.rollback()
       logger.error('Failed to mark purchase order as paid', { purchaseOrderId, error })
+      throw error
+    }
+  }
+
+  private async recordPurchaseOrderExpense(
+    po: PurchaseOrder,
+    totalAmount: number,
+    orderName?: string,
+    trx?: TransactionClientContract,
+    actor?: User,
+    ctx?: HttpContext
+  ): Promise<void> {
+    if (po.budgetingId) {
+      logger.info('Purchase order already has an associated budgeting record, skipping', {
+        purchaseOrderId: po.id,
+        budgetingId: po.budgetingId,
+      })
+      return
+    }
+
+    if (totalAmount < 0) {
+      logger.warn('Purchase order total amount is negative, skipping budgeting record creation', {
+        purchaseOrderId: po.id,
+        totalAmount,
+      })
+      return
+    }
+
+    const creditUsed = Number(po.creditAmount) || 0
+    const amountPaid = Math.max(0, totalAmount - creditUsed)
+    const expenseName = orderName ? `Purchase Order: ${orderName}` : `Purchase Order #${po.id}`
+
+    let description: string
+    if (creditUsed >= totalAmount && totalAmount > 0) {
+      description = `Payment for ${expenseName} (Fully paid with credit: ₱${creditUsed.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+    } else if (creditUsed > 0) {
+      description = `Payment for ${expenseName} (Total: ₱${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, Credit used: ₱${creditUsed.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })})`
+    } else {
+      description = `Payment for ${expenseName}`
+    }
+
+    try {
+      const budgeting = await this.budgeting.createBudgetingAudit(
+        {
+          name: expenseName,
+          category: BudgetingCategory.PURCHASE_ORDER,
+          type: BudgetingType.EXPENSE,
+          valueType: BudgetingValueType.FIXED,
+          amount: -Math.abs(amountPaid),
+          description,
+        },
+        trx,
+        actor,
+        ctx
+      )
+
+      po.budgetingId = budgeting.id
+      if (trx) {
+        po.useTransaction(trx)
+      }
+      await po.save()
+
+      logger.info('Successfully created budgeting expense record for paid purchase order', {
+        purchaseOrderId: po.id,
+        budgetingId: budgeting.id,
+        amount: -Math.abs(amountPaid),
+        totalAmount,
+        creditUsed,
+      })
+    } catch (error) {
+      logger.error('Failed to create budgeting expense record for purchase order', {
+        purchaseOrderId: po.id,
+        error,
+      })
       throw error
     }
   }

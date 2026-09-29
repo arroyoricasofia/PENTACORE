@@ -17,6 +17,7 @@ interface CustomerOrdersState {
   statusGroup: string | null;
   warehouseId: string | null;
   userId: string | null;
+  agentId: string | null;
   from: Date | null;
   to: Date | null;
   page: number;
@@ -33,6 +34,7 @@ const initialState: CustomerOrdersState = {
   statusGroup: 'all',
   warehouseId: null,
   userId: null,
+  agentId: null,
   from: null,
   to: null,
   page: 1,
@@ -49,6 +51,7 @@ export const CustomerOrdersStore = signalStore(
       status: store.status() || undefined,
       warehouseId: store.warehouseId() || undefined,
       userId: store.userId() || undefined,
+      agentId: store.agentId() || undefined,
       search: store.search() || undefined,
       from: store.from() || undefined,
       to: store.to() || undefined,
@@ -69,6 +72,7 @@ export const CustomerOrdersStore = signalStore(
       patchState(store, { statusGroup, status: statuses, page: 1 }),
     setWarehouseId: (warehouseId: string | null) => patchState(store, { warehouseId, page: 1 }),
     setUserId: (userId: string | null) => patchState(store, { userId, page: 1 }),
+    setAgentId: (agentId: string | null) => patchState(store, { agentId, page: 1 }),
     setFrom: (from: Date | null) => patchState(store, { from, page: 1 }),
     setTo: (to: Date | null) => patchState(store, { to, page: 1 }),
     setPage: (page: number) => patchState(store, { page }),

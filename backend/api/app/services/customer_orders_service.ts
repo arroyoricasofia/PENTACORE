@@ -227,7 +227,7 @@ export class CustomerOrdersService {
         query.where('agent_id', request.agentId)
       }
 
-      if (!request.from && !request.to) {
+      if (request.getItems && !request.from && !request.to) {
         const startOfMonth = DateTime.now().startOf('month').toJSDate()
         const endOfMonth = DateTime.now().endOf('month').toJSDate()
         query.where('created_at', '>=', startOfMonth)
@@ -353,7 +353,7 @@ export class CustomerOrdersService {
             completedOrderIdsQuery.where('co.agent_id', request.agentId)
           }
 
-          if (!request.from && !request.to) {
+          if (request.getItems && !request.from && !request.to) {
             const startOfMonth = DateTime.now().startOf('month').toJSDate()
             const endOfMonth = DateTime.now().endOf('month').toJSDate()
             completedOrderIdsQuery.where('co.created_at', '>=', startOfMonth)

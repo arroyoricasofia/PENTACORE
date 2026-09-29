@@ -15,28 +15,12 @@
   </ng-template>
 
   <ng-template pTemplate="content">
-    <form [formGroup]="form" class="dialog-form">
-      <!-- Date -->
-      <div class="form-field">
-        <div class="form-row">
-          <label class="form-label" for="date">Date:</label>
-          <p-datepicker
-            inputId="date"
-            formControlName="date"
-            styleClass="form-datepicker"
-            [showIcon]="true"
-            dateFormat="mm/dd/yy"
-            placeholder=" "
-            [ngClass]="{ 'field-invalid': isInvalid('date') }"
-          />
-        </div>
-        @if (isInvalid('date')) {
-          <div class="error-row">
-            <span class="error-msg">{{ getError('date') }}</span>
-          </div>
-        }
-      </div>
-
+    <form
+      [formGroup]="form"
+      class="dialog-form"
+      (ngSubmit)="onSubmit()"
+      (keydown.enter)="onKeyDown($event)"
+    >
       <!-- Fund Name -->
       <div class="form-field">
         <div class="form-row">
@@ -45,8 +29,9 @@
             pInputText
             id="fundName"
             formControlName="fundName"
-            class="form-input form-input--full"
-            [ngClass]="{ 'input-error': isInvalid('fundName') }"
+            placeholder="e.g. Sales Revenue, Direct Capital"
+            class="form-input--full"
+            [invalid]="isInvalid('fundName')"
           />
         </div>
         @if (isInvalid('fundName')) {
@@ -56,16 +41,40 @@
         }
       </div>
 
+      <!-- Category -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="category">Category:</label>
+          <p-select
+            inputId="category"
+            formControlName="category"
+            [options]="categories"
+            optionLabel="label"
+            optionValue="value"
+            placeholder="Select a category"
+            class="form-input--full"
+            [invalid]="isInvalid('category')"
+            appendTo="body"
+          />
+        </div>
+        @if (isInvalid('category')) {
+          <div class="error-row">
+            <span class="error-msg">{{ getError('category') }}</span>
+          </div>
+        }
+      </div>
+
       <!-- Source -->
       <div class="form-field">
         <div class="form-row">
-          <label class="form-label" for="source">Source:</label>
+          <label class="form-label" for="source">Source / Ref:</label>
           <input
             pInputText
             id="source"
             formControlName="source"
-            class="form-input"
-            [ngClass]="{ 'input-error': isInvalid('source') }"
+            placeholder="e.g. Bank Deposit, Cash, Investor"
+            class="form-input--full"
+            [invalid]="isInvalid('source')"
           />
         </div>
         @if (isInvalid('source')) {
@@ -75,79 +84,41 @@
         }
       </div>
 
-      <!-- Cost Type -->
+      <!-- Amount -->
       <div class="form-field">
         <div class="form-row">
-          <label class="form-label" for="costType">Cost Type:</label>
-          <p-select
-            inputId="costType"
-            formControlName="costType"
-            [options]="costTypes"
-            optionLabel="label"
-            optionValue="value"
-            styleClass="form-select"
-            [style]="{ width: '260px' }"
-          />
-        </div>
-      </div>
-
-      <!-- Min. Amount -->
-      <div class="form-field">
-        <div class="form-row">
-          <label class="form-label" for="minAmount">Min. Amount:</label>
+          <label class="form-label" for="amount">Amount:</label>
           <p-inputgroup
-            class="amount-inputgroup"
-            [ngClass]="{ 'inputgroup-error': isInvalid('minAmount') }"
+            class="amount-inputgroup form-input--full"
+            [ngClass]="{ 'inputgroup-error': isInvalid('amount') }"
           >
             <p-inputgroup-addon>₱</p-inputgroup-addon>
             <p-inputnumber
-              inputId="minAmount"
-              formControlName="minAmount"
-              [minFractionDigits]="0"
+              inputId="amount"
+              formControlName="amount"
+              styleClass="w-full"
+              [invalid]="isInvalid('amount')"
+              [minFractionDigits]="2"
               [maxFractionDigits]="2"
-              [useGrouping]="false"
-              placeholder=" "
+              placeholder="0.00"
             />
           </p-inputgroup>
         </div>
-        @if (isInvalid('minAmount')) {
+        @if (isInvalid('amount')) {
           <div class="error-row">
-            <span class="error-msg">{{ getError('minAmount') }}</span>
+            <span class="error-msg">{{ getError('amount') }}</span>
           </div>
         }
       </div>
-
-      <!-- Max. Amount -->
-      <div class="form-field">
-        <div class="form-row">
-          <label class="form-label" for="maxAmount">Max. Amount:</label>
-          <p-inputgroup
-            class="amount-inputgroup"
-            [ngClass]="{ 'inputgroup-error': isInvalid('maxAmount') }"
-          >
-            <p-inputgroup-addon>₱</p-inputgroup-addon>
-            <p-inputnumber
-              inputId="maxAmount"
-              formControlName="maxAmount"
-              [minFractionDigits]="0"
-              [maxFractionDigits]="2"
-              [useGrouping]="false"
-              placeholder=" "
-            />
-          </p-inputgroup>
-        </div>
-        @if (isInvalid('maxAmount')) {
-          <div class="error-row">
-            <span class="error-msg">{{ getError('maxAmount') }}</span>
-          </div>
-        }
-      </div>
+      <button type="submit" style="display: none;" tabindex="-1" aria-hidden="true"></button>
     </form>
   </ng-template>
 
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onClose()" />
       <p-button label="Add Funds" severity="primary" (onClick)="onSubmit()" />
     </div>
   </ng-template>
 </p-dialog>
+

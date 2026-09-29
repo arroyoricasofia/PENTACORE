@@ -1,7 +1,14 @@
 import { type BudgetingIndexRequest, type BudgetingRequest } from '@pentacore/validators'
 import logger from '@adonisjs/core/services/logger'
-import { BudgetingValueType } from '@pentacore/models'
+import {
+  BudgetingType,
+  BudgetingValueType,
+  CustomerOrderStatus,
+  RefundRequestStatus,
+} from '@pentacore/models'
 import Budgeting from '#models/budgeting'
+import CustomerOrder from '#models/customer_order'
+import RefundRequest from '#models/refund_request'
 import { type TransactionClientContract } from '@adonisjs/lucid/types/database'
 import db from '@adonisjs/lucid/services/db'
 import AuditService from '#services/audit_service'
@@ -15,18 +22,23 @@ export default class BudgetingService {
   async budgetingIndex(request: BudgetingIndexRequest) {
     logger.info('Fetching all budgetings')
 
-    const query = Budgeting.query().select(
-      'id',
-      'name',
-      'amount',
-      'category',
-      'minValue',
-      'maxValue',
-      'type',
-      'value'
-    )
+    const query = Budgeting.query()
+      .select(
+        'id',
+        'name',
+        'amount',
+        'category',
+        'minValue',
+        'maxValue',
+        'type',
+        'value',
+        'description',
+        'created_at',
+        'updated_at'
+      )
+      .orderBy('created_at', 'desc')
 
-    if (request.categories) {
+    if (request.categories && request.categories.length > 0) {
       query.whereIn('category', request.categories)
     }
 
@@ -51,6 +63,68 @@ export default class BudgetingService {
     return budgetings
   }
 
+  async getSummary(dateRange?: { fromDate?: string; toDate?: string }) {
+    logger.info('Calculating budgeting summary', dateRange)
+
+    // 1. Gross paid sales (exclude cancelled / cancel requested)
+    const salesQuery = CustomerOrder.query()
+      .where('is_payment_approved', true)
+      .where((subQuery) => {
+        subQuery
+          .whereNull('latest_status')
+          .orWhereNotIn('latest_status', [
+            CustomerOrderStatus.CANCELLED,
+            CustomerOrderStatus.CANCEL_REQUESTED,
+          ])
+      })
+    if (dateRange?.fromDate && dateRange?.toDate) {
+      salesQuery.whereBetween('created_at', [dateRange.fromDate, dateRange.toDate])
+    }
+    const salesResult = await salesQuery.sum('total_amount as total')
+    const grossSalesRevenue = Number(salesResult[0]?.$extras?.total || 0)
+
+    // 2. Completed refund deductions
+    const refundQuery = RefundRequest.query().where('status', RefundRequestStatus.COMPLETED)
+    if (dateRange?.fromDate && dateRange?.toDate) {
+      refundQuery.whereBetween('created_at', [dateRange.fromDate, dateRange.toDate])
+    }
+    const refundResult = await refundQuery.sum('total_refund as total')
+    const totalRefunds = Number(refundResult[0]?.$extras?.total || 0)
+
+    // 3. Manual income & expenses from budgetings ledger
+    const baseQuery = Budgeting.query()
+    if (dateRange?.fromDate && dateRange?.toDate) {
+      baseQuery.whereBetween('created_at', [dateRange.fromDate, dateRange.toDate])
+    }
+
+    const rows = await baseQuery.select('type', 'amount', 'value', 'minValue', 'maxValue')
+
+    let otherIncome = 0
+    let totalExpenses = 0
+
+    for (const row of rows) {
+      const amt = Number(row.amount) || 0
+      if (row.type === BudgetingType.INCOME) {
+        otherIncome += amt > 0 ? amt : 0
+      } else if (row.type === BudgetingType.EXPENSE) {
+        totalExpenses += Math.abs(amt)
+      }
+    }
+
+    // 4. Aggregation
+    const netSalesRevenue = Math.max(0, grossSalesRevenue - totalRefunds)
+    const totalRevenue = netSalesRevenue + otherIncome
+    const netIncome = totalRevenue - totalExpenses
+
+    return {
+      salesRevenue: Number(netSalesRevenue.toFixed(2)),
+      otherIncome: Number(otherIncome.toFixed(2)),
+      totalRevenue: Number(totalRevenue.toFixed(2)),
+      totalExpenses: Number(totalExpenses.toFixed(2)),
+      netIncome: Number(netIncome.toFixed(2)),
+    }
+  }
+
   async createBudgetingAudit(
     request: BudgetingRequest,
     ctx?: TransactionClientContract,
@@ -61,9 +135,10 @@ export default class BudgetingService {
     const trx = ctx || (await db.transaction())
 
     try {
+      let budgeting: Budgeting
       if (request.valueType === BudgetingValueType.RANGE) {
         logger.info(`Budgeting with range from ${request.min_amount} to ${request.max_amount}`)
-        return await Budgeting.create(
+        budgeting = await Budgeting.create(
           {
             name: request.name,
             type: request.type,
@@ -72,24 +147,26 @@ export default class BudgetingService {
             minValue: request.min_amount,
             maxValue: request.max_amount,
             amount: null,
+            description: request.description ?? null,
+          },
+          { client: trx }
+        )
+      } else {
+        logger.info('Creating budgeting fixed value audit', request)
+        budgeting = await Budgeting.create(
+          {
+            name: request.name,
+            type: request.type,
+            category: request.category,
+            value: request.valueType,
+            amount: request.amount,
+            minValue: null,
+            maxValue: null,
+            description: request.description ?? null,
           },
           { client: trx }
         )
       }
-
-      logger.info('Creating budgeting fixed value audit', request)
-      const budgeting = await Budgeting.create(
-        {
-          name: request.name,
-          type: request.type,
-          category: request.category,
-          value: request.valueType,
-          amount: request.amount,
-          minValue: null,
-          maxValue: null,
-        },
-        { client: trx }
-      )
 
       if (!ctx) {
         await trx.commit()
@@ -152,6 +229,7 @@ export default class BudgetingService {
           minValue: request.min_amount,
           maxValue: request.max_amount,
           amount: null,
+          description: request.description ?? null,
         })
       } else {
         logger.info('Updating budgeting fixed value', request)
@@ -163,9 +241,11 @@ export default class BudgetingService {
           amount: request.amount,
           minValue: null,
           maxValue: null,
+          description: request.description ?? null,
         })
       }
 
+      await budgeting.save()
       await trx.commit()
       logger.info(`Budgeting with id ${budgetingId} updated successfully`)
 

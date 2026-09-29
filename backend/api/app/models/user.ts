@@ -37,6 +37,7 @@ import CustomerOrder from '#models/customer_order'
 import UserRole from '#models/user_role'
 import CustomerProductDiscount from '#models/customer_product_discount'
 import WarehouseScopeModel from '#models/warehouse_scope'
+import PinnedConversation from '#models/pinned_conversation'
 const AuthFinder = withAuthFinder(() => hash.use('scrypt'), {
   uids: ['email'],
   passwordColumnName: 'password',
@@ -381,6 +382,11 @@ export default class User extends compose(BaseModel, AuthFinder) {
     foreignKey: 'userId',
   })
   declare customerProductDiscounts: HasMany<typeof CustomerProductDiscount>
+
+  @hasMany(() => PinnedConversation, {
+    foreignKey: 'userId',
+  })
+  declare pinnedConversations: HasMany<typeof PinnedConversation>
 
   static rememberMeTokens = DbRememberMeTokensProvider.forModel(User)
 }

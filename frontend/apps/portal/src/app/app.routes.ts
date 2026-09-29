@@ -42,6 +42,7 @@ export const routes: Routes = [
         ['/chat', PermissionAction.CHAT_READ],
         ['/discrepancies', PermissionAction.DISCREPANCIES_READ],
         ['/brand', PermissionAction.BRAND_READ],
+        ['/budgeting', PermissionAction.BUDGET_READ],
       ];
 
       for (const [route, permission] of routePermissions) {
@@ -243,6 +244,13 @@ export const routes: Routes = [
         data: { roles: [UserType.ROOT, UserType.SYSTEM_ADMIN] },
         loadChildren: () =>
           import('./features/audit-logs/audit-logs.routes').then(m => m.AUDIT_LOGS_ROUTES),
+      },
+      {
+        path: 'budgeting',
+        canActivate: [permissionGuard],
+        data: { permission: PermissionAction.BUDGET_READ },
+        loadChildren: () =>
+          import('./features/budgeting/budgeting.routes').then(m => m.BUDGETING_ROUTES),
       },
       {
         path: 'settings',

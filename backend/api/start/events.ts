@@ -8,7 +8,7 @@ emitter.on('inventory:opening_physical_count_report_created', [
 ])
 emitter.on('inventory:opening_inventory_snapshot_created', [
   PhysicalCountVarianceListener,
-  'onClosingSnapshot',
+  'onOpeningSnapshot',
 ])
 
 emitter.on('inventory:closing_physical_count_report_created', [

@@ -20,6 +20,30 @@
           </p-inputGroup>
         </div>
 
+        <div class="conversation-filter-tabs">
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="selectedTab === 'all'"
+            (click)="setTab('all')"
+          >
+            <span>All</span>
+            <span class="count-pill">{{ totalAllCount }}</span>
+          </button>
+          <button
+            type="button"
+            class="tab-btn"
+            [class.active]="selectedTab === 'pinned'"
+            (click)="setTab('pinned')"
+          >
+            <i class="pi pi-thumbtack text-xs"></i>
+            <span>Pinned</span>
+            @if (pinnedCount > 0) {
+              <span class="count-pill highlight">{{ pinnedCount }}</span>
+            }
+          </button>
+        </div>
+
         <div class="contact-list">
           @if (isLoadingConversations) {
             @for (i of skeletonItems; track i) {
@@ -36,8 +60,13 @@
           } @else {
             @if (filteredConversations.length === 0) {
               <div class="empty-conversations">
-                <i class="pi pi-inbox" style="font-size: 2rem; color: #ccc"></i>
-                <p>No conversations found</p>
+                <i [class]="selectedTab === 'pinned' ? 'pi pi-thumbtack' : 'pi pi-inbox'" style="font-size: 2rem; color: #ccc"></i>
+                <p>
+                  {{ selectedTab === 'pinned' ? 'No pinned conversations' : 'No conversations found' }}
+                </p>
+                @if (selectedTab === 'pinned') {
+                  <span class="empty-subtext">Pin active conversations to keep them here for quick access.</span>
+                }
               </div>
             } @else {
               @for (conversation of filteredConversations; track conversation.id) {
@@ -74,7 +103,17 @@
                       }
                     </p>
                   </div>
-                  @if (authService.hasPermission(PermissionAction.CHAT_MANAGE)) {
+                  <div class="contact-actions">
+                    <button
+                      class="contact-pin-btn"
+                      [class.pinned]="conversation.isPinned"
+                      (click)="togglePinDirect($event, conversation)"
+                      [attr.aria-label]="conversation.isPinned ? 'Unpin conversation' : 'Pin conversation'"
+                      [pTooltip]="conversation.isPinned ? 'Unpin' : 'Pin to top'"
+                      tooltipPosition="top"
+                    >
+                      <i class="pi pi-thumbtack"></i>
+                    </button>
                     <button
                       class="contact-menu-btn"
                       (click)="openConversationMenu($event, conversation, convMenu)"
@@ -88,7 +127,7 @@
                       [model]="conversationMenuItems"
                       appendTo="body"
                     />
-                  }
+                  </div>
                 </div>
               }
             }

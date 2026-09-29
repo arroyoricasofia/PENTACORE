@@ -1,10 +1,31 @@
 <p-toast />
+<p-confirmdialog />
 
 @if (authService.hasPermission(PermissionAction.BUDGET_READ)) {
   <div class="budgeting-dashboard">
     <div class="dashboard-header">
       <h1 class="page-title">Budgeting</h1>
-      <button class="time-range-btn">Time Range: Last 30 Days</button>
+      <div class="time-range-group">
+        <p-select
+          [options]="timeRangePresets"
+          [(ngModel)]="selectedPreset"
+          (onChange)="onPresetChange($event.value)"
+          optionLabel="label"
+          optionValue="key"
+          styleClass="time-range-select"
+        />
+        <p-datepicker
+          [(ngModel)]="dateRange"
+          selectionMode="range"
+          [showIcon]="true"
+          [showClear]="selectedPreset !== 'mtd'"
+          dateFormat="M d, yy"
+          placeholder="Select Date Range"
+          (ngModelChange)="onCustomDateRangeChange($event)"
+          appendTo="body"
+          styleClass="time-range-picker"
+        />
+      </div>
     </div>
 
     <div class="kpi-section">
@@ -23,12 +44,12 @@
               [class.positive]="card.change > 0"
               [class.negative]="card.change < 0"
             >
-              <i
-                class="pi"
-                [class.pi-arrow-up]="card.change > 0"
-                [class.pi-arrow-down]="card.change < 0"
-              ></i>
-              {{ card.change | number: '1.1-1' }}% {{ card.changeLabel }}
+              @if (card.change > 0) {
+                <i class="pi pi-arrow-up"></i>
+              } @else if (card.change < 0) {
+                <i class="pi pi-arrow-down"></i>
+              }
+              {{ card.changeLabel }}
             </div>
           </div>
         }
@@ -36,7 +57,7 @@
     </div>
 
     <div class="tabs-section">
-      <p-tabs [(value)]="activeTab" styleClass="budgeting-tabs">
+      <p-tabs [(value)]="activeTab" (valueChange)="onTabChange($event)" styleClass="budgeting-tabs">
         <div class="tabs-row">
           <p-tablist>
             <p-tab value="0">Expenses</p-tab>
@@ -46,12 +67,14 @@
           <div class="action-buttons">
             @if (authService.hasPermission(PermissionAction.BUDGET_MANAGE)) {
               <p-button
-                label="Create New Expense"
+                label="Record Expense"
+                icon="pi pi-plus"
                 severity="primary"
                 (onClick)="showExpenseDialog = true"
               />
               <p-button
-                label="Create Additional Funds"
+                label="Add Funds"
+                icon="pi pi-wallet"
                 severity="secondary"
                 (onClick)="showFundsDialog = true"
               />
@@ -60,6 +83,7 @@
         </div>
 
         <p-tabpanels>
+          <!-- Expenses Tab -->
           <p-tabpanel value="0">
             <div class="table-card">
               <div class="table-header">
@@ -71,34 +95,81 @@
                   (onClick)="showExpenseFilterDialog = true"
                 />
               </div>
-              <p-table [value]="expenses" styleClass="budgeting-table">
+
+              <p-table
+                [value]="expenses"
+                [loading]="loadingExpenses"
+                [paginator]="true"
+                [rows]="pageSize"
+                [totalRecords]="totalExpensesCount"
+                [first]="(expensesPage - 1) * pageSize"
+                [lazy]="true"
+                [lazyLoadOnInit]="false"
+                (onLazyLoad)="onExpensesPageChange($event)"
+                styleClass="budgeting-table"
+              >
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Date</th>
-                    <th>Name of Expense</th>
-                    <th>Category</th>
-                    <th>Cost</th>
-                    <th>Action</th>
+                    <th style="width: 15%">Date</th>
+                    <th style="width: 30%">Expense Name</th>
+                    <th style="width: 20%">Category</th>
+                    <th style="width: 20%">Cost</th>
+                    <th style="width: 15%; text-align: center">Action</th>
                   </tr>
                 </ng-template>
+
                 <ng-template pTemplate="body" let-row>
                   <tr>
-                    <td>{{ row.date }}</td>
-                    <td>{{ row.name }}</td>
-                    <td>{{ row.category }}</td>
-                    <td>₱{{ row.cost | number: '1.2-2' }}</td>
-                    <td></td>
+                    <td>{{ row.createdAt | date: 'MMM d, y' }}</td>
+                    <td>
+                      <div style="font-weight: 600">{{ row.name }}</div>
+                      @if (row.description) {
+                        <div style="font-size: 0.75rem; color: #64748b; margin-top: 2px">
+                          {{ row.description }}
+                        </div>
+                      }
+                    </td>
+                    <td>
+                      <p-tag
+                        [value]="formatCategory(row.category)"
+                        [severity]="getCategorySeverity(row.category)"
+                      />
+                    </td>
+                    <td style="font-weight: 600; color: #dc2626">
+                      @if (row.value === 'range') {
+                        ₱{{ Math.abs(row.minValue || 0) | number: '1.2-2' }} - ₱{{ Math.abs(row.maxValue || 0) | number: '1.2-2' }}
+                      } @else {
+                        ₱{{ Math.abs(row.amount || 0) | number: '1.2-2' }}
+                      }
+                    </td>
+                    <td style="text-align: center">
+                      @if (authService.hasPermission(PermissionAction.BUDGET_MANAGE)) {
+                        <p-button
+                          icon="pi pi-trash"
+                          [rounded]="true"
+                          [text]="true"
+                          severity="danger"
+                          title="Delete record"
+                          (onClick)="confirmDelete(row)"
+                        />
+                      }
+                    </td>
                   </tr>
                 </ng-template>
+
                 <ng-template pTemplate="emptymessage">
                   <tr>
-                    <td colspan="5" class="empty-cell"></td>
+                    <td colspan="5" class="empty-cell" style="text-align: center; color: #94a3b8; padding: 3rem">
+                      <i class="pi pi-inbox" style="font-size: 2.5rem; margin-bottom: 0.75rem; display: block; color: #cbd5e1"></i>
+                      No expense records found.
+                    </td>
                   </tr>
                 </ng-template>
               </p-table>
             </div>
           </p-tabpanel>
 
+          <!-- Income Tab -->
           <p-tabpanel value="1">
             <div class="table-card">
               <div class="table-header">
@@ -110,28 +181,70 @@
                   (onClick)="showFundsFilterDialog = true"
                 />
               </div>
-              <p-table [value]="incomes" styleClass="budgeting-table">
+
+              <p-table
+                [value]="incomes"
+                [loading]="loadingIncomes"
+                [paginator]="true"
+                [rows]="pageSize"
+                [totalRecords]="totalIncomesCount"
+                [first]="(incomesPage - 1) * pageSize"
+                [lazy]="true"
+                [lazyLoadOnInit]="false"
+                (onLazyLoad)="onIncomesPageChange($event)"
+                styleClass="budgeting-table"
+              >
                 <ng-template pTemplate="header">
                   <tr>
-                    <th>Date</th>
-                    <th>Fund Name</th>
-                    <th>Source</th>
-                    <th>Amount</th>
-                    <th>Action</th>
+                    <th style="width: 15%">Date</th>
+                    <th style="width: 30%">Fund Name</th>
+                    <th style="width: 20%">Source / Ref</th>
+                    <th style="width: 20%">Amount</th>
+                    <th style="width: 15%; text-align: center">Action</th>
                   </tr>
                 </ng-template>
+
                 <ng-template pTemplate="body" let-row>
                   <tr>
-                    <td>{{ row.date }}</td>
-                    <td>{{ row.fundName }}</td>
-                    <td>{{ row.source }}</td>
-                    <td>₱{{ row.amount | number: '1.2-2' }}</td>
-                    <td></td>
+                    <td>{{ row.createdAt | date: 'MMM d, y' }}</td>
+                    <td>
+                      <div style="font-weight: 600">{{ row.name }}</div>
+                      <div style="margin-top: 2px">
+                        <p-tag
+                          [value]="formatCategory(row.category)"
+                          [severity]="getCategorySeverity(row.category)"
+                        />
+                      </div>
+                    </td>
+                    <td>{{ row.description || '—' }}</td>
+                    <td style="font-weight: 600; color: #16a34a">
+                      @if (row.value === 'range') {
+                        ₱{{ (row.minValue || 0) | number: '1.2-2' }} - ₱{{ (row.maxValue || 0) | number: '1.2-2' }}
+                      } @else {
+                        ₱{{ (row.amount || 0) | number: '1.2-2' }}
+                      }
+                    </td>
+                    <td style="text-align: center">
+                      @if (authService.hasPermission(PermissionAction.BUDGET_MANAGE)) {
+                        <p-button
+                          icon="pi pi-trash"
+                          [rounded]="true"
+                          [text]="true"
+                          severity="danger"
+                          title="Delete record"
+                          (onClick)="confirmDelete(row)"
+                        />
+                      }
+                    </td>
                   </tr>
                 </ng-template>
+
                 <ng-template pTemplate="emptymessage">
                   <tr>
-                    <td colspan="5" class="empty-cell"></td>
+                    <td colspan="5" class="empty-cell" style="text-align: center; color: #94a3b8; padding: 3rem">
+                      <i class="pi pi-inbox" style="font-size: 2.5rem; margin-bottom: 0.75rem; display: block; color: #cbd5e1"></i>
+                      No income records found.
+                    </td>
                   </tr>
                 </ng-template>
               </p-table>
@@ -151,14 +264,20 @@
 
 <app-record-expense-modal
   [(visible)]="showExpenseDialog"
-  (submitted)="onExpenseSubmitted()"
+  (submitted)="onExpenseSubmitted($event)"
 ></app-record-expense-modal>
 
 <app-add-funds-modal
   [(visible)]="showFundsDialog"
-  (submitted)="onFundsSubmitted()"
+  (submitted)="onFundsSubmitted($event)"
 ></app-add-funds-modal>
 
-<app-expense-filter-modal [(visible)]="showExpenseFilterDialog"></app-expense-filter-modal>
+<app-expense-filter-modal
+  [(visible)]="showExpenseFilterDialog"
+  (filterApplied)="onExpenseFilterApplied($event)"
+></app-expense-filter-modal>
 
-<app-funds-filter-modal [(visible)]="showFundsFilterDialog"></app-funds-filter-modal>
+<app-funds-filter-modal
+  [(visible)]="showFundsFilterDialog"
+  (filterApplied)="onFundsFilterApplied($event)"
+></app-funds-filter-modal>

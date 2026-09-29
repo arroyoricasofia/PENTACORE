@@ -24,7 +24,21 @@ export default class BudgetingsController {
     return response.ok({ data: budgetings })
   }
 
-  async store({ logger, request, response, bouncer }: HttpContext) {
+  async summary({ logger, request, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_READ)
+    const qs = request.qs()
+    logger.trace('Retrieving budgeting summary', qs)
+
+    const dateRange =
+      qs.fromDate && qs.toDate
+        ? { fromDate: String(qs.fromDate), toDate: String(qs.toDate) }
+        : undefined
+    const summary = await this.Budgeting.getSummary(dateRange)
+    return response.ok({ data: summary })
+  }
+
+  async store(ctx: HttpContext) {
+    const { logger, request, response, bouncer, auth } = ctx
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.BUDGET_MANAGE)
     logger.trace('Creating new budgeting with request data', request.body())
     const validateRequest = BudgetingRequestSchema.safeParse(request.body())
@@ -35,7 +49,12 @@ export default class BudgetingsController {
     }
 
     try {
-      const newBudgeting = await this.Budgeting.createBudgetingAudit(validateRequest.data)
+      const newBudgeting = await this.Budgeting.createBudgetingAudit(
+        validateRequest.data,
+        undefined,
+        auth.user,
+        ctx
+      )
       logger.info('Successfully created new budgeting', { budgetingId: newBudgeting.id })
       return response.created({ data: newBudgeting })
     } catch (error) {

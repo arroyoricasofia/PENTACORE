@@ -968,7 +968,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
         ? `${currentQty} owed`
         : currentQty < 0
           ? `${Math.abs(currentQty)} surplus`
-          : 'all settled';
+          : ' all settled';
 
     if (qty === 0) {
       return `Item balance will be cleared from ${currentStatus} to 0 settled.`;

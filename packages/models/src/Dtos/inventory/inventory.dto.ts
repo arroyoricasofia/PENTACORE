@@ -22,4 +22,10 @@ export interface Inventory {
     variation: Variation | null
     batches: InventoryBatch[] | null
     supplierStocks?: number | null
+    hasMovementToday?: boolean
+    lastMovementAt?: string | null
+    movementCountToday?: number
+    hasMovementOnDate?: boolean
+    lastMovementOnDateAt?: string | null
+    movementCountOnDate?: number
 }

@@ -258,6 +258,12 @@ export class Sidebar implements OnInit {
           routerLink: '/accounts',
           permission: PermissionAction.EMPLOYEE_READ,
         },
+        {
+          label: 'Budgeting',
+          icon: 'pi pi-fw pi-wallet',
+          routerLink: '/budgeting',
+          permission: PermissionAction.BUDGET_READ,
+        },
       ],
     },
   ];

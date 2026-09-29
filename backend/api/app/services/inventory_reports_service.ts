@@ -16,6 +16,7 @@ import {
   WarehouseScope,
   StockMovementTransaction,
   InventoryStatus,
+  ProductType,
 } from '@pentacore/models'
 import { type InventoryReportParams } from '@pentacore/validators'
 import User from '#models/user'
@@ -451,16 +452,16 @@ export class InventoryReportsService {
     const statusDistResult = await statusDistQuery
       .select(
         db.raw(
-          'COUNT(CASE WHEN (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= 0 THEN 1 END) as "outOfStock"'
+          `COUNT(CASE WHEN (p.type != '${ProductType.SLOW}' OR p.type IS NULL) AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= 0 THEN 1 END) as "outOfStock"`
         ),
         db.raw(
-          'COUNT(CASE WHEN (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > 0 AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.critical_level THEN 1 END) as "critical"'
+          `COUNT(CASE WHEN (p.type != '${ProductType.SLOW}' OR p.type IS NULL) AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > 0 AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.critical_level THEN 1 END) as "critical"`
         ),
         db.raw(
-          'COUNT(CASE WHEN (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.critical_level AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.low_stock_level THEN 1 END) as "lowStock"'
+          `COUNT(CASE WHEN (p.type != '${ProductType.SLOW}' OR p.type IS NULL) AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.critical_level AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.low_stock_level THEN 1 END) as "lowStock"`
         ),
         db.raw(
-          'COUNT(CASE WHEN (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.low_stock_level THEN 1 END) as "inStock"'
+          `COUNT(CASE WHEN (p.type != '${ProductType.SLOW}' OR p.type IS NULL) AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.low_stock_level THEN 1 END) as "inStock"`
         )
       )
       .first()
@@ -630,11 +631,12 @@ export class InventoryReportsService {
     const totalPages = Math.ceil(total / limit) || 1
 
     const selectQuery = query
-      .groupBy('v.id', 'v.sku', 'v.name', 'p.name', 'c.name', 'sc.name', 'v.buying_price')
+      .groupBy('v.id', 'v.sku', 'v.name', 'p.name', 'p.type', 'c.name', 'sc.name', 'v.buying_price')
       .select(
         'v.id as variationId',
         'v.sku',
         'p.name as productName',
+        'p.type as productType',
         'v.name as variationName',
         'c.name as categoryName',
         'sc.name as subCategoryName',
@@ -678,7 +680,9 @@ export class InventoryReportsService {
       const available = Math.max(0, endingStock - reserved)
 
       let status = InventoryStatus.IN_STOCK
-      if (available <= 0) {
+      if (r.productType === ProductType.SLOW) {
+        status = InventoryStatus.SLOW_MOVING
+      } else if (available <= 0) {
         status = InventoryStatus.OUT_OF_STOCK
       } else if (available <= criticalLevel) {
         status = InventoryStatus.CRITICAL

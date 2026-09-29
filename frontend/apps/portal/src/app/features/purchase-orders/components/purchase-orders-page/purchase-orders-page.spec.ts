@@ -38,4 +38,25 @@ describe('PurchaseOrdersPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('should initialize with payment status options and default to all', () => {
+    expect(component.selectedPaymentStatus).toBe('all');
+    expect(component.paymentStatusOptions).toEqual([
+      { label: 'All Payments', value: 'all' },
+      { label: 'Unpaid', value: 'unpaid' },
+      { label: 'Paid', value: 'paid' },
+    ]);
+  });
+
+  it('should return correct payment status label', () => {
+    expect(component.getPaymentStatusLabel('all')).toBe('All Payments');
+    expect(component.getPaymentStatusLabel('unpaid')).toBe('Unpaid');
+    expect(component.getPaymentStatusLabel('paid')).toBe('Paid');
+    expect(component.getPaymentStatusLabel('unknown')).toBe('All Payments');
+  });
+
+  it('should set isLoading to false after loading requisitions', () => {
+    expect(component.isLoading).toBe(false);
+  });
 });
+

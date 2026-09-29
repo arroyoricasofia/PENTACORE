@@ -8,15 +8,17 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
 import { DatePickerModule } from 'primeng/datepicker';
+import { BudgetingCategory } from '@pentacore/models';
 
 export interface ExpenseFilterValues {
   sortBy: string | null;
-  category: string | null;
+  category: BudgetingCategory | null;
   startDate: Date | null;
   endDate: Date | null;
   minCost: number | null;
   maxCost: number | null;
 }
+
 @Component({
   selector: 'app-expense-filter-modal',
   imports: [
@@ -34,7 +36,6 @@ export interface ExpenseFilterValues {
   styleUrl: './expense-filter-modal.scss',
 })
 export class ExpenseFilterModal {
-
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<ExpenseFilterValues>();
@@ -58,13 +59,13 @@ export class ExpenseFilterModal {
   ];
 
   categories = [
-    { label: 'Office Supplies', value: 'Office Supplies' },
-    { label: 'Utilities', value: 'Utilities' },
-    { label: 'Salaries', value: 'Salaries' },
-    { label: 'Rent', value: 'Rent' },
-    { label: 'Marketing', value: 'Marketing' },
-    { label: 'Transportation', value: 'Transportation' },
-    { label: 'Miscellaneous', value: 'Miscellaneous' },
+    { label: 'All Categories', value: null },
+    { label: 'Bills & Utilities', value: BudgetingCategory.BILLS },
+    { label: 'Purchase Order', value: BudgetingCategory.PURCHASE_ORDER },
+    { label: 'Salary & Payroll', value: BudgetingCategory.SALARY },
+    { label: 'Miscellaneous', value: BudgetingCategory.MISCELLANEOUS },
+    { label: 'Adjustment', value: BudgetingCategory.ADJUSTMENT },
+    { label: 'Sales Related', value: BudgetingCategory.SALES },
   ];
 
   onReset(): void {

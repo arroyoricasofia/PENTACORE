@@ -1,4 +1,4 @@
-﻿import { z } from 'zod';
+import { z } from 'zod';
 import {BudgetingType, BudgetingCategory, BudgetingValueType} from "@pentacore/models";
 
 const coercedNumber = z.union([z.string(), z.number()]).transform((val) => Number(val));
@@ -6,6 +6,7 @@ const BaseBudgetingSchema = z.object({
     name: z.string(),
     type: z.enum(BudgetingType),
     category: z.enum(BudgetingCategory),
+    description: z.string().nullish(),
 });
 
 export const BudgetingRequestSchema = z.discriminatedUnion('valueType', [

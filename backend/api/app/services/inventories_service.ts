@@ -1,4 +1,5 @@
 import logger from '@adonisjs/core/services/logger'
+import { DateTime } from 'luxon'
 import {
   InventoryIndexRequest,
   InventoryUpdateThresholdRequest,
@@ -104,8 +105,15 @@ export default class InventoriesService {
       }
     }
 
-    if (!isGlobalView && request.date !== undefined && !isToday(request.date)) {
+    if (request.date !== undefined) {
       logger.info(`Date provided: ${request.date}, fetching inventory snapshot for that date`)
+      if (isGlobalView) {
+        return this.inventorySnapshots.getGlobalStockAtDate(
+          request,
+          isRestricted ? allowedWarehouses : null,
+          true
+        )
+      }
       return this.inventorySnapshots.getStockAtDate(requestedWarehouseId, request, true)
     }
 
@@ -151,6 +159,16 @@ export default class InventoriesService {
       GROUP BY ioi.variation_id
     `
 
+    const todayStart = DateTime.now().setZone('Asia/Manila').startOf('day').toJSDate()
+
+    const todayMovementSubquerySql = `
+      SELECT sm.variation_id, MAX(sm.created_at) as last_movement_at, COUNT(*) as movement_count_today
+      FROM stock_movements as sm
+      WHERE sm.warehouse_id = ?
+        AND sm.created_at >= ?
+      GROUP BY sm.variation_id
+    `
+
     query
       .select(
         db.raw(
@@ -159,11 +177,20 @@ export default class InventoriesService {
         db.raw('COALESCE(po.on_order_confirmed, 0) as on_order_confirmed'),
         db.raw(
           'GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) + COALESCE(po.on_order_confirmed, 0) as inventory_position'
-        )
+        ),
+        db.raw(
+          'CASE WHEN today_m.last_movement_at IS NOT NULL THEN true ELSE false END as has_movement_today'
+        ),
+        db.raw('today_m.last_movement_at as last_movement_at'),
+        db.raw('COALESCE(today_m.movement_count_today, 0) as movement_count_today')
       )
       .joinRaw(
         `LEFT JOIN (${poSubquerySql}) as po ON po.variation_id = warehouse_stocks.variation_id`,
         [requestedWarehouseId]
+      )
+      .joinRaw(
+        `LEFT JOIN (${todayMovementSubquerySql}) as today_m ON today_m.variation_id = warehouse_stocks.variation_id`,
+        [requestedWarehouseId, todayStart]
       )
 
     let summary: {
@@ -212,6 +239,7 @@ export default class InventoriesService {
     const avail =
       '(GREATEST(0, warehouse_stocks.good - warehouse_stocks.reserved) + COALESCE(po.on_order_confirmed, 0))'
     const isSlow = `products.type = '${ProductType.SLOW}'`
+    const isNotSlow = `(products.type != '${ProductType.SLOW}' OR products.type IS NULL)`
 
     const summaryQuery = await summaryQueryBuilder
       .select([
@@ -222,16 +250,16 @@ export default class InventoriesService {
           `count(case when warehouse_stocks.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
+          `count(case when warehouse_stocks.is_active = true and ${isNotSlow} and ${avail} > warehouse_stocks.low_stock_level then 1 end) as in_stock`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
+          `count(case when warehouse_stocks.is_active = true and ${isNotSlow} and ${avail} > warehouse_stocks.critical_level and ${avail} <= warehouse_stocks.low_stock_level then 1 end) as low_stock`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
+          `count(case when warehouse_stocks.is_active = true and ${isNotSlow} and ${avail} > 0 and ${avail} <= warehouse_stocks.critical_level then 1 end) as critical`
         ),
         db.raw(
-          `count(case when warehouse_stocks.is_active = true and ${avail} = 0 then 1 end) as out_of_stock`
+          `count(case when warehouse_stocks.is_active = true and ${isNotSlow} and ${avail} = 0 then 1 end) as out_of_stock`
         ),
         db.raw('count(case when warehouse_stocks.is_active = false then 1 end) as inactive'),
       ])
@@ -307,6 +335,11 @@ export default class InventoriesService {
       .join('variations as sort_v', 'sort_v.id', 'warehouse_stocks.variation_id')
       .join('products as sort_p', 'sort_p.id', 'sort_v.product_id').orderByRaw(`
         CASE
+          WHEN today_m.last_movement_at IS NOT NULL THEN 0
+          ELSE 1
+        END ASC,
+        today_m.last_movement_at DESC NULLS LAST,
+        CASE
           WHEN sort_p.type = '${ProductType.SLOW}' THEN 7
           WHEN warehouse_stocks.is_active = false THEN 6
           WHEN (warehouse_stocks.good - warehouse_stocks.reserved) < 0 THEN 1
@@ -339,6 +372,9 @@ export default class InventoriesService {
     for (const stock of paginated) {
       stock.$extras.supplierStocks = commitmentMap.get(stock.variationId) ?? 0
       stock.$extras.supplier_stocks = commitmentMap.get(stock.variationId) ?? 0
+      stock.$extras.hasMovementToday = Boolean(stock.$extras.has_movement_today)
+      stock.$extras.lastMovementAt = stock.$extras.last_movement_at ?? null
+      stock.$extras.movementCountToday = Number(stock.$extras.movement_count_today ?? 0)
     }
 
     logger.info('pagination applied, returning response with summary')
@@ -488,7 +524,63 @@ export default class InventoriesService {
       )
     }
 
+    const todayStart = DateTime.now().setZone('Asia/Manila').startOf('day').toJSDate()
+
+    const movementQuery = StockMovement.query()
+      .select('variation_id')
+      .max('created_at as last_movement_at')
+      .count('* as movement_count_today')
+      .where('created_at', '>=', todayStart)
+      .groupBy('variation_id')
+
+    if (allowedWarehouseIds) {
+      movementQuery.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const todayMovements = await movementQuery
+    const movementMap = new Map<number, { lastMovementAt: Date | string; count: number }>()
+    for (const m of todayMovements) {
+      movementMap.set(m.variationId, {
+        lastMovementAt: m.$extras.last_movement_at,
+        count: Number(m.$extras.movement_count_today || 0),
+      })
+    }
+
+    for (const stock of aggregated) {
+      const movement = movementMap.get(stock.variationId)
+      if (movement) {
+        stock.$extras.hasMovementToday = true
+        stock.$extras.has_movement_today = true
+        stock.$extras.lastMovementAt = movement.lastMovementAt
+        stock.$extras.last_movement_at = movement.lastMovementAt
+        stock.$extras.movementCountToday = movement.count
+        stock.$extras.movement_count_today = movement.count
+      } else {
+        stock.$extras.hasMovementToday = false
+        stock.$extras.has_movement_today = false
+        stock.$extras.lastMovementAt = null
+        stock.$extras.last_movement_at = null
+        stock.$extras.movementCountToday = 0
+        stock.$extras.movement_count_today = 0
+      }
+    }
+
     aggregated.sort((a, b) => {
+      const aMovement = movementMap.get(a.variationId)
+      const bMovement = movementMap.get(b.variationId)
+
+      if (Boolean(aMovement) !== Boolean(bMovement)) {
+        return aMovement ? -1 : 1
+      }
+
+      if (aMovement && bMovement) {
+        const timeA = new Date(aMovement.lastMovementAt).getTime()
+        const timeB = new Date(bMovement.lastMovementAt).getTime()
+        if (timeB !== timeA) {
+          return timeB - timeA
+        }
+      }
+
       const statusOrder: Record<InventoryStatus, number> = {
         [InventoryStatus.BACKORDER]: 1,
         [InventoryStatus.OUT_OF_STOCK]: 2,
@@ -797,22 +889,54 @@ export default class InventoriesService {
           })
         break
       case InventoryStatus.OUT_OF_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} = 0`)
+        query
+          .where('is_active', true)
+          .whereRaw(`${availableExpr} = 0`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((tpq: any) => {
+                tpq.where('type', '!=', ProductType.SLOW).orWhereNull('type')
+              })
+            })
+          })
         break
       case InventoryStatus.CRITICAL:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > 0`)
           .whereRaw(`${availableExpr} <= critical_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((tpq: any) => {
+                tpq.where('type', '!=', ProductType.SLOW).orWhereNull('type')
+              })
+            })
+          })
         break
       case InventoryStatus.LOW_STOCK:
         query
           .where('is_active', true)
           .whereRaw(`${availableExpr} > critical_level`)
           .whereRaw(`${availableExpr} <= low_stock_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((tpq: any) => {
+                tpq.where('type', '!=', ProductType.SLOW).orWhereNull('type')
+              })
+            })
+          })
         break
       case InventoryStatus.IN_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} > low_stock_level`)
+        query
+          .where('is_active', true)
+          .whereRaw(`${availableExpr} > low_stock_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((tpq: any) => {
+                tpq.where('type', '!=', ProductType.SLOW).orWhereNull('type')
+              })
+            })
+          })
         break
       case InventoryStatus.UNAVAILABLE:
         query.where('is_active', false)
@@ -831,6 +955,10 @@ export default class InventoriesService {
       return InventoryStatus.BACKORDER
     }
 
+    if (stock.variation?.product?.type === ProductType.SLOW) {
+      return InventoryStatus.SLOW_MOVING
+    }
+
     if (available === 0) {
       return InventoryStatus.OUT_OF_STOCK
     }
@@ -845,9 +973,4 @@ export default class InventoriesService {
 
     return InventoryStatus.IN_STOCK
   }
-}
-
-function isToday(date: Date): boolean {
-  const today = new Date()
-  return date.toDateString() === today.toDateString()
 }

@@ -49,7 +49,25 @@ export default class PurchaseRequisitionsService {
         poQuery.preload('supplier')
       })
       .orderByRaw(
-        "CASE WHEN status = 'pending' THEN 0 WHEN status = 'ordered' THEN 1 WHEN status = 'received' THEN 2 WHEN status = 'completed' THEN 3 ELSE 4 END"
+        `CASE
+          WHEN purchase_requisitions.status = 'pending' THEN 0
+          WHEN purchase_requisitions.status = 'ordered' AND COALESCE((
+            SELECT po.paid
+            FROM purchase_orders po
+            WHERE po.purchase_requisition_id = purchase_requisitions.id
+            LIMIT 1
+          ), false) = false THEN 1
+          WHEN purchase_requisitions.status = 'ordered' THEN 2
+          WHEN purchase_requisitions.status = 'received' AND COALESCE((
+            SELECT po.paid
+            FROM purchase_orders po
+            WHERE po.purchase_requisition_id = purchase_requisitions.id
+            LIMIT 1
+          ), false) = false THEN 3
+          WHEN purchase_requisitions.status = 'received' THEN 4
+          WHEN purchase_requisitions.status = 'completed' THEN 5
+          ELSE 6
+        END ASC`
       )
       .orderBy('createdAt', 'desc')
 
@@ -65,6 +83,23 @@ export default class PurchaseRequisitionsService {
         status: request.status,
       })
       query.where('status', request.status)
+    }
+
+    if (request.paymentStatus && request.paymentStatus !== 'all') {
+      logger.info('Applying payment status filter for purchase requisitions index', {
+        paymentStatus: request.paymentStatus,
+      })
+      if (request.paymentStatus === 'paid') {
+        query.whereHas('purchaseOrder', (poQuery) => {
+          poQuery.where('paid', true)
+        })
+      } else if (request.paymentStatus === 'unpaid') {
+        query
+          .where('status', '!=', PurchaseRequisitionStatus.CANCELLED)
+          .whereDoesntHave('purchaseOrder', (poQuery) => {
+            poQuery.where('paid', true)
+          })
+      }
     }
 
     if (request.query) {

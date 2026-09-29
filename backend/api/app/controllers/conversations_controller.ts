@@ -13,7 +13,7 @@ import { PermissionAction } from '@pentacore/models'
 export default class ConversationController {
   constructor(protected conversations: ConversationsService) {}
 
-  async index({ logger, request, response, bouncer }: HttpContext) {
+  async index({ logger, request, response, auth, bouncer }: HttpContext) {
     await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
     logger.trace('Retrieving conversations index', { request, response })
     const validateRequest = ConversationsIndexRequestSchema.safeParse(request.qs())
@@ -24,7 +24,8 @@ export default class ConversationController {
     }
 
     try {
-      const result = await this.conversations.list(validateRequest.data)
+      const user = auth.user
+      const result = await this.conversations.list(validateRequest.data, user?.id)
       logger.info('Successfully retrieved conversations index', result)
       return response.ok({ data: result })
     } catch (error) {
@@ -166,6 +167,48 @@ export default class ConversationController {
     } catch (error) {
       logger.error('Unable to retrieve active conversation', error)
       return response.internalServerError({ message: 'Unable to retrieve active conversation' })
+    }
+  }
+
+  async pin({ logger, params, auth, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
+    logger.trace('Pinning conversation', { params })
+    const user = auth.getUserOrFail()
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.pin(user.id, validateId.data)
+      logger.info('Successfully pinned conversation %s for user %s', validateId.data, user.id)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to pin conversation', error)
+      return response.internalServerError({ message: 'Unable to pin conversation' })
+    }
+  }
+
+  async unpin({ logger, params, auth, response, bouncer }: HttpContext) {
+    await bouncer.with(UnifiedPolicy).authorize('customerOrAction', PermissionAction.CHAT_READ)
+    logger.trace('Unpinning conversation', { params })
+    const user = auth.getUserOrFail()
+    const validateId = z.uuid().safeParse(params.id)
+
+    if (!validateId.success) {
+      logger.warn('Invalid conversation ID', { params, error: validateId.error })
+      return response.badRequest(validateId.error)
+    }
+
+    try {
+      const result = await this.conversations.unpin(user.id, validateId.data)
+      logger.info('Successfully unpinned conversation %s for user %s', validateId.data, user.id)
+      return response.ok(result)
+    } catch (error) {
+      logger.error('Unable to unpin conversation', error)
+      return response.internalServerError({ message: 'Unable to unpin conversation' })
     }
   }
 }

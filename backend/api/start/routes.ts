@@ -631,6 +631,10 @@ router
     router.get('roles/names', [controllers.Roles, 'indexNames'])
     router.resource('roles', controllers.Roles).apiOnly()
 
+    // Budgeting
+    router.get('budgeting/summary', [controllers.Budgetings, 'summary'])
+    router.resource('budgeting', controllers.Budgetings).apiOnly()
+
     // Conversations
     router.get('conversations/my-active', [controllers.Conversations, 'myActive'])
     router
@@ -640,6 +644,8 @@ router
     router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
     router.patch('conversations/:id/block', [controllers.Conversations, 'block'])
     router.patch('conversations/:id/unblock', [controllers.Conversations, 'unblock'])
+    router.post('conversations/:id/pin', [controllers.Conversations, 'pin'])
+    router.delete('conversations/:id/pin', [controllers.Conversations, 'unpin'])
     router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
 
     // Messages

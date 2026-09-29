@@ -37,6 +37,7 @@ describe('InventoryPage', () => {
       category: signal<number | null>(null),
       subCategory: signal<number | null>(null),
       status: signal([]),
+      date: signal<Date | null>(null),
       error: signal<string | null>(null),
       loadParams: { warehouseId: '', params: { page: 1, page_size: 10 } },
       patch: vi.fn(),
@@ -80,4 +81,42 @@ describe('InventoryPage', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   }, 30000);
+
+  it('should correctly identify if an item has moved today', () => {
+    expect(component.hasMovedToday(null)).toBe(false);
+    expect(component.hasMovedToday({ isActive: true, good: 10, semiDamaged: 0, damaged: 0, reserved: 0, criticalLevel: 5, lowStockLevel: 10, hasMovementToday: true })).toBe(true);
+    expect(component.hasMovedToday({ isActive: true, good: 10, semiDamaged: 0, damaged: 0, reserved: 0, criticalLevel: 5, lowStockLevel: 10, hasMovementToday: false })).toBe(false);
+  });
+
+  it('should format movement tooltip text accurately', () => {
+    expect(component.getMovementTooltip(null)).toBe('Movement recorded today');
+    const itemWithTime = {
+      isActive: true,
+      good: 10,
+      semiDamaged: 0,
+      damaged: 0,
+      reserved: 0,
+      criticalLevel: 5,
+      lowStockLevel: 10,
+      movementCountToday: 3,
+      lastMovementAt: '2026-09-29T10:30:00Z',
+    };
+    expect(component.getMovementTooltip(itemWithTime)).toContain('3 movements today');
+  });
+
+  it('should copy SKU to clipboard or fallback gracefully', async () => {
+    const messageService = fixture.debugElement.injector.get(MessageService) || component['messageService'];
+    const addSpy = vi.spyOn(messageService, 'add');
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+    }
+
+    component.copySku('TEST-SKU-123');
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(addSpy).toHaveBeenCalled();
+  });
 });
+
+

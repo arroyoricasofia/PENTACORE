@@ -5,11 +5,59 @@ import InventorySnapshot from '#models/inventory_snapshot'
 import InventorySnapshotItem from '#models/inventory_snapshot_item'
 import WarehouseStock from '#models/warehouse_stock'
 import Warehouse from '#models/warehouse'
+import StockMovement from '#models/stock_movement'
 import { type InventoryIndexRequest } from '@pentacore/validators/inventory/inventory_index_params.validator.js'
-import { InventoryReportTime, InventoryStatus } from '@pentacore/models'
+import { InventoryReportTime, InventoryStatus, ProductType } from '@pentacore/models'
 import emitter from '@adonisjs/core/services/emitter'
 
 export default class InventorySnapshotService {
+  private async upsertSnapshot(
+    warehouseId: string,
+    snapshotDateSQL: string,
+    time: InventoryReportTime,
+    stocks: WarehouseStock[],
+    trx: any
+  ): Promise<InventorySnapshot> {
+    const result = await trx.rawQuery(
+      `INSERT INTO inventory_snapshots (warehouse_id, snapshot_date, time, created_at, updated_at)
+       VALUES (?, ?, ?, NOW(), NOW())
+       ON CONFLICT (warehouse_id, snapshot_date, time) DO NOTHING
+       RETURNING id`,
+      [warehouseId, snapshotDateSQL, time]
+    )
+
+    if (result.rows.length === 0) {
+      logger.warn(
+        `Snapshot already exists for warehouse ${warehouseId} on ${snapshotDateSQL} (${time})`
+      )
+      return InventorySnapshot.query({ client: trx })
+        .where('warehouse_id', warehouseId)
+        .where('snapshot_date', snapshotDateSQL)
+        .where('time', time)
+        .firstOrFail()
+    }
+
+    const newSnapshot = await InventorySnapshot.findOrFail(result.rows[0].id, { client: trx })
+
+    const items = stocks.map((stock) => ({
+      snapshotId: newSnapshot.id,
+      variationId: stock.variationId,
+      good: stock.good,
+      semiDamaged: stock.semiDamaged,
+      damaged: stock.damaged,
+      reserved: stock.reserved,
+      criticalLevel: stock.criticalLevel,
+      lowStockLevel: stock.lowStockLevel,
+      isActive: stock.isActive,
+    }))
+
+    if (items.length > 0) {
+      await InventorySnapshotItem.createMany(items, { client: trx })
+    }
+
+    return newSnapshot
+  }
+
   async createSnapshot(
     warehouseId: string,
     date: DateTime = DateTime.now(),
@@ -26,42 +74,7 @@ export default class InventorySnapshotService {
     const stocks = await WarehouseStock.query().where('warehouse_id', warehouseId)
 
     const snapshot = await db.transaction(async (trx) => {
-      const result = await trx.rawQuery(
-        `INSERT INTO inventory_snapshots (warehouse_id, snapshot_date, time, created_at, updated_at)
-       VALUES (?, ?, ?, NOW(), NOW())
-       ON CONFLICT (warehouse_id, snapshot_date, time) DO NOTHING
-       RETURNING id`,
-        [warehouseId, snapshotDateSQL, time]
-      )
-
-      if (result.rows.length === 0) {
-        logger.warn(`Snapshot already exists for warehouse ${warehouseId} on ${snapshotDateSQL}`)
-        return InventorySnapshot.query()
-          .where('warehouse_id', warehouseId)
-          .where('snapshot_date', snapshotDateSQL)
-          .where('time', time)
-          .firstOrFail()
-      }
-
-      const newSnapshot = await InventorySnapshot.findOrFail(result.rows[0].id, { client: trx })
-
-      const items = stocks.map((stock) => ({
-        snapshotId: newSnapshot.id,
-        variationId: stock.variationId,
-        good: stock.good,
-        semiDamaged: stock.semiDamaged,
-        damaged: stock.damaged,
-        reserved: stock.reserved,
-        criticalLevel: stock.criticalLevel,
-        lowStockLevel: stock.lowStockLevel,
-        isActive: stock.isActive,
-      }))
-
-      if (items.length > 0) {
-        await InventorySnapshotItem.createMany(items, { client: trx })
-      }
-
-      return newSnapshot
+      return this.upsertSnapshot(warehouseId, snapshotDateSQL, time, stocks, trx)
     })
 
     logger.info(`Created snapshot for warehouse ${warehouseId} on ${snapshotDateSQL}`)
@@ -108,6 +121,71 @@ export default class InventorySnapshotService {
     return { successful, failed: failed.length }
   }
 
+  async createMidnightSnapshots(referenceDate?: DateTime) {
+    const now = (referenceDate ?? DateTime.now()).setZone('Asia/Manila').startOf('day')
+    const yesterday = now.minus({ days: 1 })
+
+    const todaySQL = now.toSQLDate()
+    const yesterdaySQL = yesterday.toSQLDate()
+
+    if (!todaySQL || !yesterdaySQL) {
+      throw new Error('Invalid snapshot dates')
+    }
+
+    const warehouses = await Warehouse.query().select('id')
+    logger.info(`Creating midnight inventory snapshots for ${warehouses.length} warehouses`, {
+      yesterdaySQL,
+      todaySQL,
+    })
+
+    const results = await Promise.allSettled(
+      warehouses.map(async (wh) => {
+        const stocks = await WarehouseStock.query().where('warehouse_id', wh.id)
+
+        const [closingSnapshot, openingSnapshot] = await db.transaction(async (trx) => {
+          const closing = await this.upsertSnapshot(
+            wh.id,
+            yesterdaySQL,
+            InventoryReportTime.CLOSING,
+            stocks,
+            trx
+          )
+          const opening = await this.upsertSnapshot(
+            wh.id,
+            todaySQL,
+            InventoryReportTime.OPENING,
+            stocks,
+            trx
+          )
+          return [closing, opening]
+        })
+
+        try {
+          await emitter.emit('inventory:closing_snapshot_created', closingSnapshot)
+        } catch (err) {
+          logger.error(`Failed to emit closing snapshot event for warehouse ${wh.id}`, err)
+        }
+
+        try {
+          await emitter.emit('inventory:opening_inventory_snapshot_created', openingSnapshot)
+        } catch (err) {
+          logger.error(`Failed to emit opening snapshot event for warehouse ${wh.id}`, err)
+        }
+
+        return { warehouseId: wh.id, closingId: closingSnapshot.id, openingId: openingSnapshot.id }
+      })
+    )
+
+    const successful = results.filter((r) => r.status === 'fulfilled').length
+    const failed = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+
+    failed.forEach((r) => logger.error(`Midnight snapshot creation failed: ${r.reason}`))
+
+    logger.info(`Midnight snapshots completed: ${successful} successful, ${failed.length} failed`)
+
+    return { successful, failed: failed.length }
+  }
+
   async getStockAtDate(
     warehouseId: string,
     request: InventoryIndexRequest,
@@ -120,13 +198,7 @@ export default class InventorySnapshotService {
       throw Error('Date is required to fetch stock at a specific date')
     }
 
-    const closingDate = DateTime.fromJSDate(request.date).set({
-      hour: 17,
-      minute: 0,
-      second: 0,
-      millisecond: 0,
-    })
-
+    const closingDate = DateTime.fromJSDate(request.date).setZone('Asia/Manila').startOf('day')
     const dateString = closingDate.toSQLDate()
 
     if (!dateString) {
@@ -138,72 +210,145 @@ export default class InventorySnapshotService {
       .where('snapshot_date', dateString)
       .where('time', request.time ?? InventoryReportTime.CLOSING)
       .orderBy('time', 'desc')
-      .firstOrFail()
+      .first()
+
+    if (!snapshot) {
+      logger.info(`No snapshot found for warehouse ${warehouseId} at date ${dateString}`)
+      const emptyResponse: any = {
+        data: [],
+        meta: {
+          total: 0,
+          perPage: request.pageSize,
+          currentPage: request.page,
+          lastPage: 1,
+          firstPage: 1,
+        },
+        snapshot: null,
+      }
+      if (includeSummary) {
+        emptyResponse.summary = {
+          inStock: 0,
+          inactive: 0,
+          critical: 0,
+          lowStock: 0,
+          outOfStock: 0,
+          backorder: 0,
+          slowMoving: 0,
+          needsFulfillment: 0,
+        }
+      }
+      return emptyResponse
+    }
 
     const query = InventorySnapshotItem.query()
-      .where('snapshot_id', snapshot.id)
+      .where('inventory_snapshot_items.snapshot_id', snapshot.id)
       .preload('variation', (variationQuery) => {
         variationQuery
-          .select('id', 'name', 'sku', 'productId')
+          .select('id', 'name', 'sku', 'productId', 'buyingPrice')
           .preload('product', (productQuery) => {
-            productQuery.select('id', 'name', 'categoryId').preload('category')
+            productQuery
+              .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+              .preload('category')
           })
       })
+
+    const dayStart = closingDate.startOf('day').toJSDate()
+    const dayEnd = closingDate.endOf('day').toJSDate()
+
+    const movementSubquerySql = `
+      SELECT sm.variation_id,
+             MAX(sm.created_at) AS last_movement_at,
+             COUNT(*) AS movement_count_on_date
+      FROM stock_movements sm
+      WHERE sm.warehouse_id = ?
+        AND sm.created_at >= ?
+        AND sm.created_at <= ?
+      GROUP BY sm.variation_id
+    `
+
+    query
+      .joinRaw(
+        `LEFT JOIN (${movementSubquerySql}) AS day_m ON day_m.variation_id = inventory_snapshot_items.variation_id`,
+        [warehouseId, dayStart, dayEnd]
+      )
+      .select(
+        'inventory_snapshot_items.*',
+        db.raw(
+          'CASE WHEN day_m.last_movement_at IS NOT NULL THEN true ELSE false END AS has_movement_on_date'
+        ),
+        db.raw('day_m.last_movement_at AS last_movement_on_date_at'),
+        db.raw('COALESCE(day_m.movement_count_on_date, 0) AS movement_count_on_date')
+      )
 
     let summary = null
 
     if (includeSummary) {
-      const summaryQueryBuilder = InventorySnapshotItem.query().where('snapshot_id', snapshot.id)
+      const summaryQueryBuilder = InventorySnapshotItem.query()
+        .where('inventory_snapshot_items.snapshot_id', snapshot.id)
+        .join('variations', 'variations.id', 'inventory_snapshot_items.variation_id')
+        .join('products', 'products.id', 'variations.product_id')
 
       if (request.category) {
-        summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-          variationQuery.whereHas('product', (productQuery) => {
-            productQuery.where('category_id', request.category!)
-          })
-        })
+        summaryQueryBuilder.where('products.category_id', request.category)
       }
 
       if (request.subCategory) {
-        summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-          variationQuery.whereHas('product', (productQuery) => {
-            productQuery.where('sub_category_id', request.subCategory!)
-          })
-        })
+        summaryQueryBuilder.where('products.sub_category_id', request.subCategory)
       }
 
       if (request.query) {
-        summaryQueryBuilder.whereHas('variation', (variationQuery) => {
-          variationQuery
-            .whereILike('sku', `%${request.query}%`)
-            .orWhereILike('name', `%${request.query}%`)
-            .orWhereHas('product', (productQuery) => {
-              productQuery.whereILike('name', `%${request.query}%`)
-            })
-        })
+        summaryQueryBuilder.where((b) =>
+          b
+            .whereILike('variations.sku', `%${request.query}%`)
+            .orWhereILike('variations.name', `%${request.query}%`)
+            .orWhereILike('products.name', `%${request.query}%`)
+        )
       }
+
+      if (request.type) {
+        summaryQueryBuilder.where('products.type', request.type)
+      }
+
+      const avail =
+        '(inventory_snapshot_items.good + inventory_snapshot_items.semi_damaged + inventory_snapshot_items.damaged - inventory_snapshot_items.reserved)'
+      const isSlow = `products.type = '${ProductType.SLOW}'`
+      const isNotSlow = `(products.type != '${ProductType.SLOW}' OR products.type IS NULL)`
 
       const summaryQuery = await summaryQueryBuilder
         .select([
-          db.raw('count(case when is_active = true then 1 end) as active'),
-          db.raw('count(case when is_active = false then 1 end) as inactive'),
           db.raw(
-            'count(case when is_active = true and (good + semi_damaged + damaged - reserved) > 0 and (good + semi_damaged + damaged - reserved) <= critical_level then 1 end) as critical'
+            `count(case when inventory_snapshot_items.is_active = true and ${avail} < 0 then 1 end) as backorder`
           ),
           db.raw(
-            'count(case when is_active = true and (good + semi_damaged + damaged - reserved) > critical_level and (good + semi_damaged + damaged - reserved) <= low_stock_level then 1 end) as low_stock'
+            `count(case when inventory_snapshot_items.is_active = true and ${isSlow} and ${avail} >= 0 then 1 end) as slow_moving`
           ),
           db.raw(
-            'count(case when is_active = true and (good + semi_damaged + damaged - reserved) <= 0 then 1 end) as out_of_stock'
+            `count(case when inventory_snapshot_items.is_active = true and ${isNotSlow} and ${avail} > inventory_snapshot_items.low_stock_level then 1 end) as in_stock`
+          ),
+          db.raw(
+            `count(case when inventory_snapshot_items.is_active = true and ${isNotSlow} and ${avail} > inventory_snapshot_items.critical_level and ${avail} <= inventory_snapshot_items.low_stock_level then 1 end) as low_stock`
+          ),
+          db.raw(
+            `count(case when inventory_snapshot_items.is_active = true and ${isNotSlow} and ${avail} > 0 and ${avail} <= inventory_snapshot_items.critical_level then 1 end) as critical`
+          ),
+          db.raw(
+            `count(case when inventory_snapshot_items.is_active = true and ${isNotSlow} and ${avail} = 0 then 1 end) as out_of_stock`
+          ),
+          db.raw(
+            'count(case when inventory_snapshot_items.is_active = false then 1 end) as inactive'
           ),
         ])
         .first()
 
       summary = {
-        active: Number(summaryQuery?.$extras?.active || 0),
+        inStock: Number(summaryQuery?.$extras?.in_stock || 0),
         inactive: Number(summaryQuery?.$extras?.inactive || 0),
         critical: Number(summaryQuery?.$extras?.critical || 0),
         lowStock: Number(summaryQuery?.$extras?.low_stock || 0),
         outOfStock: Number(summaryQuery?.$extras?.out_of_stock || 0),
+        backorder: Number(summaryQuery?.$extras?.backorder || 0),
+        slowMoving: Number(summaryQuery?.$extras?.slow_moving || 0),
+        needsFulfillment: Number(summaryQuery?.$extras?.backorder || 0),
       }
     }
 
@@ -245,12 +390,23 @@ export default class InventorySnapshotService {
       })
     }
 
+    if (request.type) {
+      logger.info(`Filtering snapshot inventory by type: ${request.type}`)
+      query.whereHas('variation', (variationQuery) => {
+        variationQuery.whereHas('product', (productQuery) => {
+          productQuery.where('type', request.type!)
+        })
+      })
+    }
+
     query.orderByRaw(`
+      CASE WHEN day_m.last_movement_at IS NOT NULL THEN 0 ELSE 1 END ASC,
+      day_m.last_movement_at DESC NULLS LAST,
       CASE
-        WHEN is_active = false THEN 5
-        WHEN (good + semi_damaged + damaged - reserved) <= 0 THEN 1
-        WHEN (good + semi_damaged + damaged - reserved) <= critical_level THEN 2
-        WHEN (good + semi_damaged + damaged - reserved) <= low_stock_level THEN 3
+        WHEN inventory_snapshot_items.is_active = false THEN 5
+        WHEN (inventory_snapshot_items.good + inventory_snapshot_items.semi_damaged + inventory_snapshot_items.damaged - inventory_snapshot_items.reserved) <= 0 THEN 1
+        WHEN (inventory_snapshot_items.good + inventory_snapshot_items.semi_damaged + inventory_snapshot_items.damaged - inventory_snapshot_items.reserved) <= inventory_snapshot_items.critical_level THEN 2
+        WHEN (inventory_snapshot_items.good + inventory_snapshot_items.semi_damaged + inventory_snapshot_items.damaged - inventory_snapshot_items.reserved) <= inventory_snapshot_items.low_stock_level THEN 3
         ELSE 4
       END ASC
     `)
@@ -261,12 +417,28 @@ export default class InventorySnapshotService {
       `Retrieved ${items.total} items for warehouse ${warehouseId} at date ${request.date}`
     )
 
+    for (const item of items) {
+      item.$extras.hasMovementOnDate = Boolean(item.$extras.has_movement_on_date)
+      item.$extras.lastMovementOnDateAt = item.$extras.last_movement_on_date_at ?? null
+      item.$extras.movementCountOnDate = Number(item.$extras.movement_count_on_date ?? 0)
+    }
+
+    const serialized = items.toJSON()
     const response: any = {
       snapshot: {
         id: snapshot.id,
         warehouseId: snapshot.warehouseId,
       },
-      ...items.toJSON(),
+      meta: serialized.meta,
+      data: items.map((item) => ({
+        ...item.toJSON(),
+        hasMovementOnDate: item.$extras.hasMovementOnDate,
+        has_movement_on_date: item.$extras.has_movement_on_date,
+        lastMovementOnDateAt: item.$extras.lastMovementOnDateAt,
+        last_movement_on_date_at: item.$extras.last_movement_on_date_at,
+        movementCountOnDate: item.$extras.movementCountOnDate,
+        movement_count_on_date: item.$extras.movement_count_on_date,
+      })),
     }
 
     if (summary) {
@@ -276,30 +448,386 @@ export default class InventorySnapshotService {
     return response
   }
 
+  async getGlobalStockAtDate(
+    request: InventoryIndexRequest,
+    allowedWarehouseIds: string[] | null,
+    includeSummary: boolean = false
+  ) {
+    logger.info(`Retrieving global stock at date ${request.date}`)
+
+    if (!request.date) {
+      throw Error('Date is required to fetch stock at a specific date')
+    }
+
+    const closingDate = DateTime.fromJSDate(request.date).setZone('Asia/Manila').startOf('day')
+    const dateString = closingDate.toSQLDate()
+
+    if (!dateString) {
+      throw Error('Invalid date')
+    }
+
+    const snapshotQuery = InventorySnapshot.query()
+      .where('snapshot_date', dateString)
+      .where('time', request.time ?? InventoryReportTime.CLOSING)
+
+    if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+      snapshotQuery.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const snapshots = await snapshotQuery
+    if (snapshots.length === 0) {
+      const emptyResponse: any = {
+        data: [],
+        meta: {
+          total: 0,
+          perPage: request.pageSize,
+          currentPage: request.page,
+          lastPage: 1,
+          firstPage: 1,
+        },
+        snapshot: null,
+      }
+      if (includeSummary) {
+        emptyResponse.summary = {
+          inStock: 0,
+          inactive: 0,
+          critical: 0,
+          lowStock: 0,
+          outOfStock: 0,
+          backorder: 0,
+          slowMoving: 0,
+          needsFulfillment: 0,
+        }
+      }
+      return emptyResponse
+    }
+
+    const snapshotIds = snapshots.map((s) => s.id)
+
+    const itemsQuery = InventorySnapshotItem.query()
+      .whereIn('snapshot_id', snapshotIds)
+      .preload('variation', (variationQuery) => {
+        variationQuery
+          .select('id', 'name', 'sku', 'productId', 'buyingPrice')
+          .preload('product', (productQuery) => {
+            productQuery
+              .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+              .preload('category')
+          })
+      })
+
+    const snapshotItems = await itemsQuery
+
+    const aggregatedMap = new Map<number, InventorySnapshotItem>()
+
+    for (const item of snapshotItems) {
+      const existing = aggregatedMap.get(item.variationId)
+      if (!existing) {
+        const seed = new InventorySnapshotItem()
+        seed.id = item.id
+        seed.snapshotId = item.snapshotId
+        seed.variationId = item.variationId
+        seed.isActive = item.isActive
+        seed.variation = item.variation
+
+        seed.criticalLevel = 0
+        seed.lowStockLevel = 0
+        seed.reserved = 0
+        seed.good = 0
+        seed.semiDamaged = 0
+        seed.damaged = 0
+
+        aggregatedMap.set(item.variationId, seed)
+      }
+
+      const current = aggregatedMap.get(item.variationId)!
+      current.isActive = current.isActive || item.isActive
+      current.criticalLevel += item.criticalLevel || 0
+      current.lowStockLevel += item.lowStockLevel || 0
+      current.reserved += item.reserved || 0
+      current.good += item.good || 0
+      current.semiDamaged += item.semiDamaged || 0
+      current.damaged += item.damaged || 0
+    }
+
+    let aggregated = Array.from(aggregatedMap.values())
+
+    if (request.query) {
+      const q = request.query.toLowerCase()
+      aggregated = aggregated.filter((item) => {
+        const variationName = item.variation?.name?.toLowerCase() ?? ''
+        const sku = item.variation?.sku?.toLowerCase() ?? ''
+        const productName = item.variation?.product?.name?.toLowerCase() ?? ''
+        return variationName.includes(q) || sku.includes(q) || productName.includes(q)
+      })
+    }
+
+    if (request.category) {
+      aggregated = aggregated.filter(
+        (item) => item.variation?.product?.categoryId === request.category
+      )
+    }
+
+    if (request.subCategory) {
+      aggregated = aggregated.filter(
+        (item) => item.variation?.product?.subCategoryId === request.subCategory
+      )
+    }
+
+    if (request.type) {
+      aggregated = aggregated.filter((item) => item.variation?.product?.type === request.type)
+    }
+
+    const summary = {
+      inStock: 0,
+      inactive: 0,
+      critical: 0,
+      lowStock: 0,
+      backorder: 0,
+      needsFulfillment: 0,
+      outOfStock: 0,
+      slowMoving: 0,
+    }
+
+    for (const item of aggregated) {
+      const status = this.computeSnapshotItemStatus(item)
+      switch (status) {
+        case InventoryStatus.IN_STOCK:
+          summary.inStock++
+          break
+        case InventoryStatus.LOW_STOCK:
+          summary.lowStock++
+          break
+        case InventoryStatus.CRITICAL:
+          summary.critical++
+          break
+        case InventoryStatus.OUT_OF_STOCK:
+          summary.outOfStock++
+          break
+        case InventoryStatus.BACKORDER:
+          summary.backorder++
+          summary.needsFulfillment++
+          break
+        case InventoryStatus.SLOW_MOVING:
+          summary.slowMoving++
+          break
+        case InventoryStatus.UNAVAILABLE:
+          summary.inactive++
+          break
+      }
+    }
+
+    if (request.status && request.status.length > 0) {
+      aggregated = aggregated.filter((item) => {
+        const itemStatus = this.computeSnapshotItemStatus(item)
+        return request.status!.includes(itemStatus)
+      })
+    }
+
+    const dayStart = closingDate.startOf('day').toJSDate()
+    const dayEnd = closingDate.endOf('day').toJSDate()
+
+    const movementQuery = StockMovement.query()
+      .select('variation_id')
+      .max('created_at as last_movement_at')
+      .count('* as movement_count_on_date')
+      .where('created_at', '>=', dayStart)
+      .where('created_at', '<=', dayEnd)
+      .groupBy('variation_id')
+
+    if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+      movementQuery.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const movements = await movementQuery
+    const movementMap = new Map<number, { lastMovementAt: Date | string; count: number }>()
+    for (const m of movements) {
+      movementMap.set(m.variationId, {
+        lastMovementAt: m.$extras.last_movement_at,
+        count: Number(m.$extras.movement_count_on_date || 0),
+      })
+    }
+
+    for (const item of aggregated) {
+      const movement = movementMap.get(item.variationId)
+      if (movement) {
+        item.$extras.hasMovementOnDate = true
+        item.$extras.has_movement_on_date = true
+        item.$extras.lastMovementOnDateAt = movement.lastMovementAt
+        item.$extras.last_movement_on_date_at = movement.lastMovementAt
+        item.$extras.movementCountOnDate = movement.count
+        item.$extras.movement_count_on_date = movement.count
+      } else {
+        item.$extras.hasMovementOnDate = false
+        item.$extras.has_movement_on_date = false
+        item.$extras.lastMovementOnDateAt = null
+        item.$extras.last_movement_on_date_at = null
+        item.$extras.movementCountOnDate = 0
+        item.$extras.movement_count_on_date = 0
+      }
+    }
+
+    aggregated.sort((a, b) => {
+      const aMovement = movementMap.get(a.variationId)
+      const bMovement = movementMap.get(b.variationId)
+
+      if (Boolean(aMovement) !== Boolean(bMovement)) {
+        return aMovement ? -1 : 1
+      }
+
+      if (aMovement && bMovement) {
+        const timeA = new Date(aMovement.lastMovementAt).getTime()
+        const timeB = new Date(bMovement.lastMovementAt).getTime()
+        if (timeB !== timeA) {
+          return timeB - timeA
+        }
+      }
+
+      const statusOrder: Record<InventoryStatus, number> = {
+        [InventoryStatus.BACKORDER]: 1,
+        [InventoryStatus.OUT_OF_STOCK]: 2,
+        [InventoryStatus.CRITICAL]: 3,
+        [InventoryStatus.LOW_STOCK]: 4,
+        [InventoryStatus.IN_STOCK]: 5,
+        [InventoryStatus.SLOW_MOVING]: 6,
+        [InventoryStatus.UNAVAILABLE]: 7,
+      }
+
+      const aStatus = this.computeSnapshotItemStatus(a)
+      const bStatus = this.computeSnapshotItemStatus(b)
+
+      return (statusOrder[aStatus] ?? 99) - (statusOrder[bStatus] ?? 99)
+    })
+
+    const total = aggregated.length
+    const page = request.page || 1
+    const pageSize = request.pageSize || 10
+    const startIndex = (page - 1) * pageSize
+    const paginatedItems = aggregated.slice(startIndex, startIndex + pageSize)
+    const lastPage = Math.ceil(total / pageSize) || 1
+
+    const response: any = {
+      data: paginatedItems.map((item) => ({
+        ...item.toJSON(),
+        hasMovementOnDate: item.$extras.hasMovementOnDate,
+        has_movement_on_date: item.$extras.has_movement_on_date,
+        lastMovementOnDateAt: item.$extras.lastMovementOnDateAt,
+        last_movement_on_date_at: item.$extras.last_movement_on_date_at,
+        movementCountOnDate: item.$extras.movementCountOnDate,
+        movement_count_on_date: item.$extras.movement_count_on_date,
+      })),
+      meta: {
+        total,
+        perPage: pageSize,
+        currentPage: page,
+        lastPage,
+        firstPage: 1,
+      },
+      snapshot: {
+        id: 'global',
+        warehouseId: 'all',
+      },
+    }
+
+    if (includeSummary) {
+      response.summary = summary
+    }
+
+    return response
+  }
+
+  private computeSnapshotItemStatus(item: InventorySnapshotItem): InventoryStatus {
+    if (!item.isActive) {
+      return InventoryStatus.UNAVAILABLE
+    }
+
+    const available = item.good + item.semiDamaged + item.damaged - item.reserved
+
+    if (available < 0) {
+      return InventoryStatus.BACKORDER
+    }
+
+    if (item.variation?.product?.type === ProductType.SLOW) {
+      return InventoryStatus.SLOW_MOVING
+    }
+
+    if (available === 0) {
+      return InventoryStatus.OUT_OF_STOCK
+    }
+
+    if (available <= item.criticalLevel) {
+      return InventoryStatus.CRITICAL
+    }
+
+    if (available <= item.lowStockLevel) {
+      return InventoryStatus.LOW_STOCK
+    }
+
+    return InventoryStatus.IN_STOCK
+  }
+
   private applyStatusFilter(query: any, status: InventoryStatus) {
-    const availableExpr = '(good + semi_damaged + damaged - reserved)'
+    const availableExpr =
+      '(inventory_snapshot_items.good + inventory_snapshot_items.semi_damaged + inventory_snapshot_items.damaged - inventory_snapshot_items.reserved)'
 
     switch (status) {
+      case InventoryStatus.BACKORDER:
+        query.where('inventory_snapshot_items.is_active', true).whereRaw(`${availableExpr} < 0`)
+        break
+      case InventoryStatus.SLOW_MOVING:
+        query
+          .where('inventory_snapshot_items.is_active', true)
+          .whereRaw(`${availableExpr} >= 0`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where('type', ProductType.SLOW)
+            })
+          })
+        break
       case InventoryStatus.OUT_OF_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} <= 0`)
+        query
+          .where('inventory_snapshot_items.is_active', true)
+          .whereRaw(`${availableExpr} = 0`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((p: any) => p.where('type', '!=', ProductType.SLOW).orWhereNull('type'))
+            })
+          })
         break
       case InventoryStatus.CRITICAL:
         query
-          .where('is_active', true)
+          .where('inventory_snapshot_items.is_active', true)
           .whereRaw(`${availableExpr} > 0`)
-          .whereRaw(`${availableExpr} <= critical_level`)
+          .whereRaw(`${availableExpr} <= inventory_snapshot_items.critical_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((p: any) => p.where('type', '!=', ProductType.SLOW).orWhereNull('type'))
+            })
+          })
         break
       case InventoryStatus.LOW_STOCK:
         query
-          .where('is_active', true)
-          .whereRaw(`${availableExpr} > critical_level`)
-          .whereRaw(`${availableExpr} <= low_stock_level`)
+          .where('inventory_snapshot_items.is_active', true)
+          .whereRaw(`${availableExpr} > inventory_snapshot_items.critical_level`)
+          .whereRaw(`${availableExpr} <= inventory_snapshot_items.low_stock_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((p: any) => p.where('type', '!=', ProductType.SLOW).orWhereNull('type'))
+            })
+          })
         break
       case InventoryStatus.IN_STOCK:
-        query.where('is_active', true).whereRaw(`${availableExpr} > low_stock_level`)
+        query
+          .where('inventory_snapshot_items.is_active', true)
+          .whereRaw(`${availableExpr} > inventory_snapshot_items.low_stock_level`)
+          .whereHas('variation', (vq: any) => {
+            vq.whereHas('product', (pq: any) => {
+              pq.where((p: any) => p.where('type', '!=', ProductType.SLOW).orWhereNull('type'))
+            })
+          })
         break
       case InventoryStatus.UNAVAILABLE:
-        query.where('is_active', false)
+        query.where('inventory_snapshot_items.is_active', false)
         break
     }
   }

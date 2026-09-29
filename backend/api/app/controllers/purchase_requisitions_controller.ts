@@ -71,15 +71,23 @@ export default class PurchaseRequisitionsController {
       return response.badRequest(validateRequest.error.message)
     }
 
+    const paymentStatus =
+      (queryParams.paymentStatus as 'all' | 'paid' | 'unpaid' | undefined) ||
+      validateRequest.data.paymentStatus
+
     logger.trace('Purchase requisitions index request validated', {
       page: validateRequest.data.page,
       pageSize: validateRequest.data.pageSize,
       hasWarehouseFilter: Boolean(validateRequest.data.warehouseId),
       hasStatusFilter: Boolean(validateRequest.data.status),
+      hasPaymentStatusFilter: Boolean(paymentStatus && paymentStatus !== 'all'),
       hasQuery: Boolean(validateRequest.data.query),
     })
 
-    const { paginated, pendingCount } = await this.requisitions.index(validateRequest.data)
+    const { paginated, pendingCount } = await this.requisitions.index({
+      ...validateRequest.data,
+      paymentStatus,
+    })
     const serialized = paginated.toJSON()
     logger.trace('Purchase requisitions index response ready', {
       total: serialized.meta.total,
