@@ -1,0 +1,130 @@
+<div class="category-summary-panel" [class.collapsed]="store.categorySummaryCollapsed()">
+  <div
+    class="category-summary-header"
+    (click)="store.toggleCategorySummaryCollapse()"
+    (keydown.enter)="store.toggleCategorySummaryCollapse()"
+    (keydown.space)="$event.preventDefault(); store.toggleCategorySummaryCollapse()"
+    tabindex="0"
+    role="button"
+    [attr.aria-expanded]="!store.categorySummaryCollapsed()"
+  >
+    <div class="category-summary-title">
+      <i class="pi pi-th-large"></i>
+      <span>Inventory by Category</span>
+      <p-badge
+        [value]="store.categorySummary().length"
+        severity="secondary"
+      />
+    </div>
+    <i class="pi category-summary-chevron"
+       [class.pi-chevron-down]="store.categorySummaryCollapsed()"
+       [class.pi-chevron-up]="!store.categorySummaryCollapsed()">
+    </i>
+  </div>
+
+  @if (!store.categorySummaryCollapsed()) {
+    <div class="category-summary-body">
+      @if (store.loadingCategorySummary()) {
+        <div class="category-summary-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="category-card is-skeleton">
+              <div class="category-card__header">
+                <p-skeleton width="60%" height="1rem" />
+              </div>
+              <div class="category-card__stats">
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2rem" height="1rem" styleClass="mt-1" /></div>
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2rem" height="1rem" styleClass="mt-1" /></div>
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2rem" height="1rem" styleClass="mt-1" /></div>
+              </div>
+              <div class="category-card__badges">
+                <p-skeleton width="4rem" height="1.2rem" borderRadius="1rem" />
+                <p-skeleton width="3.5rem" height="1.2rem" borderRadius="1rem" />
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (store.categorySummary().length === 0) {
+        <div class="category-summary-empty">
+          <i class="pi pi-inbox mr-2"></i>
+          <span>No category data available for the current filters.</span>
+        </div>
+      } @else {
+        <div class="category-summary-grid">
+          @for (cat of store.categorySummary(); track (cat.categoryId ?? '__uncat__')) {
+            <div
+              class="category-card"
+              [class.is-uncategorized]="cat.categoryId === null"
+              [class.is-selected]="isCategorySelected(cat.categoryId)"
+              (click)="onCardClick(cat.categoryId)"
+              (keydown.enter)="onCardClick(cat.categoryId)"
+              (keydown.space)="$event.preventDefault(); onCardClick(cat.categoryId)"
+              tabindex="0"
+              role="button"
+              [pTooltip]="cat.categoryId !== null ? (isCategorySelected(cat.categoryId) ? 'Click to remove category filter' : 'Click to filter inventory by ' + cat.categoryName) : ''"
+              tooltipPosition="top"
+            >
+              <div class="category-card__header">
+                <div class="category-card__name">
+                  @if (cat.categoryId === null) {
+                    <i class="pi pi-question-circle uncat-icon" title="Uncategorized inventory"></i>
+                  }
+                  {{ cat.categoryName }}
+                </div>
+                @if (isCategorySelected(cat.categoryId)) {
+                  <span class="category-active-badge"><i class="pi pi-filter-fill"></i> Active</span>
+                } @else if (cat.categoryId === null) {
+                  <span class="uncat-tag">Uncategorized</span>
+                }
+              </div>
+
+              <div class="category-card__stats">
+                <span class="stat-item">
+                  <span class="stat-label">SKUs</span>
+                  <span class="stat-value">{{ cat.skuCount }}</span>
+                </span>
+                <span class="stat-item">
+                  <span class="stat-label">Units</span>
+                  <span class="stat-value">{{ cat.totalUnits | number }}</span>
+                </span>
+                <span class="stat-item">
+                  <span class="stat-label">Good</span>
+                  <span class="stat-value good">{{ cat.totalGood | number }}</span>
+                </span>
+                @if (cat.totalDamaged > 0 || cat.totalSemiDamaged > 0) {
+                  <span class="stat-item">
+                    <span class="stat-label">Damaged</span>
+                    <span class="stat-value damaged">{{ (cat.totalDamaged + cat.totalSemiDamaged) | number }}</span>
+                  </span>
+                }
+              </div>
+
+              <div class="category-card__badges">
+                @if (cat.inStock > 0) {
+                  <span class="status-pill in-stock">{{ cat.inStock }} In Stock</span>
+                }
+                @if (cat.lowStock > 0) {
+                  <span class="status-pill low-stock">{{ cat.lowStock }} Low</span>
+                }
+                @if (cat.critical > 0) {
+                  <span class="status-pill critical">{{ cat.critical }} Critical</span>
+                }
+                @if (cat.outOfStock > 0) {
+                  <span class="status-pill out-of-stock">{{ cat.outOfStock }} Out</span>
+                }
+                @if (cat.backorder > 0) {
+                  <span class="status-pill backorder">{{ cat.backorder }} Backorder</span>
+                }
+                @if (cat.slowMoving > 0) {
+                  <span class="status-pill slow-moving">{{ cat.slowMoving }} Slow</span>
+                }
+                @if (cat.inactive > 0) {
+                  <span class="status-pill inactive">{{ cat.inactive }} Inactive</span>
+                }
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>

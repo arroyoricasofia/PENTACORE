@@ -11,7 +11,7 @@ import {
 import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
-import { InventoryApiService } from '../services/inventory-api';
+import { InventoryApiService, CategorySummaryItem } from '../services/inventory-api';
 import { AuthService } from '../../../core/services/auth-service';
 import {
   Inventory,
@@ -46,6 +46,12 @@ export interface InventoryState {
   status: InventoryStatus[] | null;
   type: ProductType | null;
   date: Date | null;
+  hasMovement: boolean;
+  availableSnapshotDates: string[];
+  loadingSnapshotDates: boolean;
+  categorySummary: CategorySummaryItem[];
+  loadingCategorySummary: boolean;
+  categorySummaryCollapsed: boolean;
   page: number;
   pageSize: number;
   includeAll: boolean;
@@ -65,6 +71,12 @@ const initialState: InventoryState = {
   status: null,
   type: null,
   date: null,
+  hasMovement: false,
+  availableSnapshotDates: [],
+  loadingSnapshotDates: false,
+  categorySummary: [],
+  loadingCategorySummary: false,
+  categorySummaryCollapsed: false,
   page: 1,
   pageSize: 10,
   includeAll: false,
@@ -89,6 +101,7 @@ export const InventoryStore = signalStore(
           status: validStatuses?.length ? validStatuses : undefined,
           type: store.type() ?? undefined,
           date: store.date() ?? undefined,
+          has_movement: store.hasMovement() ? true : undefined,
           page_size: store.pageSize() ?? 10,
           include_all: store.includeAll(),
         };
@@ -110,17 +123,68 @@ export const InventoryStore = signalStore(
           status: validStatuses?.length ? validStatuses : undefined,
           type: store.type() ?? undefined,
           date: store.date() ?? undefined,
+          has_movement: store.hasMovement() ? true : undefined,
           page_size: store.pageSize() ?? 10,
           include_all: store.includeAll(),
         } satisfies InventoryIndexRequestRaw,
       };
     }),
 
+    categorySummaryParams: computed(() => ({
+      warehouseId: store.warehouseId(),
+      params: {
+        query: store.query() || undefined,
+        type: store.type() ?? undefined,
+        date: store.date() ?? undefined,
+        has_movement: store.hasMovement() ? true : undefined,
+      } satisfies Partial<InventoryIndexRequestRaw>,
+    })),
+
     hasItems: computed(() => store.items().length > 0),
     isGlobalView: computed(() => !store.warehouseId() || store.warehouseId() === 'all'),
     totalRecords: computed(() => store.meta()?.total ?? 0),
     currentPage: computed(() => store.meta()?.currentPage ?? 1),
     lastPage: computed(() => store.meta()?.lastPage ?? 1),
+
+    availableSnapshotDatesSet: computed(() => new Set(store.availableSnapshotDates())),
+    hasSnapshotDates: computed(() => store.availableSnapshotDates().length > 0),
+    earliestSnapshotDate: computed(() => {
+      const dates = store.availableSnapshotDates();
+      if (dates.length === 0) return null;
+      const [y, m, d] = dates[0].split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }),
+    latestSnapshotDate: computed(() => {
+      const dates = store.availableSnapshotDates();
+      if (dates.length === 0) return null;
+      const [y, m, d] = dates[dates.length - 1].split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }),
+    disabledSnapshotDates: computed(() => {
+      const dates = store.availableSnapshotDates();
+      if (dates.length === 0) return [];
+      const [y1, m1, d1] = dates[0].split('-').map(Number);
+      const min = new Date(y1, m1 - 1, d1);
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      yesterday.setHours(0, 0, 0, 0);
+
+      const availableSet = new Set(dates);
+      const disabled: Date[] = [];
+      const current = new Date(min);
+
+      while (current <= yesterday) {
+        const year = current.getFullYear();
+        const month = String(current.getMonth() + 1).padStart(2, '0');
+        const day = String(current.getDate()).padStart(2, '0');
+        const iso = `${year}-${month}-${day}`;
+        if (!availableSet.has(iso)) {
+          disabled.push(new Date(current.getFullYear(), current.getMonth(), current.getDate()));
+        }
+        current.setDate(current.getDate() + 1);
+      }
+      return disabled;
+    }),
   })),
 
   withMethods((store, api = inject(InventoryApiService)) => ({
@@ -135,6 +199,8 @@ export const InventoryStore = signalStore(
     setStatus: (status: InventoryStatus[] | null) => patchState(store, { status, page: 1 }),
 
     setDate: (date: Date | null) => patchState(store, { date, page: 1 }),
+
+    setHasMovement: (hasMovement: boolean) => patchState(store, { hasMovement, page: 1 }),
 
     setPage: (page: number) => patchState(store, { page }),
 
@@ -260,6 +326,66 @@ export const InventoryStore = signalStore(
         }),
       }));
     },
+
+    loadSnapshotDates: rxMethod<{ warehouseId: string | null }>(
+      pipe(
+        distinctUntilChanged((a, b) => a.warehouseId === b.warehouseId),
+        tap(() => patchState(store, { loadingSnapshotDates: true })),
+        switchMap(({ warehouseId }) =>
+          api.getSnapshotDates(warehouseId).pipe(
+            tapResponse({
+              next: ({ dates }) => {
+                patchState(store, {
+                  availableSnapshotDates: dates,
+                  loadingSnapshotDates: false,
+                });
+              },
+              error: (err: HttpErrorResponse) => {
+                console.error('[InventoryStore] failed to load snapshot dates:', err);
+                patchState(store, {
+                  availableSnapshotDates: [],
+                  loadingSnapshotDates: false,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
+
+    toggleCategorySummaryCollapse: () =>
+      patchState(store, state => ({
+        categorySummaryCollapsed: !state.categorySummaryCollapsed,
+      })),
+
+    setCategorySummaryCollapsed: (categorySummaryCollapsed: boolean) =>
+      patchState(store, { categorySummaryCollapsed }),
+
+    loadCategorySummary: rxMethod<{
+      warehouseId: string | null;
+      params: Partial<InventoryIndexRequestRaw>;
+    }>(
+      pipe(
+        debounceTime(300),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        tap(() => patchState(store, { loadingCategorySummary: true })),
+        switchMap(({ warehouseId, params }) =>
+          api.getCategorySummary(warehouseId, params).pipe(
+            tapResponse({
+              next: data =>
+                patchState(store, {
+                  categorySummary: Array.isArray(data) ? data : [],
+                  loadingCategorySummary: false,
+                }),
+              error: err => {
+                console.error('[InventoryStore] failed to load category summary:', err);
+                patchState(store, { categorySummary: [], loadingCategorySummary: false });
+              },
+            })
+          )
+        )
+      )
+    ),
   })),
 
   withHooks({
@@ -270,6 +396,10 @@ export const InventoryStore = signalStore(
           patchState(store, { warehouseId: allowed[0] });
         }
       }
+
+      store.load(store.loadParams);
+      store.loadSnapshotDates(computed(() => ({ warehouseId: store.warehouseId() })));
+      store.loadCategorySummary(store.categorySummaryParams);
     },
   })
 );

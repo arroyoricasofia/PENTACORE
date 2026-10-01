@@ -24,17 +24,31 @@
   <div class="inventoryFilters">
     <p-datepicker
       [(ngModel)]="selectedDate"
+      [minDate]="minDate()"
       [maxDate]="maxDate"
+      [disabledDates]="disabledDates()"
+      [disabled]="isDatepickerDisabled()"
+      [readonlyInput]="true"
       [showClear]="true"
       [showIcon]="true"
       [iconDisplay]="'input'"
       dateFormat="M d, yy"
-      placeholder="Select Date"
+      [placeholder]="datepickerPlaceholder()"
       appendTo="body"
       class="date-filter"
       styleClass="inventory-datepicker"
       (ngModelChange)="onDateChange($event)"
-    />
+    >
+      <ng-template #date let-date>
+        <span class="custom-date-cell" [class.has-snapshot]="isDateAvailable(date)">
+          {{ date.day }}
+          @if (isDateAvailable(date)) {
+            <span class="snapshot-indicator-dot"></span>
+          }
+        </span>
+      </ng-template>
+    </p-datepicker>
+
     <p-select
       [options]="typeOptions"
       [(ngModel)]="selectedMovementType"
@@ -63,6 +77,28 @@
         </div>
       </ng-template>
     </p-select>
+
+    <button
+      type="button"
+      class="movement-toggle-switch"
+      [class.movement-toggle-switch--active]="hasMovementFilter()"
+      (click)="toggleMovementOnly()"
+      [pTooltip]="movementFilterTooltip()"
+      tooltipPosition="bottom"
+      aria-label="Filter items by movement"
+    >
+      <span class="toggle-track">
+        <span class="toggle-thumb">
+          @if (hasMovementFilter()) {
+            <i class="pi pi-check toggle-check-icon"></i>
+          }
+        </span>
+      </span>
+      <span class="toggle-content">
+        <i class="pi pi-bolt toggle-bolt-icon"></i>
+        <span class="toggle-label">{{ movementFilterButtonLabel() }}</span>
+      </span>
+    </button>
   </div>
 </div>
 
@@ -102,6 +138,12 @@
   }
 </div>
 
+<!-- Category Summary Panel -->
+<app-inventory-category-summary
+  [selectedCategoryId]="store.category()"
+  (categorySelect)="onSelectCategory($event)"
+/>
+
 <div class="inventoryContainer">
   @if (store.error()) {
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
@@ -134,8 +176,8 @@
 
   <div class="inventoryTableContainer" #tableContainer>
     <p-table
-      [value]="displayItems()"
-      [loading]="store.loading() && displayItems().length > 0"
+      [value]="store.items()"
+      [loading]="store.loading() && store.items().length > 0"
       [lazy]="true"
       [paginator]="true"
       paginatorPosition="both"
@@ -150,21 +192,27 @@
     >
       <ng-template #header>
         <tr>
-          <th pFrozenColumn alignFrozen="left" class="frozen-left-col" style="width: 280px; min-width: 280px;">Item</th>
-          <th class="scroll-col sku-header" style="width: 170px; min-width: 170px;">SKU</th>
-          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">On-Hand Good</th>
-          <th class="scroll-col numeric-header" style="width: 120px; min-width: 120px;">Good</th>
-          <th class="scroll-col numeric-header" style="width: 120px; min-width: 120px;">Damaged</th>
-          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Semi-Damaged</th>
-          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Reserved Good</th>
-          <th class="scroll-col numeric-header" style="width: 140px; min-width: 140px;">Supplier Stocks</th>
-          <th class="scroll-col status-header" style="width: 140px; min-width: 140px;">Status</th>
-          <th pFrozenColumn alignFrozen="right" class="frozen-right-col" style="width: 60px; min-width: 60px;"></th>
+          <th pFrozenColumn alignFrozen="left" class="frozen-left-col col-item">Item</th>
+          <th class="scroll-col sku-header col-sku">SKU</th>
+          <th class="scroll-col status-header col-status">Status</th>
+          <th class="scroll-col numeric-header col-start-of-day">
+            {{ isHistoricalView() ? 'Start of Date' : 'Start of Day' }}
+          </th>
+          <th class="scroll-col numeric-header col-diff">
+            {{ isHistoricalView() ? 'Diff on Date' : "Today's Diff" }}
+          </th>
+          <th class="scroll-col numeric-header col-onhand-good">On-Hand Good</th>
+          <th class="scroll-col numeric-header col-good">Good</th>
+          <th class="scroll-col numeric-header col-damaged">Damaged</th>
+          <th class="scroll-col numeric-header col-semi-damaged">Semi-Damaged</th>
+          <th class="scroll-col numeric-header col-reserved-good">Reserved Good</th>
+          <th class="scroll-col numeric-header col-supplier-stocks">Supplier Stocks</th>
+          <th pFrozenColumn alignFrozen="right" class="frozen-right-col col-actions"></th>
         </tr>
       </ng-template>
       <ng-template #body let-item>
         <tr>
-          <td pFrozenColumn alignFrozen="left" class="frozen-left-col" data-label="Item">
+          <td pFrozenColumn alignFrozen="left" class="frozen-left-col col-item" data-label="Item">
             <div class="item-info-cell">
               <div class="item-title-row">
                 <span class="variation-name">{{ item.variation?.name ?? '—' }}</span>
@@ -185,33 +233,13 @@
                     [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
                   />
                 }
-                @if (!isHistoricalView() && hasMovedToday(item)) {
-                  <p-tag
-                    severity="success"
-                    value="Moved Today"
-                    icon="pi pi-history"
-                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
-                    [pTooltip]="getMovementTooltip(item)"
-                    tooltipPosition="top"
-                  />
-                }
-                @if (isHistoricalView() && hasMovedOnDate(item)) {
-                  <p-tag
-                    severity="success"
-                    value="Moved That Day"
-                    icon="pi pi-history"
-                    [style]="{ 'font-size': '0.7rem', padding: '1px 6px' }"
-                    [pTooltip]="getMovementOnDateTooltip(item)"
-                    tooltipPosition="top"
-                  />
-                }
                 @if (item.variation?.product?.name && item.variation?.product?.name !== item.variation?.name) {
                   <span class="product-name-inline">{{ item.variation?.product?.name }}</span>
                 }
               </div>
             </div>
           </td>
-          <td class="scroll-col sku-col" data-label="SKU">
+          <td class="scroll-col sku-col col-sku" data-label="SKU">
             <div class="sku-cell-wrapper">
               <span class="sku-code" [pTooltip]="item.variation?.sku ?? '—'" tooltipPosition="top">
                 {{ item.variation?.sku ?? '—' }}
@@ -229,21 +257,7 @@
               }
             </div>
           </td>
-          <td class="scroll-col numericCell" data-label="On-Hand Good">{{ item.good ?? item['good'] ?? 0 }}</td>
-          <td class="scroll-col numericCell" data-label="Good">{{ getAvailableGood(item) }}</td>
-          <td class="scroll-col numericCell" data-label="Damaged">{{ item.damaged ?? item['damaged'] ?? 0 }}</td>
-          <td class="scroll-col numericCell" data-label="Semi-Damaged">{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</td>
-          <td class="scroll-col numericCell" data-label="Reserved Good">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
-          <td class="scroll-col numericCell" data-label="Supplier Stocks">
-            <button
-              type="button"
-              class="supplier-stocks-link"
-              (click)="selectActiveItem(item); onContactSupplier()"
-            >
-              {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
-            </button>
-          </td>
-          <td class="scroll-col status-col" data-label="Status">
+          <td class="scroll-col status-col col-status" data-label="Status">
             <div style="display: flex; flex-direction: column; align-items: center; gap: 4px">
               <p-tag
                 [value]="getStatusLabel(computeStatus(item))"
@@ -258,7 +272,71 @@
               }
             </div>
           </td>
-          <td pFrozenColumn alignFrozen="right" class="frozen-right-col" data-label="Actions">
+          <td class="scroll-col numericCell col-start-of-day" [attr.data-label]="isHistoricalView() ? 'Start of Date' : 'Start of Day'">
+            {{ getStartOfDayStock(item) }}
+          </td>
+          <td
+            class="scroll-col numericCell col-diff"
+            [attr.data-label]="isHistoricalView() ? 'Diff on Date' : 'Today\'s Diff'"
+            [class.diff-positive]="getNetChangeToday(item) > 0"
+            [class.diff-negative]="getNetChangeToday(item) < 0"
+            [class.diff-zero]="getNetChangeToday(item) === 0"
+            [pTooltip]="getNetChangeTooltip(item)"
+            tooltipPosition="top"
+          >
+            {{ formatNetChange(getNetChangeToday(item)) }}
+          </td>
+          <td class="scroll-col numericCell col-onhand-good" data-label="On-Hand Good">{{ item.good ?? item['good'] ?? 0 }}</td>
+          <td class="scroll-col numericCell col-good" data-label="Good">{{ getAvailableGood(item) }}</td>
+          <td class="scroll-col numericCell col-damaged" data-label="Damaged">
+            <div class="supply-cell-content">
+              <span>{{ item.damaged ?? item['damaged'] ?? 0 }}</span>
+              @if (getNetChangeDamaged(item) !== 0) {
+                <span
+                  class="supply-delta-badge"
+                  [class.badge-damaged-increase]="getNetChangeDamaged(item) > 0"
+                  [class.badge-damaged-decrease]="getNetChangeDamaged(item) < 0"
+                  [pTooltip]="getDamagedTooltip(item)"
+                  tooltipPosition="top"
+                >
+                  {{ formatNetChange(getNetChangeDamaged(item)) }}
+                </span>
+              }
+            </div>
+          </td>
+          <td class="scroll-col numericCell col-semi-damaged" data-label="Semi-Damaged">
+            <div class="supply-cell-content">
+              <span>{{ item.semiDamaged ?? item['semi_damaged'] ?? 0 }}</span>
+              @if (getNetChangeSemiDamaged(item) !== 0) {
+                <span
+                  class="supply-delta-badge"
+                  [class.badge-semi-increase]="getNetChangeSemiDamaged(item) > 0"
+                  [class.badge-semi-decrease]="getNetChangeSemiDamaged(item) < 0"
+                  [pTooltip]="getSemiDamagedTooltip(item)"
+                  tooltipPosition="top"
+                >
+                  {{ formatNetChange(getNetChangeSemiDamaged(item)) }}
+                </span>
+              }
+            </div>
+          </td>
+          <td class="scroll-col numericCell col-reserved-good" data-label="Reserved Good">{{ item.reserved ?? item['reserved'] ?? 0 }}</td>
+          <td class="scroll-col numericCell col-supplier-stocks" data-label="Supplier Stocks">
+            @if (canEditSupplierStocks()) {
+              <button
+                type="button"
+                class="supplier-stocks-link"
+                (click)="selectActiveItem(item); onContactSupplier()"
+                pTooltip="Click to edit supplier commitments"
+                tooltipPosition="top"
+              >
+                {{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}
+              </button>
+            } @else {
+              <span>{{ item.supplierStocks ?? item.supplier_stocks ?? 0 }}</span>
+            }
+          </td>
+          <td pFrozenColumn alignFrozen="right" class="frozen-right-col col-actions" data-label="Actions">
             <p-button
               icon="pi pi-ellipsis-v"
               variant="text"
@@ -273,23 +351,25 @@
         @if (store.loading()) {
           @for (i of [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; track i) {
             <tr>
-              <td class="frozen-left-col"><p-skeleton width="80%" height="1.2rem" /></td>
-              <td class="scroll-col"><p-skeleton width="75%" height="1.2rem" /></td>
-              <td class="scroll-col"><p-skeleton width="70%" height="1.2rem" /></td>
-              <td class="scroll-col"><p-skeleton width="60%" height="1.2rem" /></td>
-              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td class="scroll-col"><p-skeleton width="2rem" height="1.2rem" styleClass="float-right" /></td>
-              <td class="scroll-col status-col">
+              <td class="frozen-left-col col-item"><p-skeleton width="80%" height="1.2rem" /></td>
+              <td class="scroll-col col-sku"><p-skeleton width="75%" height="1.2rem" /></td>
+              <td class="scroll-col status-col col-status">
                 <p-skeleton width="5rem" height="1.5rem" borderRadius="1rem" styleClass="mx-auto" />
               </td>
-              <td class="frozen-right-col"><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
+              <td class="scroll-col col-start-of-day"><p-skeleton width="70%" height="1.2rem" /></td>
+              <td class="scroll-col col-diff"><p-skeleton width="60%" height="1.2rem" /></td>
+              <td class="scroll-col col-onhand-good"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="scroll-col col-good"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="scroll-col col-damaged"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="scroll-col col-semi-damaged"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="scroll-col col-reserved-good"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="scroll-col col-supplier-stocks"><p-skeleton width="2rem" height="1.2rem" /></td>
+              <td class="frozen-right-col col-actions"><p-skeleton width="1.5rem" height="1.5rem" styleClass="mx-auto" borderRadius="50%" /></td>
             </tr>
           }
         } @else {
           <tr>
-            <td colspan="10" style="text-align: center; padding: 2.5rem 1rem">
+            <td colspan="12" style="text-align: center; padding: 2.5rem 1rem">
               @if (isHistoricalView()) {
                 <div class="empty-snapshot-state">
                   <i class="pi pi-calendar-times" style="font-size: 1.75rem; color: var(--p-grey-400); margin-bottom: 0.5rem; display: block;"></i>
@@ -358,7 +438,7 @@
   <app-contact-supplier-modal
     [visible]="showSupplierModal"
     [item]="activeItem"
-    [readOnly]="!authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)"
+    [readOnly]="!canEditSupplierStocks()"
     (visibleChange)="showSupplierModal = $event"
     (stocksUpdated)="onSupplierStocksUpdated($event)"
   />

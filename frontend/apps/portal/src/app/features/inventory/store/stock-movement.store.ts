@@ -5,13 +5,26 @@ import { rxMethod } from '@ngrx/signals/rxjs-interop';
 import { tapResponse } from '@ngrx/operators';
 import { debounceTime, distinctUntilChanged, pipe, switchMap, tap } from 'rxjs';
 import { InventoryApiService } from '../services/inventory-api';
-import { Meta, StockMovement } from '@pentacore/models';
-import { StockMovementIndexRequestRaw } from '@pentacore/validators';
+import { InventoryReportsApiService } from '../services/inventory-reports-api';
+import {
+  Meta,
+  StockMovement,
+  StockMovementReportTotals,
+  StockMovementTypeBreakdownItem,
+  StockMovementCategoryBreakdownItem,
+} from '@pentacore/models';
+import { StockMovementIndexRequestRaw, StockMovementReportParamsRaw } from '@pentacore/validators';
 
 export interface StockMovementState {
   items: StockMovement[];
   meta: Meta | null;
   loading: boolean;
+  // Summary totals & breakdowns
+  summary: StockMovementReportTotals | null;
+  breakdown: StockMovementTypeBreakdownItem[];
+  categoryBreakdown: StockMovementCategoryBreakdownItem[];
+  loadingSummary: boolean;
+  summaryCollapsed: boolean;
   // filter params
   warehouseId: string | null;
   query: string;
@@ -28,6 +41,11 @@ const initialState: StockMovementState = {
   items: [],
   meta: null,
   loading: false,
+  summary: null,
+  breakdown: [],
+  categoryBreakdown: [],
+  loadingSummary: false,
+  summaryCollapsed: false,
   warehouseId: null,
   query: '',
   category: null,
@@ -61,13 +79,33 @@ export const StockMovementStore = signalStore(
       return params;
     }),
 
+    summaryParams: computed((): Partial<StockMovementReportParamsRaw> => {
+      const whId = store.warehouseId();
+      const params: Partial<StockMovementReportParamsRaw> = {
+        warehouseId: (whId && whId !== 'all' ? whId : 'all') as StockMovementReportParamsRaw['warehouseId'],
+        preset: store.fromDate() || store.toDate() ? 'custom' : 'today',
+        search: store.query() || undefined,
+        categoryId: store.category() ?? undefined,
+        subCategoryId: store.subCategory() ?? undefined,
+        page: 1,
+        limit: 50,
+      };
+      if (store.fromDate()) params.startDate = store.fromDate()!;
+      if (store.toDate()) params.endDate = store.toDate()!;
+      return params;
+    }),
+
     hasItems: computed(() => store.items().length > 0),
     totalRecords: computed(() => store.meta()?.total ?? 0),
     currentPage: computed(() => store.meta()?.currentPage ?? 1),
     lastPage: computed(() => store.meta()?.lastPage ?? 1),
   })),
 
-  withMethods((store, api = inject(InventoryApiService)) => ({
+  withMethods((
+    store,
+    api = inject(InventoryApiService),
+    reportsApi = inject(InventoryReportsApiService)
+  ) => ({
     setWarehouseId: (warehouseId: string | null) => patchState(store, { warehouseId, page: 1 }),
 
     setQuery: (query: string) => patchState(store, { query, page: 1 }),
@@ -86,6 +124,9 @@ export const StockMovementStore = signalStore(
     resetFilters: () => patchState(store, { ...initialState }),
 
     patch: (state: Partial<StockMovementState>) => patchState(store, state),
+
+    toggleSummaryCollapse: () =>
+      patchState(store, state => ({ summaryCollapsed: !state.summaryCollapsed })),
 
     load: rxMethod<StockMovementIndexRequestRaw>(
       pipe(
@@ -112,5 +153,38 @@ export const StockMovementStore = signalStore(
         )
       )
     ),
+
+    loadSummary: rxMethod<Partial<StockMovementReportParamsRaw>>(
+      pipe(
+        debounceTime(300),
+        distinctUntilChanged((a, b) => JSON.stringify(a) === JSON.stringify(b)),
+        tap(() => patchState(store, { loadingSummary: true })),
+        switchMap(params =>
+          reportsApi.getMovementSummary(params).pipe(
+            tapResponse({
+              next: response => {
+                patchState(store, {
+                  summary: response.totals,
+                  breakdown: response.breakdownByType || [],
+                  categoryBreakdown: response.categoryBreakdown || [],
+                  loadingSummary: false,
+                });
+              },
+              error: (err: HttpErrorResponse) => {
+                console.error('[StockMovementStore] Failed to load movement summary:', err);
+                patchState(store, {
+                  summary: null,
+                  breakdown: [],
+                  categoryBreakdown: [],
+                  loadingSummary: false,
+                });
+              },
+            })
+          )
+        )
+      )
+    ),
   }))
 );
+
+

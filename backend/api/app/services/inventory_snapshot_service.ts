@@ -10,6 +10,23 @@ import { type InventoryIndexRequest } from '@pentacore/validators/inventory/inve
 import { InventoryReportTime, InventoryStatus, ProductType } from '@pentacore/models'
 import emitter from '@adonisjs/core/services/emitter'
 
+export interface CategorySummaryItem {
+  categoryId: number | null
+  categoryName: string
+  skuCount: number
+  totalGood: number
+  totalDamaged: number
+  totalSemiDamaged: number
+  totalUnits: number
+  inStock: number
+  lowStock: number
+  critical: number
+  outOfStock: number
+  backorder: number
+  slowMoving: number
+  inactive: number
+}
+
 export default class InventorySnapshotService {
   private async upsertSnapshot(
     warehouseId: string,
@@ -258,7 +275,10 @@ export default class InventorySnapshotService {
     const movementSubquerySql = `
       SELECT sm.variation_id,
              MAX(sm.created_at) AS last_movement_at,
-             COUNT(*) AS movement_count_on_date
+             COUNT(*) AS movement_count_on_date,
+             COALESCE(SUM(CASE WHEN sm.supply = 'good' THEN sm.quantity ELSE 0 END), 0) AS net_change_good,
+             COALESCE(SUM(CASE WHEN sm.supply = 'damaged' THEN sm.quantity ELSE 0 END), 0) AS net_change_damaged,
+             COALESCE(SUM(CASE WHEN sm.supply = 'semi damaged' THEN sm.quantity ELSE 0 END), 0) AS net_change_semi_damaged
       FROM stock_movements sm
       WHERE sm.warehouse_id = ?
         AND sm.created_at >= ?
@@ -277,7 +297,19 @@ export default class InventorySnapshotService {
           'CASE WHEN day_m.last_movement_at IS NOT NULL THEN true ELSE false END AS has_movement_on_date'
         ),
         db.raw('day_m.last_movement_at AS last_movement_on_date_at'),
-        db.raw('COALESCE(day_m.movement_count_on_date, 0) AS movement_count_on_date')
+        db.raw('COALESCE(day_m.movement_count_on_date, 0) AS movement_count_on_date'),
+        db.raw('COALESCE(day_m.net_change_good, 0) AS net_change_on_date'),
+        db.raw(
+          '(inventory_snapshot_items.good - COALESCE(day_m.net_change_good, 0)) AS start_of_date_good'
+        ),
+        db.raw('COALESCE(day_m.net_change_damaged, 0) AS net_change_damaged_on_date'),
+        db.raw(
+          '(inventory_snapshot_items.damaged - COALESCE(day_m.net_change_damaged, 0)) AS start_of_date_damaged'
+        ),
+        db.raw('COALESCE(day_m.net_change_semi_damaged, 0) AS net_change_semi_damaged_on_date'),
+        db.raw(
+          '(inventory_snapshot_items.semi_damaged - COALESCE(day_m.net_change_semi_damaged, 0)) AS start_of_date_semi_damaged'
+        )
       )
 
     let summary = null
@@ -307,6 +339,13 @@ export default class InventorySnapshotService {
 
       if (request.type) {
         summaryQueryBuilder.where('products.type', request.type)
+      }
+
+      if (request.hasMovement) {
+        summaryQueryBuilder.joinRaw(
+          `JOIN (${movementSubquerySql}) AS day_m ON day_m.variation_id = inventory_snapshot_items.variation_id`,
+          [warehouseId, dayStart, dayEnd]
+        )
       }
 
       const avail =
@@ -399,6 +438,11 @@ export default class InventorySnapshotService {
       })
     }
 
+    if (request.hasMovement) {
+      logger.info('Filtering snapshot inventory by movement on date')
+      query.whereRaw('day_m.last_movement_at IS NOT NULL')
+    }
+
     query.orderByRaw(`
       CASE WHEN day_m.last_movement_at IS NOT NULL THEN 0 ELSE 1 END ASC,
       day_m.last_movement_at DESC NULLS LAST,
@@ -421,6 +465,18 @@ export default class InventorySnapshotService {
       item.$extras.hasMovementOnDate = Boolean(item.$extras.has_movement_on_date)
       item.$extras.lastMovementOnDateAt = item.$extras.last_movement_on_date_at ?? null
       item.$extras.movementCountOnDate = Number(item.$extras.movement_count_on_date ?? 0)
+      item.$extras.netChangeOnDate = Number(item.$extras.net_change_on_date ?? 0)
+      item.$extras.startOfDateGood = Number(item.$extras.start_of_date_good ?? item.good ?? 0)
+      item.$extras.netChangeDamagedOnDate = Number(item.$extras.net_change_damaged_on_date ?? 0)
+      item.$extras.startOfDateDamaged = Number(
+        item.$extras.start_of_date_damaged ?? item.damaged ?? 0
+      )
+      item.$extras.netChangeSemiDamagedOnDate = Number(
+        item.$extras.net_change_semi_damaged_on_date ?? 0
+      )
+      item.$extras.startOfDateSemiDamaged = Number(
+        item.$extras.start_of_date_semi_damaged ?? item.semiDamaged ?? 0
+      )
     }
 
     const serialized = items.toJSON()
@@ -438,6 +494,18 @@ export default class InventorySnapshotService {
         last_movement_on_date_at: item.$extras.last_movement_on_date_at,
         movementCountOnDate: item.$extras.movementCountOnDate,
         movement_count_on_date: item.$extras.movement_count_on_date,
+        netChangeOnDate: item.$extras.netChangeOnDate,
+        net_change_on_date: item.$extras.net_change_on_date,
+        startOfDateGood: item.$extras.startOfDateGood,
+        start_of_date_good: item.$extras.start_of_date_good,
+        netChangeDamagedOnDate: item.$extras.netChangeDamagedOnDate,
+        net_change_damaged_on_date: item.$extras.net_change_damaged_on_date,
+        startOfDateDamaged: item.$extras.startOfDateDamaged,
+        start_of_date_damaged: item.$extras.start_of_date_damaged,
+        netChangeSemiDamagedOnDate: item.$extras.netChangeSemiDamagedOnDate,
+        net_change_semi_damaged_on_date: item.$extras.net_change_semi_damaged_on_date,
+        startOfDateSemiDamaged: item.$extras.startOfDateSemiDamaged,
+        start_of_date_semi_damaged: item.$extras.start_of_date_semi_damaged,
       })),
     }
 
@@ -578,6 +646,95 @@ export default class InventorySnapshotService {
       aggregated = aggregated.filter((item) => item.variation?.product?.type === request.type)
     }
 
+    const dayStart = closingDate.startOf('day').toJSDate()
+    const dayEnd = closingDate.endOf('day').toJSDate()
+
+    const movementQuery = StockMovement.query()
+      .select('variation_id')
+      .max('created_at as last_movement_at')
+      .count('* as movement_count_on_date')
+      .select(
+        db.raw(
+          "COALESCE(SUM(CASE WHEN supply = 'good' THEN quantity ELSE 0 END), 0) as net_change_good"
+        ),
+        db.raw(
+          "COALESCE(SUM(CASE WHEN supply = 'damaged' THEN quantity ELSE 0 END), 0) as net_change_damaged"
+        ),
+        db.raw(
+          "COALESCE(SUM(CASE WHEN supply = 'semi damaged' THEN quantity ELSE 0 END), 0) as net_change_semi_damaged"
+        )
+      )
+      .where('created_at', '>=', dayStart)
+      .where('created_at', '<=', dayEnd)
+      .groupBy('variation_id')
+
+    if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+      movementQuery.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const movements = await movementQuery
+    const movementMap = new Map<
+      number,
+      {
+        lastMovementAt: Date | string
+        count: number
+        netChangeGood: number
+        netChangeDamaged: number
+        netChangeSemiDamaged: number
+      }
+    >()
+    for (const m of movements) {
+      movementMap.set(m.variationId, {
+        lastMovementAt: m.$extras.last_movement_at,
+        count: Number(m.$extras.movement_count_on_date || 0),
+        netChangeGood: Number(m.$extras.net_change_good || 0),
+        netChangeDamaged: Number(m.$extras.net_change_damaged || 0),
+        netChangeSemiDamaged: Number(m.$extras.net_change_semi_damaged || 0),
+      })
+    }
+
+    for (const item of aggregated) {
+      const movement = movementMap.get(item.variationId)
+      const netGood = movement?.netChangeGood ?? 0
+      const netDamaged = movement?.netChangeDamaged ?? 0
+      const netSemi = movement?.netChangeSemiDamaged ?? 0
+
+      item.$extras.netChangeOnDate = netGood
+      item.$extras.net_change_on_date = netGood
+      item.$extras.startOfDateGood = item.good - netGood
+      item.$extras.start_of_date_good = item.good - netGood
+
+      item.$extras.netChangeDamagedOnDate = netDamaged
+      item.$extras.net_change_damaged_on_date = netDamaged
+      item.$extras.startOfDateDamaged = item.damaged - netDamaged
+      item.$extras.start_of_date_damaged = item.damaged - netDamaged
+
+      item.$extras.netChangeSemiDamagedOnDate = netSemi
+      item.$extras.net_change_semi_damaged_on_date = netSemi
+      item.$extras.startOfDateSemiDamaged = item.semiDamaged - netSemi
+      item.$extras.start_of_date_semi_damaged = item.semiDamaged - netSemi
+
+      if (movement) {
+        item.$extras.hasMovementOnDate = true
+        item.$extras.has_movement_on_date = true
+        item.$extras.lastMovementOnDateAt = movement.lastMovementAt
+        item.$extras.last_movement_on_date_at = movement.lastMovementAt
+        item.$extras.movementCountOnDate = movement.count
+        item.$extras.movement_count_on_date = movement.count
+      } else {
+        item.$extras.hasMovementOnDate = false
+        item.$extras.has_movement_on_date = false
+        item.$extras.lastMovementOnDateAt = null
+        item.$extras.last_movement_on_date_at = null
+        item.$extras.movementCountOnDate = 0
+        item.$extras.movement_count_on_date = 0
+      }
+    }
+
+    if (request.hasMovement) {
+      aggregated = aggregated.filter((item) => Boolean(item.$extras.hasMovementOnDate))
+    }
+
     const summary = {
       inStock: 0,
       inactive: 0,
@@ -622,49 +779,6 @@ export default class InventorySnapshotService {
         const itemStatus = this.computeSnapshotItemStatus(item)
         return request.status!.includes(itemStatus)
       })
-    }
-
-    const dayStart = closingDate.startOf('day').toJSDate()
-    const dayEnd = closingDate.endOf('day').toJSDate()
-
-    const movementQuery = StockMovement.query()
-      .select('variation_id')
-      .max('created_at as last_movement_at')
-      .count('* as movement_count_on_date')
-      .where('created_at', '>=', dayStart)
-      .where('created_at', '<=', dayEnd)
-      .groupBy('variation_id')
-
-    if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
-      movementQuery.whereIn('warehouse_id', allowedWarehouseIds)
-    }
-
-    const movements = await movementQuery
-    const movementMap = new Map<number, { lastMovementAt: Date | string; count: number }>()
-    for (const m of movements) {
-      movementMap.set(m.variationId, {
-        lastMovementAt: m.$extras.last_movement_at,
-        count: Number(m.$extras.movement_count_on_date || 0),
-      })
-    }
-
-    for (const item of aggregated) {
-      const movement = movementMap.get(item.variationId)
-      if (movement) {
-        item.$extras.hasMovementOnDate = true
-        item.$extras.has_movement_on_date = true
-        item.$extras.lastMovementOnDateAt = movement.lastMovementAt
-        item.$extras.last_movement_on_date_at = movement.lastMovementAt
-        item.$extras.movementCountOnDate = movement.count
-        item.$extras.movement_count_on_date = movement.count
-      } else {
-        item.$extras.hasMovementOnDate = false
-        item.$extras.has_movement_on_date = false
-        item.$extras.lastMovementOnDateAt = null
-        item.$extras.last_movement_on_date_at = null
-        item.$extras.movementCountOnDate = 0
-        item.$extras.movement_count_on_date = 0
-      }
     }
 
     aggregated.sort((a, b) => {
@@ -715,6 +829,18 @@ export default class InventorySnapshotService {
         last_movement_on_date_at: item.$extras.last_movement_on_date_at,
         movementCountOnDate: item.$extras.movementCountOnDate,
         movement_count_on_date: item.$extras.movement_count_on_date,
+        netChangeOnDate: item.$extras.netChangeOnDate,
+        net_change_on_date: item.$extras.net_change_on_date,
+        startOfDateGood: item.$extras.startOfDateGood,
+        start_of_date_good: item.$extras.start_of_date_good,
+        netChangeDamagedOnDate: item.$extras.netChangeDamagedOnDate,
+        net_change_damaged_on_date: item.$extras.net_change_damaged_on_date,
+        startOfDateDamaged: item.$extras.startOfDateDamaged,
+        start_of_date_damaged: item.$extras.start_of_date_damaged,
+        netChangeSemiDamagedOnDate: item.$extras.netChangeSemiDamagedOnDate,
+        net_change_semi_damaged_on_date: item.$extras.net_change_semi_damaged_on_date,
+        startOfDateSemiDamaged: item.$extras.startOfDateSemiDamaged,
+        start_of_date_semi_damaged: item.$extras.start_of_date_semi_damaged,
       })),
       meta: {
         total,
@@ -830,5 +956,373 @@ export default class InventorySnapshotService {
         query.where('inventory_snapshot_items.is_active', false)
         break
     }
+  }
+
+  async getAvailableSnapshotDates(
+    warehouseId: string | null = null,
+    allowedWarehouseIds: string[] | null = null
+  ): Promise<{ dates: string[]; minDate: string | null; maxDate: string | null }> {
+    const query = db
+      .from('inventory_snapshots')
+      .where('time', InventoryReportTime.CLOSING)
+      .select(db.raw("to_char(snapshot_date, 'YYYY-MM-DD') as snapshot_date"))
+      .distinct()
+      .orderBy('snapshot_date', 'asc')
+
+    if (warehouseId && warehouseId !== 'all') {
+      query.where('warehouse_id', warehouseId)
+    } else if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+      query.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const rows = await query
+    const dates: string[] = rows.map((r: any) => String(r.snapshot_date)).filter(Boolean)
+
+    return {
+      dates,
+      minDate: dates.length > 0 ? dates[0] : null,
+      maxDate: dates.length > 0 ? dates[dates.length - 1] : null,
+    }
+  }
+
+  async getCategorySummaryForSnapshot(
+    warehouseId: string,
+    request: InventoryIndexRequest
+  ): Promise<CategorySummaryItem[]> {
+    if (!request.date) {
+      throw Error('Date is required to fetch stock at a specific date')
+    }
+
+    const closingDate = DateTime.fromJSDate(request.date).setZone('Asia/Manila').startOf('day')
+    const dateString = closingDate.toSQLDate()
+
+    if (!dateString) {
+      throw Error('Invalid date')
+    }
+
+    const snapshot = await InventorySnapshot.query()
+      .where('warehouse_id', warehouseId)
+      .where('snapshot_date', dateString)
+      .where('time', request.time ?? InventoryReportTime.CLOSING)
+      .orderBy('time', 'desc')
+      .first()
+
+    if (!snapshot) {
+      return []
+    }
+
+    const dayStart = closingDate.startOf('day').toJSDate()
+    const dayEnd = closingDate.endOf('day').toJSDate()
+
+    const items = await InventorySnapshotItem.query()
+      .where('snapshot_id', snapshot.id)
+      .preload('variation', (variationQuery) => {
+        variationQuery
+          .select('id', 'name', 'sku', 'productId', 'buyingPrice')
+          .preload('product', (productQuery) => {
+            productQuery
+              .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+              .preload('category')
+          })
+      })
+
+    let filteredItems = items
+
+    if (request.query) {
+      const q = request.query.toLowerCase()
+      filteredItems = filteredItems.filter((item) => {
+        const variationName = item.variation?.name?.toLowerCase() ?? ''
+        const sku = item.variation?.sku?.toLowerCase() ?? ''
+        const productName = item.variation?.product?.name?.toLowerCase() ?? ''
+        return variationName.includes(q) || sku.includes(q) || productName.includes(q)
+      })
+    }
+
+    if (request.category) {
+      filteredItems = filteredItems.filter(
+        (item) => item.variation?.product?.categoryId === request.category
+      )
+    }
+
+    if (request.subCategory) {
+      filteredItems = filteredItems.filter(
+        (item) => item.variation?.product?.subCategoryId === request.subCategory
+      )
+    }
+
+    if (request.type) {
+      filteredItems = filteredItems.filter((item) => item.variation?.product?.type === request.type)
+    }
+
+    if (request.hasMovement) {
+      const movementQuery = StockMovement.query()
+        .select('variation_id')
+        .where('warehouse_id', warehouseId)
+        .where('created_at', '>=', dayStart)
+        .where('created_at', '<=', dayEnd)
+        .groupBy('variation_id')
+
+      const movementsOnDate = await movementQuery
+      const movedVariationIds = new Set(movementsOnDate.map((m) => m.variationId))
+      filteredItems = filteredItems.filter((item) => movedVariationIds.has(item.variationId))
+    }
+
+    const summaryMap = new Map<string, CategorySummaryItem>()
+
+    for (const item of filteredItems) {
+      const product = item.variation?.product
+      const category = product?.category
+      const catId = category?.id ?? product?.categoryId ?? null
+      const catKey = catId !== null ? String(catId) : '__uncategorized__'
+      const catName = category?.name ?? 'Uncategorized'
+
+      if (!summaryMap.has(catKey)) {
+        summaryMap.set(catKey, {
+          categoryId: catId,
+          categoryName: catName,
+          skuCount: 0,
+          totalGood: 0,
+          totalDamaged: 0,
+          totalSemiDamaged: 0,
+          totalUnits: 0,
+          inStock: 0,
+          lowStock: 0,
+          critical: 0,
+          outOfStock: 0,
+          backorder: 0,
+          slowMoving: 0,
+          inactive: 0,
+        })
+      }
+
+      const entry = summaryMap.get(catKey)!
+      entry.skuCount += 1
+      entry.totalGood += item.good
+      entry.totalDamaged += item.damaged
+      entry.totalSemiDamaged += item.semiDamaged
+      entry.totalUnits += item.good + item.damaged + item.semiDamaged
+
+      const status = this.computeSnapshotItemStatus(item)
+      switch (status) {
+        case InventoryStatus.IN_STOCK:
+          entry.inStock += 1
+          break
+        case InventoryStatus.LOW_STOCK:
+          entry.lowStock += 1
+          break
+        case InventoryStatus.CRITICAL:
+          entry.critical += 1
+          break
+        case InventoryStatus.OUT_OF_STOCK:
+          entry.outOfStock += 1
+          break
+        case InventoryStatus.BACKORDER:
+          entry.backorder += 1
+          break
+        case InventoryStatus.SLOW_MOVING:
+          entry.slowMoving += 1
+          break
+        case InventoryStatus.UNAVAILABLE:
+          entry.inactive += 1
+          break
+      }
+    }
+
+    return Array.from(summaryMap.values()).sort((a, b) => {
+      if (a.categoryId === null) return 1
+      if (b.categoryId === null) return -1
+      return a.categoryName.localeCompare(b.categoryName)
+    })
+  }
+
+  async getCategorySummaryGlobal(
+    request: InventoryIndexRequest,
+    allowedWarehouseIds: string[] | null
+  ): Promise<CategorySummaryItem[]> {
+    if (!request.date) {
+      throw Error('Date is required to fetch stock at a specific date')
+    }
+
+    const closingDate = DateTime.fromJSDate(request.date).setZone('Asia/Manila').startOf('day')
+    const dateString = closingDate.toSQLDate()
+
+    if (!dateString) {
+      throw Error('Invalid date')
+    }
+
+    const snapshotQuery = InventorySnapshot.query()
+      .where('snapshot_date', dateString)
+      .where('time', request.time ?? InventoryReportTime.CLOSING)
+
+    if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+      snapshotQuery.whereIn('warehouse_id', allowedWarehouseIds)
+    }
+
+    const snapshots = await snapshotQuery
+    if (snapshots.length === 0) {
+      return []
+    }
+
+    const snapshotIds = snapshots.map((s) => s.id)
+
+    const itemsQuery = InventorySnapshotItem.query()
+      .whereIn('snapshot_id', snapshotIds)
+      .preload('variation', (variationQuery) => {
+        variationQuery
+          .select('id', 'name', 'sku', 'productId', 'buyingPrice')
+          .preload('product', (productQuery) => {
+            productQuery
+              .select('id', 'name', 'type', 'categoryId', 'subCategoryId')
+              .preload('category')
+          })
+      })
+
+    const snapshotItems = await itemsQuery
+
+    const aggregatedMap = new Map<number, InventorySnapshotItem>()
+
+    for (const item of snapshotItems) {
+      const existing = aggregatedMap.get(item.variationId)
+      if (!existing) {
+        const seed = new InventorySnapshotItem()
+        seed.id = item.id
+        seed.snapshotId = item.snapshotId
+        seed.variationId = item.variationId
+        seed.isActive = item.isActive
+        seed.variation = item.variation
+
+        seed.criticalLevel = 0
+        seed.lowStockLevel = 0
+        seed.reserved = 0
+        seed.good = 0
+        seed.semiDamaged = 0
+        seed.damaged = 0
+
+        aggregatedMap.set(item.variationId, seed)
+      }
+
+      const current = aggregatedMap.get(item.variationId)!
+      current.isActive = current.isActive || item.isActive
+      current.criticalLevel += item.criticalLevel || 0
+      current.lowStockLevel += item.lowStockLevel || 0
+      current.reserved += item.reserved || 0
+      current.good += item.good || 0
+      current.semiDamaged += item.semiDamaged || 0
+      current.damaged += item.damaged || 0
+    }
+
+    let aggregated = Array.from(aggregatedMap.values())
+
+    if (request.query) {
+      const q = request.query.toLowerCase()
+      aggregated = aggregated.filter((item) => {
+        const variationName = item.variation?.name?.toLowerCase() ?? ''
+        const sku = item.variation?.sku?.toLowerCase() ?? ''
+        const productName = item.variation?.product?.name?.toLowerCase() ?? ''
+        return variationName.includes(q) || sku.includes(q) || productName.includes(q)
+      })
+    }
+
+    if (request.category) {
+      aggregated = aggregated.filter(
+        (item) => item.variation?.product?.categoryId === request.category
+      )
+    }
+
+    if (request.subCategory) {
+      aggregated = aggregated.filter(
+        (item) => item.variation?.product?.subCategoryId === request.subCategory
+      )
+    }
+
+    if (request.type) {
+      aggregated = aggregated.filter((item) => item.variation?.product?.type === request.type)
+    }
+
+    if (request.hasMovement) {
+      const dayStart = closingDate.startOf('day').toJSDate()
+      const dayEnd = closingDate.endOf('day').toJSDate()
+
+      const movementQuery = StockMovement.query()
+        .select('variation_id')
+        .where('created_at', '>=', dayStart)
+        .where('created_at', '<=', dayEnd)
+        .groupBy('variation_id')
+
+      if (allowedWarehouseIds && allowedWarehouseIds.length > 0) {
+        movementQuery.whereIn('warehouse_id', allowedWarehouseIds)
+      }
+
+      const movementsOnDate = await movementQuery
+      const movedVariationIds = new Set(movementsOnDate.map((m) => m.variationId))
+      aggregated = aggregated.filter((item) => movedVariationIds.has(item.variationId))
+    }
+
+    const summaryMap = new Map<string, CategorySummaryItem>()
+
+    for (const item of aggregated) {
+      const product = item.variation?.product
+      const category = product?.category
+      const catId = category?.id ?? product?.categoryId ?? null
+      const catKey = catId !== null ? String(catId) : '__uncategorized__'
+      const catName = category?.name ?? 'Uncategorized'
+
+      if (!summaryMap.has(catKey)) {
+        summaryMap.set(catKey, {
+          categoryId: catId,
+          categoryName: catName,
+          skuCount: 0,
+          totalGood: 0,
+          totalDamaged: 0,
+          totalSemiDamaged: 0,
+          totalUnits: 0,
+          inStock: 0,
+          lowStock: 0,
+          critical: 0,
+          outOfStock: 0,
+          backorder: 0,
+          slowMoving: 0,
+          inactive: 0,
+        })
+      }
+
+      const entry = summaryMap.get(catKey)!
+      entry.skuCount += 1
+      entry.totalGood += item.good
+      entry.totalDamaged += item.damaged
+      entry.totalSemiDamaged += item.semiDamaged
+      entry.totalUnits += item.good + item.damaged + item.semiDamaged
+
+      const status = this.computeSnapshotItemStatus(item)
+      switch (status) {
+        case InventoryStatus.IN_STOCK:
+          entry.inStock += 1
+          break
+        case InventoryStatus.LOW_STOCK:
+          entry.lowStock += 1
+          break
+        case InventoryStatus.CRITICAL:
+          entry.critical += 1
+          break
+        case InventoryStatus.OUT_OF_STOCK:
+          entry.outOfStock += 1
+          break
+        case InventoryStatus.BACKORDER:
+          entry.backorder += 1
+          break
+        case InventoryStatus.SLOW_MOVING:
+          entry.slowMoving += 1
+          break
+        case InventoryStatus.UNAVAILABLE:
+          entry.inactive += 1
+          break
+      }
+    }
+
+    return Array.from(summaryMap.values()).sort((a, b) => {
+      if (a.categoryId === null) return 1
+      if (b.categoryId === null) return -1
+      return a.categoryName.localeCompare(b.categoryName)
+    })
   }
 }

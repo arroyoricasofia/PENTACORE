@@ -28,4 +28,16 @@ export interface Inventory {
     hasMovementOnDate?: boolean
     lastMovementOnDateAt?: string | null
     movementCountOnDate?: number
+    startOfDayGood?: number
+    netChangeToday?: number
+    startOfDateGood?: number
+    netChangeOnDate?: number
+    startOfDayDamaged?: number
+    netChangeDamagedToday?: number
+    startOfDateDamaged?: number
+    netChangeDamagedOnDate?: number
+    startOfDaySemiDamaged?: number
+    netChangeSemiDamagedToday?: number
+    startOfDateSemiDamaged?: number
+    netChangeSemiDamagedOnDate?: number
 }

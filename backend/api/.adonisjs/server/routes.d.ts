@@ -183,6 +183,10 @@ export type ScannedRoutes = {
     'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory.snapshot_dates': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.snapshot_dates': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
+    'inventory.category_summary': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.category_summary': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -454,6 +458,10 @@ export type ScannedRoutes = {
     'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory.snapshot_dates': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.snapshot_dates': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
+    'inventory.category_summary': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.category_summary': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }
@@ -598,6 +606,10 @@ export type ScannedRoutes = {
     'inventory_movement_reports.ledger': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.pdf': { paramsTuple?: []; params?: {} }
     'inventory_movement_reports.export': { paramsTuple?: []; params?: {} }
+    'inventory.snapshot_dates': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.snapshot_dates': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
+    'inventory.category_summary': { paramsTuple?: []; params?: {} }
+    'warehouse.inventory.category_summary': { paramsTuple: [ParamValue]; params: {'warehouse_id': ParamValue} }
     'inventories.index': { paramsTuple?: []; params?: {} }
     'inventories.get_stock_movements': { paramsTuple?: []; params?: {} }
     'supplier_stocks.index': { paramsTuple?: []; params?: {} }

@@ -92,6 +92,9 @@
     <p-message severity="error" [text]="store.error()!" styleClass="w-full mb-4" />
   }
 
+  <!-- Stock Movements Summary Header -->
+  <app-inventory-movements-header (categorySelect)="onCategorySelect($event)" />
+
   <!-- Stock movements table -->
   <div class="movementTableContainer">
     <p-table

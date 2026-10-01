@@ -20,7 +20,8 @@ export default class InventoriesController {
     await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
     const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
     const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
-    const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
+    const qs = request.qs()
+    const validateRequest = InventoryIndexRequestSchema.safeParse(qs)
 
     if (!validateWarehouseScope.success) {
       logger.warn('Invalid warehouse scope provided', validateWarehouseScope.error)
@@ -31,6 +32,13 @@ export default class InventoriesController {
       logger.warn('Invalid inventory index request parameters', validateRequest.error.message)
       return response.badRequest(validateRequest.error.message)
     }
+
+    logger.info('Parsed inventory index request parameters', {
+      hasMovement: validateRequest.data.hasMovement,
+      rawHasMovement: qs['has_movement'],
+      page: validateRequest.data.page,
+      pageSize: validateRequest.data.pageSize,
+    })
 
     const user = auth.user!
     await user.load('warehouses')
@@ -157,5 +165,62 @@ export default class InventoriesController {
       validateId.data
     )
     return response.ok({ data: variation })
+  }
+
+  async snapshotDates({ logger, request, params, response, auth, bouncer }: HttpContext) {
+    logger.trace('Retrieving available inventory snapshot dates', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+
+    const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
+    const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
+
+    if (!validateWarehouseScope.success) {
+      logger.warn(
+        'Invalid warehouse scope provided for snapshot dates',
+        validateWarehouseScope.error
+      )
+      return response.badRequest(validateWarehouseScope.error)
+    }
+
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const result = await this.inventories.getSnapshotDates(
+      validateWarehouseScope.data ?? null,
+      user
+    )
+    return response.ok({ data: result })
+  }
+
+  async categorySummary({ logger, request, params, response, auth, bouncer }: HttpContext) {
+    logger.trace('Retrieving inventory category summary', request.qs())
+    await bouncer.with(UnifiedPolicy).authorize('action', PermissionAction.INVENTORY_READ)
+
+    const requestedWarehouseScope = params.warehouse_id ?? request.input('warehouse_id')
+    const validateWarehouseScope = InventoryWarehouseScopeSchema.safeParse(requestedWarehouseScope)
+    const validateRequest = InventoryIndexRequestSchema.safeParse(request.qs())
+
+    if (!validateWarehouseScope.success) {
+      logger.warn(
+        'Invalid warehouse scope provided for category summary',
+        validateWarehouseScope.error
+      )
+      return response.badRequest(validateWarehouseScope.error)
+    }
+
+    if (!validateRequest.success) {
+      logger.warn('Invalid inventory index request parameters', validateRequest.error.message)
+      return response.badRequest(validateRequest.error.message)
+    }
+
+    const user = auth.user!
+    await user.load('warehouses')
+
+    const result = await this.inventories.getCategorySummary(
+      validateWarehouseScope.data ?? null,
+      validateRequest.data,
+      user
+    )
+    return response.ok({ data: result })
   }
 }

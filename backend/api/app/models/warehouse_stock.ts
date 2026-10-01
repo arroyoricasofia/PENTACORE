@@ -138,6 +138,41 @@ export default class WarehouseStock extends BaseModel {
     return Number(this.$extras.movementCountToday ?? this.$extras.movement_count_today ?? 0)
   }
 
+  @computed()
+  get netChangeToday(): number {
+    return Number(this.$extras.netChangeToday ?? this.$extras.net_change_today ?? 0)
+  }
+
+  @computed()
+  get startOfDayGood(): number {
+    const val = this.$extras.startOfDayGood ?? this.$extras.start_of_day_good
+    return val !== undefined && val !== null ? Number(val) : this.good
+  }
+
+  @computed()
+  get netChangeDamagedToday(): number {
+    return Number(this.$extras.netChangeDamagedToday ?? this.$extras.net_change_damaged_today ?? 0)
+  }
+
+  @computed()
+  get startOfDayDamaged(): number {
+    const val = this.$extras.startOfDayDamaged ?? this.$extras.start_of_day_damaged
+    return val !== undefined && val !== null ? Number(val) : this.damaged
+  }
+
+  @computed()
+  get netChangeSemiDamagedToday(): number {
+    return Number(
+      this.$extras.netChangeSemiDamagedToday ?? this.$extras.net_change_semi_damaged_today ?? 0
+    )
+  }
+
+  @computed()
+  get startOfDaySemiDamaged(): number {
+    const val = this.$extras.startOfDaySemiDamaged ?? this.$extras.start_of_day_semi_damaged
+    return val !== undefined && val !== null ? Number(val) : this.semiDamaged
+  }
+
   @hasMany(() => PhysicalCountReportItem)
   declare PhysicalCountReportItems: HasMany<typeof PhysicalCountReportItem>
 

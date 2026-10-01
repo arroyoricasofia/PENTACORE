@@ -359,6 +359,24 @@ router
     ])
 
     // Inventory
+    router
+      .get('inventory/snapshot-dates', [controllers.Inventories, 'snapshotDates'])
+      .as('inventory.snapshot_dates')
+    router
+      .get('warehouse/:warehouse_id/inventory/snapshot-dates', [
+        controllers.Inventories,
+        'snapshotDates',
+      ])
+      .as('warehouse.inventory.snapshot_dates')
+    router
+      .get('inventory/category-summary', [controllers.Inventories, 'categorySummary'])
+      .as('inventory.category_summary')
+    router
+      .get('warehouse/:warehouse_id/inventory/category-summary', [
+        controllers.Inventories,
+        'categorySummary',
+      ])
+      .as('warehouse.inventory.category_summary')
     router.get('inventory', [controllers.Inventories, 'index'])
     router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
     router.get('inventory/supplier-stocks', [controllers.SupplierStocks, 'index'])

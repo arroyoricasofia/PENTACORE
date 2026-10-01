@@ -38,10 +38,24 @@ describe('InventoryPage', () => {
       subCategory: signal<number | null>(null),
       status: signal([]),
       date: signal<Date | null>(null),
+      hasMovement: signal(false),
+      availableSnapshotDates: signal<string[]>([]),
+      loadingSnapshotDates: signal<boolean>(false),
+      availableSnapshotDatesSet: signal<Set<string>>(new Set()),
+      disabledSnapshotDates: signal<Date[]>([]),
+      hasSnapshotDates: signal<boolean>(false),
+      earliestSnapshotDate: signal<Date | null>(null),
+      latestSnapshotDate: signal<Date | null>(null),
+      categorySummary: signal([]),
+      loadingCategorySummary: signal(false),
+      categorySummaryCollapsed: signal(false),
+      toggleCategorySummaryCollapse: vi.fn(),
       error: signal<string | null>(null),
       loadParams: { warehouseId: '', params: { page: 1, page_size: 10 } },
       patch: vi.fn(),
       load: vi.fn(),
+      loadSnapshotDates: vi.fn(),
+      loadCategorySummary: vi.fn(),
     };
 
     const mockInventoryReportsApi = {
@@ -116,6 +130,102 @@ describe('InventoryPage', () => {
     await new Promise(resolve => setTimeout(resolve, 0));
 
     expect(addSpy).toHaveBeenCalled();
+  });
+
+  it('should compute start of day stock correctly in live and historical views', () => {
+    const itemWithStart = {
+      isActive: true,
+      good: 100,
+      semiDamaged: 0,
+      damaged: 0,
+      reserved: 0,
+      criticalLevel: 5,
+      lowStockLevel: 10,
+      startOfDayGood: 75,
+      netChangeToday: 25,
+      startOfDateGood: 60,
+      netChangeOnDate: 40,
+    };
+    // Live view (default when store.date is null)
+    expect(component.getStartOfDayStock(itemWithStart)).toBe(75);
+    expect(component.getNetChangeToday(itemWithStart)).toBe(25);
+
+    // Fallback when startOfDayGood is not present
+    const itemWithoutStart = {
+      isActive: true,
+      good: 50,
+      semiDamaged: 0,
+      damaged: 0,
+      reserved: 0,
+      criticalLevel: 5,
+      lowStockLevel: 10,
+    };
+    expect(component.getStartOfDayStock(itemWithoutStart)).toBe(50);
+    expect(component.getNetChangeToday(itemWithoutStart)).toBe(0);
+  });
+
+  it('should format net changes and return appropriate CSS classes', () => {
+    expect(component.formatNetChange(15)).toBe('+15');
+    expect(component.formatNetChange(-10)).toBe('-10');
+    expect(component.formatNetChange(0)).toBe('0');
+
+    expect(component.getNetChangeClass(15)).toBe('diff-positive');
+    expect(component.getNetChangeClass(-10)).toBe('diff-negative');
+    expect(component.getNetChangeClass(0)).toBe('diff-zero');
+  });
+
+  it('should handle multi-supply movements and generate descriptive tooltips', () => {
+    const itemMultiSupply = {
+      isActive: true,
+      good: 125,
+      semiDamaged: 2,
+      damaged: 5,
+      reserved: 0,
+      criticalLevel: 5,
+      lowStockLevel: 10,
+      startOfDayGood: 100,
+      netChangeToday: 25,
+      startOfDayDamaged: 3,
+      netChangeDamagedToday: 2,
+      startOfDaySemiDamaged: 1,
+      netChangeSemiDamagedToday: 1,
+      movementCountToday: 4,
+      lastMovementAt: '2026-09-30T10:00:00Z',
+    };
+
+    expect(component.getNetChangeDamaged(itemMultiSupply)).toBe(2);
+    expect(component.getStartOfDayDamaged(itemMultiSupply)).toBe(3);
+    expect(component.getDamagedTooltip(itemMultiSupply)).toContain('Damaged: 5 currently (Started at 3 • +2 today)');
+
+    expect(component.getNetChangeSemiDamaged(itemMultiSupply)).toBe(1);
+    expect(component.getStartOfDaySemiDamaged(itemMultiSupply)).toBe(1);
+    expect(component.getSemiDamagedTooltip(itemMultiSupply)).toContain('Semi-Damaged: 2 currently (Started at 1 • +1 today)');
+
+    const tooltip = component.getMovementTooltip(itemMultiSupply);
+    expect(tooltip).toContain('Good: +25');
+    expect(tooltip).toContain('Damaged: +2');
+    expect(tooltip).toContain('Semi-Damaged: +1');
+  });
+
+  it('should check if user can edit supplier stocks based on permissions', () => {
+    const authService = component['authService'];
+    vi.spyOn(authService, 'hasPermission').mockReturnValue(true);
+    expect(component.canEditSupplierStocks()).toBe(true);
+
+    vi.spyOn(authService, 'hasPermission').mockReturnValue(false);
+    expect(component.canEditSupplierStocks()).toBe(false);
+  });
+
+  it('should toggle movement filter and update labels dynamically', () => {
+    const applyFiltersSpy = vi.spyOn(component, 'applyFilters');
+
+    expect(component.hasMovementFilter()).toBe(false);
+    expect(component.movementFilterButtonLabel()).toBe('Moved Today');
+    expect(component.movementFilterTooltip()).toContain('today');
+
+    component.toggleMovementOnly();
+    expect(component.hasMovementFilter()).toBe(true);
+    expect(applyFiltersSpy).toHaveBeenCalledWith({ has_movement: 'true', page: 1 });
   });
 });
 

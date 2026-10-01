@@ -19,6 +19,8 @@ import { ToastModule } from 'primeng/toast';
 import { TooltipModule } from 'primeng/tooltip';
 import { MessageService } from 'primeng/api';
 import { DatePickerModule } from 'primeng/datepicker';
+import { BadgeModule } from 'primeng/badge';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, finalize } from 'rxjs/operators';
 import { InventoryStore } from '../../store/inventory.store';
@@ -28,6 +30,7 @@ import { ContactSupplierModal } from '../contact-supplier-modal/contact-supplier
 import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
 import { InventoryReportsApiService } from '../../services/inventory-reports-api';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import { InventoryCategorySummary } from '../inventory-category-summary/inventory-category-summary';
 
 interface InventoryRow {
   id?: number;
@@ -55,6 +58,30 @@ interface InventoryRow {
   last_movement_on_date_at?: string | null;
   movementCountOnDate?: number;
   movement_count_on_date?: number;
+  startOfDayGood?: number;
+  start_of_day_good?: number;
+  netChangeToday?: number;
+  net_change_today?: number;
+  startOfDateGood?: number;
+  start_of_date_good?: number;
+  netChangeOnDate?: number;
+  net_change_on_date?: number;
+  startOfDayDamaged?: number;
+  start_of_day_damaged?: number;
+  netChangeDamagedToday?: number;
+  net_change_damaged_today?: number;
+  startOfDateDamaged?: number;
+  start_of_date_damaged?: number;
+  netChangeDamagedOnDate?: number;
+  net_change_damaged_on_date?: number;
+  startOfDaySemiDamaged?: number;
+  start_of_day_semi_damaged?: number;
+  netChangeSemiDamagedToday?: number;
+  net_change_semi_damaged_today?: number;
+  startOfDateSemiDamaged?: number;
+  start_of_date_semi_damaged?: number;
+  netChangeSemiDamagedOnDate?: number;
+  net_change_semi_damaged_on_date?: number;
   variation?: {
     id?: number;
     name?: string | null;
@@ -84,8 +111,11 @@ interface InventoryRow {
     TooltipModule,
     DatePickerModule,
     NgStyle,
+    BadgeModule,
+    ProgressSpinnerModule,
     ContactSupplierModal,
     CreateReportModal,
+    InventoryCategorySummary,
   ],
   providers: [MessageService],
   templateUrl: './inventory-page.html',
@@ -117,6 +147,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   sub_category_id = input<string | null>(null);
   movement_type = input<ProductType | null>(null);
   date = input<string | null>(null);
+  has_movement = input<string | boolean | null>(null);
   page = input<number>(1);
   page_size = input<number>(10);
 
@@ -131,12 +162,48 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     return Boolean(this.store.date());
   });
 
+  selectedHasMovement = signal<boolean>(false);
+
+  hasMovementFilter = computed(() => {
+    return this.selectedHasMovement();
+  });
+
+  movementFilterButtonLabel = computed(() => {
+    return this.isHistoricalView() ? 'Moved on Date' : 'Moved Today';
+  });
+
+  movementFilterTooltip = computed(() => {
+    return this.isHistoricalView()
+      ? 'Show only items with stock movements on this date'
+      : 'Show only items with stock movements recorded today';
+  });
+
   formattedSelectedDate = computed(() => {
     const d = this.store.date();
     return d
       ? d.toLocaleDateString('en-PH', { year: 'numeric', month: 'long', day: 'numeric' })
       : '';
   });
+
+  minDate = computed(() => this.store.earliestSnapshotDate());
+  disabledDates = computed(() => this.store.disabledSnapshotDates());
+  isDatepickerDisabled = computed(() => {
+    if (this.store.loadingSnapshotDates()) return false;
+    return !this.store.hasSnapshotDates();
+  });
+  datepickerPlaceholder = computed(() => {
+    if (this.store.loadingSnapshotDates()) return 'Loading dates...';
+    if (!this.store.hasSnapshotDates()) return 'No historical records';
+    return 'Select Date';
+  });
+
+  isDateAvailable(cellDate: { year: number; month: number; day: number } | null | undefined): boolean {
+    if (!cellDate) return false;
+    const month = String(cellDate.month + 1).padStart(2, '0');
+    const day = String(cellDate.day).padStart(2, '0');
+    const iso = `${cellDate.year}-${month}-${day}`;
+    return this.store.availableSnapshotDatesSet().has(iso);
+  }
 
   readonly ProductType = ProductType;
 
@@ -158,17 +225,135 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     return Boolean(item.hasMovementToday ?? raw['has_movement_today']);
   }
 
+  getStartOfDayStock(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.startOfDateGood ?? (raw['start_of_date_good'] as number | undefined);
+      return Number(val ?? item.good ?? (raw['good'] as number | undefined) ?? 0);
+    }
+    const val = item.startOfDayGood ?? (raw['start_of_day_good'] as number | undefined);
+    return Number(val ?? item.good ?? (raw['good'] as number | undefined) ?? 0);
+  }
+
+  getNetChangeToday(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.netChangeOnDate ?? (raw['net_change_on_date'] as number | undefined);
+      return Number(val ?? 0);
+    }
+    const val = item.netChangeToday ?? (raw['net_change_today'] as number | undefined);
+    return Number(val ?? 0);
+  }
+
+  getNetChangeDamaged(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.netChangeDamagedOnDate ?? (raw['net_change_damaged_on_date'] as number | undefined);
+      return Number(val ?? 0);
+    }
+    const val = item.netChangeDamagedToday ?? (raw['net_change_damaged_today'] as number | undefined);
+    return Number(val ?? 0);
+  }
+
+  getStartOfDayDamaged(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.startOfDateDamaged ?? (raw['start_of_date_damaged'] as number | undefined);
+      return Number(val ?? item.damaged ?? (raw['damaged'] as number | undefined) ?? 0);
+    }
+    const val = item.startOfDayDamaged ?? (raw['start_of_day_damaged'] as number | undefined);
+    return Number(val ?? item.damaged ?? (raw['damaged'] as number | undefined) ?? 0);
+  }
+
+  getNetChangeSemiDamaged(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.netChangeSemiDamagedOnDate ?? (raw['net_change_semi_damaged_on_date'] as number | undefined);
+      return Number(val ?? 0);
+    }
+    const val = item.netChangeSemiDamagedToday ?? (raw['net_change_semi_damaged_today'] as number | undefined);
+    return Number(val ?? 0);
+  }
+
+  getStartOfDaySemiDamaged(item: InventoryRow | null | undefined): number {
+    if (!item) return 0;
+    const raw = item as unknown as Record<string, unknown>;
+    if (this.isHistoricalView()) {
+      const val = item.startOfDateSemiDamaged ?? (raw['start_of_date_semi_damaged'] as number | undefined);
+      return Number(val ?? item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0);
+    }
+    const val = item.startOfDaySemiDamaged ?? (raw['start_of_day_semi_damaged'] as number | undefined);
+    return Number(val ?? item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0);
+  }
+
+  formatNetChange(val: number): string {
+    if (val > 0) return `+${val}`;
+    return `${val}`;
+  }
+
+  getNetChangeClass(val: number): string {
+    if (val > 0) return 'diff-positive';
+    if (val < 0) return 'diff-negative';
+    return 'diff-zero';
+  }
+
+  getNetChangeTooltip(item: InventoryRow | null | undefined): string {
+    const diff = this.getNetChangeToday(item);
+    const scope = this.isHistoricalView() ? 'that day' : 'today';
+    if (diff > 0) return `+${diff} net good units recorded ${scope}`;
+    if (diff < 0) return `${diff} net good units recorded ${scope}`;
+    return `No net change in good stock ${scope}`;
+  }
+
+  getDamagedTooltip(item: InventoryRow | null | undefined): string {
+    if (!item) return '';
+    const raw = item as unknown as Record<string, unknown>;
+    const current = Number(item.damaged ?? (raw['damaged'] as number | undefined) ?? 0);
+    const start = this.getStartOfDayDamaged(item);
+    const diff = this.getNetChangeDamaged(item);
+    const scope = this.isHistoricalView() ? 'that day' : 'today';
+    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+    return `Damaged: ${current} currently (Started at ${start} • ${diffStr} ${scope})`;
+  }
+
+  getSemiDamagedTooltip(item: InventoryRow | null | undefined): string {
+    if (!item) return '';
+    const raw = item as unknown as Record<string, unknown>;
+    const current = Number(item.semiDamaged ?? (raw['semi_damaged'] as number | undefined) ?? 0);
+    const start = this.getStartOfDaySemiDamaged(item);
+    const diff = this.getNetChangeSemiDamaged(item);
+    const scope = this.isHistoricalView() ? 'that day' : 'today';
+    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+    return `Semi-Damaged: ${current} currently (Started at ${start} • ${diffStr} ${scope})`;
+  }
+
   getMovementTooltip(item: InventoryRow | null | undefined): string {
     if (!item) return 'Movement recorded today';
     const raw = item as unknown as Record<string, unknown>;
     const count = item.movementCountToday ?? (raw['movement_count_today'] as number | undefined) ?? 1;
     const lastAt = item.lastMovementAt ?? (raw['last_movement_at'] as string | undefined);
     const countLabel = count === 1 ? '1 movement' : `${count} movements`;
+
+    const goodDiff = this.getNetChangeToday(item);
+    const damDiff = this.getNetChangeDamaged(item);
+    const semiDiff = this.getNetChangeSemiDamaged(item);
+
+    const parts: string[] = [];
+    if (goodDiff !== 0) parts.push(`Good: ${this.formatNetChange(goodDiff)}`);
+    if (damDiff !== 0) parts.push(`Damaged: ${this.formatNetChange(damDiff)}`);
+    if (semiDiff !== 0) parts.push(`Semi-Damaged: ${this.formatNetChange(semiDiff)}`);
+    const details = parts.length > 0 ? ` (${parts.join(', ')})` : '';
+
     if (!lastAt) {
-      return `${countLabel} recorded today`;
+      return `${countLabel} recorded today${details}`;
     }
     const timeStr = new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `${countLabel} today • Last at ${timeStr}`;
+    return `${countLabel} today • Last at ${timeStr}${details}`;
   }
 
   hasMovedOnDate(item: InventoryRow | null | undefined): boolean {
@@ -183,9 +368,20 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     const count = (item.movementCountOnDate ?? (raw['movement_count_on_date'] as number | undefined) ?? 1) as number;
     const lastAt = (item.lastMovementOnDateAt ?? (raw['last_movement_on_date_at'] as string | undefined));
     const countLabel = count === 1 ? '1 movement' : `${count} movements`;
-    if (!lastAt) return `${countLabel} recorded that day`;
+
+    const goodDiff = this.getNetChangeToday(item);
+    const damDiff = this.getNetChangeDamaged(item);
+    const semiDiff = this.getNetChangeSemiDamaged(item);
+
+    const parts: string[] = [];
+    if (goodDiff !== 0) parts.push(`Good: ${this.formatNetChange(goodDiff)}`);
+    if (damDiff !== 0) parts.push(`Damaged: ${this.formatNetChange(damDiff)}`);
+    if (semiDiff !== 0) parts.push(`Semi-Damaged: ${this.formatNetChange(semiDiff)}`);
+    const details = parts.length > 0 ? ` (${parts.join(', ')})` : '';
+
+    if (!lastAt) return `${countLabel} recorded that day${details}`;
     const timeStr = new Date(lastAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    return `${countLabel} that day • Last at ${timeStr}`;
+    return `${countLabel} that day • Last at ${timeStr}${details}`;
   }
 
   copySku(sku: string | null | undefined, event?: Event): void {
@@ -254,6 +450,11 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
       const subCatId = this.sub_category_id();
       const movementType = this.movement_type() ?? null;
       const d = this.date() ?? null;
+      const rawHasMovement = this.has_movement();
+      const hasMovementBool =
+        rawHasMovement === true ||
+        rawHasMovement === 'true' ||
+        rawHasMovement === '1';
       const p = this.page() ?? 1;
       const ps = this.page_size() ?? 10;
 
@@ -284,6 +485,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
       }
 
       untracked(() => {
+        this.selectedHasMovement.set(hasMovementBool);
         this.store.patch({
           query: q,
           status: statusArray.length ? statusArray : null,
@@ -291,6 +493,7 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
           category: catId ? Number(catId) : null,
           subCategory: subCatId ? Number(subCatId) : null,
           date: parsedDate,
+          hasMovement: hasMovementBool,
           page: Number(p) || 1,
           pageSize: Number(ps) || 10,
         });
@@ -302,6 +505,40 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
         this.selectedDate = parsedDate;
       });
     });
+
+    effect(() => {
+      // Re-evaluate scrollbar width whenever items or loading status change
+      this.store.items();
+      this.store.loading();
+      const outerContainer = this.tableContainerRef?.nativeElement as HTMLElement | null;
+      const tableWrapper = outerContainer?.querySelector(
+        '.p-datatable-table-container, .p-datatable-wrapper'
+      ) as HTMLElement | null;
+      if (tableWrapper) {
+        queueMicrotask(() => this.syncTopScrollbarWidth(tableWrapper));
+      }
+    });
+
+    effect(() => {
+      const requestedDate = this.date();
+      const loading = this.store.loadingSnapshotDates();
+      const hasDates = this.store.hasSnapshotDates();
+
+      if (!requestedDate || loading) return;
+
+      const dateSet = this.store.availableSnapshotDatesSet();
+      if (hasDates && !dateSet.has(requestedDate)) {
+        untracked(() => {
+          this.messageService.add({
+            severity: 'warn',
+            summary: 'No Historical Record',
+            detail: `No closing snapshot exists for ${requestedDate}. Showing live inventory instead.`,
+            life: 4000,
+          });
+          this.applyFilters({ date: null, page: 1 });
+        });
+      }
+    });
   }
 
   ngAfterViewInit(): void {
@@ -311,9 +548,10 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     ) as HTMLElement | null;
 
     if (tableWrapper) {
-      // Initial sync — run twice: once immediately, once after the first paint cycle
+      // Initial sync — run immediately, after microtask, and after next frame
       this.syncTopScrollbarWidth(tableWrapper);
       queueMicrotask(() => this.syncTopScrollbarWidth(tableWrapper));
+      requestAnimationFrame(() => this.syncTopScrollbarWidth(tableWrapper));
 
       // Sync scroll position from the table to the proxy bars
       tableWrapper.addEventListener('scroll', (e: Event) =>
@@ -324,28 +562,35 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
         const resizeObserver = new ResizeObserver(() =>
           this.syncTopScrollbarWidth(tableWrapper)
         );
-        // Observe both the inner table wrapper AND the outer container.
-        // The inner wrapper's scrollWidth changes when table columns change.
-        // The outer container's clientWidth changes when the window/sidebar resizes —
-        // this is the key trigger for when content overflows and the proxy bars must appear.
         resizeObserver.observe(tableWrapper);
         if (outerContainer) {
           resizeObserver.observe(outerContainer);
+        }
+        const innerTable = tableWrapper.querySelector('table, .p-datatable-table');
+        if (innerTable) {
+          resizeObserver.observe(innerTable);
         }
       }
     }
   }
 
   private syncTopScrollbarWidth(tableWrapper: Element): void {
-    // Use the scrollable inner table element's width if available, as it
-    // more accurately reflects the actual scrollable content width.
-    const innerTable = tableWrapper.querySelector('table, .p-datatable-table') as HTMLElement | null;
-    const scrollWidth = innerTable ? Math.max(innerTable.scrollWidth, tableWrapper.scrollWidth) : tableWrapper.scrollWidth;
-    const clientWidth = tableWrapper.clientWidth;
+    const tableEl = tableWrapper as HTMLElement;
+    const innerTable = tableEl.querySelector('table, .p-datatable-table') as HTMLElement | null;
+    const scrollWidth = innerTable
+      ? Math.max(innerTable.scrollWidth, innerTable.offsetWidth, tableEl.scrollWidth)
+      : tableEl.scrollWidth;
+    const clientWidth = tableEl.clientWidth;
 
     if (scrollWidth && clientWidth) {
-      this.topScrollbarWidth = `${scrollWidth}px`;
-      this.showHorizontalScrollbars.set(scrollWidth > clientWidth + 1);
+      const topDiv = this.topScrollbarRef?.nativeElement;
+      const topClientWidth = topDiv?.clientWidth || clientWidth;
+
+      const tableMaxScroll = scrollWidth - clientWidth;
+      const dummyWidth = tableMaxScroll > 0 ? topClientWidth + tableMaxScroll : scrollWidth;
+
+      this.topScrollbarWidth = `${dummyWidth}px`;
+      this.showHorizontalScrollbars.set(tableMaxScroll > 0);
     }
   }
 
@@ -361,21 +606,24 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     if (this.isSyncingScroll) return;
     this.isSyncingScroll = true;
 
-    const scrollLeft = source.scrollLeft;
     const topDiv = this.topScrollbarRef?.nativeElement;
     const bottomDiv = this.bottomScrollbarRef?.nativeElement;
     const tableWrapper = this.tableContainerRef?.nativeElement?.querySelector(
       '.p-datatable-table-container, .p-datatable-wrapper'
     ) as HTMLElement | null;
 
-    if (topDiv && topDiv !== source) {
-      topDiv.scrollLeft = scrollLeft;
-    }
-    if (bottomDiv && bottomDiv !== source) {
-      bottomDiv.scrollLeft = scrollLeft;
-    }
-    if (tableWrapper && tableWrapper !== source) {
-      tableWrapper.scrollLeft = scrollLeft;
+    const sourceMax = source.scrollWidth - source.clientWidth;
+    const ratio = sourceMax > 0 ? Math.min(1, Math.max(0, source.scrollLeft / sourceMax)) : 0;
+
+    const targets = [topDiv, bottomDiv, tableWrapper].filter(
+      (el): el is HTMLElement => Boolean(el) && el !== source
+    );
+
+    for (const target of targets) {
+      const targetMax = target.scrollWidth - target.clientWidth;
+      if (targetMax > 0) {
+        target.scrollLeft = ratio >= 0.99 ? targetMax : Math.round(ratio * targetMax);
+      }
     }
 
     requestAnimationFrame(() => {
@@ -443,7 +691,6 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.titleService.setTitle(`Inventory | ${this.brandThemeService.companyName()}`);
-    this.store.load(this.store.loadParams);
 
     this.searchSub = this.searchSubject.pipe(debounceTime(300)).subscribe(() => {
       this.applyFilters();
@@ -455,27 +702,51 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
   }
 
   applyFilters(overrides: Record<string, unknown> = {}): void {
-    const currentParams = this.route.snapshot.queryParams;
+    const currentParams = { ...this.route.snapshot.queryParams };
+
+    const movementVal =
+      'has_movement' in overrides
+        ? overrides['has_movement']
+        : this.selectedHasMovement()
+          ? 'true'
+          : null;
+
+    const merged: Record<string, unknown> = {
+      ...currentParams,
+      query: this.inventorySearchQuery || null,
+      category_id: currentParams['category_id'] || null,
+      sub_category_id: currentParams['sub_category_id'] || null,
+      status:
+        this.selectedStatus &&
+        this.selectedStatus !== 'all' &&
+        this.selectedStatus !== 'null' &&
+        this.selectedStatus !== 'undefined'
+          ? [this.selectedStatus]
+          : null,
+      movement_type: this.selectedMovementType || null,
+      has_movement: movementVal,
+      page: 1,
+      ...overrides,
+    };
+
+    const queryParams: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(merged)) {
+      if (value !== null && value !== undefined && value !== '' && value !== 'null') {
+        queryParams[key] = value;
+      }
+    }
 
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {
-        query: this.inventorySearchQuery || null,
-        category_id: currentParams['category_id'] || null,
-        sub_category_id: currentParams['sub_category_id'] || null,
-        status:
-          this.selectedStatus &&
-          this.selectedStatus !== 'all' &&
-          this.selectedStatus !== 'null' &&
-          this.selectedStatus !== 'undefined'
-            ? [this.selectedStatus]
-            : null,
-        movement_type: this.selectedMovementType || null,
-        page: 1,
-        ...overrides,
-      },
-      queryParamsHandling: 'merge',
+      queryParams,
     });
+  }
+
+  toggleMovementOnly(): void {
+    const nextVal = !this.selectedHasMovement();
+    this.selectedHasMovement.set(nextVal);
+    this.store.patch({ hasMovement: nextVal, page: 1 });
+    this.applyFilters({ has_movement: nextVal ? 'true' : null, page: 1 });
   }
 
   onDateChange(date: Date | null): void {
@@ -495,6 +766,19 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
       String(date.getMonth() + 1).padStart(2, '0'),
       String(date.getDate()).padStart(2, '0'),
     ].join('-');
+
+    if (this.store.hasSnapshotDates() && !this.store.availableSnapshotDatesSet().has(iso)) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'No Historical Record',
+        detail: `No closing snapshot exists for ${iso}.`,
+        life: 3000,
+      });
+      this.selectedDate = null;
+      this.applyFilters({ date: null, page: 1 });
+      return;
+    }
+
     this.applyFilters({ date: iso, page: 1 });
   }
 
@@ -512,8 +796,28 @@ export class InventoryPage implements OnInit, AfterViewInit, OnDestroy {
     this.applyFilters({ query: null });
   }
 
+  isCategorySelected(catId: number | null): boolean {
+    const currentCatId = this.store.category();
+    if (catId === null) {
+      return currentCatId === null && this.category_id() === 'uncategorized';
+    }
+    return currentCatId === catId;
+  }
+
+  onSelectCategory(catId: number | null): void {
+    if (this.isCategorySelected(catId)) {
+      this.applyFilters({ category_id: null, sub_category_id: null, page: 1 });
+    } else if (catId !== null) {
+      this.applyFilters({ category_id: String(catId), sub_category_id: null, page: 1 });
+    }
+  }
+
   selectActiveItem(item: InventoryRow): void {
     this.activeItem = item;
+  }
+
+  canEditSupplierStocks(): boolean {
+    return this.authService.hasPermission(PermissionAction.SUPPLIER_MANAGE);
   }
 
   onContactSupplier(): void {

@@ -1,0 +1,146 @@
+<div class="movements-summary-panel" [class.collapsed]="store.summaryCollapsed()">
+  <div
+    class="movements-summary-header"
+    (click)="store.toggleSummaryCollapse()"
+    (keydown.enter)="store.toggleSummaryCollapse()"
+    (keydown.space)="$event.preventDefault(); store.toggleSummaryCollapse()"
+    tabindex="0"
+    role="button"
+    [attr.aria-expanded]="!store.summaryCollapsed()"
+  >
+    <div class="movements-summary-title">
+      <i class="pi pi-sync"></i>
+      <span>Movements by Category</span>
+      @if (summary()) {
+        <p-badge
+          [value]="categoryBreakdown().length"
+          severity="secondary"
+          [pTooltip]="'Total categories with movements'"
+        />
+      }
+      <span class="movements-summary-timeframe">
+        <i class="pi pi-calendar mr-1"></i>
+        {{ timeframeLabel() }}
+      </span>
+    </div>
+    <i
+      class="pi movements-summary-chevron"
+      [class.pi-chevron-down]="store.summaryCollapsed()"
+      [class.pi-chevron-up]="!store.summaryCollapsed()"
+    ></i>
+  </div>
+
+  @if (!store.summaryCollapsed()) {
+    <div class="movements-summary-body">
+      @if (loading()) {
+        <div class="category-movements-grid">
+          @for (i of [1, 2, 3, 4]; track i) {
+            <div class="category-movement-card is-skeleton">
+              <div class="category-movement-card__header">
+                <p-skeleton width="60%" height="1rem" />
+                <p-skeleton width="3rem" height="1.2rem" borderRadius="1rem" />
+              </div>
+              <div class="category-movement-card__stats">
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2.5rem" height="1rem" styleClass="mt-1" /></div>
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2.5rem" height="1rem" styleClass="mt-1" /></div>
+                <div class="stat-item"><p-skeleton width="2.5rem" height="0.65rem" /><p-skeleton width="2.5rem" height="1rem" styleClass="mt-1" /></div>
+              </div>
+            </div>
+          }
+        </div>
+      } @else if (categoryBreakdown().length === 0) {
+        <div class="movements-summary-empty">
+          <i class="pi pi-inbox mr-2"></i>
+          <span>No category movement data available for the selected timeframe.</span>
+        </div>
+      } @else {
+        <!-- Overall Summary Banner -->
+        @if (summary() && summary()!.totalMovements > 0) {
+          <div class="overall-movement-strip">
+            <div class="strip-item">
+              <span class="strip-label">Total Transactions</span>
+              <span class="strip-value">{{ summary()!.totalMovements | number }}</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+              <span class="strip-label">Total Inbound</span>
+              <span class="strip-value in">+{{ summary()!.totalInbound | number }}</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+              <span class="strip-label">Total Outbound</span>
+              <span class="strip-value out">-{{ summary()!.totalOutbound | number }}</span>
+            </div>
+            <div class="strip-divider"></div>
+            <div class="strip-item">
+              <span class="strip-label">Net Delta</span>
+              <span
+                class="strip-value"
+                [class.in]="summary()!.netMovementDelta > 0"
+                [class.out]="summary()!.netMovementDelta < 0"
+              >
+                {{ summary()!.netMovementDelta > 0 ? '+' : '' }}{{ summary()!.netMovementDelta | number }}
+              </span>
+            </div>
+          </div>
+        }
+
+        <!-- Category Movements Cards Grid -->
+        <div class="category-movements-grid">
+          @for (cat of categoryBreakdown(); track (cat.categoryId ?? '__uncat__')) {
+            <div
+              class="category-movement-card"
+              [class.is-uncategorized]="cat.categoryId === null"
+              [class.is-selected]="isCategorySelected(cat.categoryId)"
+              (click)="onCategoryCardClick(cat)"
+              (keydown.enter)="onCategoryCardClick(cat)"
+              (keydown.space)="$event.preventDefault(); onCategoryCardClick(cat)"
+              tabindex="0"
+              role="button"
+              [pTooltip]="cat.categoryId !== null ? (isCategorySelected(cat.categoryId) ? 'Click to clear filter' : 'Filter movements by ' + cat.categoryName) : 'Filter movements by uncategorized products'"
+              tooltipPosition="top"
+            >
+              <div class="category-movement-card__header">
+                <div class="category-movement-card__name">
+                  @if (cat.categoryId === null) {
+                    <i class="pi pi-question-circle uncat-icon" title="Uncategorized items"></i>
+                  }
+                  {{ cat.categoryName }}
+                </div>
+                @if (isCategorySelected(cat.categoryId)) {
+                  <span class="category-active-badge"><i class="pi pi-filter-fill"></i> Active</span>
+                } @else if (cat.categoryId === null) {
+                  <span class="uncat-tag">Uncategorized</span>
+                } @else {
+                  <span class="txns-tag">{{ cat.movementCount }} txns</span>
+                }
+              </div>
+
+              <div class="category-movement-card__stats">
+                <span class="stat-item">
+                  <span class="stat-label">Inbound</span>
+                  <span class="stat-value in">+{{ cat.inboundUnits | number }}</span>
+                </span>
+                <span class="stat-item">
+                  <span class="stat-label">Outbound</span>
+                  <span class="stat-value out">-{{ cat.outboundUnits | number }}</span>
+                </span>
+                <span class="stat-item">
+                  <span class="stat-label">Net Movement</span>
+                  <span
+                    class="stat-value"
+                    [class.in]="cat.netMovement > 0"
+                    [class.out]="cat.netMovement < 0"
+                  >
+                    {{ cat.netMovement > 0 ? '+' : '' }}{{ cat.netMovement | number }}
+                  </span>
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</div>
+
