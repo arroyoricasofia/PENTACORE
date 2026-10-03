@@ -151,11 +151,11 @@
 
     &.colAmount,
     &.colUnit,
-    &.colCurrentSupply,
-    &.colUnitPrice {
+    &.colCurrentSupply {
       text-align: center;
     }
 
+    &.colUnitPrice,
     &.colTotalPrice {
       text-align: right;
     }
@@ -208,7 +208,7 @@
 }
 .colUnitPrice {
   width: 20%;
-  text-align: center;
+  text-align: right;
 }
 .colTotalPrice {
   width: 18%;
@@ -251,7 +251,7 @@
 .price-field {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-end;
 }
 
 .rowTotalPrice {

@@ -12,6 +12,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectModule } from 'primeng/select';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { DatePickerModule } from 'primeng/datepicker';
+import { CheckboxModule } from 'primeng/checkbox';
 import { TooltipModule } from 'primeng/tooltip';
 import { Router } from '@angular/router';
 import { Subject, Subscription } from 'rxjs';
@@ -37,6 +38,7 @@ import { BrandThemeService } from '../../../../../core/services/brand-theme.serv
     SelectModule,
     SelectButtonModule,
     DatePickerModule,
+    CheckboxModule,
     TooltipModule,
   ],
   templateUrl: './orders-list-page.html',
@@ -55,6 +57,7 @@ export class OrdersListPage implements OnInit, OnDestroy {
   selectedStatusGroup = 'all';
   selectedStatus: CustomerOrderStatus | null = null;
   dateRange: (Date | null)[] | null = null;
+  onlyMyOrders = false;
 
   private searchSubject = new Subject<void>();
   private searchSub?: Subscription;
@@ -161,15 +164,28 @@ export class OrdersListPage implements OnInit, OnDestroy {
     this.store.load();
   }
 
+  onMyOrdersChange(checked: boolean): void {
+    this.onlyMyOrders = checked;
+    const currentUserId = this.authService.currentUser()?.id;
+    this.store.setAgentId(checked && currentUserId ? currentUserId : null);
+    this.store.load();
+  }
+
+  toggleMyOrders(): void {
+    this.onMyOrdersChange(!this.onlyMyOrders);
+  }
+
   clearFilters(): void {
     this.selectedStatus = null;
     this.selectedStatusGroup = 'all';
     this.dateRange = null;
     this.searchValue = '';
+    this.onlyMyOrders = false;
     this.store.setSearch('');
     this.store.setStatusGroup('all', null);
     this.store.setFrom(null);
     this.store.setTo(null);
+    this.store.setAgentId(null);
     this.store.load();
   }
 
@@ -179,7 +195,8 @@ export class OrdersListPage implements OnInit, OnDestroy {
       (this.selectedStatusGroup && this.selectedStatusGroup !== 'all') ||
       this.selectedStatus ||
       hasDate ||
-      this.searchValue
+      this.searchValue ||
+      this.onlyMyOrders
     );
   }
 

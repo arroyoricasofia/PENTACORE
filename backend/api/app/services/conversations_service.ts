@@ -12,6 +12,7 @@ import {
 } from '@pentacore/models'
 import logger from '@adonisjs/core/services/logger'
 import Conversation from '#models/conversation'
+import PinnedConversation from '#models/pinned_conversation'
 import FacebookPage from '#models/facebook_page'
 import { inject } from '@adonisjs/core'
 
@@ -25,7 +26,7 @@ export default class ConversationsService {
     protected filesService: FilesService
   ) {}
 
-  async list(request: ConversationsIndexRequest) {
+  async list(request: ConversationsIndexRequest, userId?: string) {
     logger.info('Fetching conversations list', request)
 
     const query = Conversation.query()
@@ -49,6 +50,19 @@ export default class ConversationsService {
       query.whereHas('messages', (q) => {
         q.where('is_read', false).where('direction', MessageDirection.INBOUND)
       })
+    }
+
+    let pinnedIds: string[] = []
+    if (userId) {
+      const records = await PinnedConversation.query()
+        .where('userId', userId)
+        .select('conversationId')
+      pinnedIds = records.map((r) => r.conversationId)
+    }
+    const pinnedSet = new Set(pinnedIds)
+
+    if (request.pinnedOnly && userId) {
+      query.whereIn('id', pinnedIds)
     }
 
     if (request.withLatestMessage) {
@@ -100,11 +114,34 @@ export default class ConversationsService {
           latestMessage,
           facebookPageName: conv.facebookPage?.name || null,
           unreadCount: Number(conv.$extras.unreadCount || cJson.meta?.unreadCount || 0),
+          isPinned: pinnedSet.has(conv.id),
         }
       })
     )
 
     return json
+  }
+
+  async pin(userId: string, conversationId: string) {
+    logger.info('Pinning conversation %s for user %s', conversationId, userId)
+    const conversation = await Conversation.find(conversationId)
+    if (!conversation) {
+      throw new Error('Conversation not found')
+    }
+    await PinnedConversation.firstOrCreate({
+      userId,
+      conversationId,
+    })
+    return { success: true, isPinned: true }
+  }
+
+  async unpin(userId: string, conversationId: string) {
+    logger.info('Unpinning conversation %s for user %s', conversationId, userId)
+    await PinnedConversation.query()
+      .where('userId', userId)
+      .where('conversationId', conversationId)
+      .delete()
+    return { success: true, isPinned: false }
   }
 
   async get(conversationId: string) {

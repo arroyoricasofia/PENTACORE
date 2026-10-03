@@ -28,9 +28,34 @@ describe('StockMovementsPage', () => {
       pageSize: signal(10),
       totalRecords: signal(0),
       apiParams: signal({ page: 1, page_size: 10 }),
+      summaryParams: signal({ page: 1, limit: 50, warehouseId: 'all', preset: 'today' }),
+      category: signal<number | null>(null),
+      subCategory: signal<number | null>(null),
+      warehouseId: signal<string | null>(null),
+      query: signal<string>(''),
+      fromDate: signal<string | null>(null),
+      toDate: signal<string | null>(null),
+      summary: signal(null),
+      breakdown: signal([]),
+      categoryBreakdown: signal([]),
+      loadingSummary: signal(false),
+      summaryCollapsed: signal(false),
       error: signal<string | null>(null),
+      hasItems: signal(false),
+      currentPage: signal(1),
+      lastPage: signal(1),
       patch: vi.fn(),
       load: vi.fn(),
+      loadSummary: vi.fn(),
+      toggleSummaryCollapse: vi.fn(),
+      setWarehouseId: vi.fn(),
+      setQuery: vi.fn(),
+      setCategory: vi.fn(),
+      setSubCategory: vi.fn(),
+      setDateRange: vi.fn(),
+      setPage: vi.fn(),
+      setPageSize: vi.fn(),
+      resetFilters: vi.fn(),
     };
 
     const mockInventoryReportsApi = {
@@ -72,6 +97,15 @@ describe('StockMovementsPage', () => {
   }, 30000);
 
   describe('resolveMovementRoute and getMovementTooltip', () => {
+    it('should identify the affected supply condition', () => {
+      expect(component.getSupplyTypeLabel(SupplyType.GOOD)).toBe('Good');
+      expect(component.getSupplyTypeLabel(SupplyType.SEMI_DAMAGED)).toBe('Semi-damaged');
+      expect(component.getSupplyTypeLabel(SupplyType.DAMAGED)).toBe('Damaged');
+      expect(component.getSupplyTypeSeverity(SupplyType.GOOD)).toBe('success');
+      expect(component.getSupplyTypeSeverity(SupplyType.SEMI_DAMAGED)).toBe('warn');
+      expect(component.getSupplyTypeSeverity(SupplyType.DAMAGED)).toBe('danger');
+    });
+
     it('should resolve sales order movements to /orders/:id', () => {
       const movement: StockMovement = {
         id: 1,

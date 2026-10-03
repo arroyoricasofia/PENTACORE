@@ -1,0 +1,80 @@
+<p-dialog
+  [visible]="visible"
+  (visibleChange)="!$event && cancel()"
+  header="Select Item"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  styleClass="selectVariationModal"
+  [style]="{ width: '540px', maxWidth: '95vw' }"
+>
+  <div class="searchBar">
+    <p-inputgroup>
+      <p-inputgroup-addon>
+        <i class="pi pi-search"></i>
+      </p-inputgroup-addon>
+      <input
+        pInputText
+        [(ngModel)]="query"
+        (ngModelChange)="onQueryChange()"
+        placeholder="Search by name or SKU..."
+        autocomplete="off"
+      />
+    </p-inputgroup>
+  </div>
+
+  <div class="listArea">
+    @if (isLoading) {
+      @for (i of [1, 2, 3, 4, 5, 6, 7]; track i) {
+        <div class="skeletonRow">
+          <p-skeleton width="60%" height="1.1rem" class="mb-1" />
+          <p-skeleton width="30%" height="0.85rem" />
+        </div>
+      }
+    } @else if (rows.length === 0) {
+      <div class="emptyState">
+        <i class="pi pi-inbox emptyIcon"></i>
+        <p>No items found</p>
+      </div>
+    } @else {
+      @for (row of rows; track row.id) {
+        <button type="button" class="variationRow" (click)="select(row)">
+          <span class="varName">
+            @if (row.product?.name) {
+              <span class="productName">{{ row.product?.name }}</span>
+              <span class="separator"> · </span>
+            }
+            {{ row.name }}
+          </span>
+          <span class="varSku">{{ row.sku }}</span>
+        </button>
+      }
+    }
+  </div>
+
+  @if (totalPages > 1) {
+    <div class="pagination">
+      <p-button
+        icon="pi pi-chevron-left"
+        variant="text"
+        [rounded]="true"
+        size="small"
+        [disabled]="!hasPrev || isLoading"
+        (onClick)="prevPage()"
+      />
+      <span class="pageInfo">{{ page }} / {{ totalPages }}</span>
+      <p-button
+        icon="pi pi-chevron-right"
+        variant="text"
+        [rounded]="true"
+        size="small"
+        [disabled]="!hasNext || isLoading"
+        (onClick)="nextPage()"
+      />
+    </div>
+  }
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" variant="text" severity="secondary" (onClick)="cancel()" />
+  </ng-template>
+</p-dialog>

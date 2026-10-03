@@ -181,8 +181,11 @@ export class PortalBadgesService {
         SELECT tw.id AS warehouse_id, (
           SELECT COUNT(*)::int
           FROM warehouse_stocks ws
+          JOIN variations v ON v.id = ws.variation_id
+          JOIN products p ON p.id = v.product_id
           WHERE ws.warehouse_id = tw.id
             AND ws.is_active = true
+            AND (p.type != 'slow moving' OR p.type IS NULL)
             AND ws.critical_level > 0
             AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.critical_level
         ) AS count
@@ -192,8 +195,11 @@ export class PortalBadgesService {
         SELECT tw.id AS warehouse_id, (
           SELECT COUNT(*)::int
           FROM warehouse_stocks ws
+          JOIN variations v ON v.id = ws.variation_id
+          JOIN products p ON p.id = v.product_id
           WHERE ws.warehouse_id = tw.id
             AND ws.is_active = true
+            AND (p.type != 'slow moving' OR p.type IS NULL)
             AND ws.low_stock_level > 0
             AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) > ws.critical_level
             AND (ws.good + ws.semi_damaged + ws.damaged - ws.reserved) <= ws.low_stock_level

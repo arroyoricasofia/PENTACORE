@@ -8,7 +8,7 @@ import AttributeValue from '#models/attribute_value'
 import File from '#models/file'
 import Warehouse from '#models/warehouse'
 import WarehouseStockBatch from '#models/warehouse_stock_batch'
-import { StockSourceType, FileType, FileResourceType } from '@pentacore/models'
+import { StockSourceType, FileType, FileResourceType, ProductType } from '@pentacore/models'
 import WarehouseStock from '#models/warehouse_stock'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -221,6 +221,7 @@ export class ProductSeederHelper {
         }
 
         // 6. Initialize Warehouse Stock
+        const isSlowMoving = product.type === ProductType.SLOW
         for (const warehouse of warehouses) {
           const stock = await WarehouseStock.updateOrCreate(
             { warehouseId: warehouse.id, variationId: variation.id },
@@ -232,8 +233,8 @@ export class ProductSeederHelper {
               semiDamaged: 0,
               damaged: 0,
               reserved: 0,
-              criticalLevel: 10,
-              lowStockLevel: 25,
+              criticalLevel: isSlowMoving ? 0 : 10,
+              lowStockLevel: isSlowMoving ? 0 : 25,
               bufferStock: 15,
             }
           )

@@ -1,13 +1,11 @@
 import type { ApplicationService } from '@adonisjs/core/types'
-import OpeningInventorySnapshotTask from '#tasks/opening_inventory_snapshot_task'
-import ClosingInventorySnapshotTask from '#tasks/closing_inventory_snapshot_task'
+import DailyInventorySnapshotTask from '#tasks/daily_inventory_snapshot_task'
 import ExpireStaleReturnsTask from '#tasks/expire_stale_returns_task'
 import ProcessAccessExpirationsTask from '#tasks/process_access_expirations_task'
 import AutoCompleteDeliveredOrdersTask from '#tasks/auto_complete_delivered_orders_task'
 
 export default class SchedulerProvider {
-  private openingSnapshotTask: OpeningInventorySnapshotTask | null = null
-  private closingSnapshotTask: ClosingInventorySnapshotTask | null = null
+  private dailySnapshotTask: DailyInventorySnapshotTask | null = null
   private expireStaleReturnsTask: ExpireStaleReturnsTask | null = null
   private processAccessExpirationsTask: ProcessAccessExpirationsTask | null = null
   private autoCompleteDeliveredOrdersTask: AutoCompleteDeliveredOrdersTask | null = null
@@ -16,8 +14,7 @@ export default class SchedulerProvider {
 
   async ready() {
     if (this.app.getEnvironment() === 'web') {
-      this.openingSnapshotTask = new OpeningInventorySnapshotTask()
-      this.closingSnapshotTask = new ClosingInventorySnapshotTask()
+      this.dailySnapshotTask = new DailyInventorySnapshotTask()
       this.expireStaleReturnsTask = new ExpireStaleReturnsTask()
       this.processAccessExpirationsTask = new ProcessAccessExpirationsTask()
       this.autoCompleteDeliveredOrdersTask = new AutoCompleteDeliveredOrdersTask()
@@ -25,8 +22,7 @@ export default class SchedulerProvider {
   }
 
   async shutdown() {
-    this.openingSnapshotTask?.stop()
-    this.closingSnapshotTask?.stop()
+    this.dailySnapshotTask?.stop()
     this.expireStaleReturnsTask?.stop()
     this.processAccessExpirationsTask?.stop()
     this.autoCompleteDeliveredOrdersTask?.stop()

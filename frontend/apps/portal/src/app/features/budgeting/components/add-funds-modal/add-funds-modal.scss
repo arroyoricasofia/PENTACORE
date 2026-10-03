@@ -37,7 +37,7 @@
 .dialog-form {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 1rem;
 }
 
 .form-field {
@@ -60,6 +60,11 @@
   text-align: left;
 }
 
+.form-input--full {
+  flex: 1;
+  width: 100%;
+}
+
 .error-row {
   padding-left: 176px;
 }
@@ -71,21 +76,6 @@
 }
 
 // ─── Inputs ───────────────────────────────────────────────────────────────────
-.form-input {
-  border: 1px solid var(--p-grey-50);
-  border-radius: 8px;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.9rem;
-  font-family: inherit;
-  height: 2.5rem;
-  transition: border-color 0.15s;
-
-  &--full {
-    flex: 1;
-    width: 100%;
-  }
-}
-
 .input-error {
   border-color: var(--p-red-300) !important;
 
@@ -94,18 +84,13 @@
   }
 }
 
-::ng-deep .field-invalid {
-  &.p-datepicker .p-inputtext {
-    border-color: var(--p-red-300) !important;
-  }
-
+::ng-deep .ng-invalid.ng-dirty {
   &.p-select {
     border-color: var(--p-red-300) !important;
   }
 }
 
 // ─── Amount InputGroup ────────────────────────────────────────────────────────
-
 ::ng-deep .inputgroup-error.p-inputgroup {
   .p-inputgroup-addon {
     border-color: var(--p-red-300) !important;
@@ -119,5 +104,7 @@
 // ─── Footer ───────────────────────────────────────────────────────────────────
 .dialog-footer {
   display: flex;
-  justify-content: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
 }
+

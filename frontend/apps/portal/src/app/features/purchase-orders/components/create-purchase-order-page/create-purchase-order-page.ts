@@ -130,7 +130,7 @@ export class CreatePurchaseOrderPage implements OnInit {
   }
 
   ngOnInit(): void {
-    this.titleService.setTitle(`Create Purchase Order | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Create Purchase Request | ${this.brandThemeService.companyName()}`);
     this.processQueryParams();
   }
 
@@ -518,10 +518,10 @@ export class CreatePurchaseOrderPage implements OnInit {
     }
 
     this.confirmationService.confirm({
-      header: 'Confirm Order',
-      message: 'Create this purchase order with the selected warehouse and items?',
+      header: 'Confirm Request',
+      message: 'Create this purchase request with the selected warehouse and items?',
       icon: 'pi pi-file-check',
-      acceptLabel: 'Create Order',
+      acceptLabel: 'Create Request',
       rejectLabel: 'Review Again',
       acceptButtonStyleClass: 'p-button-primary',
       rejectButtonStyleClass: 'p-button-secondary p-button-outlined',
@@ -578,7 +578,7 @@ export class CreatePurchaseOrderPage implements OnInit {
         this.messageService.add({
           severity: 'error',
           summary: 'Error',
-          detail: err?.error?.message || 'Failed to create order.',
+          detail: err?.error?.message || 'Failed to create request.',
         });
       },
     });

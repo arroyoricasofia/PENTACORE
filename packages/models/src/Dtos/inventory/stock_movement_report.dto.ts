@@ -20,11 +20,21 @@ export interface StockMovementTypeBreakdownItem {
   totalQuantity: number
 }
 
+export interface StockMovementCategoryBreakdownItem {
+  categoryId: number | null
+  categoryName: string
+  movementCount: number
+  inboundUnits: number
+  outboundUnits: number
+  netMovement: number
+}
+
 export interface StockMovementReportSummaryResponse {
   period: InventoryReportPeriod
   warehouse: InventoryReportWarehouse
   totals: StockMovementReportTotals
   breakdownByType: StockMovementTypeBreakdownItem[]
+  categoryBreakdown?: StockMovementCategoryBreakdownItem[]
 }
 
 export interface StockMovementLedgerItem {

@@ -111,6 +111,7 @@ export class ChatPage implements OnInit, OnDestroy {
 
   newMessage = '';
   searchQuery = '';
+  selectedTab: 'all' | 'pinned' = 'all';
   selectedFiles: File[] = [];
 
   // Sender names cache and UI states
@@ -263,8 +264,25 @@ export class ChatPage implements OnInit, OnDestroy {
     return channel === ConversationChannel.FACEBOOK ? 'pi pi-facebook' : 'pi pi-comments';
   }
 
+  get pinnedCount(): number {
+    return (this.conversations || []).filter(c => c.isPinned).length;
+  }
+
+  get totalAllCount(): number {
+    return (this.conversations || []).length;
+  }
+
+  setTab(tab: 'all' | 'pinned'): void {
+    if (this.selectedTab === tab) return;
+    this.selectedTab = tab;
+    this.cdr.detectChanges();
+  }
+
   get filteredConversations(): ConversationDto[] {
-    const list = this.conversations || [];
+    let list = this.conversations || [];
+    if (this.selectedTab === 'pinned') {
+      list = list.filter(c => c.isPinned);
+    }
     if (!this.searchQuery.trim()) return list;
     const query = this.searchQuery.toLowerCase();
     return list.filter(c => this.getConversationName(c).toLowerCase().includes(query));
@@ -641,7 +659,10 @@ export class ChatPage implements OnInit, OnDestroy {
     }
   }
 
-  // ── Block / Unblock ────────────────────────────────────────
+  togglePinDirect(event: Event, conversation: ConversationDto): void {
+    event.stopPropagation();
+    this.togglePin(conversation);
+  }
 
   openConversationMenu(event: Event, conversation: ConversationDto, menu: unknown): void {
     event.stopPropagation();
@@ -651,13 +672,75 @@ export class ChatPage implements OnInit, OnDestroy {
   }
 
   private getMenuItems(conversation: ConversationDto): MenuItem[] {
-    return [
+    const items: MenuItem[] = [
       {
+        label: conversation.isPinned ? 'Unpin' : 'Pin conversation',
+        icon: 'pi pi-thumbtack',
+        command: () => this.togglePin(conversation),
+      },
+    ];
+
+    if (this.authService.hasPermission(PermissionAction.CHAT_MANAGE)) {
+      items.push({
         label: conversation.isBlocked ? 'Unblock' : 'Block',
         icon: conversation.isBlocked ? 'pi pi-unlock' : 'pi pi-ban',
         command: () => this.toggleBlock(conversation),
+      });
+    }
+
+    return items;
+  }
+
+  togglePin(conversation: ConversationDto): void {
+    const isCurrentlyPinned = !!conversation.isPinned;
+    const action$ = isCurrentlyPinned
+      ? this.chatApi.unpinConversation(conversation.id)
+      : this.chatApi.pinConversation(conversation.id);
+
+    // Optimistic update
+    conversation.isPinned = !isCurrentlyPinned;
+    if (this.selectedConversation?.id === conversation.id) {
+      this.selectedConversation = {
+        ...this.selectedConversation,
+        isPinned: conversation.isPinned,
+      };
+    }
+    this.cdr.detectChanges();
+
+    action$.subscribe({
+      next: res => {
+        conversation.isPinned = res.isPinned;
+        if (this.selectedConversation?.id === conversation.id) {
+          this.selectedConversation = {
+            ...this.selectedConversation,
+            isPinned: res.isPinned,
+          };
+        }
+        this.messageService.add({
+          severity: 'success',
+          summary: res.isPinned ? 'Pinned' : 'Unpinned',
+          detail: `Conversation has been ${res.isPinned ? 'pinned' : 'unpinned'}.`,
+        });
+        this.cdr.detectChanges();
       },
-    ];
+      error: err => {
+        console.error('Failed to update pin status', err);
+        // Revert
+        conversation.isPinned = isCurrentlyPinned;
+        if (this.selectedConversation?.id === conversation.id) {
+          this.selectedConversation = {
+            ...this.selectedConversation,
+            isPinned: isCurrentlyPinned,
+          };
+        }
+        this.messageService.add({
+          severity: 'error',
+          summary: 'Error',
+          detail: 'Failed to update pin status.',
+        });
+        this.cdr.detectChanges();
+      },
+    });
   }
 
   toggleBlock(conversation: ConversationDto): void {

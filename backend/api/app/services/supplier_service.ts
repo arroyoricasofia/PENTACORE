@@ -355,4 +355,44 @@ export default class SupplerService {
       })
     }
   }
+
+  /**
+   * Adjusts the credit balance for a supplier by `amount`.
+   * Positive `amount` → adds credit.
+   * Negative `amount` → deducts credit (floored at 0; never goes below zero).
+   */
+  public async adjustCredit(
+    id: string,
+    amount: number,
+    actor?: User,
+    ctx?: HttpContext
+  ): Promise<Supplier> {
+    logger.info('Adjusting supplier credit', { id, amount })
+
+    const supplier = await Supplier.findOrFail(id)
+    const oldValues = supplier.toJSON()
+    const current = Number(supplier.credit) || 0
+    supplier.credit = Math.max(0, current + amount)
+    await supplier.save()
+
+    if (actor) {
+      await this.audit.log(actor, {
+        event: 'supplier.credit_adjusted',
+        auditableType: 'Supplier',
+        auditableId: supplier.id,
+        oldValues,
+        newValues: supplier.toJSON(),
+        ctx,
+      })
+    }
+
+    logger.info('Supplier credit adjusted', {
+      id,
+      previous: current,
+      adjustment: amount,
+      next: supplier.credit,
+    })
+
+    return supplier
+  }
 }

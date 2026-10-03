@@ -6,6 +6,7 @@ export const ConversationsIndexRequestSchema = z.object({
     status: z.enum(ConversationStatus).optional(),
     page: z.coerce.number().int().positive().optional().default(1),
     unreadOnly: z.coerce.boolean().optional(),
+    pinnedOnly: z.coerce.boolean().optional(),
     withLatestMessage: z.coerce.boolean().optional(),
 })
 

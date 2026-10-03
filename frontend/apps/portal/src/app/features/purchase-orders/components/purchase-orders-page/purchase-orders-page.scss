@@ -22,8 +22,10 @@ $md: 768px;
   justify-content: space-between;
   border: 1px solid var(--p-grey-100);
   border-radius: var(--p-border-radius-sm);
-  padding-right: var(--p-padding-md);
+  padding: 0.25rem var(--p-padding-md) 0.25rem 0;
   margin-bottom: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.75rem;
 
   @media (max-width: $md) {
     flex-direction: column;
@@ -33,11 +35,14 @@ $md: 768px;
   }
 
   .searchContainer {
-    min-width: 500px;
+    flex: 1;
+    max-width: 500px;
+    min-width: 260px;
 
     @media (max-width: $md) {
       min-width: auto;
       width: 100%;
+      max-width: 100%;
     }
 
     p-inputtext {
@@ -64,12 +69,19 @@ $md: 768px;
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  flex-wrap: wrap;
 
   @media (max-width: $md) {
     justify-content: flex-end;
   }
 }
 
+.paymentStatusSelect {
+  min-width: 160px;
+}
+
+.paymentStatusOption,
+.paymentStatusBtnContent,
 .warehouseBtnContent {
   display: flex;
   align-items: center;
@@ -265,7 +277,38 @@ $md: 768px;
 }
 
 .statusBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
   flex-shrink: 0;
+}
+
+.paymentChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border: 1px solid transparent;
+
+  i {
+    font-size: 0.75rem;
+  }
+
+  &.paymentPaid {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+  }
+
+  &.paymentUnpaid {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #b45309;
+  }
 }
 
 .statusChip {

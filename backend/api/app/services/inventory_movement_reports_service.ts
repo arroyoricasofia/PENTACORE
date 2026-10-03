@@ -348,10 +348,14 @@ export class InventoryMovementReportsService {
       })
     }
 
-    const rows = await rawQuery.select(
-      'stock_movements.transaction_type',
-      'stock_movements.quantity'
-    )
+    const rows = await rawQuery
+      .leftJoin('categories', 'categories.id', 'products.category_id')
+      .select(
+        'stock_movements.transaction_type',
+        'stock_movements.quantity',
+        'products.category_id as category_id',
+        'categories.name as category_name'
+      )
 
     let totalMovements = rows.length
     let totalInbound = 0
@@ -370,6 +374,17 @@ export class InventoryMovementReportsService {
       typeBreakdownMap.set(type, { count: 0, totalQuantity: 0 })
     }
 
+    const categoryMap = new Map<
+      string,
+      {
+        categoryId: number | null
+        categoryName: string
+        movementCount: number
+        inboundUnits: number
+        outboundUnits: number
+      }
+    >()
+
     for (const r of rows) {
       const type = (r.transactionType || (r as any).transaction_type) as StockMovementTransaction
       const qty = Number(r.quantity ?? (r as any).quantity ?? 0)
@@ -379,20 +394,60 @@ export class InventoryMovementReportsService {
       entry.totalQuantity += qty
       typeBreakdownMap.set(type, entry)
 
+      const rawCatId = (r as any).category_id ?? (r as any).categoryId ?? null
+      const catId = rawCatId !== null && rawCatId !== undefined ? Number(rawCatId) : null
+      const catKey = catId !== null ? String(catId) : '__uncategorized__'
+      const catName =
+        (r as any).category_name ||
+        (r as any).categoryName ||
+        (catId !== null ? `Category ${catId}` : 'Uncategorized')
+
+      if (!categoryMap.has(catKey)) {
+        categoryMap.set(catKey, {
+          categoryId: catId,
+          categoryName: catName,
+          movementCount: 0,
+          inboundUnits: 0,
+          outboundUnits: 0,
+        })
+      }
+
+      const catEntry = categoryMap.get(catKey)!
+      catEntry.movementCount += 1
+
       if (
         type === StockMovementTransaction.PURCHASE ||
         type === StockMovementTransaction.INVENTORY_RECEIPT
       ) {
-        if (qty > 0) totalInbound += qty
+        if (qty > 0) {
+          totalInbound += qty
+          catEntry.inboundUnits += qty
+        }
       } else if (type === StockMovementTransaction.SALE) {
-        totalOutbound += Math.abs(qty)
+        const out = Math.abs(qty)
+        totalOutbound += out
+        catEntry.outboundUnits += out
       } else if (type === StockMovementTransaction.RETURN) {
-        if (qty > 0) totalReturns += qty
+        if (qty > 0) {
+          totalReturns += qty
+          catEntry.inboundUnits += qty
+        }
       } else if (type === StockMovementTransaction.TRANSFER) {
-        if (qty > 0) totalTransfersIn += qty
-        else totalTransfersOut += Math.abs(qty)
+        if (qty > 0) {
+          totalTransfersIn += qty
+          catEntry.inboundUnits += qty
+        } else {
+          const out = Math.abs(qty)
+          totalTransfersOut += out
+          catEntry.outboundUnits += out
+        }
       } else if (type === StockMovementTransaction.ADJUSTMENT) {
         totalAdjustments += qty
+        if (qty > 0) {
+          catEntry.inboundUnits += qty
+        } else if (qty < 0) {
+          catEntry.outboundUnits += Math.abs(qty)
+        }
       }
     }
 
@@ -423,6 +478,21 @@ export class InventoryMovementReportsService {
       totalQuantity: data.totalQuantity,
     }))
 
+    const categoryBreakdown = Array.from(categoryMap.values())
+      .map((c) => ({
+        categoryId: c.categoryId,
+        categoryName: c.categoryName,
+        movementCount: c.movementCount,
+        inboundUnits: c.inboundUnits,
+        outboundUnits: c.outboundUnits,
+        netMovement: c.inboundUnits - c.outboundUnits,
+      }))
+      .sort((a, b) => {
+        if (a.categoryId === null) return 1
+        if (b.categoryId === null) return -1
+        return a.categoryName.localeCompare(b.categoryName)
+      })
+
     return {
       period: {
         preset: presetName,
@@ -436,6 +506,7 @@ export class InventoryMovementReportsService {
       },
       totals,
       breakdownByType,
+      categoryBreakdown,
     }
   }
 

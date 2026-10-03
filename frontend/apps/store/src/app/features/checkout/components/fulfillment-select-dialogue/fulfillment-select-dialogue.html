@@ -35,8 +35,6 @@
           }
         } @else if (checkoutStore.shippingFee() > 0) {
           <span class="price-tag paid">₱ {{ checkoutStore.shippingFee() | number: '1.2-2' }}</span>
-        } @else {
-          <span class="price-tag paid">Calculated at checkout</span>
         }
         <div class="check-badge"><i class="pi pi-check"></i></div>
       </div>

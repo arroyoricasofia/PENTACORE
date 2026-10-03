@@ -12,6 +12,7 @@ export function createParams(params?: object) {
 
       if (Array.isArray(value)) {
         value.forEach(v => {
+          if (v === undefined || v === null || v === 'null' || v === 'undefined' || v === '') return;
           httpParams = httpParams.append(`${paramKey}[]`, String(v));
         });
       } else if (typeof value === 'object' && !(value instanceof Date)) {

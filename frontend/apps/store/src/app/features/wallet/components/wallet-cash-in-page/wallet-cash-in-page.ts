@@ -58,7 +58,7 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
   submittedApprovalId: string | null = null;
 
   selectedChannelOption = signal<'DIRECT_BANK' | 'OTHER_BANK' | 'CHEQUE'>('DIRECT_BANK');
-  selectedPaymentDestination = signal<PaymentDestination>(PaymentDestination.BPI);
+  selectedPaymentDestination = signal<PaymentDestination>(PaymentDestination.BDO);
 
   amountForm!: FormGroup;
   formSubmitted = false;
@@ -71,6 +71,18 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
 
   orderTotal = computed(() => Number(this.amount || 0));
   isOtherBankInstapay = computed(() => this.orderTotal() <= 50000);
+
+  bankToBankLabel = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return 'BPI Account';
+    return 'BDO Account';
+  });
+
+  bankToBankLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    return '/assets/BDO.svg';
+  });
 
   resolvedPaymentChannel = computed<PaymentChannel>(() => {
     const opt = this.selectedChannelOption();
@@ -99,7 +111,7 @@ export class WalletCashInPage implements OnChanges, OnDestroy {
       this.formSubmitted = false;
       this.submitting = false;
       this.selectedChannelOption.set('DIRECT_BANK');
-      this.selectedPaymentDestination.set(PaymentDestination.BPI);
+      this.selectedPaymentDestination.set(PaymentDestination.BDO);
       this.clearProofFile();
       this.amountForm = this.fb.group({
         amount: [null, [Validators.required, Validators.min(this.MIN_AMOUNT)]],

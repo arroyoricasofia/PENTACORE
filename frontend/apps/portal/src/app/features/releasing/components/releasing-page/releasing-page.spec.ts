@@ -8,7 +8,13 @@ import { ReleasingApiService } from '../../services/releasing-api';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import { CustomerOrdersApiService } from '../../../orders/services/customer-orders-api';
 
-import { CustomerOrder, CustomerOrderStatus, WarehouseReleaseQueueDto, WarehouseReleaseQueueStatus } from '@pentacore/models';
+import {
+  CustomerOrder,
+  CustomerOrderReleaseStatus,
+  CustomerOrderStatus,
+  WarehouseReleaseQueueDto,
+  WarehouseReleaseQueueStatus,
+} from '@pentacore/models';
 import { vi } from 'vitest';
 
 describe('ReleasingPage', () => {
@@ -78,6 +84,27 @@ describe('ReleasingPage', () => {
   it('should return status-in-transit and dot-orange for IN_TRANSIT status', () => {
     expect(component.getStatusClass('in transit')).toBe('status-in-transit');
     expect(component.getDotClass('in transit')).toBe('dot-orange');
+  });
+
+  it('should return the latest non-cancelled release completion time', () => {
+    const order = {
+      releaseForms: [
+        {
+          status: CustomerOrderReleaseStatus.COMPLETED,
+          createdAt: '2026-09-25T10:00:00.000Z',
+        },
+        {
+          status: CustomerOrderReleaseStatus.CANCELLED,
+          createdAt: '2026-09-26T12:00:00.000Z',
+        },
+        {
+          status: CustomerOrderReleaseStatus.PARTIALLY_COMPLETED,
+          createdAt: '2026-09-26T09:00:00.000Z',
+        },
+      ],
+    } as unknown as CustomerOrder;
+
+    expect(component.getCompletedReleaseDate(order)).toBe('2026-09-26T09:00:00.000Z');
   });
 
   describe('canAddToQueueForOrder', () => {

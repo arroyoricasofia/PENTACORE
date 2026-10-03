@@ -4,7 +4,14 @@ import {BudgetingCategory, BudgetingValueType, BudgetingType} from "@pentacore/m
 
 export const BudgetingIndexRequestRawSchema = z.object({
     page: z.coerce.number().int().positive().default(1),
-    categories: z.enum(BudgetingCategory).array().optional(),
+    categories: z
+        .preprocess((val) => {
+            if (val === undefined || val === null || val === '') return undefined;
+            const array = Array.isArray(val) ? val : [val];
+            const filtered = array.filter(Boolean);
+            return filtered.length > 0 ? filtered : undefined;
+        }, z.enum(BudgetingCategory).array().optional())
+        .optional(),
     type: z.enum(BudgetingType).optional(),
     value_type: z.enum(BudgetingValueType).optional(),
     date: DateRangeRequestSchema.optional()

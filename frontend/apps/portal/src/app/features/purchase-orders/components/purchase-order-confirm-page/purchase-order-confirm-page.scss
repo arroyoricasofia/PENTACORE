@@ -163,6 +163,13 @@
   font-size: 0.875rem;
 }
 
+.field-hint {
+  display: block;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 0.25rem;
+}
+
 // ── Items Section ──────────────────────────────────────────
 .itemsSection {
   background: #ffffff;
@@ -443,6 +450,251 @@
   display: flex;
   gap: 0.5rem;
   flex-wrap: wrap;
+}
+
+// ── Payment Option Card ────────────────────────────────────
+.paymentCard {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.04), 0 1px 2px 0 rgba(0, 0, 0, 0.02);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:hover {
+    border-color: #cbd5e1;
+  }
+}
+
+.paymentCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.paymentTitleWrap {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.paymentIconCircle {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #f0fdf4;
+  color: #16a34a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.1rem;
+  border: 1px solid #bbf7d0;
+}
+
+.paymentCardTitle {
+  font-size: 0.975rem;
+  font-weight: 600;
+  color: #0f172a;
+  margin: 0;
+}
+
+.paymentCardSubtitle {
+  font-size: 0.8rem;
+  color: #64748b;
+  margin: 0.15rem 0 0 0;
+}
+
+.paymentCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.customCheckboxCard {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 1.125rem;
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 10px;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.2s ease-in-out;
+
+  &:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+  }
+
+  &.selected {
+    background: #f0fdf4;
+    border-color: #22c55e;
+    box-shadow: 0 0 0 1px #22c55e;
+
+    .checkboxTitle {
+      color: #14532d;
+    }
+  }
+}
+
+.checkboxLabelContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.checkboxTitle {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e293b;
+  transition: color 0.15s ease;
+}
+
+.checkboxDesc {
+  font-size: 0.775rem;
+  color: #64748b;
+}
+
+.creditSectionWrapper {
+  animation: fadeIn 0.25s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.creditCard {
+  background: #fcfdfd;
+  border: 1.5px dashed #93c5fd;
+  border-radius: 10px;
+  padding: 1.125rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.creditCardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  .creditToggleCard {
+    flex: 1;
+    min-width: 260px;
+    background: #ffffff;
+
+    &.selected {
+      background: #eff6ff;
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px #3b82f6;
+
+      .checkboxIndicator {
+        background: #2563eb;
+        border-color: #2563eb;
+        color: #ffffff;
+      }
+
+      .checkboxTitle {
+        color: #1e3a8a;
+      }
+    }
+  }
+}
+
+.creditBalanceBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  padding: 0.5rem 0.875rem;
+  border-radius: 8px;
+
+  .badgeLabel {
+    font-size: 0.725rem;
+    font-weight: 500;
+    color: #047857;
+    text-transform: uppercase;
+    letter-spacing: 0.025em;
+  }
+
+  .badgeValue {
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #065f46;
+  }
+}
+
+.creditAmountInputRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  background: #ffffff;
+  padding: 1rem 1.125rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.inputGroupWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 220px;
+}
+
+.inputFieldLabel {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #334155;
+}
+
+.creditSummaryPill {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.6rem 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  font-size: 0.825rem;
+  color: #475569;
+
+  strong {
+    color: #0f172a;
+    font-size: 0.9rem;
+  }
+}
+
+.noCreditHint {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.825rem;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+
+  i {
+    color: #94a3b8;
+  }
 }
 
 ::ng-deep .palletsInput {

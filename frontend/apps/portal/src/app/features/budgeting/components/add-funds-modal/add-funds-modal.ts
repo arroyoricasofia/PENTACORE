@@ -5,18 +5,18 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import { SelectModule } from 'primeng/select';
-import { DatePickerModule } from 'primeng/datepicker';
 import { InputNumberModule } from 'primeng/inputnumber';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputGroupAddonModule } from 'primeng/inputgroupaddon';
+import { BudgetingCategory } from '@pentacore/models';
+
 export interface AddFundsPayload {
-  date: Date;
   fundName: string;
   source: string;
-  costType: string;
-  minAmount: number;
-  maxAmount: number;
+  category: BudgetingCategory;
+  amount: number;
 }
+
 @Component({
   selector: 'app-add-funds-modal',
   imports: [
@@ -26,7 +26,6 @@ export interface AddFundsPayload {
     ButtonModule,
     InputTextModule,
     SelectModule,
-    DatePickerModule,
     InputNumberModule,
     InputGroupModule,
     InputGroupAddonModule,
@@ -35,26 +34,25 @@ export interface AddFundsPayload {
   styleUrl: './add-funds-modal.scss',
 })
 export class AddFundsModal {
-
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() submitted = new EventEmitter<AddFundsPayload>();
 
   private fb = inject(FormBuilder);
+
   form: FormGroup = this.fb.group({
-    date: [null, Validators.required],
     fundName: ['', [Validators.required, Validators.minLength(2)]],
     source: ['', Validators.required],
-    costType: ['Price Range', Validators.required],
-    minAmount: [null, [Validators.required, Validators.min(0.01)]],
-    maxAmount: [null, [Validators.required, Validators.min(0.01)]],
+    category: [BudgetingCategory.SALES, Validators.required],
+    amount: [null, [Validators.required, Validators.min(0.01)]],
   });
+
   formSubmitted = false;
 
-  costTypes = [
-    { label: 'Price Range', value: 'Price Range' },
-    { label: 'Fixed Amount', value: 'Fixed Amount' },
-    { label: 'Variable', value: 'Variable' },
+  categories = [
+    { label: 'Sales & Revenue', value: BudgetingCategory.SALES },
+    { label: 'Miscellaneous', value: BudgetingCategory.MISCELLANEOUS },
+    { label: 'Adjustment', value: BudgetingCategory.ADJUSTMENT },
   ];
 
   isInvalid(field: string): boolean {
@@ -76,7 +74,24 @@ export class AddFundsModal {
     this.visible = false;
     this.visibleChange.emit(false);
     this.formSubmitted = false;
-    this.form.reset({ costType: 'Price Range' });
+    this.form.reset({
+      category: BudgetingCategory.SALES,
+    });
+  }
+
+  onKeyDown(event: Event): void {
+    if (document.querySelector('.p-select-overlay')) {
+      return;
+    }
+    const target = event.target as HTMLElement;
+    if (target?.tagName === 'BUTTON' && target.getAttribute('type') !== 'submit') {
+      return;
+    }
+    if (target?.closest('.p-select')) {
+      return;
+    }
+    event.preventDefault();
+    this.onSubmit();
   }
 
   onSubmit(): void {
@@ -86,3 +101,5 @@ export class AddFundsModal {
     this.onClose();
   }
 }
+
+

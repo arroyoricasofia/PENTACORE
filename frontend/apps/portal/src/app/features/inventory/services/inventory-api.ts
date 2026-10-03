@@ -9,6 +9,23 @@ import { Inventory, Meta, StockMovement } from '@pentacore/models';
 import { map, Observable } from 'rxjs';
 import { createParams } from '../../../shared/utils/create-params';
 
+export interface CategorySummaryItem {
+  categoryId: number | null;
+  categoryName: string;
+  skuCount: number;
+  totalGood: number;
+  totalDamaged: number;
+  totalSemiDamaged: number;
+  totalUnits: number;
+  inStock: number;
+  lowStock: number;
+  critical: number;
+  outOfStock: number;
+  backorder: number;
+  slowMoving: number;
+  inactive: number;
+}
+
 interface inventorySummary {
   inStock: number;
   inactive: number;
@@ -117,4 +134,34 @@ export class InventoryApiService {
       null
     );
   }
+
+  getSnapshotDates(
+    warehouseId?: string | null
+  ): Observable<{ dates: string[]; minDate: string | null; maxDate: string | null }> {
+    const url =
+      warehouseId && warehouseId !== 'all'
+        ? `${this.warehouseBase}/${warehouseId}/inventory/snapshot-dates`
+        : `${this.inventoryBase}/snapshot-dates`;
+    return this.http
+      .get<{ dates?: string[]; minDate?: string | null; maxDate?: string | null; data?: { dates: string[]; minDate: string | null; maxDate: string | null } }>(url)
+      .pipe(
+        map(res => (res?.dates ? { dates: res.dates, minDate: res.minDate ?? null, maxDate: res.maxDate ?? null } : res?.data ?? { dates: [], minDate: null, maxDate: null }))
+      );
+  }
+
+  getCategorySummary(
+    warehouseId?: string | null,
+    params?: Partial<InventoryIndexRequestRaw>
+  ): Observable<CategorySummaryItem[]> {
+    const url =
+      warehouseId && warehouseId !== 'all'
+        ? `${this.warehouseBase}/${warehouseId}/inventory/category-summary`
+        : `${this.inventoryBase}/category-summary`;
+    const httpParams = createParams(params);
+    return this.http
+      .get<CategorySummaryItem[] | { data: CategorySummaryItem[] }>(url, { params: httpParams })
+      .pipe(map(res => (Array.isArray(res) ? res : res?.data ?? [])));
+  }
 }
+
+

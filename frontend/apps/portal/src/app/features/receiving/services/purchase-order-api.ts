@@ -22,4 +22,12 @@ export class PurchaseOrderApiService {
   confirm(id: string, dto: ConfirmPurchaseOrderRequest): Observable<void> {
     return this.http.post<void>(`${this.base}/${id}/confirm`, dto);
   }
+
+  markAsPaid(
+    id: number,
+    payload: { credit_amount?: number }
+  ): Observable<PurchaseOrder> {
+    return this.http.patch<PurchaseOrder>(`${this.base}/${id}/paid`, payload);
+  }
 }
+

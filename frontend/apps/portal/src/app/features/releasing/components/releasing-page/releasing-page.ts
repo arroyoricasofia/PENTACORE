@@ -31,6 +31,7 @@ import { CustomerOrdersApiService } from '../../../orders/services/customer-orde
 import {
   CustomerOrder,
   CustomerOrderStatus,
+  CustomerOrderReleaseStatus,
   Meta,
   WarehouseReleaseQueueDto,
   WarehouseReleaseQueueStatus,
@@ -642,6 +643,17 @@ export class ReleasingPage implements OnInit, OnDestroy, AfterViewInit {
       return `${method} - ${order.warehouse.name}`;
     }
     return method;
+  }
+
+  getCompletedReleaseDate(order: CustomerOrder): string | null {
+    const completedRelease = order.releaseForms
+      ?.filter(
+        release =>
+          release.status !== CustomerOrderReleaseStatus.CANCELLED && !!release.createdAt
+      )
+      .slice()
+      .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+    return completedRelease?.createdAt ?? null;
   }
 
   getWarehouseName(warehouseId: string): string {

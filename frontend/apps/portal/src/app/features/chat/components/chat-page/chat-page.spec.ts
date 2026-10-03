@@ -6,6 +6,7 @@ import { ChatApiService } from '../../services/chat-api';
 import { TransmitService } from '../../../../shared/services/transmit.service';
 import { MessageService } from 'primeng/api';
 import { of } from 'rxjs';
+import { type ConversationDto } from '@pentacore/models';
 
 describe('ChatPage', () => {
   let component: ChatPage;
@@ -42,6 +43,8 @@ describe('ChatPage', () => {
             getStream: () => of({ channel: 'test' }),
             getConversation: () => of({}),
             markAsRead: () => of({}),
+            pinConversation: () => of({ success: true, isPinned: true }),
+            unpinConversation: () => of({ success: true, isPinned: false }),
           },
         },
         {
@@ -96,6 +99,37 @@ describe('ChatPage', () => {
       expect(component.getAttachmentUrl('http://localhost:3333/uploads/attachments/123.pdf')).toBe('http://localhost:3333/uploads/attachments/123.pdf');
       expect(component.getAttachmentUrl('')).toBe('');
       expect(component.getAttachmentUrl(undefined)).toBe('');
+    });
+  });
+
+  describe('Pinned conversations', () => {
+    it('should switch tabs and filter pinned conversations', () => {
+      component.conversations = [
+        { id: '1', externalSenderName: 'Alice', isPinned: true } as unknown as ConversationDto,
+        { id: '2', externalSenderName: 'Bob', isPinned: false } as unknown as ConversationDto,
+        { id: '3', externalSenderName: 'Charlie', isPinned: true } as unknown as ConversationDto,
+      ];
+
+      expect(component.totalAllCount).toBe(3);
+      expect(component.pinnedCount).toBe(2);
+
+      component.setTab('all');
+      expect(component.filteredConversations.length).toBe(3);
+
+      component.setTab('pinned');
+      expect(component.filteredConversations.length).toBe(2);
+      expect(component.filteredConversations.map(c => c.id)).toEqual(['1', '3']);
+    });
+
+    it('should toggle pin status optimistically and call chatApi', () => {
+      const conv = { id: 'c1', externalSenderName: 'Alice', isPinned: false } as unknown as ConversationDto;
+      component.conversations = [conv];
+
+      component.togglePin(conv);
+      expect(conv.isPinned).toBe(true);
+
+      component.togglePin(conv);
+      expect(conv.isPinned).toBe(false);
     });
   });
 });

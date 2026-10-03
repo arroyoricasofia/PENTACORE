@@ -6,15 +6,18 @@ import { ForgotPasswordPage } from './components/forgot-password-page/forgot-pas
 import { resetPasswordGuard } from './guards/reset-password.guard';
 import { TwoFactorPage } from './components/two-factor-page/two-factor-page';
 import { VerifyEmailPage } from './components/verify-email-page/verify-email-page';
+import { guestGuard } from '../../core/guards/guest.guard';
 
 export const AUTH_ROUTES: Routes = [
   {
     path: 'login',
     component: LoginPage,
+    canActivate: [guestGuard],
   },
   {
     path: 'register',
     component: RegisterPage,
+    canActivate: [guestGuard],
   },
   {
     path: 'forgot-password',

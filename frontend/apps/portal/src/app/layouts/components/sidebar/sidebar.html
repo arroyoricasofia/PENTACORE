@@ -19,6 +19,7 @@
               'has-children': item.children,
               'menu-item-active': item.isOpen,
             }"
+            [attr.title]="isSidebarCollapsed ? item.label : null"
             (click)="toggleMenuItem(item)"
           >
             <div class="sidebar-item-icon-wrapper">
@@ -49,6 +50,7 @@
                     routerLinkActive="active-route"
                     [routerLinkActiveOptions]="{ exact: child.exact ?? false }"
                     class="sidebar-item sidebar-subitem"
+                    [attr.title]="isSidebarCollapsed ? child.label : null"
                     (click)="onChildItemClick(item, child)"
                   >
                     <i [class]="child.icon"></i>
@@ -76,6 +78,7 @@
           [routerLink]="['/settings']"
           routerLinkActive="active-route"
           [routerLinkActiveOptions]="{ exact: false }"
+          [attr.title]="isSidebarCollapsed ? 'Settings' : null"
           (click)="onFooterActionClick()"
         >
           <i class="pi pi-fw pi-cog"></i>
@@ -85,7 +88,7 @@
         </a>
       </li>
       <li>
-        <button class="sidebar-footer-action" type="button" (click)="onLogout()">
+        <button class="sidebar-footer-action" type="button" [attr.title]="isSidebarCollapsed ? 'Log out' : null" (click)="onLogout()">
           <i class="pi pi-fw pi-sign-out"></i>
           @if (!isSidebarCollapsed) {
             <span class="sidebar-footer-text">Log out</span>

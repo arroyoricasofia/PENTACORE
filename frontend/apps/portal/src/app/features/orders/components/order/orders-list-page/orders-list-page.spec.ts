@@ -10,6 +10,7 @@ import {
   CustomerOrderStatus,
   ORDER_STATUS_GROUPS,
   PaymentApprovalStatus,
+  type User,
 } from '@pentacore/models';
 import { vi } from 'vitest';
 
@@ -37,6 +38,7 @@ describe('OrdersListPage', () => {
     setFrom: ReturnType<typeof vi.fn>;
     setTo: ReturnType<typeof vi.fn>;
     setPage: ReturnType<typeof vi.fn>;
+    setAgentId: ReturnType<typeof vi.fn>;
     resetFilters: ReturnType<typeof vi.fn>;
   };
 
@@ -62,6 +64,7 @@ describe('OrdersListPage', () => {
       setFrom: vi.fn(),
       setTo: vi.fn(),
       setPage: vi.fn(),
+      setAgentId: vi.fn(),
       resetFilters: vi.fn(),
     };
 
@@ -121,15 +124,38 @@ describe('OrdersListPage', () => {
     component.selectedStatusGroup = 'payment';
     component.selectedStatus = CustomerOrderStatus.PENDING_PAYMENT;
     component.searchValue = 'ORD-001';
+    component.onlyMyOrders = true;
 
     component.clearFilters();
 
     expect(component.selectedStatusGroup).toBe('all');
     expect(component.selectedStatus).toBeNull();
     expect(component.searchValue).toBe('');
+    expect(component.onlyMyOrders).toBe(false);
     expect(mockStore.setStatusGroup).toHaveBeenCalledWith('all', null);
     expect(mockStore.setSearch).toHaveBeenCalledWith('');
+    expect(mockStore.setAgentId).toHaveBeenCalledWith(null);
     expect(mockStore.load).toHaveBeenCalled();
+  });
+
+  it('should toggle onlyMyOrders and update store agentId', () => {
+    vi.spyOn(component['authService'], 'currentUser').mockReturnValue({ id: 'agent-123' } as unknown as User);
+
+    component.onMyOrdersChange(true);
+    expect(component.onlyMyOrders).toBe(true);
+    expect(mockStore.setAgentId).toHaveBeenCalledWith('agent-123');
+    expect(mockStore.load).toHaveBeenCalled();
+
+    component.toggleMyOrders();
+    expect(component.onlyMyOrders).toBe(false);
+    expect(mockStore.setAgentId).toHaveBeenCalledWith(null);
+  });
+
+  it('should recognize onlyMyOrders in hasActiveFilters', () => {
+    expect(component.hasActiveFilters()).toBe(false);
+
+    component.onlyMyOrders = true;
+    expect(component.hasActiveFilters()).toBe(true);
   });
 
   it('should return contextual availableStatusOptions based on selectedStatusGroup', () => {

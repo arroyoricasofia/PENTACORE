@@ -2,7 +2,7 @@
 
 <div class="purchaseOrdersPage">
   <div class="pageTitle">
-    <p>Purchase Orders</p>
+    <p>Purchase Requests</p>
   </div>
 
   <!-- Toolbar -->
@@ -17,7 +17,7 @@
           type="text"
           [(ngModel)]="searchQuery"
           (ngModelChange)="onSearchInput()"
-          placeholder="Search Requisitions"
+          placeholder="Search Purchase Requests"
           class="w-full"
         />
         @if (searchQuery) {
@@ -29,12 +29,36 @@
     </div>
 
     <div class="toolbarRight">
+      <p-select
+        [options]="paymentStatusOptions"
+        [(ngModel)]="selectedPaymentStatus"
+        optionLabel="label"
+        optionValue="value"
+        (onChange)="applyFilters()"
+        (ngModelChange)="applyFilters()"
+        class="paymentStatusSelect"
+        styleClass="paymentStatusDropdown"
+      >
+        <ng-template #selectedItem let-item>
+          <div class="paymentStatusBtnContent">
+            <i class="pi pi-credit-card"></i>
+            <span>{{ getPaymentStatusLabel(selectedPaymentStatus) }}</span>
+          </div>
+        </ng-template>
+        <ng-template #item let-opt>
+          <div class="paymentStatusOption">
+            <span>{{ opt?.label }}</span>
+          </div>
+        </ng-template>
+      </p-select>
+
       @if (warehouseOptions.length > 1) {
         <p-select
           [options]="warehouseOptions"
           [(ngModel)]="selectedWarehouse"
           optionLabel="label"
           optionValue="value"
+          (onChange)="applyFilters()"
           (ngModelChange)="applyFilters()"
           class="warehouseSelect"
         >
@@ -70,7 +94,7 @@
     <div class="actionButtons">
       @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
         <p-button
-          label="Create Purchase Order"
+          label="Create Purchase Request"
           icon="pi pi-plus"
           severity="primary"
           (onClick)="onAddNew()"
@@ -92,63 +116,94 @@
 
   <!-- Orders List -->
   <div class="ordersList">
-    @if (!paginatedOrders || paginatedOrders.length === 0) {
-      <div class="emptyState">
-        <i class="pi pi-inbox emptyIcon"></i>
-        <p>No purchase orders found.</p>
-      </div>
-    }
+    @if (isLoading) {
+      @for (item of skeletonItems; track item) {
+        <div class="orderRow">
+          <!-- Order Info -->
+          <div class="orderInfo" style="display: flex; flex-direction: column; gap: 0.45rem;">
+            <p-skeleton width="11rem" height="1.15rem" />
+            <p-skeleton width="8rem" height="0.85rem" />
+            <p-skeleton width="9.5rem" height="0.8rem" />
+            <p-skeleton width="6rem" height="0.85rem" />
+          </div>
 
-    @for (order of paginatedOrders; track order.id) {
-      <div class="orderRow">
-        <!-- Order Info -->
-        <div class="orderInfo">
-          <p class="orderId">{{ order.name }}</p>
-          <p class="warehouseName">{{ order.warehouse?.name || 'All Warehouses' }}</p>
-          <p class="arrivalDate">
-            <i class="pi pi-calendar calendarIcon"></i>
-            Created: {{ order.createdAt | date: 'MMM dd, yyyy' }}
-          </p>
-          @if (order.totalAmount !== undefined && order.totalAmount !== null) {
-            <p class="orderTotal">
-              Total: ₱{{ order.totalAmount | number: '1.2-2' }}
-            </p>
-          }
-        </div>
+          <!-- Status Badge -->
+          <div class="statusBadge" style="display: flex; flex-direction: column; gap: 0.35rem;">
+            <p-skeleton width="6.5rem" height="1.8rem" borderRadius="20px" />
+          </div>
 
-        <!-- Status Badge -->
-        <div class="statusBadge">
-          <div class="statusChip" [ngClass]="getStatusClass(order.status)">
-            <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
-            <span class="statusText">{{ getStatusLabel(order.status) }}</span>
+          <!-- Actions -->
+          <div class="orderActions">
+            <p-skeleton width="5.5rem" height="2.2rem" borderRadius="6px" />
           </div>
         </div>
-
-        <!-- Actions -->
-        <div class="orderActions">
-          @if (
-            order.status === RequisitionStatus.PENDING &&
-            authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)
-          ) {
-            <p-button
-              label="Review"
-              severity="primary"
-              (onClick)="onReviewAndConfirm(order)"
-              class="reviewBtn"
-              size="small"
-            />
-          } @else if (authService.hasPermission(PermissionAction.PROCUREMENT_READ)) {
-            <p-button
-              label="Details"
-              severity="secondary"
-              [outlined]="true"
-              (onClick)="onViewDetails(order)"
-              class="detailsBtn"
-              size="small"
-            />
-          }
-        </div>
+      }
+    } @else if (!paginatedOrders || paginatedOrders.length === 0) {
+      <div class="emptyState">
+        <i class="pi pi-inbox emptyIcon"></i>
+        <p>No purchase requests found.</p>
       </div>
+    } @else {
+      @for (order of paginatedOrders; track order.id) {
+        <div class="orderRow">
+          <!-- Order Info -->
+          <div class="orderInfo">
+            <p class="orderId">{{ order.name }}</p>
+            <p class="warehouseName">{{ order.warehouse?.name || 'All Warehouses' }}</p>
+            <p class="arrivalDate">
+              <i class="pi pi-calendar calendarIcon"></i>
+              Created: {{ order.createdAt | date: 'MMM dd, yyyy' }}
+            </p>
+            @if (order.totalAmount !== undefined && order.totalAmount !== null) {
+              <p class="orderTotal">
+                Total: ₱{{ order.totalAmount | number: '1.2-2' }}
+              </p>
+            }
+          </div>
+
+          <!-- Status Badge -->
+          <div class="statusBadge">
+            <div class="statusChip" [ngClass]="getStatusClass(order.status)">
+              <span class="statusDot" [ngClass]="getDotClass(order.status)"></span>
+              <span class="statusText">{{ getStatusLabel(order.status) }}</span>
+            </div>
+            @if (order.status !== RequisitionStatus.PENDING && order.purchaseOrder) {
+              <div
+                class="paymentChip"
+                [ngClass]="order.purchaseOrder.paid ? 'paymentPaid' : 'paymentUnpaid'"
+              >
+                <i class="pi" [ngClass]="order.purchaseOrder.paid ? 'pi-check-circle' : 'pi-clock'"></i>
+                <span>{{ order.purchaseOrder.paid ? 'Paid' : 'Unpaid' }}</span>
+              </div>
+            }
+          </div>
+
+          <!-- Actions -->
+          <div class="orderActions">
+            @if (
+              order.status === RequisitionStatus.PENDING &&
+              authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)
+            ) {
+              <p-button
+                label="Review"
+                severity="primary"
+                (onClick)="onReviewAndConfirm(order)"
+                class="reviewBtn"
+                size="small"
+              />
+            } @else if (authService.hasPermission(PermissionAction.PROCUREMENT_READ)) {
+              <p-button
+                label="Details"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="onViewDetails(order)"
+                class="detailsBtn"
+                size="small"
+              />
+            }
+          </div>
+        </div>
+      }
     }
   </div>
 

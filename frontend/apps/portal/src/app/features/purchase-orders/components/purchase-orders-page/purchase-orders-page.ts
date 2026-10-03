@@ -11,6 +11,7 @@ import { MessageService } from 'primeng/api';
 import { SelectModule } from 'primeng/select';
 import { PaginatorModule, PaginatorState } from 'primeng/paginator';
 import { ToastModule } from 'primeng/toast';
+import { SkeletonModule } from 'primeng/skeleton';
 import { PurchaseRequisitionsApiService } from '../../services/purchase-requisitions-api.service';
 import { WarehouseApiService } from '../../../warehouses/services/warehouse-api';
 import {
@@ -43,6 +44,7 @@ interface StatusTab {
     SelectModule,
     PaginatorModule,
     ToastModule,
+    SkeletonModule,
   ],
   providers: [MessageService],
   templateUrl: './purchase-orders-page.html',
@@ -66,11 +68,20 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
 
   activeTab = 'all';
   selectedWarehouse = 'all';
+  selectedPaymentStatus = 'all';
+
+  paymentStatusOptions = [
+    { label: 'All Payments', value: 'all' },
+    { label: 'Unpaid', value: 'unpaid' },
+    { label: 'Paid', value: 'paid' },
+  ];
 
   pageSize = 20;
   first = 0;
   totalRecords = 0;
   paginatedOrders: PurchaseRequisition[] = [];
+  isLoading = true;
+  skeletonItems = [1, 2, 3, 4, 5];
 
   readonly RequisitionStatus = PurchaseRequisitionStatus;
   readonly PermissionAction = PermissionAction;
@@ -87,7 +98,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   ];
 
   ngOnInit(): void {
-    this.titleService.setTitle(`Purchase Orders | ${this.brandThemeService.companyName()}`);
+    this.titleService.setTitle(`Purchase Requests | ${this.brandThemeService.companyName()}`);
     this.loadWarehouses();
     this.loadData();
     this.showRouteToast();
@@ -133,6 +144,7 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
   }
 
   loadData(): void {
+    this.isLoading = true;
     const page = Math.floor(this.first / this.pageSize) + 1;
 
     const params: Record<string, unknown> = {
@@ -148,6 +160,10 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       params['warehouseId'] = this.selectedWarehouse;
     }
 
+    if (this.selectedPaymentStatus !== 'all') {
+      params['paymentStatus'] = this.selectedPaymentStatus;
+    }
+
     if (this.searchQuery && this.searchQuery.trim() !== '') {
       params['query'] = this.searchQuery.trim();
     }
@@ -155,17 +171,24 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.apiService
       .getRequisitions(params)
       .pipe(takeUntil(this.destroy$))
-      .subscribe(response => {
-        this.paginatedOrders = response.data ?? [];
-        this.totalRecords = response.meta?.total ?? 0;
+      .subscribe({
+        next: response => {
+          this.paginatedOrders = response.data ?? [];
+          this.totalRecords = response.meta?.total ?? 0;
 
-        // Update tab counts - Only show for Pending
-        this.tabs = this.tabs.map(tab => {
-          if (tab.value === 'pending') return { ...tab, count: response.pendingCount };
-          return { ...tab, count: undefined };
-        });
+          // Update tab counts - Only show for Pending
+          this.tabs = this.tabs.map(tab => {
+            if (tab.value === 'pending') return { ...tab, count: response.pendingCount };
+            return { ...tab, count: undefined };
+          });
 
-        this.cdr.markForCheck();
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        },
+        error: () => {
+          this.isLoading = false;
+          this.cdr.markForCheck();
+        },
       });
   }
 
@@ -203,6 +226,11 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
     this.router.navigate(['/purchase-orders', order.id, 'details'], {
       queryParams: { view: 'true' },
     });
+  }
+
+  getPaymentStatusLabel(value: string): string {
+    const found = this.paymentStatusOptions.find(o => o.value === value);
+    return found ? found.label : 'All Payments';
   }
 
   getStatusLabel(status: string): string {
@@ -296,14 +324,18 @@ export class PurchaseOrdersPage implements OnInit, OnDestroy {
       return;
     }
 
-    this.messageService.add({
-      ...messages[toast],
-      life: 4000,
+    setTimeout(() => {
+      this.messageService.add({
+        ...messages[toast],
+        life: 4000,
+      });
+      this.cdr.markForCheck();
     });
 
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: {},
+      queryParams: { toast: null },
+      queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }

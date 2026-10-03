@@ -190,7 +190,7 @@ export class CreateSuppliersPage implements OnInit {
         .subscribe({
           next: res => {
             if (res && res.id) {
-              this.router.navigate(['/receiving/suppliers'], { queryParams: { toast: 'created' } });
+              this.router.navigate(['/suppliers', res.id], { queryParams: { toast: 'created' } });
             }
           },
           error: (err: HttpErrorResponse) => {

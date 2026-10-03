@@ -33,15 +33,13 @@ export default class Budgeting extends BaseModel {
   })
   declare maxValue: number | null
 
-  @column({
-    consume: (value) => Number.parseFloat(value),
-  })
-  declare description: string
+  @column()
+  declare description: string | null
 
-  @column.dateTime({ autoCreate: true, serializeAs: null })
+  @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 
-  @column.dateTime({ autoCreate: true, autoUpdate: true, serializeAs: null })
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
 
   @hasOne(() => PurchaseOrder)

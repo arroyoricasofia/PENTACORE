@@ -307,6 +307,16 @@
                         }}</span>
                       </div>
                       <div class="detailGroup">
+                        <span class="detailLabel">Release Completed:</span>
+                        <span class="detailValue">
+                          @if (getCompletedReleaseDate(order); as completedAt) {
+                            {{ completedAt | date: "MMM dd, yyyy '-' h:mm a" }}
+                          } @else {
+                            —
+                          }
+                        </span>
+                      </div>
+                      <div class="detailGroup">
                         <span class="detailLabel">Fulfillment:</span>
                         <span class="detailValue">{{ getFulfillmentLabel(order) }}</span>
                       </div>
@@ -468,8 +478,14 @@
                     <span class="detailValue">{{ getFormattedOrderId(order) }}</span>
                   </div>
                   <div class="detailGroup">
-                    <span class="detailLabel">Order Date:</span>
-                    <span class="detailValue">{{ order.createdAt | date: 'MMM dd, yyyy' }}</span>
+                    <span class="detailLabel">Release Completed:</span>
+                    <span class="detailValue">
+                      @if (getCompletedReleaseDate(order); as completedAt) {
+                        {{ completedAt | date: "MMM dd, yyyy 'at' h:mm a" }}
+                      } @else {
+                        —
+                      }
+                    </span>
                   </div>
                   <div class="detailGroup">
                     <span class="detailLabel">Fulfillment:</span>

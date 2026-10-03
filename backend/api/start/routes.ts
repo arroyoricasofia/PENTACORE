@@ -359,6 +359,24 @@ router
     ])
 
     // Inventory
+    router
+      .get('inventory/snapshot-dates', [controllers.Inventories, 'snapshotDates'])
+      .as('inventory.snapshot_dates')
+    router
+      .get('warehouse/:warehouse_id/inventory/snapshot-dates', [
+        controllers.Inventories,
+        'snapshotDates',
+      ])
+      .as('warehouse.inventory.snapshot_dates')
+    router
+      .get('inventory/category-summary', [controllers.Inventories, 'categorySummary'])
+      .as('inventory.category_summary')
+    router
+      .get('warehouse/:warehouse_id/inventory/category-summary', [
+        controllers.Inventories,
+        'categorySummary',
+      ])
+      .as('warehouse.inventory.category_summary')
     router.get('inventory', [controllers.Inventories, 'index'])
     router.get('inventory/stock-movement', [controllers.Inventories, 'getStockMovements'])
     router.get('inventory/supplier-stocks', [controllers.SupplierStocks, 'index'])
@@ -400,6 +418,24 @@ router
     router.patch('purchase-orders/:id/items', [
       controllers.PurchaseOrders,
       'updatePurchaseOrderItems',
+    ])
+    router.patch('purchase-orders/:id/paid', [controllers.PurchaseOrders, 'markAsPaid'])
+
+    // Supplier credit
+    router.patch('suppliers/:id/credit', [controllers.Suppliers, 'adjustCredit'])
+
+    // Undelivered purchase order items
+    router.get('undelivered-purchase-order-items', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'index',
+    ])
+    router.patch('undelivered-purchase-order-items/add', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'add',
+    ])
+    router.patch('undelivered-purchase-order-items/decrease', [
+      controllers.UndeliveredPurchaseOrderItems,
+      'decrease',
     ])
 
     // Purchase requisitions
@@ -613,6 +649,10 @@ router
     router.get('roles/names', [controllers.Roles, 'indexNames'])
     router.resource('roles', controllers.Roles).apiOnly()
 
+    // Budgeting
+    router.get('budgeting/summary', [controllers.Budgetings, 'summary'])
+    router.resource('budgeting', controllers.Budgetings).apiOnly()
+
     // Conversations
     router.get('conversations/my-active', [controllers.Conversations, 'myActive'])
     router
@@ -622,6 +662,8 @@ router
     router.patch('conversations/:id/close', [controllers.Conversations, 'close'])
     router.patch('conversations/:id/block', [controllers.Conversations, 'block'])
     router.patch('conversations/:id/unblock', [controllers.Conversations, 'unblock'])
+    router.post('conversations/:id/pin', [controllers.Conversations, 'pin'])
+    router.delete('conversations/:id/pin', [controllers.Conversations, 'unpin'])
     router.get('conversations/:id/stream', [controllers.Conversations, 'stream'])
 
     // Messages

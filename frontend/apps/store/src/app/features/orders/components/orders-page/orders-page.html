@@ -20,11 +20,10 @@
       @for (i of [1, 2, 3]; track i) {
         <div class="order-card">
           <div class="order-top">
-            <p-skeleton width="80px" height="80px" borderRadius="8px" />
             <div class="order-info" style="flex: 1">
-              <p-skeleton width="60%" height="1.25rem" class="mb-2" />
-              <p-skeleton width="40%" height="1rem" class="mb-1" />
-              <p-skeleton width="30%" height="1rem" class="mb-2" />
+              <p-skeleton width="35%" height="1.35rem" class="mb-2" />
+              <p-skeleton width="75%" height="1rem" class="mb-2" />
+              <p-skeleton width="25%" height="0.875rem" class="mb-2" />
               <div class="order-status-row">
                 <p-skeleton width="80px" height="1rem" />
                 <p-skeleton width="100px" height="1.5rem" borderRadius="999px" />
@@ -41,27 +40,35 @@
         @let bucket = getStatusBucket(order);
         <div class="order-card animate-fade">
           <div class="order-top">
-            <img
-              [src]="getOrderImage(order)"
-              [alt]="getOrderDisplayName(order)"
-              class="order-image"
-              (error)="$any($event.target).src = 'https://placehold.co/80x80?text=IMG'"
-            />
             <div class="order-info">
-              <span
-                class="order-name"
-                [class.underlined]="
-                  bucket !== 'Received' && bucket !== 'Cancelled' && bucket !== 'Refunded'
-                "
-                role="button"
-                tabindex="0"
-                (click)="onViewDetails(order)"
-                (keydown.enter)="onViewDetails(order)"
-                (keydown.space)="onViewDetails(order)"
-                >{{ getOrderDisplayName(order) }}</span
-              >
-              <span class="order-id">{{ order.trackingId }}</span>
-              <span class="order-date">{{ order.createdAt | date: 'MMMM d, y' }}</span>
+              <div class="order-header-row">
+                <span
+                  class="order-tracking-title"
+                  role="button"
+                  tabindex="0"
+                  (click)="onViewDetails(order)"
+                  (keydown.enter)="onViewDetails(order)"
+                  (keydown.space)="onViewDetails(order)"
+                >
+                  Order #{{ order.trackingId }}
+                </span>
+                <div class="order-date-group">
+                  <span class="order-date">
+                    <span class="date-label">Placed:</span> {{ order.createdAt | date: 'MMM d, y, h:mm a' }}
+                  </span>
+                  @if (getCompletedDate(order); as completedAt) {
+                    <span class="order-completed-date">
+                      <i class="pi pi-check-circle"></i>
+                      <span class="date-label">Completed:</span> {{ completedAt | date: 'MMM d, y, h:mm a' }}
+                    </span>
+                  }
+                </div>
+              </div>
+
+              <p class="order-items-desc">
+                {{ getOrderItemsDescription(order) }}
+              </p>
+
               <div class="order-status-row">
                 <span class="order-status-label">Order Status:</span>
                 <span class="status-badge" [ngClass]="getStatusClass(bucket)">

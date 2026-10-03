@@ -96,82 +96,94 @@ p-iconfield {
   }
 }
 
-/* Global PrimeNG Component Responsiveness */
-::ng-deep {
-  .p-toast {
+/* Global PrimeNG Component Responsiveness & Positioning Overrides */
+.p-toast,
+.p-toast.p-toast-top-right,
+.p-toast-top-right,
+div.p-toast {
+  position: fixed !important;
+  top: 9.5rem !important; /* ~152px - comfortably below fixed blue navbar (60px), banner (~38px), and header */
+  right: 1.5rem !important;
+  left: auto !important;
+  width: 25rem !important;
+  max-width: calc(100vw - 3rem) !important;
+  z-index: 1200 !important;
+
+  @media (max-width: 960px) {
+    top: 5.5rem !important; /* On mobile/tablet, top blue bar is hidden, clearance for mobile search header */
+    left: 1rem !important;
+    right: 1rem !important;
     width: auto !important;
-    max-width: 90vw !important;
-    left: 5vw !important;
-    right: 5vw !important;
+    max-width: calc(100vw - 2rem) !important;
+  }
+}
+
+.p-confirmdialog {
+  width: auto !important;
+  max-width: 90vw !important;
+  margin: 0 1rem;
+
+  .p-dialog-content {
+    padding: 1.5rem !important;
   }
 
-  .p-confirmdialog {
-    width: auto !important;
-    max-width: 90vw !important;
-    margin: 0 1rem;
+  .p-dialog-footer {
+    padding: 1rem !important;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
 
-    .p-dialog-content {
-      padding: 1.5rem !important;
-    }
-
-    .p-dialog-footer {
-      padding: 1rem !important;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-
-      .p-button {
-        width: 100%;
-        margin: 0 !important;
-      }
+    .p-button {
+      width: 100%;
+      margin: 0 !important;
     }
   }
+}
 
-  .p-paginator {
+.p-paginator {
+  flex-wrap: nowrap;
+
+  .p-paginator-pages {
+    display: inline-flex;
+    align-items: center;
     flex-wrap: nowrap;
+  }
 
-    .p-paginator-pages {
-      display: inline-flex;
+  @media (max-width: 640px) {
+    &:has(.p-paginator-current) {
+      flex-direction: column;
+      gap: 0.4rem;
       align-items: center;
-      flex-wrap: nowrap;
-    }
 
-    @media (max-width: 640px) {
-      &:has(.p-paginator-current) {
-        flex-direction: column;
-        gap: 0.4rem;
-        align-items: center;
-
-        .p-paginator-current {
-          margin: 0 !important;
-          text-align: center;
-          font-size: 0.8125rem;
-        }
-      }
-
-      .p-paginator-element,
-      .p-paginator-page,
-      .p-paginator-prev,
-      .p-paginator-next,
-      .p-paginator-first,
-      .p-paginator-last {
-        min-width: 2rem;
-        height: 2rem;
-        font-size: 0.8rem;
+      .p-paginator-current {
+        margin: 0 !important;
+        text-align: center;
+        font-size: 0.8125rem;
       }
     }
 
-    @media (max-width: 380px) {
-      .p-paginator-element,
-      .p-paginator-page,
-      .p-paginator-prev,
-      .p-paginator-next,
-      .p-paginator-first,
-      .p-paginator-last {
-        min-width: 1.75rem;
-        height: 1.75rem;
-        font-size: 0.75rem;
-      }
+    .p-paginator-element,
+    .p-paginator-page,
+    .p-paginator-prev,
+    .p-paginator-next,
+    .p-paginator-first,
+    .p-paginator-last {
+      min-width: 2rem;
+      height: 2rem;
+      font-size: 0.8rem;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .p-paginator-element,
+    .p-paginator-page,
+    .p-paginator-prev,
+    .p-paginator-next,
+    .p-paginator-first,
+    .p-paginator-last {
+      min-width: 1.75rem;
+      height: 1.75rem;
+      font-size: 0.75rem;
     }
   }
 }
@@ -263,7 +275,8 @@ $breakpoint-xl: 1280px;
 
   .coupon-body {
     padding: 0.8rem;
-    flex-grow: 1;
+    flex: 1 1 auto;
+    min-width: 0;
     display: flex;
     flex-direction: column;
 
@@ -290,7 +303,7 @@ $breakpoint-xl: 1280px;
     }
     .applicability-tag {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 6px;
       margin-top: auto;
       padding-top: 10px;
@@ -298,10 +311,15 @@ $breakpoint-xl: 1280px;
       color: var(--p-grey-400);
       font-size: 0.65rem;
       font-weight: 500;
+      line-height: 1.35;
+      overflow-wrap: anywhere;
+      word-break: normal;
 
       i {
         font-size: 0.8rem;
         color: var(--p-grey-300);
+        flex-shrink: 0;
+        margin-top: 1px;
       }
     }
   }

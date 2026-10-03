@@ -41,6 +41,18 @@ $md: 768px;
       width: 100%;
     }
 
+    ::ng-deep .p-inputgroup {
+      height: 2.5rem;
+
+      .p-inputtext {
+        height: 2.5rem;
+      }
+
+      .p-inputgroup-addon {
+        height: 2.5rem;
+      }
+    }
+
     ::ng-deep .p-autocomplete {
       width: 100%;
     }
@@ -49,6 +61,12 @@ $md: 768px;
   .filterGroup {
     width: 220px;
     flex-shrink: 0;
+
+    ::ng-deep .p-select {
+      height: 2.5rem;
+      display: flex;
+      align-items: center;
+    }
 
     @media (max-width: $md) {
       width: 100%;
@@ -59,6 +77,10 @@ $md: 768px;
     display: flex;
     align-items: center;
     flex-shrink: 0;
+
+    ::ng-deep .p-button {
+      height: 2.5rem;
+    }
 
     @media (max-width: $md) {
       width: 100%;

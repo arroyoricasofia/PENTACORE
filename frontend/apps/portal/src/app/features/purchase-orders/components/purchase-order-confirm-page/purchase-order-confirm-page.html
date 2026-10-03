@@ -1,4 +1,5 @@
 <p-toast />
+<p-confirmdialog />
 
 <div class="confirmPage">
   <div class="pageTitle">
@@ -178,25 +179,29 @@
       <!-- Order / Invoice Reference Section -->
       <div class="proformaCard">
         <div class="cardTitle">
-          {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice' : 'Order Reference Name' }}
+          {{ isGeneralPurchase ? 'Proforma Invoice' : 'Order Reference Name' }}
         </div>
 
         <div class="detailsGrid">
           <div class="detailRow">
             <span class="detailLabel">
-              {{ requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Proforma Invoice #:' : 'Order Reference Name:' }}
-              <span class="required">*</span>
+              {{ isGeneralPurchase ? 'Proforma Invoice #:' : 'Order Reference Name:' }}
+              @if (isGeneralPurchase) {
+                <span class="required">*</span>
+              }
             </span>
             <div class="field-wrap">
               <input
                 pInputText
                 [(ngModel)]="proformaInvoiceNumber"
-                [placeholder]="requisition.type === PurchaseOrderType.GENERAL_PURCHASE ? 'Enter invoice number' : 'Enter reference number'"
+                [placeholder]="isGeneralPurchase ? 'Enter supplier invoice number' : 'e.g. ' + getDefaultReferenceName()"
                 class="proformaInput"
                 [class.p-invalid]="isProformaInvalid"
               />
               @if (isProformaInvalid) {
                 <span class="error-msg"> <i class="pi pi-exclamation-circle"></i> Required </span>
+              } @else if (!isGeneralPurchase && proformaInvoiceNumber) {
+                <span class="field-hint">Auto-generated reference for this order. You may customize it if needed.</span>
               }
             </div>
           </div>
@@ -306,17 +311,131 @@
       (itemsSelected)="onInventoryAdded($event)"
     />
 
+    <!-- ── Payment Option Card ────────────────────────── -->
+    @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
+      <div class="paymentCard">
+        <div class="paymentCardHeader">
+          <div class="paymentTitleWrap">
+            <div class="paymentIconCircle">
+              <i class="pi pi-credit-card"></i>
+            </div>
+            <div>
+              <p class="paymentCardTitle">Payment Settlement</p>
+              <p class="paymentCardSubtitle">Configure initial payment status for this purchase order</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="paymentCardBody">
+          <div
+            class="customCheckboxCard"
+            [class.selected]="markAsPaid"
+            role="button"
+            tabindex="0"
+            (click)="toggleMarkAsPaid()"
+            (keydown.enter)="toggleMarkAsPaid()"
+            (keydown.space)="toggleMarkAsPaid(); $event.preventDefault()"
+          >
+            <p-checkbox
+              [(ngModel)]="markAsPaid"
+              [binary]="true"
+              (onChange)="onMarkAsPaidChange($event.checked)"
+              (click)="$event.stopPropagation()"
+            />
+            <div class="checkboxLabelContent">
+              <span class="checkboxTitle">
+                Mark this Purchase Order as paid upon creation
+              </span>
+              <span class="checkboxDesc">Instantly record this purchase order with a paid status</span>
+            </div>
+          </div>
+
+          @if (markAsPaid) {
+            <div class="creditSectionWrapper">
+              @if (supplierCredit > 0) {
+                <div class="creditCard">
+                  <div class="creditCardHeader">
+                    <div
+                      class="customCheckboxCard creditToggleCard"
+                      [class.selected]="useCredit"
+                      role="button"
+                      tabindex="0"
+                      (click)="toggleUseCredit()"
+                      (keydown.enter)="toggleUseCredit()"
+                      (keydown.space)="toggleUseCredit(); $event.preventDefault()"
+                    >
+                      <p-checkbox
+                        [(ngModel)]="useCredit"
+                        [binary]="true"
+                        (onChange)="onUseCreditChange($event.checked)"
+                        (click)="$event.stopPropagation()"
+                      />
+                      <div class="checkboxLabelContent">
+                        <span class="checkboxTitle">
+                          Apply Supplier Credit
+                        </span>
+                        <span class="checkboxDesc">Deduct credit balance from this supplier</span>
+                      </div>
+                    </div>
+                    <div class="creditBalanceBadge">
+                      <span class="badgeLabel">Available Credit</span>
+                      <span class="badgeValue">₱ {{ supplierCredit | number: '1.2-2' }}</span>
+                    </div>
+                  </div>
+
+                  @if (useCredit) {
+                    <div class="creditAmountInputRow">
+                      <div class="inputGroupWrap">
+                        <label class="inputFieldLabel" for="creditAmountInput">Credit Amount to Apply</label>
+                        <p-inputnumber
+                          inputId="creditAmountInput"
+                          [(ngModel)]="creditAmountToUse"
+                          mode="currency"
+                          currency="PHP"
+                          locale="en-PH"
+                          [min]="0"
+                          [max]="supplierCredit"
+                          [fluid]="true"
+                          class="creditInputNumber"
+                        />
+                      </div>
+                      <div class="creditSummaryPill">
+                        <span>Remaining Balance:</span>
+                        <strong>₱ {{ remainingBalance | number: '1.2-2' }}</strong>
+                      </div>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <div class="noCreditHint">
+                  <i class="pi pi-info-circle"></i>
+                  <span>No credit balance available for this supplier.</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
     <!-- Footer Actions -->
     <div class="formFooter">
-      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="navigateBack()" />
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        (onClick)="navigateBack()"
+        [disabled]="isSubmitting || isMarkingPaid || isConfirmed"
+      />
       @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
         <p-button
-          label="Confirm"
+          [label]="isConfirmed ? 'Confirmed!' : (isMarkingPaid ? 'Marking as Paid...' : (isSubmitting ? 'Confirming...' : 'Confirm'))"
           severity="primary"
-          icon="pi pi-check"
+          [icon]="isConfirmed ? 'pi pi-check-circle' : 'pi pi-check'"
           (onClick)="onConfirm()"
           class="confirmBtn"
-          [loading]="isSubmitting"
+          [loading]="isSubmitting || isMarkingPaid"
+          [disabled]="isConfirmed"
         />
       }
     </div>

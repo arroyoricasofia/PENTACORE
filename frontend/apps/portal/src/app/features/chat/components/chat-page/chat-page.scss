@@ -98,6 +98,69 @@ $md: 768px;
     }
   }
 
+  .conversation-filter-tabs {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--p-grey-100);
+    background: #ffffff;
+
+    .tab-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 0.45rem 0.5rem;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: #64748b;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease-in-out;
+      outline: none;
+
+      &:hover {
+        background: var(--p-primary-50, #f8fafc);
+        color: var(--p-primary-700, #0284c7);
+      }
+
+      &.active {
+        background: var(--p-primary-100, #e0f2fe);
+        color: var(--p-primary-900, #0369a1);
+        font-weight: 600;
+        border-color: rgba(3, 105, 161, 0.15);
+
+        .count-pill {
+          background: #ffffff;
+          color: var(--p-primary-900, #0369a1);
+        }
+      }
+
+      .count-pill {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.25rem;
+        height: 1.15rem;
+        padding: 0 0.35rem;
+        font-size: 0.7rem;
+        font-weight: 600;
+        border-radius: 10px;
+        background: #f1f5f9;
+        color: #64748b;
+
+        &.highlight {
+          background: #fbbf24;
+          color: #78350f;
+        }
+      }
+    }
+  }
+
   .contact-list {
     flex: 1;
     overflow-y: auto;
@@ -117,8 +180,11 @@ $md: 768px;
   &:hover {
     background-color: var(--p-primary-100);
 
-    .contact-menu-btn {
-      opacity: 1;
+    .contact-actions {
+      .contact-pin-btn,
+      .contact-menu-btn {
+        opacity: 1;
+      }
     }
   }
 
@@ -137,29 +203,75 @@ $md: 768px;
   }
 }
 
-.contact-menu-btn {
-  opacity: 0;
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 0.25rem;
-  border-radius: 4px;
-  color: var(--p-grey-500);
+.contact-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.25rem;
   flex-shrink: 0;
-  transition:
-    opacity 0.15s,
-    background-color 0.15s;
 
-  &:hover {
-    background-color: rgba(0, 0, 0, 0.06);
-    color: var(--p-black-50);
+  .contact-pin-btn {
+    opacity: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    color: var(--p-grey-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      opacity 0.15s,
+      background-color 0.15s,
+      color 0.15s;
+
+    i {
+      font-size: 0.85rem;
+      transform: rotate(30deg);
+    }
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+      color: var(--p-primary-700);
+    }
+
+    &.pinned {
+      opacity: 1 !important;
+      color: var(--p-primary-700);
+
+      i {
+        font-weight: bold;
+      }
+    }
+
+    @media (max-width: $md) {
+      opacity: 1;
+    }
   }
 
-  @media (max-width: $md) {
-    opacity: 1;
+  .contact-menu-btn {
+    opacity: 0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0.25rem;
+    border-radius: 4px;
+    color: var(--p-grey-500);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition:
+      opacity 0.15s,
+      background-color 0.15s;
+
+    &:hover {
+      background-color: rgba(0, 0, 0, 0.06);
+      color: var(--p-black-50);
+    }
+
+    @media (max-width: $md) {
+      opacity: 1;
+    }
   }
 }
 
@@ -242,6 +354,7 @@ $md: 768px;
   border-bottom: 1px solid var(--p-grey-100);
 }
 
+
 .empty-conversations {
   display: flex;
   flex-direction: column;
@@ -253,6 +366,15 @@ $md: 768px;
   p {
     margin: 0.75rem 0 0;
     font-size: 0.875rem;
+  }
+
+  .empty-subtext {
+    margin-top: 0.35rem;
+    font-size: 0.75rem;
+    color: var(--p-grey-400, #94a3b8);
+    text-align: center;
+    max-width: 220px;
+    line-height: 1.4;
   }
 }
 

@@ -46,7 +46,6 @@ export class Sidebar implements OnInit {
 
   constructor() {
     effect(() => {
-      // Re-evaluate filtered menuItems when currentUser / accessContext changes
       const _user = this.auth.currentUser();
       this._menuItems.set(this.filterMenuItems(this.RAW_MENU_ITEMS));
       this.updateOpenMenusBasedOnRoute(this.router.url);
@@ -80,89 +79,21 @@ export class Sidebar implements OnInit {
       permission: PermissionAction.DASHBOARD_READ,
     },
     {
-      label: 'Inventory',
-      icon: 'pi pi-fw pi-sitemap',
-      badgeKey: 'inventory._total',
-      children: [
-        {
-          label: 'Inventory',
-          icon: 'pi pi-fw pi-warehouse',
-          routerLink: '/inventory',
-          permission: PermissionAction.INVENTORY_READ,
-          badgeKey: 'inventory.criticalStock',
-        },
-        {
-          label: 'Discrepancies',
-          icon: 'pi pi-fw pi-exclamation-triangle',
-          routerLink: '/discrepancies',
-          permission: PermissionAction.DISCREPANCIES_READ,
-          badgeKey: 'inventory.discrepancies',
-        },
-        {
-          label: 'Releasing',
-          icon: 'pi pi-fw pi-clipboard',
-          routerLink: '/releasing',
-          permission: PermissionAction.RELEASING_READ,
-          badgeKey: 'inventory.releasing',
-        },
-        {
-          label: 'Products',
-          icon: 'pi pi-fw pi-box',
-          routerLink: '/product',
-          permission: PermissionAction.PRODUCT_READ,
-        },
-        {
-          label: 'Categories',
-          icon: 'pi pi-fw pi-tag',
-          routerLink: '/category',
-          permission: PermissionAction.CATEGORY_MANAGE,
-        },
-        {
-          label: 'Receiving',
-          icon: 'pi pi-fw pi-truck',
-          routerLink: '/receiving',
-          permission: PermissionAction.RECEIVING_READ,
-          badgeKey: 'inventory.receiving',
-        },
-        {
-          label: 'Ordering',
-          icon: 'pi pi-fw pi-objects-column',
-          routerLink: '/purchase-orders',
-          permission: PermissionAction.PROCUREMENT_MANAGE,
-          badgeKey: 'inventory.ordering',
-        },
-        {
-          label: 'Adjustments',
-          icon: 'pi pi-fw pi-arrows-alt',
-          routerLink: '/adjustments',
-          permission: PermissionAction.ADJUSTMENT_READ,
-          badgeKey: 'inventory.adjustments',
-        },
-        {
-          label: 'Warehouses',
-          icon: 'pi pi-fw pi-warehouse',
-          routerLink: '/warehouses',
-          permission: PermissionAction.WAREHOUSE_READ,
-        },
-        {
-          label: 'Suppliers',
-          icon: 'pi pi-fw pi-truck',
-          routerLink: '/suppliers',
-          permission: PermissionAction.SUPPLIER_READ,
-        },
-      ],
-    },
-    {
       label: 'Store',
       icon: 'pi pi-fw pi-shopping-cart',
       badgeKey: 'store._total',
       children: [
         {
-          label: 'Customer Request',
-          icon: 'pi pi-fw pi-comments',
-          routerLink: '/requests',
-          permission: PermissionAction.REFUND_READ,
-          badgeKey: 'store.requests',
+          label: 'Orders',
+          icon: 'pi pi-fw pi-shopping-bag',
+          routerLink: '/orders/list',
+          exact: true,
+          permissions: [
+            PermissionAction.ORDER_READ,
+            PermissionAction.SALES_AGENT_SALES_READ,
+            PermissionAction.DELIVERY_ZONES_MANAGE,
+          ],
+          badgeKey: 'store.orders',
         },
         {
           label: 'Create Quotation',
@@ -178,18 +109,6 @@ export class Sidebar implements OnInit {
           badgeKey: 'store.paymentApprovals',
         },
         {
-          label: 'Orders',
-          icon: 'pi pi-fw pi-shopping-bag',
-          routerLink: '/orders/list',
-          exact: true,
-          permissions: [
-            PermissionAction.ORDER_READ,
-            PermissionAction.SALES_AGENT_SALES_READ,
-            PermissionAction.DELIVERY_ZONES_MANAGE,
-          ],
-          badgeKey: 'store.orders',
-        },
-        {
           label: 'Customers',
           icon: 'pi pi-fw pi-users',
           routerLink: '/customers',
@@ -197,19 +116,118 @@ export class Sidebar implements OnInit {
           badgeKey: 'store.customers',
         },
         {
-          label: 'Coupons',
+          label: 'Customer Requests',
+          icon: 'pi pi-fw pi-comments',
+          routerLink: '/requests',
+          permission: PermissionAction.REFUND_READ,
+          badgeKey: 'store.requests',
+        },
+        {
+          label: 'Coupons & Promotions',
           icon: 'pi pi-fw pi-gift',
           routerLink: '/promotions',
           permission: PermissionAction.COUPON_READ,
         },
+      ],
+    },
+    {
+      label: 'Inventory',
+      icon: 'pi pi-fw pi-warehouse',
+      badgeKey: 'inventory._total',
+      children: [
         {
-          label: 'Sales',
+          label: 'Stock Levels',
+          icon: 'pi pi-fw pi-warehouse',
+          routerLink: '/inventory',
+          permission: PermissionAction.INVENTORY_READ,
+          badgeKey: 'inventory.criticalStock',
+        },
+        {
+          label: 'Receiving',
+          icon: 'pi pi-fw pi-truck',
+          routerLink: '/receiving',
+          permission: PermissionAction.RECEIVING_READ,
+          badgeKey: 'inventory.receiving',
+        },
+        {
+          label: 'Releasing',
+          icon: 'pi pi-fw pi-clipboard',
+          routerLink: '/releasing',
+          permission: PermissionAction.RELEASING_READ,
+          badgeKey: 'inventory.releasing',
+        },
+        {
+          label: 'Adjustments',
+          icon: 'pi pi-fw pi-arrows-alt',
+          routerLink: '/adjustments',
+          permission: PermissionAction.ADJUSTMENT_READ,
+          badgeKey: 'inventory.adjustments',
+        },
+        {
+          label: 'Discrepancies',
+          icon: 'pi pi-fw pi-exclamation-triangle',
+          routerLink: '/discrepancies',
+          permission: PermissionAction.DISCREPANCIES_READ,
+          badgeKey: 'inventory.discrepancies',
+        },
+        {
+          label: 'Warehouses',
+          icon: 'pi pi-fw pi-building',
+          routerLink: '/warehouses',
+          permission: PermissionAction.WAREHOUSE_READ,
+        },
+      ],
+    },
+    {
+      label: 'Procurement',
+      icon: 'pi pi-fw pi-box',
+      children: [
+        {
+          label: 'Products',
+          icon: 'pi pi-fw pi-box',
+          routerLink: '/product',
+          permission: PermissionAction.PRODUCT_READ,
+        },
+        {
+          label: 'Categories',
+          icon: 'pi pi-fw pi-tag',
+          routerLink: '/category',
+          permission: PermissionAction.CATEGORY_MANAGE,
+        },
+        {
+          label: 'Ordering',
+          icon: 'pi pi-fw pi-file-edit',
+          routerLink: '/purchase-orders',
+          permission: PermissionAction.PROCUREMENT_MANAGE,
+          badgeKey: 'inventory.ordering',
+        },
+        {
+          label: 'Suppliers',
+          icon: 'pi pi-fw pi-truck',
+          routerLink: '/suppliers',
+          permission: PermissionAction.SUPPLIER_READ,
+        },
+      ],
+    },
+    {
+      label: 'Insights',
+      icon: 'pi pi-fw pi-chart-line',
+      badgeKey: 'forecast._total',
+      children: [
+        {
+          label: 'Sales Analytics',
           icon: 'pi pi-fw pi-chart-line',
           routerLink: '/sales',
           permission: PermissionAction.SALES_READ,
         },
         {
-          label: 'Model',
+          label: 'Budgeting',
+          icon: 'pi pi-fw pi-wallet',
+          routerLink: '/budgeting',
+          permission: PermissionAction.BUDGET_READ,
+        },
+        {
+          label: 'Forecast Model',
           icon: 'pi pi-fw pi-server',
           routerLink: '/model',
           permission: PermissionAction.SALES_READ,
@@ -227,6 +245,24 @@ export class Sidebar implements OnInit {
           routerLink: '/chat',
           permission: PermissionAction.CHAT_READ,
           badgeKey: 'communication.chat',
+        }
+      ],
+    },
+    {
+      label: 'Administration',
+      icon: 'pi pi-fw pi-shield',
+      children: [
+        {
+          label: 'Accounts',
+          icon: 'pi pi-fw pi-user',
+          routerLink: '/accounts',
+          permission: PermissionAction.EMPLOYEE_READ,
+        },
+        {
+          label: 'Brand Settings',
+          icon: 'pi pi-fw pi-at',
+          routerLink: '/brand',
+          permission: PermissionAction.BRAND_READ,
         },
         {
           label: 'Facebook Pages',
@@ -234,29 +270,11 @@ export class Sidebar implements OnInit {
           routerLink: '/facebook-pages',
           permission: PermissionAction.FACEBOOK_PAGES_MANAGE,
         },
-      ],
-    },
-    {
-      label: 'Administration',
-      icon: 'pi pi-fw pi-user',
-      children: [
         {
           label: 'Audit Logs',
           icon: 'pi pi-fw pi-clock',
           routerLink: '/audit-logs',
           roles: [UserType.ROOT, UserType.SYSTEM_ADMIN],
-        },
-        {
-          label: 'Brand',
-          icon: 'pi pi-fw pi-at',
-          routerLink: '/brand',
-          permission: PermissionAction.BRAND_READ,
-        },
-        {
-          label: 'Accounts',
-          icon: 'pi pi-fw pi-user',
-          routerLink: '/accounts',
-          permission: PermissionAction.EMPLOYEE_READ,
         },
       ],
     },

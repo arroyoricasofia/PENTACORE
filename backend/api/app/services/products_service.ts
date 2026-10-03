@@ -19,6 +19,7 @@ import Variation from '#models/variation'
 import { createSlug } from '@pentacore/utils'
 import StocksService from '#services/stocks_service'
 import Warehouse from '#models/warehouse'
+import WarehouseStock from '#models/warehouse_stock'
 import DOMPurify from 'isomorphic-dompurify'
 import { ProductStatus, ProductType, CustomerProductDiscountStatus } from '@pentacore/models'
 import ReturnPolicy from '#models/return_policy'
@@ -540,6 +541,24 @@ export default class ProductsService {
 
       if (request.type !== undefined) {
         product.type = request.type
+
+        if (request.type === ProductType.SLOW) {
+          const variationIds = await product
+            .related('variations')
+            .query()
+            .useTransaction(trx)
+            .select('id')
+            .then((vars) => vars.map((v) => v.id))
+
+          if (variationIds.length > 0) {
+            await WarehouseStock.query({ client: trx })
+              .whereIn('variationId', variationIds)
+              .update({
+                critical_level: 0,
+                low_stock_level: 0,
+              })
+          }
+        }
       }
 
       await product.useTransaction(trx).save()

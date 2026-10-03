@@ -15,27 +15,12 @@
   </ng-template>
 
   <ng-template pTemplate="content">
-    <form [formGroup]="form" class="dialog-form">
-      <!-- Date -->
-      <div class="form-field">
-        <div class="form-row">
-          <label class="form-label" for="date">Date:</label>
-          <p-datepicker
-            inputId="date"
-            formControlName="date"
-            [showIcon]="true"
-            dateFormat="mm/dd/yy"
-            [invalid]="isInvalid('date')"
-            appendTo="body"
-          />
-        </div>
-        @if (isInvalid('date')) {
-          <div class="error-row">
-            <span class="error-msg">{{ getError('date') }}</span>
-          </div>
-        }
-      </div>
-
+    <form
+      [formGroup]="form"
+      class="dialog-form"
+      (ngSubmit)="onSubmit()"
+      (keydown.enter)="onKeyDown($event)"
+    >
       <!-- Name of Expense -->
       <div class="form-field">
         <div class="form-row">
@@ -44,6 +29,7 @@
             pInputText
             id="name"
             formControlName="name"
+            placeholder="e.g. Office Rent, Electricity Bill"
             class="form-input form-input--full"
             [invalid]="isInvalid('name')"
           />
@@ -65,7 +51,8 @@
             [options]="categories"
             optionLabel="label"
             optionValue="value"
-            [style]="{ width: '260px' }"
+            placeholder="Select a category"
+            class="form-input form-input--full"
             [invalid]="isInvalid('category')"
             appendTo="body"
           />
@@ -77,36 +64,20 @@
         }
       </div>
 
-      <!-- Cost Type -->
-      <div class="form-field">
-        <div class="form-row">
-          <label class="form-label" for="costType">Cost Type:</label>
-          <p-select
-            inputId="costType"
-            formControlName="costType"
-            [options]="costTypes"
-            optionLabel="label"
-            optionValue="value"
-            [style]="{ width: '260px' }"
-            appendTo="body"
-          />
-        </div>
-      </div>
-
       <!-- Cost -->
       <div class="form-field">
         <div class="form-row">
           <label class="form-label" for="cost">Cost:</label>
-          <p-inputgroup class="cost-inputgroup">
+          <p-inputgroup class="cost-inputgroup form-input--full">
             <p-inputgroup-addon>₱</p-inputgroup-addon>
             <p-inputnumber
               inputId="cost"
               formControlName="cost"
-              styleClass="form-inputnumber"
+              styleClass="w-full"
               [invalid]="isInvalid('cost')"
-              [minFractionDigits]="0"
+              [minFractionDigits]="2"
               [maxFractionDigits]="2"
-              [useGrouping]="false"
+              placeholder="0.00"
             />
           </p-inputgroup>
         </div>
@@ -116,11 +87,27 @@
           </div>
         }
       </div>
+
+      <!-- Description / Notes -->
+      <div class="form-field">
+        <div class="form-row">
+          <label class="form-label" for="description">Notes / Ref:</label>
+          <input
+            pInputText
+            id="description"
+            formControlName="description"
+            placeholder="Optional reference or description"
+            class="form-input form-input--full"
+          />
+        </div>
+      </div>
+      <button type="submit" style="display: none;" tabindex="-1" aria-hidden="true"></button>
     </form>
   </ng-template>
 
   <ng-template pTemplate="footer">
     <div class="dialog-footer">
+      <p-button label="Cancel" severity="secondary" [outlined]="true" (onClick)="onClose()" />
       <p-button label="Create New Expense" styleClass="btn-submit" (onClick)="onSubmit()" />
     </div>
   </ng-template>

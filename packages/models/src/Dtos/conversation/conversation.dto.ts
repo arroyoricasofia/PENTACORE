@@ -15,6 +15,7 @@ export interface ConversationDto {
     priority: string
     status: ConversationStatus
     isBlocked: boolean
+    isPinned?: boolean
     unreadCount: number
     customer?: Record<string, any>
     latestMessage?: MessageDto | null

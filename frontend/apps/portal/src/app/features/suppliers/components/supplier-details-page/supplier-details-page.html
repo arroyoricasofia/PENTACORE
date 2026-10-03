@@ -179,6 +179,54 @@
             </div>
           </div>
         </div>
+
+        <!-- ── Credit Balance Card ─────────────────────────────────── -->
+        <div class="sectionCard creditCard">
+          <div class="sectionHeaderRow">
+            <div class="sectionTitleWithIcon">
+              <h2 class="sectionTitle">Credit Balance</h2>
+            </div>
+            @if (authService.hasPermission(PermissionAction.SUPPLIER_MANAGE)) {
+              <div class="creditHeaderActions">
+                <p-button
+                  label="Add"
+                  icon="pi pi-plus"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="openAddCredit()"
+                />
+                <p-button
+                  label="Deduct"
+                  icon="pi pi-minus"
+                  size="small"
+                  severity="secondary"
+                  [outlined]="true"
+                  [disabled]="(supplier?.credit ?? 0) <= 0"
+                  (onClick)="openDeductCredit()"
+                />
+              </div>
+            }
+          </div>
+
+          <div class="creditCardBody">
+            <div class="creditBalanceMain">
+              <span class="infoLabel">Available Balance</span>
+              <div class="creditAmountRow">
+                <span class="creditAmountValue">₱ {{ (supplier?.credit ?? 0) | number: '1.2-2' }}</span>
+                @if ((supplier?.credit ?? 0) > 0) {
+                  <span class="creditBadge available">Available</span>
+                } @else {
+                  <span class="creditBadge zero">Zero Balance</span>
+                }
+              </div>
+            </div>
+
+            <p class="creditContextDesc">
+              Credit balance can be automatically deducted upon purchase order payment.
+            </p>
+          </div>
+        </div>
       </div>
 
       <!-- Supplier Performance Scorecard -->
@@ -299,11 +347,23 @@
         </div>
       </div>
 
-      <div class="sectionCard productsSection">
-        <div class="sectionHeaderRow">
+      <div class="sectionCard productsSection" [class.sectionCollapsed]="isProductsCollapsed">
+        <div
+          class="sectionHeaderRow collapsibleHeader"
+          role="button"
+          tabindex="0"
+          (click)="isProductsCollapsed = !isProductsCollapsed"
+          (keydown.enter)="isProductsCollapsed = !isProductsCollapsed"
+          (keydown.space)="isProductsCollapsed = !isProductsCollapsed; $event.preventDefault()"
+        >
           <div class="sectionTitleWithIcon">
             <div>
-              <h2 class="sectionTitle">Products List</h2>
+              <div class="titleWithBadge">
+                <h2 class="sectionTitle">Products List</h2>
+                @if (productsTotalRecords > 0) {
+                  <span class="headerCountBadge">{{ productsTotalRecords | number }}</span>
+                }
+              </div>
               <p class="sectionSubtitle">
                 @if (isBackorder()) {
                   Manage backorder supplier commitments, stock quantities, and pricing.
@@ -313,7 +373,20 @@
               </p>
             </div>
           </div>
+
+          <div class="headerRightActions">
+            <button
+              type="button"
+              class="collapseToggleBtn"
+              [attr.aria-expanded]="!isProductsCollapsed"
+              [attr.aria-label]="isProductsCollapsed ? 'Expand products list' : 'Collapse products list'"
+            >
+              <i class="pi" [ngClass]="isProductsCollapsed ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
+            </button>
+          </div>
         </div>
+
+        <div class="collapsibleContent" [class.isCollapsed]="isProductsCollapsed">
 
         <div class="filtersBar">
           <div class="filtersRow">
@@ -660,6 +733,127 @@
           </p-popover>
         </div>
       </div>
+    </div>
+
+    <!-- ── Item Balances Section ─────────────────────────────── -->
+    @if (!isLoadingSupplier && !apiError && supplier) {
+      <div class="sectionCard undeliveredSection" [class.sectionCollapsed]="isUndeliveredCollapsed">
+        <div
+          class="sectionHeaderRow collapsibleHeader"
+          role="button"
+          tabindex="0"
+          (click)="isUndeliveredCollapsed = !isUndeliveredCollapsed"
+          (keydown.enter)="isUndeliveredCollapsed = !isUndeliveredCollapsed"
+          (keydown.space)="isUndeliveredCollapsed = !isUndeliveredCollapsed; $event.preventDefault()"
+        >
+          <div class="sectionTitleWithIcon">
+            <div>
+              <div class="titleWithBadge">
+                <h2 class="sectionTitle">Item Balances</h2>
+                @if (undeliveredItems.length > 0) {
+                  <span class="headerCountBadge">{{ undeliveredItems.length }}</span>
+                }
+              </div>
+              <p class="sectionSubtitle">Track and reconcile missing or over-delivered inventory items</p>
+            </div>
+          </div>
+
+          <div class="headerRightActions">
+            @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+              <p-button
+                label="Record Balance"
+                icon="pi pi-plus"
+                size="small"
+                (onClick)="$event.stopPropagation(); isUndeliveredCollapsed = false; openAddUndelivered()"
+              />
+            }
+            <button
+              type="button"
+              class="collapseToggleBtn"
+              [attr.aria-expanded]="!isUndeliveredCollapsed"
+              [attr.aria-label]="isUndeliveredCollapsed ? 'Expand item balances' : 'Collapse item balances'"
+            >
+              <i class="pi" [ngClass]="isUndeliveredCollapsed ? 'pi-chevron-right' : 'pi-chevron-down'"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="collapsibleContent" [class.isCollapsed]="isUndeliveredCollapsed">
+          <div class="undeliveredBody">
+            <div class="undeliveredToolbar">
+              <p-inputgroup>
+                <p-inputgroup-addon><i class="pi pi-search"></i></p-inputgroup-addon>
+                <input
+                  pInputText
+                  [(ngModel)]="undeliveredQuery"
+                  (ngModelChange)="onUndeliveredQueryChange()"
+                  placeholder="Search by name or SKU..."
+                />
+              </p-inputgroup>
+            </div>
+
+            @if (isLoadingUndelivered) {
+              <div class="undeliveredList">
+                @for (i of [1,2,3]; track i) {
+                  <div class="undeliveredRow skeleton">
+                    <p-skeleton width="55%" height="1rem" />
+                    <p-skeleton width="20%" height="1rem" />
+                    <p-skeleton width="8rem" height="1.8rem" />
+                  </div>
+                }
+              </div>
+            } @else if (undeliveredItems.length === 0) {
+              <div class="undeliveredEmpty">
+                <i class="pi pi-check-circle"></i>
+                <span>No item balances recorded for this supplier.</span>
+              </div>
+            } @else {
+              <div class="undeliveredList">
+                @for (row of undeliveredItems; track row.id) {
+                  <div class="undeliveredRow">
+                    <div class="undeliveredInfo">
+                      <span class="undeliveredName">
+                        @if (row.variation?.product?.name) {
+                          <span class="prodName">{{ row.variation?.product?.name }}</span>
+                          <span class="dot"> · </span>
+                        }
+                        {{ row.variation?.name ?? ('Variation #' + row.variationId) }}
+                      </span>
+                      <span class="undeliveredSku">{{ row.variation?.sku }}</span>
+                    </div>
+                    @if (row.quantity > 0) {
+                      <span class="discrepancyBadge shortfall">
+                        <i class="pi pi-arrow-down-left"></i>
+                        <span>{{ row.quantity }} owed</span>
+                      </span>
+                    } @else if (row.quantity < 0) {
+                      <span class="discrepancyBadge surplus">
+                        <i class="pi pi-arrow-up-right"></i>
+                        <span>{{ Math.abs(row.quantity) }} surplus</span>
+                      </span>
+                    } @else {
+                      <span class="discrepancyBadge settled">
+                        <i class="pi pi-check"></i>
+                        <span>0 settled</span>
+                      </span>
+                    }
+                    @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
+                      <p-button
+                        icon="pi pi-pencil"
+                        variant="text"
+                        [rounded]="true"
+                        size="small"
+                        (onClick)="openEditUndelivered(row)"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    }
     } @else {
       <div class="restrictedCard">
         <i class="pi pi-lock restrictedIcon"></i>
@@ -670,3 +864,255 @@
     }
   }
 </div>
+
+<!-- ── Add Credit Dialog ───────────────────────────────────── -->
+<p-dialog
+  [(visible)]="showAddCreditDialog"
+  header="Add Credit"
+  [modal]="true"
+  [style]="{ width: '380px' }"
+  [draggable]="false"
+>
+  <div class="dialogField">
+    <label for="addCreditAmountInput" class="fieldLabel">Amount to Add</label>
+    <p-inputnumber
+      inputId="addCreditAmountInput"
+      [(ngModel)]="creditAdjustAmount"
+      mode="currency"
+      currency="PHP"
+      locale="en-PH"
+      [min]="0"
+      [fluid]="true"
+      placeholder="0.00"
+      [autofocus]="true"
+      (keydown.enter)="canSubmitAddCredit ? submitCreditAdjust(1) : null"
+    />
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" variant="text" severity="secondary" (onClick)="showAddCreditDialog = false" />
+    <p-button
+      label="Add Credit"
+      icon="pi pi-check"
+      [loading]="isAdjustingCredit"
+      [disabled]="!canSubmitAddCredit"
+      (onClick)="submitCreditAdjust(1)"
+    />
+  </ng-template>
+</p-dialog>
+
+<!-- ── Deduct Credit Dialog ───────────────────────────────── -->
+<p-dialog
+  [(visible)]="showDeductCreditDialog"
+  header="Deduct Credit"
+  [modal]="true"
+  [style]="{ width: '380px' }"
+  [draggable]="false"
+>
+  <div class="dialogField">
+    <div style="display: flex; justify-content: space-between; align-items: baseline;">
+      <label for="deductCreditAmountInput" class="fieldLabel">Amount to Deduct</label>
+      <span style="font-size: 0.75rem; color: #64748b;">Max: ₱{{ (supplier?.credit ?? 0) | number: '1.2-2' }}</span>
+    </div>
+    <p-inputnumber
+      inputId="deductCreditAmountInput"
+      [(ngModel)]="creditAdjustAmount"
+      mode="currency"
+      currency="PHP"
+      locale="en-PH"
+      [min]="0"
+      [max]="supplier?.credit ?? 0"
+      [fluid]="true"
+      placeholder="0.00"
+      [autofocus]="true"
+      (keydown.enter)="canSubmitDeductCredit ? submitCreditAdjust(-1) : null"
+    />
+    @if (isDeductOverLimit) {
+      <p style="color: #dc2626; font-size: 0.75rem; margin: 0.25rem 0 0 0;">
+        <i class="pi pi-exclamation-circle"></i> Amount exceeds available credit of ₱{{ (supplier?.credit ?? 0) | number: '1.2-2' }}.
+      </p>
+    } @else {
+      <p class="fieldHint">Current available balance: ₱{{ (supplier?.credit ?? 0) | number: '1.2-2' }}.</p>
+    }
+  </div>
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" variant="text" severity="secondary" (onClick)="showDeductCreditDialog = false" />
+    <p-button
+      label="Deduct Credit"
+      icon="pi pi-check"
+      severity="danger"
+      [loading]="isAdjustingCredit"
+      [disabled]="!canSubmitDeductCredit"
+      (onClick)="submitCreditAdjust(-1)"
+    />
+  </ng-template>
+</p-dialog>
+
+<!-- ── Item Balance Dialog ────────────────────────────────── -->
+<p-dialog
+  [(visible)]="showUndeliveredDialog"
+  [header]="undeliveredDialogMode === 'add' ? 'Record Item Balance' : 'Update Item Balance'"
+  [modal]="true"
+  [style]="{ width: '480px', maxWidth: '95vw' }"
+  [draggable]="false"
+  styleClass="undeliveredItemModal"
+>
+  <div class="undeliveredModalBody">
+    <!-- Item Section -->
+    <div class="dialogField">
+      <span class="fieldLabel">Item @if (undeliveredDialogMode === 'add') { <span class="requiredAsterisk">*</span> }</span>
+      @if (undeliveredDialogMode === 'edit') {
+        <div class="itemSelectedCard editModeCard">
+          <div class="itemCardIcon">
+            <i class="pi pi-box"></i>
+          </div>
+          <div class="itemCardDetails">
+            <span class="itemCardTitle">{{ selectedVariationLabel }}</span>
+            <div class="itemCardMeta">
+              @if (selectedVariationSku) {
+                <span class="skuBadge">SKU: {{ selectedVariationSku }}</span>
+              }
+              @if (undeliveredEditRow) {
+                @if (undeliveredEditRow.quantity > 0) {
+                  <span class="currentBalanceBadge shortfall">Current: {{ undeliveredEditRow.quantity }} owed</span>
+                } @else if (undeliveredEditRow.quantity < 0) {
+                  <span class="currentBalanceBadge surplus">Current: {{ Math.abs(undeliveredEditRow.quantity) }} surplus</span>
+                } @else {
+                  <span class="currentBalanceBadge settled">Current: 0 settled</span>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      } @else {
+        <div
+          class="itemPickerCard"
+          role="button"
+          tabindex="0"
+          (click)="showSelectVariationModal = true"
+          (keydown.enter)="showSelectVariationModal = true"
+          (keydown.space)="showSelectVariationModal = true; $event.preventDefault()"
+        >
+          <div class="pickerLeft">
+            <div class="itemCardIcon" [class.hasItem]="!!selectedVariationLabel">
+              <i class="pi pi-box"></i>
+            </div>
+            <div class="itemCardDetails">
+              @if (selectedVariationLabel) {
+                <span class="itemCardTitle">{{ selectedVariationLabel }}</span>
+                @if (selectedVariationSku) {
+                  <span class="skuBadge">SKU: {{ selectedVariationSku }}</span>
+                }
+              } @else {
+                <span class="pickerPlaceholder">Choose product variation...</span>
+                <span class="pickerSubHint">Click to browse supplier catalog</span>
+              }
+            </div>
+          </div>
+          <i class="pi pi-chevron-right pickerArrow"></i>
+        </div>
+      }
+    </div>
+
+    <!-- Discrepancy Status / Type Selector -->
+    <div class="dialogField">
+      <span class="fieldLabel">Discrepancy Status</span>
+      <div class="discrepancyTypeGrid">
+        <div
+          class="discrepancyTypeCard shortfallCard"
+          [class.selected]="undeliveredDirection === 'add'"
+          role="button"
+          tabindex="0"
+          (click)="setUndeliveredDirection('add')"
+          (keydown.enter)="setUndeliveredDirection('add')"
+          (keydown.space)="setUndeliveredDirection('add'); $event.preventDefault()"
+        >
+          <div class="cardRadioCircle">
+            @if (undeliveredDirection === 'add') {
+              <div class="radioDot"></div>
+            }
+          </div>
+          <div class="cardIcon shortfallIcon">
+            <i class="pi pi-arrow-down-left"></i>
+          </div>
+          <div class="cardTexts">
+            <span class="cardTitle">Shortage (Owed)</span>
+            <span class="cardDesc">Supplier owes missing units</span>
+          </div>
+        </div>
+
+        <div
+          class="discrepancyTypeCard surplusCard"
+          [class.selected]="undeliveredDirection === 'decrease'"
+          role="button"
+          tabindex="0"
+          (click)="setUndeliveredDirection('decrease')"
+          (keydown.enter)="setUndeliveredDirection('decrease')"
+          (keydown.space)="setUndeliveredDirection('decrease'); $event.preventDefault()"
+        >
+          <div class="cardRadioCircle">
+            @if (undeliveredDirection === 'decrease') {
+              <div class="radioDot"></div>
+            }
+          </div>
+          <div class="cardIcon surplusIcon">
+            <i class="pi pi-arrow-up-right"></i>
+          </div>
+          <div class="cardTexts">
+            <span class="cardTitle">Surplus (Over-delivered)</span>
+            <span class="cardDesc">Extra units from supplier</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quantity Input -->
+    <div class="dialogField">
+      <div class="fieldLabelRow">
+        <label for="itemBalanceQuantityInput" class="fieldLabel">{{ undeliveredDialogMode === 'edit' ? 'Balance Quantity' : 'Quantity' }}</label>
+        @if (undeliveredDialogMode === 'edit' && undeliveredEditRow && undeliveredEditRow.quantity !== 0) {
+          <button type="button" class="settleQuickBtn" (click)="settleToZero()">
+            <i class="pi pi-check"></i> Settle to 0
+          </button>
+        }
+      </div>
+      <p-inputnumber
+        inputId="itemBalanceQuantityInput"
+        [(ngModel)]="undeliveredAdjustAmount"
+        [min]="0"
+        [fluid]="true"
+        placeholder="0"
+        suffix=" units"
+      />
+    </div>
+
+    <!-- Live Impact Summary Banner -->
+    <div class="impactSummaryCard" [class.isSettled]="undeliveredAdjustAmount === 0">
+      <div class="impactIconWrap">
+        <i [class]="getImpactIcon()"></i>
+      </div>
+      <div class="impactTexts">
+        <span class="impactTitle">{{ getImpactTitle() }}</span>
+        <span class="impactDetail">{{ getImpactDetail() }}</span>
+      </div>
+    </div>
+  </div>
+
+  <ng-template pTemplate="footer">
+    <p-button label="Cancel" variant="text" severity="secondary" (onClick)="showUndeliveredDialog = false" />
+    <p-button
+      [label]="undeliveredDialogMode === 'edit' ? 'Save Changes' : 'Record Balance'"
+      icon="pi pi-check"
+      [loading]="isSubmittingUndelivered"
+      [disabled]="!selectedVariationId || (undeliveredDialogMode === 'add' ? undeliveredAdjustAmount <= 0 : undeliveredAdjustAmount < 0)"
+      (onClick)="submitUndeliveredAdjust()"
+    />
+  </ng-template>
+</p-dialog>
+
+<!-- ── Select Variation Modal ─────────────────────────────── -->
+<app-select-variation-modal
+  [visible]="showSelectVariationModal"
+  [supplierId]="supplierId"
+  (selected)="onVariationSelected($event)"
+  (cancelled)="showSelectVariationModal = false"
+/>

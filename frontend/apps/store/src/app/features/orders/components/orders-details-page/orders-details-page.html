@@ -13,7 +13,20 @@
           [rounded]="true"
           (click)="navigateToPreviousPage()"
         />
-        <h1>Order Details</h1>
+        <div class="header-title-block">
+          <h1>Order #{{ order.trackingId }}</h1>
+          <div class="header-timestamps">
+            <span class="timestamp-item">
+              <strong>Placed:</strong> {{ formatDate(order.createdAt) }}
+            </span>
+            @if (completedDate) {
+              <span class="timestamp-item timestamp-completed">
+                <i class="pi pi-check-circle"></i>
+                <strong>Completed:</strong> {{ completedDate }}
+              </span>
+            }
+          </div>
+        </div>
       </div>
 
       <div class="action-buttons">
@@ -439,3 +452,92 @@
     </div>
   }
 </div>
+
+<!-- Proof of Payment Submission Success Dialog -->
+<p-dialog
+  [visible]="showProofSuccessModal()"
+  (visibleChange)="showProofSuccessModal.set($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '460px', maxWidth: '94vw' }"
+  styleClass="proof-success-dialog"
+>
+  <div class="proof-success-modal-body">
+    <div class="success-icon-badge">
+      <i class="pi pi-check-circle"></i>
+    </div>
+    <h3 class="success-title">Proof of Payment Submitted!</h3>
+    <p class="success-desc">
+      Your receipt has been successfully received. Our finance and verification team will review your payment and update your order status shortly.
+    </p>
+    <div class="success-action-row">
+      <p-button
+        label="Got It"
+        severity="primary"
+        [rounded]="true"
+        (click)="showProofSuccessModal.set(false)"
+      />
+    </div>
+  </div>
+</p-dialog>
+
+<!-- Order Created / Received Confirmation Modal (shown on redirect from checkout) -->
+<p-dialog
+  [visible]="showOrderCreatedModal()"
+  (visibleChange)="showOrderCreatedModal.set($event)"
+  [modal]="true"
+  [closable]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '480px', maxWidth: '94vw' }"
+  styleClass="order-received-dialog"
+>
+  <div class="order-received-modal-body">
+    <div class="order-received-icon-badge">
+      <i class="pi pi-shopping-bag"></i>
+    </div>
+    <h3 class="order-received-title">Order Placed Successfully!</h3>
+    <p class="order-received-subtitle">
+      Thank you for your purchase. We have received your order
+      <strong class="text-primary">#{{ order?.trackingId }}</strong>.
+    </p>
+
+    @if (order) {
+      <div class="order-received-summary-box">
+        <div class="summary-row">
+          <span class="summary-lbl">Order Total:</span>
+          <span class="summary-val font-bold">₱ {{ totalAmount | number: '1.2-2' }}</span>
+        </div>
+        <div class="summary-row">
+          <span class="summary-lbl">Fulfillment Method:</span>
+          <span class="summary-val">{{ fulfillmentMethodLabel }}</span>
+        </div>
+        @if (order.warehouse) {
+          <div class="summary-row">
+            <span class="summary-lbl">Warehouse:</span>
+            <span class="summary-val">{{ order.warehouse.name }}</span>
+          </div>
+        }
+      </div>
+    }
+
+    <p class="order-received-instructions">
+      @if (isOrderPaymentConfirmed) {
+        Your payment has been received and verified. Our warehouse staff is preparing your items for release!
+      } @else {
+        Please follow the payment instructions on this page to deposit or transfer your payment and submit your receipt.
+      }
+    </p>
+
+    <div class="order-received-action-row">
+      <p-button
+        label="View Order"
+        severity="primary"
+        [rounded]="true"
+        (click)="showOrderCreatedModal.set(false)"
+      />
+    </div>
+  </div>
+</p-dialog>

@@ -27,10 +27,12 @@ import {
   StockMovement,
   StockMovementReference,
   StockMovementTransaction,
+  SupplyType,
 } from '@pentacore/models';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
 import { CreateReportModal, GenerateReportEvent } from '../create-report-modal/create-report-modal';
 import { InventoryReportsApiService } from '../../services/inventory-reports-api';
+import { InventoryMovementsHeader } from '../inventory-movements-header/inventory-movements-header';
 
 @Component({
   selector: 'app-stock-movements-page',
@@ -55,6 +57,7 @@ import { InventoryReportsApiService } from '../../services/inventory-reports-api
     NgClass,
     TitleCasePipe,
     CreateReportModal,
+    InventoryMovementsHeader,
   ],
   providers: [MessageService],
   templateUrl: './stock-movements-page.html',
@@ -72,6 +75,7 @@ export class StockMovementsPage implements OnInit, OnDestroy {
   private messageService = inject(MessageService);
 
   readonly PermissionAction = PermissionAction;
+  readonly SupplyType = SupplyType;
 
   // ── Report Generation ──────────────────────────────────────────
   showCreateReportModal = signal(false);
@@ -89,9 +93,10 @@ export class StockMovementsPage implements OnInit, OnDestroy {
   useCurrentDateAsEnd = false;
 
   constructor() {
-    // React to store parameter changes to fetch data
+    // React to store parameter changes to fetch data & summary
     effect(() => {
       this.store.load(this.store.apiParams());
+      this.store.loadSummary(this.store.summaryParams());
     });
   }
 
@@ -108,6 +113,7 @@ export class StockMovementsPage implements OnInit, OnDestroy {
       const from = params.get('from');
       const to = params.get('to');
       const query = params.get('query') ?? '';
+      const category = params.has('category') ? Number(params.get('category')) : null;
       const page = params.has('page') ? Number(params.get('page')) : 1;
       const pageSize = params.has('page_size') ? Number(params.get('page_size')) : 10;
 
@@ -123,6 +129,7 @@ export class StockMovementsPage implements OnInit, OnDestroy {
         fromDate: from,
         toDate: to,
         query,
+        category,
         page,
         pageSize,
       });
@@ -142,9 +149,13 @@ export class StockMovementsPage implements OnInit, OnDestroy {
     this.updateRoute({ query: null, page: 1 });
   }
 
+  onCategorySelect(categoryId: number | null): void {
+    this.updateRoute({ category: categoryId, page: 1 });
+  }
+
   private updateRoute(
     queryParams: Partial<
-      Record<'page' | 'page_size' | 'from' | 'to' | 'warehouse_id' | 'query', string | number | null>
+      Record<'page' | 'page_size' | 'from' | 'to' | 'warehouse_id' | 'query' | 'category', string | number | null>
     >
   ): void {
     this.router.navigate([], {
@@ -191,6 +202,34 @@ export class StockMovementsPage implements OnInit, OnDestroy {
 
   formatDifference(quantity: number): string {
     return quantity > 0 ? `+${quantity}` : `${quantity}`;
+  }
+
+  getSupplyTypeLabel(supply: SupplyType | null | undefined): string {
+    switch (supply) {
+      case SupplyType.GOOD:
+        return 'Good';
+      case SupplyType.SEMI_DAMAGED:
+        return 'Semi-damaged';
+      case SupplyType.DAMAGED:
+        return 'Damaged';
+      default:
+        return 'Unknown';
+    }
+  }
+
+  getSupplyTypeSeverity(
+    supply: SupplyType | null | undefined
+  ): 'success' | 'warn' | 'danger' | 'secondary' {
+    switch (supply) {
+      case SupplyType.GOOD:
+        return 'success';
+      case SupplyType.SEMI_DAMAGED:
+        return 'warn';
+      case SupplyType.DAMAGED:
+        return 'danger';
+      default:
+        return 'secondary';
+    }
   }
 
   resolveMovementRoute(
@@ -401,4 +440,3 @@ export class StockMovementsPage implements OnInit, OnDestroy {
       });
   }
 }
-

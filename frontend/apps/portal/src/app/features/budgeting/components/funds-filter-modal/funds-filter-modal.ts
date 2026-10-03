@@ -13,11 +13,12 @@ import { DatePickerModule } from 'primeng/datepicker';
 export interface FundsFilterValues {
   sortBy: string | null;
   source: string | null;
-  startDate: string | null;
-  endDate: string | null;
+  startDate: Date | null;
+  endDate: Date | null;
   minAmount: number | null;
   maxAmount: number | null;
 }
+
 @Component({
   selector: 'app-funds-filter-modal',
   imports: [
@@ -36,7 +37,6 @@ export interface FundsFilterValues {
   styleUrl: './funds-filter-modal.scss',
 })
 export class FundsFilterModal {
-
   @Input() visible = false;
   @Output() visibleChange = new EventEmitter<boolean>();
   @Output() filterApplied = new EventEmitter<FundsFilterValues>();
@@ -60,6 +60,7 @@ export class FundsFilterModal {
   ];
 
   sourceOptions = [
+    { label: 'All Sources', value: null },
     { label: 'Bank Transfer', value: 'Bank Transfer' },
     { label: 'Cash', value: 'Cash' },
     { label: 'Online Payment', value: 'Online Payment' },

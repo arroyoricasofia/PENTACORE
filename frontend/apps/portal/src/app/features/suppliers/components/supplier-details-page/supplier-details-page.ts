@@ -24,6 +24,7 @@ import { SkeletonModule } from 'primeng/skeleton';
 import { TooltipModule } from 'primeng/tooltip';
 import { MenuModule } from 'primeng/menu';
 import { PopoverModule } from 'primeng/popover';
+import { DialogModule } from 'primeng/dialog';
 import { ConfirmationService, MenuItem, MessageService } from 'primeng/api';
 import { Subject, Subscription, finalize, takeUntil } from 'rxjs';
 import { debounceTime } from 'rxjs/operators';
@@ -34,6 +35,8 @@ import {
   SupplierStockIndexRow,
   Category,
   SubCategory,
+  UndeliveredPurchaseOrderItem,
+  Meta,
 } from '@pentacore/models';
 import {
   SupplierStocksIndexRequestRaw,
@@ -43,6 +46,10 @@ import { SupplierApiService } from '../../services/supplier-api';
 import { CategoriesApiService } from '../../../categories/services/categories-api';
 import { AuthService } from '../../../../core/services/auth-service';
 import { BrandThemeService } from '../../../../core/services/brand-theme.service';
+import {
+  SelectVariationModal,
+  SelectedVariation,
+} from '../select-variation-modal/select-variation-modal';
 
 export interface EditableSupplierStockRow extends SupplierStockIndexRow {
   isEditing?: boolean;
@@ -76,6 +83,8 @@ type TagSeverity = 'success' | 'secondary' | 'info' | 'warn' | 'danger' | 'contr
     TooltipModule,
     MenuModule,
     PopoverModule,
+    DialogModule,
+    SelectVariationModal,
   ],
   providers: [MessageService, ConfirmationService],
   templateUrl: './supplier-details-page.html',
@@ -95,6 +104,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
 
   readonly PermissionAction = PermissionAction;
   readonly PurchaseOrderType = PurchaseOrderType;
+  protected readonly Math = Math;
 
   private destroy$ = new Subject<void>();
 
@@ -110,6 +120,7 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
   productsTotalRecords = 0;
   productsPageSize = 10;
   productsCurrentPage = 0;
+  isProductsCollapsed = false;
 
   categories: Category[] = [];
   subCategories: SubCategory[] = [];
@@ -128,6 +139,33 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
   productsSearchQuery = '';
   private searchSubject = new Subject<void>();
   private searchSub?: Subscription;
+
+  // ── Credit state ───────────────────────────────────────────────
+  showAddCreditDialog    = false;
+  showDeductCreditDialog = false;
+  creditAdjustAmount: number | null = null;
+  isAdjustingCredit      = false;
+
+  // ── Undelivered items state ─────────────────────────────────────
+  undeliveredItems:        UndeliveredPurchaseOrderItem[] = [];
+  undeliveredMeta:         Meta | null = null;
+  undeliveredPage          = 1;
+  readonly undeliveredPageSize = 10;
+  undeliveredQuery         = '';
+  isLoadingUndelivered     = false;
+  isUndeliveredCollapsed   = false;
+  showUndeliveredDialog    = false;
+  undeliveredDialogMode:   'add' | 'edit' = 'add';
+  undeliveredEditRow:      UndeliveredPurchaseOrderItem | null = null;
+  undeliveredAdjustAmount  = 0;
+  undeliveredDirection:    'add' | 'decrease' = 'add';
+  isSubmittingUndelivered  = false;
+  showSelectVariationModal = false;
+  selectedVariationId:     number | null = null;
+  selectedVariationLabel   = '';
+  selectedVariationSku     = '';
+  private undeliveredSearchSubject = new Subject<void>();
+  private undeliveredSearchSub?: Subscription;
 
   ngOnInit(): void {
     this.titleService.setTitle(`Supplier Details | ${this.brandThemeService.companyName()}`);
@@ -151,25 +189,57 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
       this.productsCurrentPage = 0;
       this.loadProducts();
     });
+
+    this.undeliveredSearchSub = this.undeliveredSearchSubject.pipe(debounceTime(350)).subscribe(() => {
+      this.undeliveredPage = 1;
+      this.loadUndeliveredItems();
+    });
+
+    this.loadUndeliveredItems();
   }
 
   private checkToastMessage(): void {
     this.route.queryParams.pipe(takeUntil(this.destroy$)).subscribe(params => {
       const toast = params['toast'];
-      if (toast === 'updated') {
-        this.messageService.add({
-          severity: 'success',
-          summary: 'Supplier Updated',
-          detail: 'The supplier details have been updated successfully.',
-          life: 4000,
+      if (toast === 'created') {
+        setTimeout(() => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Supplier Created',
+            detail: 'The supplier has been created successfully.',
+            life: 4000,
+          });
+          this.cdr.markForCheck();
         });
-        this.router.navigate([], { relativeTo: this.route, replaceUrl: true });
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { toast: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
+      } else if (toast === 'updated') {
+        setTimeout(() => {
+          this.messageService.add({
+            severity: 'success',
+            summary: 'Supplier Updated',
+            detail: 'The supplier details have been updated successfully.',
+            life: 4000,
+          });
+          this.cdr.markForCheck();
+        });
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { toast: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
       }
     });
   }
 
   ngOnDestroy(): void {
     this.searchSub?.unsubscribe();
+    this.undeliveredSearchSub?.unsubscribe();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -700,5 +770,338 @@ export class SupplierDetailsPage implements OnInit, OnDestroy {
     });
 
     return items;
+  }
+
+  // ── Credit adjustment ──────────────────────────────────────────
+
+  get canSubmitAddCredit(): boolean {
+    return !this.isAdjustingCredit && !!this.creditAdjustAmount && this.creditAdjustAmount > 0;
+  }
+
+  get canSubmitDeductCredit(): boolean {
+    const maxCredit = Number(this.supplier?.credit ?? 0);
+    return (
+      !this.isAdjustingCredit &&
+      !!this.creditAdjustAmount &&
+      this.creditAdjustAmount > 0 &&
+      this.creditAdjustAmount <= maxCredit
+    );
+  }
+
+  get isDeductOverLimit(): boolean {
+    const maxCredit = Number(this.supplier?.credit ?? 0);
+    return !!this.creditAdjustAmount && this.creditAdjustAmount > maxCredit;
+  }
+
+  openAddCredit(): void {
+    this.creditAdjustAmount = null;
+    this.showAddCreditDialog = true;
+  }
+
+  openDeductCredit(): void {
+    this.creditAdjustAmount = null;
+    this.showDeductCreditDialog = true;
+  }
+
+  submitCreditAdjust(sign: 1 | -1): void {
+    const amount = Number(this.creditAdjustAmount);
+    if (!this.supplierId || !amount || amount <= 0 || this.isAdjustingCredit) return;
+
+    const currentCredit = Number(this.supplier?.credit ?? 0);
+    if (sign === -1 && amount > currentCredit) {
+      this.messageService.add({
+        severity: 'warn',
+        summary: 'Invalid Amount',
+        detail: `Cannot deduct more than the current credit balance (₱${currentCredit.toFixed(2)}).`,
+      });
+      return;
+    }
+
+    this.isAdjustingCredit = true;
+
+    this.supplierApi
+      .adjustCredit(this.supplierId, sign * amount)
+      .pipe(
+        finalize(() => {
+          this.isAdjustingCredit = false;
+          this.cdr.markForCheck();
+        })
+      )
+      .subscribe({
+        next: (res: Supplier | { data: Supplier }) => {
+          const updated: Supplier = 'data' in res && res.data ? res.data : (res as Supplier);
+          const newCredit = Number(updated?.credit ?? 0);
+
+          if (this.supplier) {
+            this.supplier = {
+              ...this.supplier,
+              credit: newCredit,
+            };
+          }
+
+          this.showAddCreditDialog = false;
+          this.showDeductCreditDialog = false;
+          this.creditAdjustAmount = null;
+
+          this.messageService.add({
+            severity: 'success',
+            summary: sign === 1 ? 'Credit Added' : 'Credit Deducted',
+            detail: `Supplier credit updated to ₱${newCredit.toFixed(2)}.`,
+          });
+          this.cdr.markForCheck();
+        },
+        error: (err: HttpErrorResponse) => {
+          const detail =
+            typeof err.error?.message === 'string'
+              ? err.error.message
+              : typeof err.error === 'string'
+                ? err.error
+                : 'Failed to adjust supplier credit.';
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail,
+          });
+          this.cdr.markForCheck();
+        },
+      });
+  }
+
+  // ── Undelivered items ──────────────────────────────────────────
+
+  loadUndeliveredItems(): void {
+    if (!this.supplierId) return;
+    this.isLoadingUndelivered = true;
+    this.cdr.markForCheck();
+
+    this.supplierApi
+      .getUndeliveredItems({
+        supplier_id: this.supplierId,
+        query: this.undeliveredQuery || undefined,
+        page: this.undeliveredPage,
+        page_size: this.undeliveredPageSize,
+      })
+      .pipe(finalize(() => { this.isLoadingUndelivered = false; this.cdr.markForCheck(); }))
+      .subscribe({
+        next: res => {
+          this.undeliveredItems = res.data;
+          this.undeliveredMeta = res.meta;
+        },
+        error: () => {
+          this.messageService.add({
+            severity: 'error',
+            summary: 'Error',
+            detail: 'Failed to load item balances.',
+          });
+        },
+      });
+  }
+
+  onUndeliveredQueryChange(): void {
+    this.undeliveredSearchSubject.next();
+  }
+
+  openAddUndelivered(): void {
+    this.undeliveredDialogMode = 'add';
+    this.undeliveredEditRow = null;
+    this.selectedVariationId = null;
+    this.selectedVariationLabel = '';
+    this.selectedVariationSku = '';
+    this.undeliveredAdjustAmount = 0;
+    this.undeliveredDirection = 'add';
+    this.showUndeliveredDialog = true;
+  }
+
+  openEditUndelivered(row: UndeliveredPurchaseOrderItem): void {
+    this.undeliveredDialogMode = 'edit';
+    this.undeliveredEditRow = row;
+    this.selectedVariationId = row.variationId;
+    this.selectedVariationLabel = row.variation
+      ? `${row.variation.product?.name ? row.variation.product.name + ' · ' : ''}${row.variation.name}`
+      : `Variation #${row.variationId}`;
+    this.selectedVariationSku = row.variation?.sku ?? '';
+    this.undeliveredAdjustAmount = Math.abs(row.quantity);
+    this.undeliveredDirection = row.quantity >= 0 ? 'add' : 'decrease';
+    this.showUndeliveredDialog = true;
+  }
+
+  onVariationSelected(variation: SelectedVariation): void {
+    this.selectedVariationId = variation.variationId;
+    this.selectedVariationLabel = `${variation.productName ? variation.productName + ' · ' : ''}${variation.name}`;
+    this.selectedVariationSku = variation.sku ?? '';
+    this.showSelectVariationModal = false;
+  }
+
+  setUndeliveredDirection(dir: 'add' | 'decrease'): void {
+    this.undeliveredDirection = dir;
+  }
+
+  settleToZero(): void {
+    this.undeliveredAdjustAmount = 0;
+  }
+
+  getImpactIcon(): string {
+    if (this.undeliveredAdjustAmount === 0) return 'pi pi-check-circle impactIcon settled';
+    return this.undeliveredDirection === 'add'
+      ? 'pi pi-arrow-down-left impactIcon shortfall'
+      : 'pi pi-arrow-up-right impactIcon surplus';
+  }
+
+  getImpactTitle(): string {
+    if (this.undeliveredAdjustAmount === 0) return 'Mark as Settled (0)';
+    return this.undeliveredDirection === 'add' ? 'Shortage (Supplier Owes)' : 'Surplus (Over-delivered)';
+  }
+
+  getImpactDetail(): string {
+    const qty = this.undeliveredAdjustAmount;
+    if (this.undeliveredDialogMode === 'add') {
+      if (qty <= 0) return 'Enter quantity above to record discrepancy.';
+      return this.undeliveredDirection === 'add'
+        ? `Supplier will be recorded as owing ${qty} units.`
+        : `${qty} extra units received will be recorded as surplus.`;
+    }
+
+    // Edit mode
+    const currentQty = this.undeliveredEditRow ? this.undeliveredEditRow.quantity : 0;
+    const currentStatus =
+      currentQty > 0
+        ? `${currentQty} owed`
+        : currentQty < 0
+          ? `${Math.abs(currentQty)} surplus`
+          : ' all settled';
+
+    if (qty === 0) {
+      return `Item balance will be cleared from ${currentStatus} to 0 settled.`;
+    }
+
+    const newStatus = this.undeliveredDirection === 'add' ? `${qty} owed` : `${qty} surplus`;
+    const targetQty = this.undeliveredDirection === 'add' ? qty : -qty;
+    const diff = targetQty - currentQty;
+
+    if (diff === 0) {
+      return `Balance remains unchanged at ${newStatus}.`;
+    }
+
+    const changeText = diff > 0 ? `+${diff} units` : `${diff} units`;
+    return `Balance will update from ${currentStatus} to ${newStatus} (${changeText}).`;
+  }
+
+  submitUndeliveredAdjust(): void {
+    if (!this.supplierId || !this.selectedVariationId) return;
+
+    if (this.undeliveredDialogMode === 'add') {
+      if (this.undeliveredAdjustAmount <= 0) return;
+      this.isSubmittingUndelivered = true;
+
+      const payload = {
+        supplier_id: this.supplierId,
+        variation_id: this.selectedVariationId,
+        amount: this.undeliveredAdjustAmount,
+      };
+
+      const call$ =
+        this.undeliveredDirection === 'add'
+          ? this.supplierApi.addUndeliveredItem(payload)
+          : this.supplierApi.decreaseUndeliveredItem(payload);
+
+      call$
+        .pipe(
+          finalize(() => {
+            this.isSubmittingUndelivered = false;
+            this.cdr.markForCheck();
+          })
+        )
+        .subscribe({
+          next: () => {
+            this.showUndeliveredDialog = false;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Recorded',
+              detail: 'Item balance recorded successfully.',
+            });
+            this.loadUndeliveredItems();
+            this.cdr.markForCheck();
+          },
+          error: (err: HttpErrorResponse) => {
+            const detail =
+              typeof err.error?.message === 'string'
+                ? err.error.message
+                : 'Failed to record item balance.';
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail,
+            });
+            this.cdr.markForCheck();
+          },
+        });
+    } else {
+      // Edit mode: target new balance
+      const currentQty = this.undeliveredEditRow ? this.undeliveredEditRow.quantity : 0;
+      const targetQty =
+        this.undeliveredAdjustAmount === 0
+          ? 0
+          : this.undeliveredDirection === 'add'
+            ? this.undeliveredAdjustAmount
+            : -this.undeliveredAdjustAmount;
+
+      const delta = targetQty - currentQty;
+
+      if (delta === 0) {
+        this.showUndeliveredDialog = false;
+        return;
+      }
+
+      this.isSubmittingUndelivered = true;
+      const payload = {
+        supplier_id: this.supplierId,
+        variation_id: this.selectedVariationId,
+        amount: Math.abs(delta),
+      };
+
+      const call$ =
+        delta > 0
+          ? this.supplierApi.addUndeliveredItem(payload)
+          : this.supplierApi.decreaseUndeliveredItem(payload);
+
+      call$
+        .pipe(
+          finalize(() => {
+            this.isSubmittingUndelivered = false;
+            this.cdr.markForCheck();
+          })
+        )
+        .subscribe({
+          next: () => {
+            this.showUndeliveredDialog = false;
+            this.messageService.add({
+              severity: 'success',
+              summary: 'Updated',
+              detail:
+                targetQty === 0
+                  ? 'Item balance marked as settled.'
+                  : 'Item balance updated successfully.',
+            });
+            this.loadUndeliveredItems();
+            this.cdr.markForCheck();
+          },
+          error: (err: HttpErrorResponse) => {
+            const detail =
+              typeof err.error?.message === 'string'
+                ? err.error.message
+                : 'Failed to update item balance.';
+            this.messageService.add({
+              severity: 'error',
+              summary: 'Error',
+              detail,
+            });
+            this.cdr.markForCheck();
+          },
+        });
+    }
+  }
+
+  get undeliveredTotalPages(): number {
+    return Math.ceil((this.undeliveredMeta?.total ?? 0) / this.undeliveredPageSize) || 1;
   }
 }

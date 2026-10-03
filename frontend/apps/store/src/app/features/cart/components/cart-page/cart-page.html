@@ -124,6 +124,10 @@
                 </div>
 
                 <div class="specs-grid">
+                  <div class="spec-unit">
+                    <span class="s-label">Price</span>
+                    <span class="s-value">Php {{ getItemPrice(item) | number: '1.2-2' }}</span>
+                  </div>
                   @for (spec of item.specs; track spec.label) {
                     <div class="spec-unit">
                       <span class="s-label">{{ spec.label }}</span>

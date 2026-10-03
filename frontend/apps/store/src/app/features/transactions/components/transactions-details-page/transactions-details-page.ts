@@ -12,6 +12,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Title } from '@angular/platform-browser';
 import { ButtonModule } from 'primeng/button';
 import { SkeletonModule } from 'primeng/skeleton';
+import { DialogModule } from 'primeng/dialog';
 import { MessageService } from 'primeng/api';
 import { ImageModule } from 'primeng/image';
 import {
@@ -29,7 +30,7 @@ import { getImageUrl } from '../../../../core/services/get-image-url';
 @Component({
   selector: 'app-transactions-details-page',
   standalone: true,
-  imports: [CommonModule, ButtonModule, SkeletonModule, RouterModule, ImageModule],
+  imports: [CommonModule, ButtonModule, SkeletonModule, DialogModule, RouterModule, ImageModule],
   templateUrl: './transactions-details-page.html',
   styleUrl: './transactions-details-page.scss',
 })
@@ -47,6 +48,7 @@ export class TransactionsDetailsPage implements OnInit, OnDestroy {
   transaction: PaymentApproval | null = null;
   loading = true;
   submittingProof = false;
+  showProofSuccessModal = signal(false);
 
   selectedProofFile: File | null = null;
   proofPreviewUrl: string | null = null;
@@ -71,6 +73,18 @@ export class TransactionsDetailsPage implements OnInit, OnDestroy {
       return this.isOtherBankInstapay() ? PaymentChannel.INSTAPAY : PaymentChannel.PESONET;
     }
     return null;
+  });
+
+  bankToBankLabel = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return 'BPI Account';
+    return 'BDO Account';
+  });
+
+  bankToBankLogoUrl = computed(() => {
+    const dest = this.selectedPaymentDestination();
+    if (dest === PaymentDestination.BPI) return '/assets/BPI.svg';
+    return '/assets/BDO.svg';
   });
 
   destinationLogoUrl = computed(() => {
@@ -137,7 +151,7 @@ export class TransactionsDetailsPage implements OnInit, OnDestroy {
           `Transaction #${this.transaction.id.slice(0, 8)} | ${this.brandTheme.companyName()}`
         );
 
-        // Pre-select existing channel and destination if available, or default to Direct Bank / BPI
+        // Pre-select existing channel and destination if available, or default to Direct Bank / BDO
         const channel = this.transaction.channel;
         const destination = this.transaction.destination;
 
@@ -159,7 +173,7 @@ export class TransactionsDetailsPage implements OnInit, OnDestroy {
         if (destination) {
           this.selectedPaymentDestination.set(destination);
         } else {
-          this.selectedPaymentDestination.set(PaymentDestination.BPI);
+          this.selectedPaymentDestination.set(PaymentDestination.BDO);
         }
 
         this.loading = false;
@@ -254,6 +268,7 @@ export class TransactionsDetailsPage implements OnInit, OnDestroy {
           });
           this.clearProofForm();
           this.submittingProof = false;
+          this.showProofSuccessModal.set(true);
           this.fetchDetails();
         },
         error: (err: { error?: { message?: string } }) => {

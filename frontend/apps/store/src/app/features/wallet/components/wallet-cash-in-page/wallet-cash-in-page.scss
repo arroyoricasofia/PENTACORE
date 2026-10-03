@@ -198,6 +198,20 @@
       }
     }
 
+    .channel-brand-header {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      width: 100%;
+    }
+
+    .channel-logo-img {
+      width: 26px;
+      height: 26px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
     .channel-icon-circle {
       width: 28px;
       height: 28px;

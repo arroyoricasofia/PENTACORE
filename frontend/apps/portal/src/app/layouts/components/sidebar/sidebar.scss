@@ -237,15 +237,21 @@ $md: 768px;
 }
 
 .sidebar-submenu {
-  background-color: rgba(0, 0, 0, 0.1);
+  background-color: rgba(0, 0, 0, 0.12);
+  border-left: 2px solid rgba(255, 255, 255, 0.18);
+  margin-left: 1rem;
+  margin-right: 0.35rem;
+  margin-top: 2px;
+  margin-bottom: 4px;
+  border-radius: 0 4px 4px 0;
   animation: submenuSlideDown 0.18s ease-out;
 
   .sidebar-item {
     padding-left: 0.75rem;
-    font-size: 0.9rem;
+    font-size: 0.875rem;
 
     .sidebar-item-text {
-      font-size: 14px;
+      font-size: 13.5px;
     }
   }
 }

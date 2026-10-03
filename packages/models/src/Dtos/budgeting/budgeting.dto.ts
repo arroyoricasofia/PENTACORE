@@ -1,4 +1,4 @@
-﻿import {BudgetingCategory} from "../../enums/budgeting_category.js";
+import {BudgetingCategory} from "../../enums/budgeting_category.js";
 import {BudgetingValueType} from "../../enums/budgeting_value_type.js";
 import {BudgetingType} from "../../enums/budgeting_type.js";
 
@@ -11,5 +11,7 @@ export interface Budgeting {
     type: BudgetingType
     minValue: number | null
     maxValue: number | null
-    description: string
+    description: string | null
+    createdAt?: string | null
+    updatedAt?: string | null
 }

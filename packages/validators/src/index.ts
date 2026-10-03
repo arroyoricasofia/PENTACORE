@@ -92,6 +92,9 @@ export * from './purchase_order/purchase_order_create_request.validator.js';
 export * from './purchase_order/confirm_purchase_order_request.validator.js';
 export * from './purchase_order/update_purchase_order_request.validator.js';
 export * from './purchase_order/update_purchase_order_items_request.validator.js';
+export * from './purchase_order/mark_purchase_order_paid_request.validator.js';
+export * from './purchase_order/index_undelivered_purchase_order_items_request.validator.js';
+export * from './purchase_order/adjust_undelivered_purchase_order_item_request.validator.js';
 
 // purchase_requisitions
 export * from './purchase_requisitions/index_purchase_requisition_request.validator.js';

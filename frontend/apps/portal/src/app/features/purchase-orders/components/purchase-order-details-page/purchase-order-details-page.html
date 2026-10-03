@@ -19,7 +19,7 @@
       <p class="loadStateMessage">{{ loadError }}</p>
       <div class="loadStateActions">
         <p-button label="Retry" severity="secondary" [outlined]="true" (onClick)="retryLoad()" />
-        <p-button label="Back to Purchase Orders" severity="primary" (onClick)="navigateBack()" />
+        <p-button label="Back to Purchase Requests" severity="primary" (onClick)="navigateBack()" />
       </div>
     </div>
   } @else if (requisition) {
@@ -109,10 +109,66 @@
 
       <div class="formRow">
         <span class="formLabel">Status:</span>
-        <span class="statusChip" [ngClass]="getStatusClass(requisition.status)">
-          {{ getStatusLabel(requisition.status) }}
-        </span>
+        <div class="flex items-center gap-2">
+          <span class="statusChip" [ngClass]="getStatusClass(requisition.status)">
+            {{ getStatusLabel(requisition.status) }}
+          </span>
+          @if (requisition.status !== RequisitionStatus.PENDING && requisition.purchaseOrder) {
+            <span
+              class="statusChip"
+              [ngClass]="isPurchaseOrderPaid() ? 'statusPaid' : 'statusUnpaid'"
+            >
+              {{ isPurchaseOrderPaid() ? 'Paid' : 'Unpaid' }}
+            </span>
+          }
+        </div>
       </div>
+
+      @if (!isEditing && requisition.status !== RequisitionStatus.PENDING && requisition.purchaseOrder) {
+        <div class="paymentBreakdownCard">
+          <div class="paymentBreakdownHeader">
+            <div class="paymentTitleGroup">
+              <i class="pi pi-credit-card paymentIcon"></i>
+              <span class="paymentTitle">Payment Details</span>
+            </div>
+            <span
+              class="statusChip"
+              [ngClass]="isPurchaseOrderPaid() ? 'statusPaid' : 'statusUnpaid'"
+            >
+              {{ isPurchaseOrderPaid() ? 'Paid' : 'Unpaid' }}
+            </span>
+          </div>
+
+          @if (isPurchaseOrderPaid()) {
+            <div class="paymentBreakdownGrid">
+              <div class="paymentGridItem">
+                <span class="paymentLabel">Total Paid</span>
+                <span class="paymentValue textSuccess">₱ {{ getPaidAmount() | number: '1.2-2' }}</span>
+              </div>
+              @if (getCreditAmount() > 0) {
+                <div class="paymentGridItem">
+                  <span class="paymentLabel">Supplier Credit Used</span>
+                  <span class="paymentValue textWarning">₱ {{ getCreditAmount() | number: '1.2-2' }}</span>
+                </div>
+                <div class="paymentGridItem">
+                  <span class="paymentLabel">Direct Payment</span>
+                  <span class="paymentValue">₱ {{ getDirectPaymentAmount() | number: '1.2-2' }}</span>
+                </div>
+              } @else {
+                <div class="paymentGridItem">
+                  <span class="paymentLabel">Payment Method</span>
+                  <span class="paymentValue textSubtle">Full Direct Payment</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="paymentUnpaidNotice">
+              <i class="pi pi-clock"></i>
+              <span>Payment pending — <strong>₱ {{ grandTotal | number: '1.2-2' }}</strong> due upon settlement.</span>
+            </div>
+          }
+        </div>
+      }
     </div>
 
     <div class="itemsSection">
@@ -230,7 +286,7 @@
               <tr>
                 <td [attr.colspan]="requisition.type === PurchaseOrderType.BACKORDER ? 7 : 6" class="emptyItemsRow">
                   <div class="emptyItemsContent">
-                    <p>No items in this purchase order yet.</p>
+                    <p>No items in this purchase request yet.</p>
                     <p-button
                       label="Choose Item"
                       icon="pi pi-plus"
@@ -618,17 +674,32 @@
             />
           }
 
+          @if (
+            requisition.status !== RequisitionStatus.PENDING &&
+            requisition.status !== RequisitionStatus.CANCELLED &&
+            requisition.purchaseOrder &&
+            !isPurchaseOrderPaid() &&
+            authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)
+          ) {
+            <p-button
+              label="Mark as Paid"
+              icon="pi pi-check-circle"
+              severity="success"
+              (onClick)="openMarkAsPaidModal()"
+            />
+          }
+
           @if (requisition.status === RequisitionStatus.PENDING) {
             @if (authService.hasPermission(PermissionAction.PROCUREMENT_MANAGE)) {
               <p-button
-                label="Edit Order"
+                label="Edit Request"
                 icon="pi pi-file-edit"
                 severity="secondary"
                 [outlined]="true"
                 (onClick)="startEditing()"
               />
               <p-button
-                label="Cancel Order"
+                label="Cancel Request"
                 icon="pi pi-times"
                 severity="danger"
                 [outlined]="true"
@@ -639,7 +710,7 @@
 
             @if (authService.hasPermission(PermissionAction.PROCUREMENT_CONFIRM)) {
               <p-button
-                label="Confirm with Proformative Invoice"
+                label="Confirm Purchase Request"
                 severity="primary"
                 (onClick)="navigateToConfirm()"
                 class="confirmBtn"
@@ -694,4 +765,82 @@
       </div>
     }
   </div>
+</p-dialog>
+
+<!-- Mark as Paid Dialog -->
+<p-dialog
+  [(visible)]="showMarkPaidDialog"
+  header="Mark Purchase Order as Paid"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [style]="{ width: '480px', maxWidth: '96vw' }"
+  appendTo="body"
+>
+  <div class="markPaidModalBody" style="display: flex; flex-direction: column; gap: 1.25rem; padding: 0.5rem 0;">
+    <p style="margin: 0; color: #4b5563; font-size: 0.9rem;">
+      Are you sure you want to mark this purchase order as paid?
+    </p>
+
+    <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 0.875rem 1rem; display: flex; flex-direction: column; gap: 0.5rem;">
+      <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+        <span style="color: #6b7280;">Order Total:</span>
+        <span style="font-weight: 600; color: #111827;">₱ {{ grandTotal | number: '1.2-2' }}</span>
+      </div>
+      @if (supplierCredit > 0) {
+        <div style="display: flex; justify-content: space-between; font-size: 0.875rem;">
+          <span style="color: #6b7280;">Available Supplier Credit:</span>
+          <span style="font-weight: 600; color: #16a34a;">₱ {{ supplierCredit | number: '1.2-2' }}</span>
+        </div>
+      }
+    </div>
+
+    @if (supplierCredit > 0) {
+      <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.875rem; font-weight: 500; color: #374151;">
+          <input
+            type="checkbox"
+            [(ngModel)]="markPaidUseCredit"
+            (ngModelChange)="markPaidCreditAmount = markPaidUseCredit ? Math.min(supplierCredit, grandTotal) : null"
+          />
+          Apply supplier credit to this payment
+        </label>
+
+        @if (markPaidUseCredit) {
+          <div style="display: flex; flex-direction: column; gap: 0.35rem; padding-left: 1.5rem;">
+            <label for="markPaidCreditInput" style="font-size: 0.8rem; color: #6b7280; font-weight: 500;">Credit Amount to Use:</label>
+            <p-inputnumber
+              inputId="markPaidCreditInput"
+              [(ngModel)]="markPaidCreditAmount"
+              mode="currency"
+              currency="PHP"
+              locale="en-PH"
+              [min]="0"
+              [max]="supplierCredit"
+              [style]="{ width: '100%' }"
+            />
+          </div>
+        }
+      </div>
+    }
+  </div>
+
+  <ng-template pTemplate="footer">
+    <div style="display: flex; justify-content: flex-end; gap: 0.5rem;">
+      <p-button
+        label="Cancel"
+        severity="secondary"
+        [outlined]="true"
+        [disabled]="isMarkingPaid"
+        (onClick)="closeMarkAsPaidModal()"
+      />
+      <p-button
+        label="Confirm Payment"
+        icon="pi pi-check"
+        severity="success"
+        [loading]="isMarkingPaid"
+        (onClick)="confirmMarkAsPaid()"
+      />
+    </div>
+  </ng-template>
 </p-dialog>

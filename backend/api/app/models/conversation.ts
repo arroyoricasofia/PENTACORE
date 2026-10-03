@@ -10,6 +10,7 @@ import {
 import User from '#models/user'
 import Message from '#models/message'
 import FacebookPage from '#models/facebook_page'
+import PinnedConversation from '#models/pinned_conversation'
 import type { BelongsTo, HasMany } from '@adonisjs/lucid/types/relations'
 import { randomUUID } from 'node:crypto'
 import { PortalBadgesService } from '#services/portal_badges_service'
@@ -49,4 +50,9 @@ export default class Conversation extends ConversationSchema {
     foreignKey: 'conversationId',
   })
   declare messages: HasMany<typeof Message>
+
+  @hasMany(() => PinnedConversation, {
+    foreignKey: 'conversationId',
+  })
+  declare pinnedConversations: HasMany<typeof PinnedConversation>
 }
