@@ -1,4 +1,3 @@
-
 .sales-page {
   padding: 1.75rem 2rem;
   display: flex;
@@ -6,7 +5,6 @@
   gap: 1.5rem;
   min-height: 100%;
 }
-
 
 .page-header {
   display: flex;
@@ -26,15 +24,17 @@
   }
 
   &__title {
-    font-size: 1.45rem;
-    font-weight: 700;
+    font-size: 22px;
+    font-weight: 600;
     margin: 0;
     color: var(--surface-900);
     display: flex;
     align-items: center;
     gap: 0.5rem;
 
-    i { color: var(--primary-color); }
+    i {
+      color: var(--primary-color);
+    }
   }
 
   &__meta-row {
@@ -79,7 +79,6 @@
   flex-shrink: 0;
 }
 
-
 .skeleton-cards,
 .stats-row {
   display: grid;
@@ -91,7 +90,12 @@
 .chart-skeleton,
 .category-card__skeleton .skeleton-line {
   border: 1px solid var(--surface-200);
-  background: linear-gradient(90deg, var(--surface-100) 25%, var(--surface-200) 50%, var(--surface-100) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--surface-100) 25%,
+    var(--surface-200) 50%,
+    var(--surface-100) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
 }
@@ -102,8 +106,12 @@
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .stat-card {
@@ -245,15 +253,22 @@
   padding-top: calc(1.25rem - 4px);
 }
 
-.stat-card--inventory-value { border-top: 4px solid #2563eb; }
-.stat-card--turnover { border-top: 4px solid #059669; }
+.stat-card--inventory-value {
+  border-top: 4px solid #2563eb;
+}
+.stat-card--turnover {
+  border-top: 4px solid #059669;
+}
 
-
-.metric-good { color: #16a34a !important; }
-.metric-warn { color: #d97706 !important; }
-.metric-bad  { color: #dc2626 !important; }
-
-
+.metric-good {
+  color: #16a34a !important;
+}
+.metric-warn {
+  color: #d97706 !important;
+}
+.metric-bad {
+  color: #dc2626 !important;
+}
 
 .category-card,
 .chart-card,
@@ -624,7 +639,9 @@
   border-radius: 8px;
   padding: 1.5rem;
 
-  i { font-size: 1.75rem; }
+  i {
+    font-size: 1.75rem;
+  }
 }
 
 .chart-card {
@@ -693,10 +710,14 @@
   text-align: center;
   padding: 2rem 1rem;
 
-  i { font-size: 2.2rem; }
-  p { margin: 0; font-size: 0.9rem; }
+  i {
+    font-size: 2.2rem;
+  }
+  p {
+    margin: 0;
+    font-size: 0.9rem;
+  }
 }
-
 
 .forecast-body {
   display: flex;
@@ -790,7 +811,6 @@
   margin-left: auto;
 }
 
-
 .search-bar-wrapper {
   position: relative;
   display: flex;
@@ -845,7 +865,9 @@
       justify-content: center;
       color: var(--surface-400);
       border-radius: 50%;
-      transition: color 0.15s ease, background 0.15s ease;
+      transition:
+        color 0.15s ease,
+        background 0.15s ease;
 
       i {
         font-size: 0.75rem;
@@ -858,7 +880,6 @@
     }
   }
 }
-
 
 .filter-popover-content,
 .export-popover-content {
@@ -982,7 +1003,6 @@
   border-top: 1px solid var(--surface-200);
 }
 
-
 .performance-table {
   border-radius: 8px;
   border: 1px solid var(--surface-200);
@@ -1000,7 +1020,9 @@
     white-space: nowrap;
 
     &.sortable-header {
-      transition: background 0.15s ease, color 0.15s ease;
+      transition:
+        background 0.15s ease,
+        color 0.15s ease;
 
       &:hover {
         background: var(--surface-100);
@@ -1031,7 +1053,6 @@
     }
   }
 }
-
 
 .item-info-cell {
   display: flex;
@@ -1118,8 +1139,12 @@
   align-items: center;
   flex-wrap: wrap;
 }
-.inv-primary-row { gap: 0.5rem; }
-.demand-primary-row { gap: 0.35rem; }
+.inv-primary-row {
+  gap: 0.5rem;
+}
+.demand-primary-row {
+  gap: 0.35rem;
+}
 
 .inv-total,
 .demand-total {
@@ -1157,8 +1182,12 @@
   color: var(--surface-500);
   line-height: 1.25;
 }
-.inv-sub-item { font-size: 0.75rem; }
-.demand-sub-item { font-size: 0.72rem; }
+.inv-sub-item {
+  font-size: 0.75rem;
+}
+.demand-sub-item {
+  font-size: 0.72rem;
+}
 
 .demand-primary-val {
   font-size: 0.78rem;
@@ -1189,11 +1218,31 @@
   white-space: nowrap;
   border: 1px solid transparent;
 
-  &.risk-critical { background: #fef2f2; color: #dc2626; border-color: #fca5a5; }
-  &.risk-high { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
-  &.risk-moderate { background: #fffbe6; color: #d97706; border-color: #fde68a; }
-  &.risk-stable { background: #f0fdf4; color: #16a34a; border-color: #bbf7d0; }
-  &.risk-overstock { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+  &.risk-critical {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fca5a5;
+  }
+  &.risk-high {
+    background: #fff1f2;
+    color: #9f1239;
+    border-color: #fecdd3;
+  }
+  &.risk-moderate {
+    background: #fffbe6;
+    color: #d97706;
+    border-color: #fde68a;
+  }
+  &.risk-stable {
+    background: #f0fdf4;
+    color: #16a34a;
+    border-color: #bbf7d0;
+  }
+  &.risk-overstock {
+    background: #eff6ff;
+    color: #2563eb;
+    border-color: #bfdbfe;
+  }
 }
 
 .empty-state {
@@ -1201,8 +1250,15 @@
   padding: 2.5rem !important;
   color: var(--surface-400);
 
-  i { font-size: 2.5rem; display: block; margin-bottom: 0.5rem; }
-  p { margin: 0; font-size: 0.875rem; }
+  i {
+    font-size: 2.5rem;
+    display: block;
+    margin-bottom: 0.5rem;
+  }
+  p {
+    margin: 0;
+    font-size: 0.875rem;
+  }
 }
 
 .table-paginator {
@@ -1215,15 +1271,27 @@
   }
 }
 
-
 @media (max-width: 768px) {
-  .sales-page { padding: 1rem; }
-  .page-header { flex-direction: column; align-items: flex-start; }
-  .page-header__actions { width: 100%; justify-content: space-between; }
-  .table-card__header { flex-direction: column; align-items: flex-start; }
-  .table-header-actions { margin-left: 0; width: 100%; }
+  .sales-page {
+    padding: 1rem;
+  }
+  .page-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .page-header__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .table-card__header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .table-header-actions {
+    margin-left: 0;
+    width: 100%;
+  }
 }
-
 
 .turnover-cell {
   vertical-align: middle;
@@ -1239,9 +1307,6 @@
     cursor: help;
   }
 }
-
-
-
 
 .export-popover-meta {
   display: flex;
@@ -1280,7 +1345,9 @@
   vertical-align: middle;
 
   :deep(.p-button) {
-    transition: color 0.15s ease, background 0.15s ease;
+    transition:
+      color 0.15s ease,
+      background 0.15s ease;
 
     &:hover {
       color: var(--primary-color) !important;
@@ -1288,4 +1355,3 @@
     }
   }
 }
-
