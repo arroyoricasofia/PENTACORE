@@ -65,6 +65,9 @@ moon run model:init
 Developers
 
 Acaba, Marcus J - [https://github.com/Marcus401](https://github.com/Marcus401)
+</br>
 Ferrer, Dawn Geniel - [https://github.com/Dawn995](https://github.com/Dawn995)
+</br>
 Arroyo, Rica Sofia - [(https://github.com/arroyoricasofia)](https://github.com/arroyoricasofia)
+</br>
 Reyes, Myles Kenneth - [https://github.com/Kashiiiishipy](https://github.com/Kzenxxx)
