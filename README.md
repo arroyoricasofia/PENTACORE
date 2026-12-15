@@ -10,7 +10,7 @@ Pentacore unifies online retail ordering, multi-warehouse inventory tracking, pr
 
 - **Storefront (`frontend/apps/store`):** Customer-facing Angular SSR e-commerce site for browsing products, placing orders, tracking deliveries, and requesting refunds.
 - **Operations Portal (`frontend/apps/portal`):** Staff workspace for managing orders, quotations, payment approvals, stock allocations, warehouse receiving and releasing, purchase orders, transfer orders, suppliers, and sales insights.
-- **Internal Admin (`frontend/apps/internal`):** System administration portal for managing staff accounts, roles, permissions, and maintenance controls.
+- **Internal Admin (`frontend/apps/internal`):** System administration portal for managing staff accounts, roles, permissions, and maintenance .controls.
 - **Backend API (`backend/api`):** AdonisJS 6 and PostgreSQL REST API handling business logic, PDF document generation, and real-time updates via Server-Sent Events.
 - **Forecasting Service (`backend/model`):** FastAPI and LightGBM service that generates P10, P50, and P90 demand forecasts for inventory replenishment.
 
