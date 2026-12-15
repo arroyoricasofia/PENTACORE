@@ -60,3 +60,11 @@ moon run model:init
 ```bash
  moon run docs:dev
  ```
+
+## Pentacore Members
+Developers
+
+Acaba, Marcus J - [https://github.com/Marcus401](https://github.com/Marcus401)
+Ferrer, Dawn Geniel - [https://github.com/Dawn995](https://github.com/Dawn995)
+Arroyo, Rica Sofia - [(https://github.com/arroyoricasofia)](https://github.com/arroyoricasofia)
+Reyes, Myles Kenneth - [https://github.com/Kashiiiishipy](https://github.com/Kzenxxx)
