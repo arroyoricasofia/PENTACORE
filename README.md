@@ -21,8 +21,10 @@ Pentacore unifies online retail ordering, multi-warehouse inventory tracking, pr
 - **Machine Learning:** Python, FastAPI, LightGBM
 - **Monorepo:** Moonrepo and pnpm workspaces
 
-- - -
+---
+
 # Setup
+
 > Install before cloning repository
 
 [NodeJS v24+](https://nodejs.org/en/download)
@@ -36,38 +38,48 @@ Pentacore unifies online retail ordering, multi-warehouse inventory tracking, pr
 [PostgreSQL](https://www.postgresql.org/download/)
 
 **Artillery CLI**
+
 > In CMD:
+
 ```bash
  pnpm add -g artillery@latest
-  ```
-- - -
+```
+
+---
+
 # Setup
 
 1. Clone the repository
 2. install dependencies
+
 ```bash
 cd Pentacore
- ```
+```
+
 ```bash
 pnpm install
- ```
+```
+
 ```bash
-moon run model:init 
- ```
-- - -
+moon run model:init
+```
+
+---
 
 ## Documentation
+
 ```bash
  moon run docs:dev
- ```
+```
 
 ## Pentacore Members
+
 Developers
 
-Acaba, Marcus J - [https://github.com/Marcus401](https://github.com/Marcus401)
+Project Manager: Acaba, Marcus J - [https://github.com/Marcus401](https://github.com/Marcus401)
 </br>
-Ferrer, Dawn Geniel - [https://github.com/Dawn995](https://github.com/Dawn995)
+System Analyst: Ferrer, Dawn Geniel - [https://github.com/Dawn995](https://github.com/Dawn995)
 </br>
-Arroyo, Rica Sofia - [https://github.com/arroyoricasofia](https://github.com/arroyoricasofia)
+Lead Programmer: Arroyo, Rica Sofia - [https://github.com/arroyoricasofia](https://github.com/arroyoricasofia)
 </br>
-Reyes, Myles Kenneth - [https://github.com/Kashiiiishipy](https://github.com/Kzenxxx)
+Quality Assurance: Reyes, Myles Kenneth - [https://github.com/Kashiiiishipy](https://github.com/Kzenxxx)
